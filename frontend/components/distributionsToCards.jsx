@@ -23,13 +23,11 @@ import {
 import Stats from "./Stats";
 import Card from "./Card";
 import { letterToColor, RMPToColor, termToName } from "../lib/letterTo";
+import { byAverageGPA } from "../lib/sortDistributions.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
-  AVERAGE_GPA: (array) =>
-    array
-      .sort((a, b) => (b.mostStudentsPercent < a.mostStudentsPercent ? -1 : 1))
-      .sort((a, b) => (b.averageGPA < a.averageGPA ? -1 : 1)),
+  AVERAGE_GPA: (array) => array.sort(byAverageGPA),
   RECENCY: (a, b) => (a.term < b.term ? 1 : -1),
 };
 
@@ -101,7 +99,12 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                     {dist.rating.toFixed(1)}
                     <Show breakpoint={"(min-width: 450px)"}>
                       <chakra.span pl={1} mt={-0.5}>
-                        {Array(Math.round(dist.rating)).fill(<StarIcon />)}
+                        {Array.from(
+                          { length: Math.round(dist.rating) },
+                          (_, i) => (
+                            <StarIcon key={i} />
+                          )
+                        )}
                       </chakra.span>
                     </Show>
                     <Hide breakpoint={"(min-width: 450px)"}>
@@ -158,11 +161,15 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
             )}
           </VStack>
 
-          <VStack>
+          <VStack minW={0}>
             <HStack>
               <Badge>{dist.students} students</Badge>
             </HStack>
-            <HStack>
+            {/* The chart row may reach 12px into the card's 20px side padding
+                before the charts shrink, which keeps them 8px from the card
+                edge on narrow phones. Static (embedded) cards have no padding
+                to reach into. */}
+            <HStack maxW={isStatic ? "100%" : "calc(100% + 24px)"}>
               {dist.BarChart}
               {dist.averageGPA > 0 && dist.Component}
             </HStack>
@@ -173,6 +180,7 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
             <VStack spacing={3} p={2} pt={3}>
               {dist.terms?.sort(sortingFunctions.RECENCY).map((term) => (
                 <SingleDistribution
+                  key={term.term}
                   dist={{
                     ...term,
                     ...Stats({ distribution: term, isMobile }),

@@ -11,6 +11,7 @@ const publicURL = process.env.NEXT_PUBLIC_VERCEL_URL
   : "";
 const MyHeading = ({
   title,
+  description = DEFAULT_DESC,
   imageURL = `${publicURL}/images/advert-small.png`,
   url,
 }) => {
@@ -20,14 +21,14 @@ const MyHeading = ({
   return (
     <Head>
       <title>{title || DEFAULT_TITLE}</title>
-      <meta name={"description"} content={DEFAULT_DESC} />
+      <meta name={"description"} content={description} />
       <link rel={"icon"} href={"/favicon.ico"} />
       <link rel={"canonical"} href={canonical} />
       <meta name={"theme-color"} content={"#5B0013"} />
       <meta property={"og:type"} content={"website"} />
       <meta property={"og:url"} content={canonical} />
       <meta property={"og:title"} content={title || DEFAULT_TITLE} />
-      <meta property={"og:description"} content={DEFAULT_DESC} />
+      <meta property={"og:description"} content={description} />
       {imageURL && (
         <>
           <meta property={"og:image"} content={imageURL} />
@@ -37,7 +38,7 @@ const MyHeading = ({
       <meta property={"twitter:card"} content={"summary_large_image"} />
       <meta property={"twitter:url"} content={canonical} />
       <meta property={"twitter:title"} content={title || DEFAULT_TITLE} />
-      <meta property={"twitter:description"} content={DEFAULT_DESC} />
+      <meta property={"twitter:description"} content={description} />
       {/* eslint-disable-next-line @next/next/no-sync-scripts */}
     </Head>
   );

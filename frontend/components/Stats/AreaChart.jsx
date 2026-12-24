@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { GRADE_ORDER, letterToGpa } from "../../lib/letterTo";
+import { areaChartScale } from "../../lib/areaChartScale.mjs";
+import { letterToGpa } from "../../lib/letterTo";
 import { gradeHoverText } from "../../lib/gradeHoverText.mjs";
+import { SHRINK_TO_FIT } from "./shrinkToFit";
 
 export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
   const { isSummary } = distribution;
@@ -15,45 +17,32 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
   const [hoveredGrade, setHoveredGrade] = useState(null);
 
   const { grades } = distribution;
-  const hasAPlus = grades?.["A+"] > 0;
-
-  const maxGrade = Math.max(...Object.values(grades ?? {}));
-
-  const letterGrades = GRADE_ORDER.filter(
-    (grade) => hasAPlus || grade !== "A+"
-  );
+  const { letterGrades, gradeX, countY, gpaX, gradeAtX } = areaChartScale({
+    grades,
+    width: AREA_GRAPH_WIDTH,
+    height: AREA_GRAPH_HEIGHT,
+  });
 
   const points = `0,${AREA_GRAPH_HEIGHT} ${letterGrades
-    .map(
-      (grade, index, arr) =>
-        `${(AREA_GRAPH_WIDTH * index) / (arr.length - 1)},${
-          AREA_GRAPH_HEIGHT * (1 - (grades?.[grade] ?? 0) / maxGrade)
-        }`
-    )
+    .map((grade) => `${gradeX(grade)},${countY(grades?.[grade] ?? 0)}`)
     .join(" ")} ${AREA_GRAPH_WIDTH},${AREA_GRAPH_HEIGHT}`;
 
-  // add text labels above every major grade (A, B, C, D, F)
-
+  // add text labels below every major grade (A, B, C, D, F)
   const labelPoints = letterGrades
-    .map((grade, index, arr) => [
-      (AREA_GRAPH_WIDTH * index) / (arr.length - 1),
-      // AREA_GRAPH_HEIGHT * (1 - (grades?.[grade] ?? 0) / maxGrade),
-      AREA_GRAPH_HEIGHT + BOTTOM_MARGIN,
-      grade,
-    ])
-    .filter(([, , grade]) => !grade.includes("+") && !grade.includes("-"));
+    .filter((grade) => grade.length === 1)
+    .map((grade) => [gradeX(grade), AREA_GRAPH_HEIGHT + BOTTOM_MARGIN, grade]);
 
-  const maxGPA = hasAPlus ? 4.333 : 4;
+  const averageX = gpaX(Number(averageGPA));
 
-  // get mouse coordinates relative to the graph
+  // get mouse coordinates relative to the graph, in its own units: the graph
+  // is drawn smaller than AREA_GRAPH_WIDTH when its card is narrower
   const getMouseCoords = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const unitsPerPixel = AREA_GRAPH_WIDTH / rect.width;
+    const x = (e.clientX - rect.left) * unitsPerPixel;
+    const y = (e.clientY - rect.top) * unitsPerPixel;
     return { x, y };
   };
-
-  const numGrades = GRADE_ORDER.length - (hasAPlus ? 0 : 1);
 
   const totalStudents = Object.values(grades).reduce(
     (total, gradeCount) => total + gradeCount,
@@ -64,7 +53,7 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
     const { x, y } = getMouseCoords(e);
 
     // get the grade that the mouse is over
-    const grade = GRADE_ORDER[Math.floor((x / AREA_GRAPH_WIDTH) * numGrades)];
+    const grade = gradeAtX(x);
 
     // get the number of students that got that grade
     const gradeCount = grades?.[grade] ?? 0;
@@ -92,12 +81,8 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
     hovered && hoveredGrade
       ? {
           closestGrade: {
-            y:
-              AREA_GRAPH_HEIGHT *
-              (1 - (hoveredGrade.gradeCount ?? 0) / maxGrade),
-            x:
-              (AREA_GRAPH_WIDTH * GRADE_ORDER.indexOf(hoveredGrade.grade)) /
-              (numGrades - 1),
+            y: countY(hoveredGrade.gradeCount),
+            x: gradeX(hoveredGrade.grade),
           },
         }
       : {};
@@ -106,6 +91,10 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
     <svg
       height={AREA_GRAPH_HEIGHT + BOTTOM_MARGIN}
       width={AREA_GRAPH_WIDTH}
+      viewBox={`0 0 ${AREA_GRAPH_WIDTH} ${AREA_GRAPH_HEIGHT + BOTTOM_MARGIN}`}
+      // the hover marker is centred on the data point, which sits on the edge
+      // of the chart for the first, last and most common grade
+      style={{ ...SHRINK_TO_FIT, overflow: "visible" }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
@@ -130,9 +119,9 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
         </linearGradient>
       </defs>
       <line
-        x1={(AREA_GRAPH_WIDTH * averageGPA) / maxGPA}
+        x1={averageX}
         y1={0}
-        x2={(AREA_GRAPH_WIDTH * averageGPA) / maxGPA}
+        x2={averageX}
         y2={AREA_GRAPH_HEIGHT}
         style={{
           stroke: "rgba(0, 0, 0, 0.25)",
