@@ -98,7 +98,7 @@ const formatDate = (date, format) => {
  */
 const sundayThisWeek = (date) => {
   let result = new Date(date.getTime()); // make a copy
-  result.setDate(result.getDate() - result.getUTCDay());
+  result.setUTCDate(result.getUTCDate() - result.getUTCDay()); // dates here are UTC midnights
   return result;
 };
 

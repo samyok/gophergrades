@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import { withSearchQuery } from "../../lib/searchHistory.mjs";
 import { getSearchUrl } from "../../lib/searchUrl";
 
-import { isBlankSearch } from "../../lib/blankSearch";
+import { isBlankSearch } from "../../lib/blankSearch.mjs";
 import { createLatestSearch } from "../../lib/latestSearch";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 
