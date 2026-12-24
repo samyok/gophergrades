@@ -11,6 +11,7 @@ export default function Card({
   isSummary,
   isExternal = false,
   onClick = () => {},
+  onNavigate = () => {},
   isStatic = false,
   ...props
 }) {
@@ -86,7 +87,10 @@ export default function Card({
         style={{
           width: "100%",
         }}
-        onNavigate={() => setClicked(true)}
+        onNavigate={() => {
+          setClicked(true);
+          onNavigate();
+        }}
         {...extraProps}
       >
         {card}
