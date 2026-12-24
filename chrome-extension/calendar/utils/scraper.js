@@ -339,7 +339,7 @@ const scrapeASemester = async (sampleDateString = "today") => {
 
   // 3: loop through week by week and do ...stuff
   startDate = endDate = coursesInfo[0].dateRange[0];
-  endDate = coursesInfo[0].dateRange[1];
+  endDate = new Date(coursesInfo[0].dateRange[1].getTime()); // a copy, so the course keeps its real last day
   endDate.setDate(endDate.getDate() + 7); // pad an extra week onto endDate so we can be sure we got everything
 
   // for loop from startDate to endDate. step size is one week
