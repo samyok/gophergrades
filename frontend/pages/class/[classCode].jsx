@@ -19,7 +19,9 @@ import { creditLabel } from "../../lib/creditLabel.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
+import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { filterByInstructor } from "../../lib/instructorFilter.mjs";
+import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -210,12 +212,7 @@ export default function Class({ classData, staticFilter }) {
 }
 
 export async function getServerSideProps({ res, params, query }) {
-  res.setHeader(
-    "Cache-Control",
-    `public, s-maxage=${60 * 60 * 24 * 7}, stale-while-revalidate=${
-      60 * 60 * 24 * 30 // if loaded within a month, use the stale cache, but re-render in the background
-    }`
-  );
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   if (!params.classCode) {
     return {
       redirect: {
@@ -233,7 +230,7 @@ export async function getServerSideProps({ res, params, query }) {
   if (info.length === 0 && !staticFilter) {
     return {
       redirect: {
-        destination: `/?q=${classCode}`,
+        destination: searchPagePath(classCode),
         permanent: false,
       },
     };
