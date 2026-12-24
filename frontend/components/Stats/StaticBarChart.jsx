@@ -1,5 +1,7 @@
+import { labelStyle } from "./staticChartLabel";
+
 export const StaticBarChart = ({ distribution }) => {
-  const scale = 3.5;
+  const scale = 3.2;
   const BAR_GRAPH_HEIGHT = 50 * scale;
   const BAR_GRAPH_WIDTH = 30 * scale;
 
@@ -38,26 +40,31 @@ export const StaticBarChart = ({ distribution }) => {
   ]);
 
   return (
-    <svg
-      height={BAR_GRAPH_HEIGHT}
-      width={BAR_GRAPH_WIDTH}
-      viewBox={`0 0 ${BAR_GRAPH_WIDTH} ${BAR_GRAPH_HEIGHT}`}
-      fill={"#5B0013"}
-    >
-      {barHeights.map(([grade, , height, color], i) => (
-        <g key={grade}>
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      <svg
+        height={BAR_GRAPH_HEIGHT}
+        width={BAR_GRAPH_WIDTH}
+        viewBox={`0 0 ${BAR_GRAPH_WIDTH} ${BAR_GRAPH_HEIGHT}`}
+      >
+        {barHeights.map(([grade, , height, color], i) => (
           <rect
+            key={grade}
             x={i * barWidth}
             y={BAR_GRAPH_HEIGHT - height}
             width={barWidth}
             height={height}
-            style={{
-              fill: color,
-              opacity: 0.1,
-            }}
+            fill={color}
+            fillOpacity={0.3}
           />
-        </g>
-      ))}
-    </svg>
+        ))}
+      </svg>
+      <div style={{ display: "flex", height: 36, alignItems: "flex-end" }}>
+        {barHeights.map(([grade]) => (
+          <span key={grade} style={{ ...labelStyle, width: barWidth }}>
+            {grade}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 };

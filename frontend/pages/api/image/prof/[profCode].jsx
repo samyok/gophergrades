@@ -134,25 +134,10 @@ export default async function handler(req) {
             alignItems: "center",
           }}
         >
-          <div
-            style={{
-              // border: "1px solid red",
-              display: "flex",
-              opacity: 0.2,
-              marginRight: 16,
-            }}
-          >
+          <div style={{ display: "flex", marginRight: 48 }}>
             {stats.BarChart}
           </div>
-          <div
-            style={{
-              // border: "1px solid red",
-              display: "flex",
-              opacity: 0.55,
-            }}
-          >
-            {stats.Component}
-          </div>
+          {stats.Component}
         </div>
 
         <p
