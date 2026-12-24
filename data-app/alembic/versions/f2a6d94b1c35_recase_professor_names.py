@@ -24,27 +24,23 @@ professor = sa.table(
 
 
 def name_case(name: str) -> str:
-    # Same rule as CleanBase.format_name: only a name written in one letter case is changed.
+    # Same rule as Process.name_case.
+    # "MT MT" may be how that instructor is known, so initials stay as the source spells them.
+    if all(len(word) <= 2 for word in name.split()):
+        return name
     parsed = HumanName(name)
-    parsed.string_format = "{first} {last}"
     parsed.capitalize()
-    return str(parsed)
-
-
-def is_initials(name: str) -> bool:
-    # "MT MT" may be how that instructor is known, so it stays as the source spells it.
-    return all(len(word) <= 2 for word in name.split())
+    recased = str(parsed)
+    # Anything but a change of letter case means the parser rearranged the name.
+    return recased if recased.casefold() == name.casefold() else name
 
 
 def upgrade() -> None:
     connection = op.get_bind()
 
     for prof_id, name in connection.execute(sa.select(professor.c.id, professor.c.name)).fetchall():
-        if is_initials(name):
-            continue
         recased = name_case(name)
-        # Titles and suffixes were already dropped on import, so anything but a change of case is left alone.
-        if recased != name and recased.casefold() == name.casefold():
+        if recased != name:
             connection.execute(professor.update().where(professor.c.id == prof_id).values(name=recased))
 
 

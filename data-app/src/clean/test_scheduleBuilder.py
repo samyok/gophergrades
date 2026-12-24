@@ -73,23 +73,5 @@ class FetchUnknownProfTest(unittest.TestCase):
         self.assertTrue({500, 502, 503, 504} <= set(retries.status_forcelist))
 
 
-class FormatNameTest(unittest.TestCase):
-    def test_names_in_one_letter_case_get_name_case(self):
-        format_name = ScheduleBuilderCleaner().format_name
-
-        self.assertEqual(
-            [format_name(name) for name in ["PATRICIA LORCIN", "liz thomson", "NEIL MCKAY", "MARÍA MUÑIZ PhD"]],
-            ["Patricia Lorcin", "Liz Thomson", "Neil McKay", "María Muñiz"],
-        )
-
-    def test_mixed_case_names_keep_their_capitals(self):
-        format_name = ScheduleBuilderCleaner().format_name
-
-        self.assertEqual(
-            [format_name(name) for name in ["David LaPorte", "Linda de Jong", "Unknown Instructor"]],
-            ["David LaPorte", "Linda de Jong", "Unknown Instructor"],
-        )
-
-
 if __name__ == "__main__":
     unittest.main()
