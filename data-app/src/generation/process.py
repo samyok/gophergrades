@@ -1,3 +1,5 @@
+import unicodedata
+
 import pandas as pd
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
 from collections import Counter
@@ -81,7 +83,8 @@ class Process:
         ("PATRICIA LORCIN", "liz thomson"); a name in mixed case is kept as given.
         """
         # A name without a vowel ("MT MT") is initials, which stay as the source spells them.
-        if not set(prof_name.casefold()) & set("aeiouy"):
+        # Decomposed, so an accented vowel ("JÖRG") counts as its base letter.
+        if not set(unicodedata.normalize("NFD", prof_name.casefold())) & set("aeiouy"):
             return prof_name
         parsed = HumanName(prof_name)
         parsed.capitalize()

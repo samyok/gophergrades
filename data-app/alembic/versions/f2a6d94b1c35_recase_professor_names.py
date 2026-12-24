@@ -5,6 +5,8 @@ Revises: e8c13f7a2b90
 Create Date: 2026-12-24 21:00:00.000000
 
 """
+import unicodedata
+
 from alembic import op
 from nameparser import HumanName
 import sqlalchemy as sa
@@ -26,7 +28,8 @@ professor = sa.table(
 def name_case(name: str) -> str:
     # Same rule as Process.name_case.
     # A name without a vowel ("MT MT") is initials, which stay as the source spells them.
-    if not set(name.casefold()) & set("aeiouy"):
+    # Decomposed, so an accented vowel ("JÖRG") counts as its base letter.
+    if not set(unicodedata.normalize("NFD", name.casefold())) & set("aeiouy"):
         return name
     parsed = HumanName(name)
     parsed.capitalize()

@@ -204,6 +204,7 @@ class RecaseProfessorNamesTest(unittest.TestCase):
             7: "MT MT",
             8: "Unknown Instructor",
             9: "BO HU",
+            10: "JÖRG BÖHM",
         }
         with Session(engine) as session:
             session.add_all([Professor(id=prof_id, name=name) for prof_id, name in names.items()])
@@ -215,7 +216,7 @@ class RecaseProfessorNamesTest(unittest.TestCase):
             stored = {prof.id: prof.name for prof in session.query(Professor)}
         self.assertEqual(
             stored,
-            {**names, 1: "Patricia Lorcin", 2: "Liz Thomson", 3: "Neil McKay", 4: "María Muñiz", 9: "Bo Hu"},
+            {**names, 1: "Patricia Lorcin", 2: "Liz Thomson", 3: "Neil McKay", 4: "María Muñiz", 9: "Bo Hu", 10: "Jörg Böhm"},
         )
 
 
