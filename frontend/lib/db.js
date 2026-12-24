@@ -30,6 +30,10 @@ const parseJSONFromRow = (row) => {
   return newRow;
 };
 
+// Tied grade counts resolve to whichever grade is seen first, so the term
+// rows need a fixed order rather than whatever the query plan produces.
+const TERM_ROW_ORDER = "ORDER BY d.id, t.students, t.term";
+
 const groupBy = (array, key) => {
   return Object.values(
     array.reduce((result, currentValue) => {
@@ -95,7 +99,8 @@ export const getDistribution = async (classCode) => {
                LEFT JOIN professor p on d.professor_id = p.id
       WHERE 
         classdistribution.campus == "UMNTC" AND
-        ${CLASS_CODE_MATCHES_SQL}`;
+        ${CLASS_CODE_MATCHES_SQL}
+      ${TERM_ROW_ORDER}`;
 
   const params = {
     $class_code: toClassCode(classCode),
@@ -213,7 +218,7 @@ export const getInstructorClasses = async (instructorId) => {
                LEFT JOIN classdistribution c on d.class_id = c.id
       WHERE professor.id = $instructor_id
       AND c.campus == "UMNTC"
-      `;
+      ${TERM_ROW_ORDER}`;
 
   const params = {
     $instructor_id: instructorId,
