@@ -3,6 +3,7 @@ import { gpaSummary } from "../../../../lib/gpa.mjs";
 import Stats from "../../../../components/Stats";
 import { DATA_CACHE_CONTROL } from "../../../../lib/cacheControl.mjs";
 import { fetchPreviewData } from "../../../../lib/previewData.mjs";
+import { isInstructorId } from "../../../../lib/instructorId.mjs";
 
 export const config = {
   runtime: "edge",
@@ -20,9 +21,9 @@ export default async function handler(req) {
 
   if (!profCode) return null;
 
-  const profData = await fetchPreviewData(
-    new URL(`/api/prof/${profCode}`, req.url)
-  );
+  const profData =
+    isInstructorId(profCode) &&
+    (await fetchPreviewData(new URL(`/api/prof/${profCode}`, req.url)));
 
   if (!profData) return new Response("Professor not found", { status: 404 });
 
