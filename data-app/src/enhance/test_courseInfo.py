@@ -1,0 +1,80 @@
+import unittest
+from unittest.mock import MagicMock, patch
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from db.Models import Base, ClassDistribution, DepartmentDistribution
+from src.enhance.courseInfo import CourseInfoEnhance
+from src.generation.process import Process
+
+
+def catalog_course(catalog_number, attributes):
+    """A course as courses.umn.edu lists it, with each attribute as (family, attribute_id)."""
+    return {
+        "catalog_number": catalog_number,
+        "course_id": "000000",
+        "title": "History",
+        "description": "",
+        "credits_minimum": 3,
+        "credits_maximum": 3,
+        "course_attributes": [
+            {"type": "attribute", "attribute_id": attribute_id, "id": "0", "family": family}
+            for family, attribute_id in attributes
+        ],
+    }
+
+
+class CourseAttributeTagsTest(unittest.TestCase):
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine, autoflush=False)
+        for module in ("src.enhance.courseInfo", "src.generation.process"):
+            patcher = patch(f"{module}.Session", self.Session)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+        with self.Session() as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="HIST", dept_name="History"))
+            session.add_all(
+                ClassDistribution(campus="UMNTC", dept_abbr="HIST", course_num=course_num, class_desc="History", total_students=0, total_grades={})
+                for course_num in ("1911", "3000", "3011H", "3101")
+            )
+            session.commit()
+        Process.process_libeds()
+
+    def test_topics_and_freshman_seminar_attributes_tag_the_class(self):
+        courses = [
+            catalog_course("1911", [("FSEM", "FR SEMINAR")]),
+            catalog_course("3000", [("TOP", "TOPICS"), ("DELM", "08")]),
+            catalog_course("3011H", [("HON", "HON"), ("CLE", "HIS"), ("CLE", "WI")]),
+            catalog_course("3101", [("ONL", "ONLINE")]),
+        ]
+        response = MagicMock()
+        response.__enter__.return_value.json.return_value = {"courses": courses}
+
+        with self.Session() as session:
+            dept_dist = session.query(DepartmentDistribution).one()
+        with patch("src.enhance.courseInfo.requests.get", return_value=response):
+            CourseInfoEnhance().enhance_helper(dept_dist)
+
+        with self.Session() as session:
+            tags = {
+                class_dist.course_num: sorted(libed.name for libed in class_dist.libeds)
+                for class_dist in session.query(ClassDistribution)
+            }
+        self.assertEqual(
+            tags,
+            {
+                "1911": ["Freshman Seminar"],
+                "3000": ["Topics Course"],
+                "3011H": ["Historical Perspectives", "Honors", "Writing Intensive"],
+                "3101": [],
+            },
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

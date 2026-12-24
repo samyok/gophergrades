@@ -7,7 +7,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Professor, TermDistribution
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
 
@@ -317,6 +317,61 @@ class CorrectDepartmentNamesTest(unittest.TestCase):
                 ("UMNTC", "ID"): "Interdepartmental Study",
                 ("UMNTC", "IMBA"): "Industry Master of Business Administration",
                 ("UMNDL", "EES"): "Earth & Environmental Sciences",
+            },
+        )
+
+
+class TagTopicsCoursesAndFreshmanSeminarsTest(unittest.TestCase):
+    def test_catalog_topics_courses_and_freshman_seminars_get_their_tag(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(campus, dept_abbr, course_num, libeds=()):
+            return ClassDistribution(
+                campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="Class", total_students=0, total_grades={}, libeds=list(libeds)
+            )
+
+        with Session(engine) as session:
+            honors, topics = Libed(name="Honors"), Libed(name="Topics Course")
+            session.add_all(
+                [
+                    DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr)
+                    for campus, dept_abbr in (("UMNTC", "HIST"), ("UMNTC", "POL"), ("UMNRO", "HIST"), ("UMNDL", "HIST"))
+                ]
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "HIST", "3000"),
+                    new_class("UMNTC", "HIST", "1911"),
+                    new_class("UMNTC", "HIST", "3011H", [honors]),
+                    new_class("UMNTC", "HIST", "5900", [topics]),  # already tagged, and in the catalog list
+                    new_class("UMNTC", "POL", "4910", [topics]),  # tagged by an earlier import, no longer in the catalog
+                    new_class("UMNRO", "HIST", "3000"),  # the catalog lists HIST 3000 as a topics course on UMNTC only
+                    new_class("UMNDL", "HIST", "1911"),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "c9f1a47d3e58_tag_topics_courses_and_freshman_seminars.py")
+        upgrade(engine, "c9f1a47d3e58_tag_topics_courses_and_freshman_seminars.py")
+
+        with Session(engine) as session:
+            tags = {
+                (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): [libed.name for libed in class_dist.libeds]
+                for class_dist in session.query(ClassDistribution)
+            }
+            libed_names = sorted(libed.name for libed in session.query(Libed))
+        self.assertEqual(libed_names, ["Freshman Seminar", "Honors", "Topics Course"])
+        self.assertEqual(
+            tags,
+            {
+                ("UMNTC", "HIST", "3000"): ["Topics Course"],
+                ("UMNTC", "HIST", "1911"): ["Freshman Seminar"],
+                ("UMNTC", "HIST", "3011H"): ["Honors"],
+                ("UMNTC", "HIST", "5900"): ["Topics Course"],
+                ("UMNTC", "POL", "4910"): ["Topics Course"],
+                ("UMNRO", "HIST", "3000"): [],
+                ("UMNDL", "HIST", "1911"): [],
             },
         )
 

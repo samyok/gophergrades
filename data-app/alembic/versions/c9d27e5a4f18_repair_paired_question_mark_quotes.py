@@ -1,7 +1,7 @@
 """Repair paired question marks that stand for lost quotation marks in class titles and descriptions
 
 Revision ID: c9d27e5a4f18
-Revises: b6e4d10c7a29
+Revises: c9f1a47d3e58
 Create Date: 2026-12-24 23:30:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'c9d27e5a4f18'
-down_revision = 'b6e4d10c7a29'
+down_revision = 'c9f1a47d3e58'
 branch_labels = None
 depends_on = None
 
