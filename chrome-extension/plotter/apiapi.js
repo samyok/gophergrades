@@ -64,7 +64,7 @@ class SBAPI {
 
     // a row with a single date is a one-off such as an exam, not a weekly class
     const weeklyMeetings = meetings
-        .filter(meeting => meeting.start_date !== meeting.end_date)
+        .filter(({start_date, end_date}) => start_date == null || start_date !== end_date)
         .map(meeting => {
           const {
               start_time,
