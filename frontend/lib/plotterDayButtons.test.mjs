@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+
+const source = readFileSync(
+  new URL("../../chrome-extension/plotter/main.js", import.meta.url),
+  "utf8"
+);
+
+const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+// main.js is a plain content script, so load it the way the browser does,
+// with only the parts of the page that the day buttons touch.
+const loadPlotter = () => {
+  let buttons = {};
+  const context = vm.createContext({
+    chrome: {
+      storage: { sync: { get: async () => ({ settings: {} }) } },
+      runtime: { getURL: (path) => path },
+    },
+    MutationObserver: class {
+      observe() {}
+    },
+    htmlToElement: () => ({ style: {} }),
+    debug: () => {},
+    document: {
+      body: { appendChild: () => {} },
+      querySelector: (selector) =>
+        selector === "#rightside"
+          ? { children: [], insertBefore: () => {} }
+          : buttons[selector],
+    },
+  });
+  vm.runInContext(source, context);
+
+  // Schedule Builder replaces the whole view on a Calendar/Agenda switch,
+  // so every createUI() call starts from freshly built buttons.
+  const createUI = () => {
+    buttons = Object.fromEntries(
+      days.map((day) => [`#gg-plotter-${day}-btn`, { className: "btn btn-default" }])
+    );
+    vm.runInContext("createUI()", context);
+    return buttons;
+  };
+  const activeDays = () =>
+    days.filter((day) => buttons[`#gg-plotter-${day}-btn`].className.includes("active"));
+  // declared with let, so it is not a property of the context
+  const daySelected = () => vm.runInContext("daySelected", context);
+
+  return { createUI, activeDays, daySelected };
+};
+
+test("the map opens with Monday highlighted", () => {
+  const plotter = loadPlotter();
+  plotter.createUI();
+
+  assert.deepEqual(plotter.activeDays(), ["monday"]);
+});
+
+test("the highlighted day is still the drawn day after a view switch", async () => {
+  const plotter = loadPlotter();
+  const buttons = plotter.createUI();
+  await buttons["#gg-plotter-wednesday-btn"].onclick();
+  assert.deepEqual(plotter.activeDays(), ["wednesday"]);
+
+  plotter.createUI();
+
+  assert.equal(plotter.daySelected(), "Wednesday");
+  assert.deepEqual(plotter.activeDays(), ["wednesday"]);
+});
