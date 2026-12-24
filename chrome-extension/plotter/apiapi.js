@@ -127,6 +127,7 @@ class SBSection {
     const onDay = this.meetings.filter(meeting => meeting.days[day])
     // the API splits a meeting into one row per part of the term, e.g. around an exam
     return onDay.filter((meeting, i) =>
-        onDay.findIndex(other => other.startTime === meeting.startTime) === i)
+        onDay.findIndex(other => other.startTime === meeting.startTime
+            && other.building === meeting.building) === i)
   }
 }

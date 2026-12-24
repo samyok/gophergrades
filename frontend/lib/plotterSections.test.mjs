@@ -213,7 +213,7 @@ test("a class that meets only on single dates is drawn on their weekday", async 
   assert.deepEqual(await stopsOn("Monday", [seminar]), []);
 });
 
-test("a meeting split into two parts of the term is drawn once", async () => {
+test("a meeting split into two parts of the term is drawn once per building", async () => {
   const split = {
     id: 17891,
     meetings: [
@@ -223,6 +223,17 @@ test("a meeting split into two parts of the term is drawn once", async () => {
   };
 
   assert.deepEqual(await stopsOn("Monday", [split]), [[17891, "Lind Hall"]]);
+
+  // CLA 1005 moves to another building partway through the term
+  const [early, late] = split.meetings;
+  const moved = {
+    id: 17198,
+    meetings: [early, { ...late, room: { building: "Appleby Hall" } }],
+  };
+  assert.deepEqual(await stopsOn("Monday", [moved]), [
+    [17198, "Lind Hall"],
+    [17198, "Appleby Hall"],
+  ]);
 });
 
 test("hovering a class brings each of its stops that day to the front", () => {
