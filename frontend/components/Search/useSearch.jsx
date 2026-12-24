@@ -3,22 +3,18 @@ import debounce from "lodash/debounce";
 import { useRouter } from "next/router";
 import { getSearchUrl } from "../../lib/searchUrl";
 
+import { isBlankSearch } from "../../lib/blankSearch";
 import { createLatestSearch } from "../../lib/latestSearch";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 
 export const useSearch = () => {
   const router = useRouter();
-  const query = firstQueryValue(router.query?.q) ?? "";
+  const urlQuery = firstQueryValue(router.query?.q) ?? "";
+  const query = isBlankSearch(urlQuery) ? "" : urlQuery;
   const [search, setSearch] = useState(query ?? "");
   const [searchResults, setSearchResults] = useState(null);
   const [showPage, setShowPage] = useState(!query);
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
-
-  const debouncedShowPage = useRef(
-    debounce(() => {
-      setShowPage(true);
-    }, 750)
-  ).current;
 
   const debouncedSearch = useRef(
     debounce((text) => {
@@ -31,20 +27,16 @@ export const useSearch = () => {
 
   const handleChange = (value) => {
     latestSearch.cancel();
+    if (isBlankSearch(value)) {
+      setSearch("");
+      setShowPage(true);
+      debouncedSearch.cancel();
+      return;
+    }
     setSearch(value);
     setShowPage(false);
-    if (value === "") {
-      debouncedShowPage();
-      debouncedSearch.cancel();
-    } else if (value.trim() === "") {
-      setSearchResults(null);
-      debouncedShowPage.cancel();
-      debouncedSearch.cancel();
-    } else {
-      setSearchResults(null);
-      debouncedShowPage.cancel();
-      debouncedSearch(value);
-    }
+    setSearchResults(null);
+    debouncedSearch(value);
   };
 
   useEffect(() => {
