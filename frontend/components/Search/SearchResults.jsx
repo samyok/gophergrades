@@ -16,7 +16,7 @@ const ChromeExtensionBanner = dynamic(import("../ChromeExtensionBanner"), {
   ssr: false,
 });
 
-const Classes = ({ searchResults, onClick }) => {
+const Classes = ({ searchResults, onNavigate }) => {
   if (
     searchResults === null ||
     !searchResults.success ||
@@ -34,7 +34,7 @@ const Classes = ({ searchResults, onClick }) => {
         <Card
           key={row.class_name}
           href={`/class/${row.class_name.replace(/ /g, "")}`}
-          onClick={onClick}
+          onNavigate={onNavigate}
         >
           {row.class_name} - {row.class_desc}
         </Card>
@@ -43,7 +43,7 @@ const Classes = ({ searchResults, onClick }) => {
   );
 };
 
-const Departments = ({ searchResults, onClick }) => {
+const Departments = ({ searchResults, onNavigate }) => {
   if (
     searchResults === null ||
     !searchResults.success ||
@@ -58,7 +58,11 @@ const Departments = ({ searchResults, onClick }) => {
         Departments
       </Heading>
       {searchResults.data.departments.map((row) => (
-        <Card key={row.id} href={`/dept/${row.dept_abbr}`} onClick={onClick}>
+        <Card
+          key={row.id}
+          href={`/dept/${row.dept_abbr}`}
+          onNavigate={onNavigate}
+        >
           {row.dept_abbr} - {row.dept_name}
         </Card>
       ))}{" "}
@@ -66,7 +70,7 @@ const Departments = ({ searchResults, onClick }) => {
   );
 };
 
-const Professors = ({ searchResults, onClick }) => {
+const Professors = ({ searchResults, onNavigate }) => {
   if (
     searchResults === null ||
     !searchResults.success ||
@@ -81,7 +85,7 @@ const Professors = ({ searchResults, onClick }) => {
         Instructors
       </Heading>
       {searchResults.data.professors.map((row) => (
-        <Card key={row.id} href={`/inst/${row.id}`} onClick={onClick}>
+        <Card key={row.id} href={`/inst/${row.id}`} onNavigate={onNavigate}>
           {row.name}
         </Card>
       ))}{" "}
@@ -110,7 +114,7 @@ export default function SearchResults({
   onRetry,
   pageShown: [showPage, setShowPage],
 }) {
-  const clickHandler = () => {
+  const handleNavigate = () => {
     setShowPage(true);
   };
   const [showAlert, setShowAlert] = useState(true);
@@ -175,9 +179,12 @@ export default function SearchResults({
             Loading...
           </Heading>
         )}
-        <Departments searchResults={searchResults} onClick={clickHandler} />
-        <Classes searchResults={searchResults} onClick={clickHandler} />
-        <Professors searchResults={searchResults} onClick={clickHandler} />
+        <Departments
+          searchResults={searchResults}
+          onNavigate={handleNavigate}
+        />
+        <Classes searchResults={searchResults} onNavigate={handleNavigate} />
+        <Professors searchResults={searchResults} onNavigate={handleNavigate} />
       </VStack>
     </Collapse>
   );
