@@ -5,12 +5,14 @@ import {
   Spinner,
   Text,
   useMediaQuery,
+  VisuallyHidden,
   VStack,
 } from "@chakra-ui/react";
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Card from "../Card";
 import { searchDurations } from "../../lib/config";
+import { searchStatusMessage } from "../../lib/searchStatus.mjs";
 
 const ChromeExtensionBanner = dynamic(import("../ChromeExtensionBanner"), {
   ssr: false,
@@ -127,66 +129,78 @@ export default function SearchResults({
     );
   }, []);
   return (
-    <Collapse
-      in={!showPage}
-      transition={{
-        exit: { duration: searchDurations.enter },
-        enter: {
-          duration: (3 * searchDurations.exit) / 4,
-          delay: searchDurations.exit / 8,
-        },
-      }}
-      width={"100%"}
-    >
-      <VStack
-        spacing={4}
+    <>
+      {/* outside the Collapse: a status hidden with it would start a search
+          already saying "Loading results", and so announce nothing */}
+      <VisuallyHidden role={"status"}>
+        {showPage ? "" : searchStatusMessage(searchResults)}
+      </VisuallyHidden>
+      <Collapse
+        in={!showPage}
+        transition={{
+          exit: { duration: searchDurations.enter },
+          enter: {
+            duration: (3 * searchDurations.exit) / 4,
+            delay: searchDurations.exit / 8,
+          },
+        }}
         width={"100%"}
-        align={"start"}
-        px={2}
-        pt={2}
-        pb={16}
-        minH={"75vh"}
       >
-        <Heading as={titleAs} pt={4}>
-          Search Results for &ldquo;{search.trim()}&rdquo;
-        </Heading>
-        <Collapse
-          className={"hide-if-extension-downloaded"}
-          in={!isMobile && showAlert}
-          style={{
-            width: "100%",
-          }}
+        <VStack
+          spacing={4}
+          width={"100%"}
+          align={"start"}
+          px={2}
+          pt={2}
+          pb={16}
+          minH={"75vh"}
         >
-          <ChromeExtensionBanner
-            source={"search"}
-            setShowAlert={setShowAlert}
-          />
-        </Collapse>
-        {searchResults?.success === false && <SearchError onRetry={onRetry} />}
-        {/* no results box: */}
-        {searchResults?.success &&
-          searchResults.data.classes.length +
-            searchResults.data.professors.length +
-            searchResults.data.departments.length ===
-            0 && (
+          <Heading as={titleAs} pt={4}>
+            Search Results for &ldquo;{search.trim()}&rdquo;
+          </Heading>
+          <Collapse
+            className={"hide-if-extension-downloaded"}
+            in={!isMobile && showAlert}
+            style={{
+              width: "100%",
+            }}
+          >
+            <ChromeExtensionBanner
+              source={"search"}
+              setShowAlert={setShowAlert}
+            />
+          </Collapse>
+          {searchResults?.success === false && (
+            <SearchError onRetry={onRetry} />
+          )}
+          {/* no results box: */}
+          {searchResults?.success &&
+            searchResults.data.classes.length +
+              searchResults.data.professors.length +
+              searchResults.data.departments.length ===
+              0 && (
+              <Heading size={"md"} pt={4}>
+                No results found.
+              </Heading>
+            )}
+          {/* Loading indicator: */}
+          {searchResults === null && (
             <Heading size={"md"} pt={4}>
-              No results found.
+              <Spinner size={"sm"} mr={2} />
+              Loading...
             </Heading>
           )}
-        {/* Loading indicator: */}
-        {searchResults === null && (
-          <Heading size={"md"} pt={4}>
-            <Spinner size={"sm"} mr={2} />
-            Loading...
-          </Heading>
-        )}
-        <Departments
-          searchResults={searchResults}
-          onNavigate={handleNavigate}
-        />
-        <Classes searchResults={searchResults} onNavigate={handleNavigate} />
-        <Professors searchResults={searchResults} onNavigate={handleNavigate} />
-      </VStack>
-    </Collapse>
+          <Departments
+            searchResults={searchResults}
+            onNavigate={handleNavigate}
+          />
+          <Classes searchResults={searchResults} onNavigate={handleNavigate} />
+          <Professors
+            searchResults={searchResults}
+            onNavigate={handleNavigate}
+          />
+        </VStack>
+      </Collapse>
+    </>
   );
 }
