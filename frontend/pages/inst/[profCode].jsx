@@ -93,6 +93,7 @@ export default function Prof({ profData }) {
         <SearchResults
           searchResults={searchResults}
           search={search}
+          onRetry={() => handleChange(search)}
           pageShown={[showPage, setShowPage]}
         />
         <Collapse
