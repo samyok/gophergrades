@@ -133,7 +133,12 @@ label {
 }
 
 .round input[type="checkbox"] {
-  visibility: hidden;
+  opacity: 0;
+}
+
+.round input[type="checkbox"]:focus-visible + label {
+  outline: 2px solid #49080F;
+  outline-offset: 2px;
 }
 
 .round input[type="checkbox"]:checked + label {
