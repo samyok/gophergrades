@@ -15,7 +15,7 @@ import SearchBar from "../../components/Search/SearchBar";
 import { getInstructorClassCards, getInstructorInfo } from "../../lib/db";
 import { isInstructorId } from "../../lib/instructorId.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
-import { cacheSuccessfulPage } from "../../lib/cacheControl.mjs";
+import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -154,7 +154,7 @@ export default function Prof({ profData }) {
   );
 }
 
-async function getInstructorProps({ params }) {
+export async function getServerSideProps({ res, params }) {
   if (!params.profCode) {
     return {
       redirect: {
@@ -181,6 +181,7 @@ async function getInstructorProps({ params }) {
 
   const distributions = await getInstructorClassCards(profCode);
 
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       profData: {
@@ -190,5 +191,3 @@ async function getInstructorProps({ params }) {
     },
   };
 }
-
-export const getServerSideProps = cacheSuccessfulPage(getInstructorProps);

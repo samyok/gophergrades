@@ -22,7 +22,7 @@ import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { filterByInstructor } from "../../lib/instructorFilter.mjs";
-import { cacheSuccessfulPage } from "../../lib/cacheControl.mjs";
+import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -211,7 +211,7 @@ export default function Class({ classData, staticFilter }) {
   );
 }
 
-async function getClassProps({ params, query }) {
+export async function getServerSideProps({ res, params, query }) {
   if (!params.classCode) {
     return {
       redirect: {
@@ -255,6 +255,7 @@ async function getClassProps({ params, query }) {
     }
   }
 
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       classData: {
@@ -265,5 +266,3 @@ async function getClassProps({ params, query }) {
     },
   };
 }
-
-export const getServerSideProps = cacheSuccessfulPage(getClassProps);

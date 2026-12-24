@@ -13,7 +13,7 @@ import { departmentDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassCardsInDept, getDeptInfo } from "../../lib/db";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
-import { cacheSuccessfulPage } from "../../lib/cacheControl.mjs";
+import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -125,7 +125,7 @@ export default function Dept({ deptData }) {
   );
 }
 
-async function getDeptProps({ params }) {
+export async function getServerSideProps({ res, params }) {
   if (!params.deptCode) {
     return {
       redirect: {
@@ -150,6 +150,7 @@ async function getDeptProps({ params }) {
 
   const distributions = await getClassCardsInDept(deptCode);
 
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       deptData: {
@@ -159,5 +160,3 @@ async function getDeptProps({ params }) {
     },
   };
 }
-
-export const getServerSideProps = cacheSuccessfulPage(getDeptProps);
