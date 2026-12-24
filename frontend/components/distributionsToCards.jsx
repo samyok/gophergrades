@@ -101,6 +101,7 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                       1
                     )} out of 5`}
                     py={1}
+                    flexShrink={0}
                   >
                     {dist.rating.toFixed(1)}
                     <Show breakpoint={"(min-width: 450px)"}>
