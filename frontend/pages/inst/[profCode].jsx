@@ -155,7 +155,6 @@ export default function Prof({ profData }) {
 }
 
 export async function getServerSideProps({ res, params }) {
-  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   if (!params.profCode) {
     return {
       redirect: {
@@ -182,6 +181,7 @@ export async function getServerSideProps({ res, params }) {
 
   const distributions = await getInstructorClassCards(profCode);
 
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       profData: {
