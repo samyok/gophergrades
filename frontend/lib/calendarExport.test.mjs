@@ -12,8 +12,8 @@ const calendarDir = new URL(
 const loadCalendarScripts = ({ alert, sendMessage, document } = {}) => {
   const context = vm.createContext({
     console: { log() {}, error() {} },
-    MutationObserver: class {
-      observe() {}
+    MutationObserver: function MutationObserver() {
+      this.observe = () => {};
     },
     chrome: { runtime: { getURL: (path) => path, sendMessage } },
     document: { body: {}, ...document },
@@ -71,17 +71,18 @@ const detailLinesFor = (type) => [
   " Keller Hall 3-210 ",
 ];
 
-test("the three known meeting types read as before", async () => {
-  for (const type of ["Lecture", "Discussion", "Laboratory"]) {
-    assert.equal(await scrapedMeetingType(detailLinesFor(type)), type);
-  }
-});
+const assertTypesRead = (types) =>
+  Promise.all(
+    types.map(async (type) =>
+      assert.equal(await scrapedMeetingType(detailLinesFor(type)), type)
+    )
+  );
 
-test("any other meeting type is read instead of throwing", async () => {
-  for (const type of ["Seminar", "Studio", "Field Work", "Independent Study"]) {
-    assert.equal(await scrapedMeetingType(detailLinesFor(type)), type);
-  }
-});
+test("the three known meeting types read as before", () =>
+  assertTypesRead(["Lecture", "Discussion", "Laboratory"]));
+
+test("any other meeting type is read instead of throwing", () =>
+  assertTypesRead(["Seminar", "Studio", "Field Work", "Independent Study"]));
 
 test("a meeting with no type line still exports, without a type", async () => {
   assert.equal(await scrapedMeetingType(detailLinesFor("").slice(1)), "");
