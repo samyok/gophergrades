@@ -35,8 +35,13 @@ test("instructors sharing a last name are all returned", () => {
   ]);
 });
 
-test("without a last-name match, names containing the filter are returned", () => {
+test("without a last-name match, part of a hyphenated last name matches", () => {
   assert.deepEqual(names(WRIT1301, "Thornton"), ["Aleisha Smith-Thornton"]);
+});
+
+test("a filter that is only inside a name matches nobody", () => {
+  // AAS 3303W has no instructor named Li.
+  assert.deepEqual(names(["Charlie Saini", "Jasmine Tang"], "Li"), []);
 });
 
 test("no instructor matching the filter returns nothing", () => {
