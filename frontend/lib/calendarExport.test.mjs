@@ -530,3 +530,35 @@ test("two half-semester classes with no week in common both export", async () =>
     halves
   );
 });
+
+// MyU writes the days as one letter each, except "Th" and, by the scraper's
+// own day patterns, "Su" and "Sa": the day text is not always 7 characters.
+const weekendClass = (name, days, dayText) => ({
+  courseNum: name.replace(/\D/g, ""),
+  name,
+  days,
+  daysAndTimes: `${dayText} 10:00 AM - 11:15 AM`,
+  weekTime: "10:00 - 11:15 AM",
+  dates: ["09/02/2025", "12/10/2025"],
+});
+
+test("weekend classes export on their own days", async () => {
+  const until = "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=";
+  const { recurring } = await exportSchedule(
+    [
+      weekendClass("ART 1601", [6], "------Sa"),
+      weekendClass("ART 1602", [4, 6], "----Th-Sa"),
+      weekendClass("ART 1603", [1, 3, 5, 6], "-M-W-FSa"),
+      weekendClass("ART 1604", [0], "Su------"),
+      weekendClass("ART 1605", [0, 6], "Su-----Sa"),
+    ],
+    "2025-09-08"
+  );
+  assert.deepEqual(recurring, {
+    "ART 1601": ["20250906T100000", `${until}SA`],
+    "ART 1602": ["20250904T100000", `${until}TH,SA`],
+    "ART 1603": ["20250903T100000", `${until}MO,WE,FR,SA`],
+    "ART 1604": ["20250907T100000", `${until}SU`],
+    "ART 1605": ["20250906T100000", `${until}SU,SA`],
+  });
+});
