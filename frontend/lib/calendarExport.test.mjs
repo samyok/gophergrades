@@ -38,21 +38,24 @@ const loadCalendarScripts = ({ alert, sendMessage, document } = {}) => {
 };
 
 // The parts of a MyU `.myu_calendar-class` element that the scraper reads.
-const meetingElement = (detailLines) => {
+const meetingElement = (
+  detailLines,
+  { courseNum = "12345", name = "CSCI 8970", fullDate = "20250908" } = {}
+) => {
   const children = {
     ".myu_calendar-class-details": { innerHTML: detailLines.join("<br>") },
-    ".myu_calendar-class-name": { innerText: "CSCI 8970 (001) Colloquium" },
-    ".myu_calendar-class-name-color-referencer": { innerText: "CSCI 8970" },
+    ".myu_calendar-class-name": { innerText: `${name} (001) Colloquium` },
+    ".myu_calendar-class-name-color-referencer": { innerText: name },
   };
   const attributes = {
     "data-strm": "1259",
-    "data-class-nbr": "12345",
-    "data-fulldate": "20250908",
+    "data-class-nbr": courseNum,
+    "data-fulldate": fullDate,
   };
   return {
     classList: { contains: () => false },
     dataset: { institution: "UMNTC" },
-    getAttribute: (name) => attributes[name],
+    getAttribute: (attribute) => attributes[attribute],
     querySelector: (selector) => children[selector],
   };
 };
@@ -251,35 +254,15 @@ const meetingsInWeekOf = (courses, day) => {
         (date) =>
           date >= usDate(course.dates[0]) && date <= usDate(course.dates[1])
       )
-      .map((date) => {
-        const children = {
-          ".myu_calendar-class-details": {
-            innerHTML: ["Lecture", course.weekTime, " Cooke Hall 215 "].join(
-              "<br>"
-            ),
-          },
-          ".myu_calendar-class-name": {
-            innerText: `${course.name} (001) Class`,
-          },
-          ".myu_calendar-class-name-color-referencer": {
-            innerText: course.name,
-          },
-        };
-        const attributes = {
-          "data-strm": "1259",
-          "data-class-nbr": course.courseNum,
-          "data-fulldate": new Date(date)
+      .map((date) =>
+        meetingElement(["Lecture", course.weekTime, " Cooke Hall 215 "], {
+          ...course,
+          fullDate: new Date(date)
             .toISOString()
             .slice(0, 10)
             .replaceAll("-", ""),
-        };
-        return {
-          classList: { contains: () => false },
-          dataset: { institution: "UMNTC" },
-          getAttribute: (name) => attributes[name],
-          querySelector: (selector) => children[selector],
-        };
-      })
+        })
+      )
   );
 };
 
