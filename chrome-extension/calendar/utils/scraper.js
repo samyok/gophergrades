@@ -265,15 +265,19 @@ const scraperSecondPass = (weeks, coursesInfo) => {
       // for meeting in model week, ensure that it appears in the actual week. if it doesn't, add it to the excluded meetings list
       for (let hash of modelWeekKeys) {
         if (thisWeekHT[hash] == null) {
-          let dayOfWeek = modelWeekHT[hash].day;
+          const { course, day: dayOfWeek } = modelWeekHT[hash];
           // console.log(dayOfWeek)
           const excludedDate = new Date(week.sundayDate.getTime()); // make copy of the sunday
           excludedDate.setDate(excludedDate.getDate() + dayOfWeek); // then shift the date to the correct day of week
           // console.log(excludedDate)
 
+          // a course only misses a meeting between its own first and last day
+          const [firstDay, lastDay] = course.dateRange;
+          if (excludedDate < firstDay || excludedDate > lastDay) continue;
+
           console.log(`[GG] Excluded meeting found! hash: ${hash}`);
           console.log(`[GG] date: ${excludedDate}`)
-          modelWeekHT[hash].course.excludedDates.push(excludedDate);
+          course.excludedDates.push(excludedDate);
         }
       }
 
@@ -306,55 +310,86 @@ const scraperSecondPass = (weeks, coursesInfo) => {
 
 // Scraping up all meeting times, including catching when classes are canceled for holidays
 // General game plan:
-// 1. pick a sample week (which week best to pick?), then grab all the course numbers in it
+// 1. pick a sample week, then grab all the course numbers in it
 // 2. Then get the general course info for each of those course numbers, store it somewhere
-// 3. Then take one of the `dateRange`s (they're all the same) and scrape through the whole thing to find instances of when a class should appear but it doesn't. store this somehow
+// 3. Then scrape every week those courses span, plus a week either side. A course found there that is new
+//    (one that does not meet in the sample week, e.g. a half-semester course) goes back through 2 and 3
+// 4. Finally compare every week with the courses to find when a class should appear but it doesn't
 console.log("[GG] scraper.js runs!");
 
 /**
  * Given a date, returns info on each course meeting in the semester containing that date. Also returns generally-true info about the courses in the semester
- * @param {string} [sampleDateString="today"] // format: "yyyy-mm-dd". Note: this should be a *representative week of the semester*, not breaktime
+ * @param {string} [sampleDateString="today"] // format: "yyyy-mm-dd". Note: this should be a week of the semester with at least one class meeting, not breaktime
  * @returns {Object} {weeks {List<WeekObject>}, coursesInfo {List<CourseObject>}, additionalMeetings {List<MeetingObject>}}// has fields `.weeks` and `.coursesInfo`
  * `.weeks` is a doubly-nested array of every single class meeting in the semester
- * `.coursesInfo` is the general course info (e.g. term start and end days) for each class *found in the sample week*
+ * `.coursesInfo` is the general course info (e.g. term start and end days) for each class that meets during the semester
  */
 const scrapeASemester = async (sampleDateString = "today") => {
-  // NOTE: sampleWeek is just an array of meeting objects
-  let sampleWeek = (await weekToJSON(sampleDateString)).meetingObjects; // samples from the sample week
-  let term = sampleWeek[0].term; // extracts term. we'll need this later
-  let institution = sampleWeek[0].institution;
+  const sampleWeek = await weekToJSON(sampleDateString);
+  const { term, institution } = sampleWeek.meetingObjects[0];
+  const termMeetingsOnly = (week) => ({
+    ...week,
+    meetingObjects: week.meetingObjects.filter(
+      (meeting) => meeting.term === term
+    ),
+  });
 
-  let courseNums = [];
-  for (let meeting of sampleWeek) {
-    if (!courseNums.includes(meeting.courseNum)) {
-      courseNums.push(meeting.courseNum);
+  const coursesInfo = []; // general class info for all the courses you're enrolled in
+  const weeksBySunday = new Map([
+    [sampleWeek.sundayDate.getTime(), termMeetingsOnly(sampleWeek)],
+  ]);
+  const unreadCourseNums = () => {
+    const readCourseNums = coursesInfo.map((course) => course.courseNum);
+    const courseNums = [...weeksBySunday.values()].flatMap((week) =>
+      week.meetingObjects.map((meeting) => meeting.courseNum)
+    );
+    return [...new Set(courseNums)].filter(
+      (courseNum) => !readCourseNums.includes(courseNum)
+    );
+  };
+
+  for (
+    let courseNums = unreadCourseNums();
+    courseNums.length > 0;
+    courseNums = unreadCourseNums()
+  ) {
+    coursesInfo.push(
+      ...(await Promise.all(
+        courseNums.map((courseNum) =>
+          generalClassInfo(term, courseNum, institution)
+        )
+      ))
+    ); // concurrency, yo!
+
+    // from a week before the earliest course starts to a week after the latest one ends, so we can be sure we got everything
+    const startDate = new Date(
+      Math.min(...coursesInfo.map((course) => course.dateRange[0]))
+    );
+    startDate.setDate(startDate.getDate() - 7);
+    const endDate = new Date(
+      Math.max(...coursesInfo.map((course) => course.dateRange[1]))
+    );
+    endDate.setDate(endDate.getDate() + 7);
+
+    // `date` is a date lying in the week of interest. step size is one week
+    const newWeeksPromises = [];
+    for (
+      let date = startDate;
+      date <= endDate;
+      date.setDate(date.getDate() + 7)
+    ) {
+      if (!weeksBySunday.has(sundayThisWeek(date).getTime())) {
+        newWeeksPromises.push(weekToJSON(formatDate(date, "yyyy-mm-dd")));
+      }
+    }
+    for (const week of await Promise.all(newWeeksPromises)) {
+      weeksBySunday.set(week.sundayDate.getTime(), termMeetingsOnly(week));
     }
   }
 
-  // 2.
-  let coursesInfoPromises = []; // list containing general class info for all the courses you're enrolled in
-  for (let courseNum of courseNums) {
-    coursesInfoPromises.push(generalClassInfo(term, courseNum, institution));
-  }
-  let coursesInfo = await Promise.all(coursesInfoPromises); // concurrency, yo!
-
-  // 3: loop through week by week and do ...stuff
-  const startDate = coursesInfo[0].dateRange[0];
-  const endDate = new Date(coursesInfo[0].dateRange[1].getTime()); // a copy, so the course keeps its real last day
-  endDate.setDate(endDate.getDate() + 7); // pad an extra week onto endDate so we can be sure we got everything
-
-  // for loop from startDate to endDate. step size is one week
-  // `date` is a date lying in the week of interest
-  let weeksPromises = [];
-  for (
-    let date = new Date(startDate.getTime());
-    date <= endDate;
-    date.setDate(date.getDate() + 7)
-  ) {
-    let currentWeekData = weekToJSON(formatDate(date, "yyyy-mm-dd"));
-    weeksPromises.push(currentWeekData);
-  }
-  let weeks = await Promise.all(weeksPromises); // concurrency, yo!
+  const weeks = [...weeksBySunday.values()].sort(
+    (week, other) => week.sundayDate - other.sundayDate
+  );
 
   // soup up `coursesInfo` by pulling data out of `weeks`.
   let additionalMeetings = scraperSecondPass(weeks, coursesInfo);

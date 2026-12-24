@@ -162,7 +162,8 @@ test("the first class repeats until its own last day, not a week later", async (
 
 test("scraping and exporting a schedule creates no global variables", async () => {
   // One course listed for Wednesdays whose only scraped meeting is a Monday:
-  // every week has an excluded date and an additional meeting.
+  // each of the four scraped weeks has an additional meeting, and the one
+  // Wednesday within the course's dates is excluded.
   const cells = {
     "Days and Times": "---W--- 09:05 AM - 09:55 AM",
     "Meeting Dates": "09/08/2025 - 09/15/2025",
@@ -203,6 +204,200 @@ test("scraping and exporting a schedule creates no global variables", async () =
   );
 
   const [excludedDates, additionalMeetings] = exported;
-  assert.deepEqual([excludedDates, additionalMeetings], [3, 3]);
+  assert.deepEqual([excludedDates, additionalMeetings], [1, 4]);
   assert.deepEqual(Object.keys(context), globalsBefore);
+});
+
+// A fall schedule as MyU serves it: one full-semester class and two
+// half-semester ones, so no single week shows all three.
+const FULL_SEMESTER = {
+  courseNum: "20210",
+  name: "CSCI 2021",
+  days: [1, 3, 5],
+  daysAndTimes: "-M-W-F- 09:05 AM - 09:55 AM",
+  weekTime: "09:05 - 09:55 AM",
+  dates: ["09/02/2025", "12/10/2025"],
+};
+const FIRST_HALF = {
+  courseNum: "10070",
+  name: "PE 1007",
+  days: [2, 4],
+  daysAndTimes: "--T-Th-- 01:25 PM - 02:15 PM",
+  weekTime: "01:25 - 02:15 PM",
+  dates: ["09/02/2025", "10/20/2025"],
+};
+const SECOND_HALF = {
+  courseNum: "10150",
+  name: "PE 1015",
+  days: [2, 4],
+  daysAndTimes: "--T-Th-- 01:25 PM - 02:15 PM",
+  weekTime: "01:25 - 02:15 PM",
+  dates: ["10/21/2025", "12/10/2025"],
+};
+
+const usDate = (text) => {
+  const [month, day, year] = text.split("/");
+  return Date.UTC(year, month - 1, day);
+};
+
+// The schedule's meetings in the week (Sunday to Saturday) containing `day`.
+const meetingsInWeekOf = (courses, day) => {
+  const sunday = new Date(day);
+  sunday.setUTCDate(sunday.getUTCDate() - sunday.getUTCDay());
+  return courses.flatMap((course) =>
+    course.days
+      .map((weekday) => sunday.getTime() + weekday * 24 * 60 * 60 * 1000)
+      .filter(
+        (date) =>
+          date >= usDate(course.dates[0]) && date <= usDate(course.dates[1])
+      )
+      .map((date) => {
+        const children = {
+          ".myu_calendar-class-details": {
+            innerHTML: ["Lecture", course.weekTime, " Cooke Hall 215 "].join(
+              "<br>"
+            ),
+          },
+          ".myu_calendar-class-name": {
+            innerText: `${course.name} (001) Class`,
+          },
+          ".myu_calendar-class-name-color-referencer": {
+            innerText: course.name,
+          },
+        };
+        const attributes = {
+          "data-strm": "1259",
+          "data-class-nbr": course.courseNum,
+          "data-fulldate": new Date(date)
+            .toISOString()
+            .slice(0, 10)
+            .replaceAll("-", ""),
+        };
+        return {
+          classList: { contains: () => false },
+          dataset: { institution: "UMNTC" },
+          getAttribute: (name) => attributes[name],
+          querySelector: (selector) => children[selector],
+        };
+      })
+  );
+};
+
+// Exports `courses` (in the order MyU lists them) from the week of `sampleDate`
+// and returns each class's recurring event, plus the one-off events.
+const exportSchedule = async (courses, sampleDate) => {
+  const cellsOf = (course) => ({
+    "Days and Times": course.daysAndTimes,
+    "Meeting Dates": course.dates.join(" - "),
+    Room: "Cooke Hall 215",
+  });
+  // The scraper sets each page's innerHTML to what `fetch` returned (here, the
+  // URL it asked for), then queries it.
+  const createPage = () => ({
+    querySelector(selector) {
+      const params = new URL(this.innerHTML).searchParams;
+      if (selector === ".myu_calendar") {
+        const meetings = meetingsInWeekOf(courses, params.get("effdt"));
+        return meetings.length ? { querySelectorAll: () => meetings } : null;
+      }
+      const cells = cellsOf(
+        courses.find((course) => course.courseNum === params.get("CLASS_NBR"))
+      );
+      const row = {
+        querySelector: (cell) => ({
+          innerText: cells[cell.match(/data-th=["'](.*)["']/)[1]],
+        }),
+      };
+      return { querySelector: () => ({ querySelectorAll: () => [row] }) };
+    },
+  });
+  const context = loadCalendarScripts({
+    document: { createElement: createPage },
+  });
+  context.fetch = async (url) => ({ text: async () => url });
+
+  const exported = await vm.runInContext(
+    "(date) => scrapeASemester(date).then(dataToExportJSON)",
+    context
+  )(sampleDate);
+  return {
+    recurring: Object.fromEntries(
+      exported.courses.map(({ courseName, calendarStrings }) => [
+        courseName,
+        [
+          calendarStrings.dtStart,
+          calendarStrings.rRule,
+          ...calendarStrings.exDates,
+        ],
+      ])
+    ),
+    oneOffEvents: exported.additionalMeetings.length,
+  };
+};
+
+const EVERY_CLASS_RECURRING = {
+  recurring: {
+    "CSCI 2021": [
+      "20250903T090500",
+      "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=MO,WE,FR",
+    ],
+    "PE 1007": [
+      "20250902T132500",
+      "FREQ=WEEKLY;WKST=SU;UNTIL=20251020T235900;BYDAY=TU,TH",
+    ],
+    "PE 1015": [
+      "20251021T132500",
+      "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=TU,TH",
+    ],
+  },
+  oneOffEvents: 0,
+};
+
+test("a second-half class exports as a recurring event from a first-half week", async () => {
+  assert.deepEqual(
+    await exportSchedule(
+      [FULL_SEMESTER, FIRST_HALF, SECOND_HALF],
+      "2025-09-08"
+    ),
+    EVERY_CLASS_RECURRING
+  );
+});
+
+test("a first-half class exports as a recurring event from a second-half week", async () => {
+  assert.deepEqual(
+    await exportSchedule(
+      [FULL_SEMESTER, FIRST_HALF, SECOND_HALF],
+      "2025-11-03"
+    ),
+    EVERY_CLASS_RECURRING
+  );
+});
+
+test("the whole term exports when a half-semester class is listed first", async () => {
+  assert.deepEqual(
+    await exportSchedule(
+      [FIRST_HALF, FULL_SEMESTER, SECOND_HALF],
+      "2025-09-08"
+    ),
+    EVERY_CLASS_RECURRING
+  );
+});
+
+test("two half-semester classes with no week in common both export", async () => {
+  const { recurring } = EVERY_CLASS_RECURRING;
+  const halves = {
+    recurring: {
+      "PE 1007": recurring["PE 1007"],
+      "PE 1015": recurring["PE 1015"],
+    },
+    oneOffEvents: 0,
+  };
+  assert.deepEqual(
+    await exportSchedule([FIRST_HALF, SECOND_HALF], "2025-09-08"),
+    halves
+  );
+  assert.deepEqual(
+    await exportSchedule([FIRST_HALF, SECOND_HALF], "2025-11-03"),
+    halves
+  );
 });
