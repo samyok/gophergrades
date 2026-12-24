@@ -146,7 +146,7 @@ export default function SearchResults({
         pb={16}
         minH={"75vh"}
       >
-        <Heading pt={4}>
+        <Heading as={"h1"} pt={4}>
           Search Results for &ldquo;{search.trim()}&rdquo;
         </Heading>
         <Collapse

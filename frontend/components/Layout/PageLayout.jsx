@@ -14,7 +14,7 @@ const PageLayout = ({
     return (
       <>
         <MyHeading {...props} />
-        {children}
+        <Box as={"main"}>{children}</Box>
       </>
     );
   }
