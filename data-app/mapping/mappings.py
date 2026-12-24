@@ -699,9 +699,8 @@ libed_mapping = {
     "CLE_DSJ": "Race, Power, and Justice in the United States",
     "CLE_SOCS": "Social Sciences",
     "CLE_TS": "Technology and Society",
-    # Attributes below don't fit the family_id pattern and are matched by attribute_id alone
-    "FSEM": "Freshman Seminar",
-    "TOP": "Topics Course"    
+    "FSEM_FR SEMINAR": "Freshman Seminar",
+    "TOP_TOPICS": "Topics Course",
 }
 grade_mapping = {
     "A+": 4.3,
