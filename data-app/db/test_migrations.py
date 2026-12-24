@@ -99,5 +99,48 @@ class MergeProfessorsSplitByLetterCaseTest(unittest.TestCase):
             self.assertEqual(session.query(TermDistribution).count(), 7)
 
 
+class RepairClassPunctuationTest(unittest.TestCase):
+    def test_broken_punctuation_is_repaired_and_other_text_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("GCC", "3010"): ("Global Climate Challenge \x96 Creating Change", None),
+            ("GDBA", "7203"): ("Global Business", "China\x92s economy is the world\x92s second largest."),
+            ("CMBA", "5812"): ("Managing Orgs", "the complexity&#32;of orgs"),
+            ("POL", "4495"): ("Politics of Family", "working mothers, \u00e2\u00bf\u00bfchildfree\u00e2\u00bf\x9d advocates."),
+            ("AHS", "1602"): ("Health Careers", "dentistry - a dental clinic\u00e2\x80\u00a6) You will"),
+            ("HIST", "3514"): ("Water and Oil", "the far\u00e2\x80'reaching impacts"),
+            ("CHIC", "1112"): ("Chicana/o/x Studies", "part of the Am\ufffdricas."),
+            ("SPAN", "1001"): ("Beginning Spanish \u2013 Caf\u00e9", "R&D in the Am\u00e9ricas:\n\u2022 \u201cquotes\u201d"),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "d5f2a8c41e67_repair_class_punctuation.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("GCC", "3010"): ("Global Climate Challenge \u2013 Creating Change", None),
+                ("GDBA", "7203"): ("Global Business", "China\u2019s economy is the world\u2019s second largest."),
+                ("CMBA", "5812"): ("Managing Orgs", "the complexity of orgs"),
+                ("POL", "4495"): ("Politics of Family", "working mothers, \u201cchildfree\u201d advocates."),
+                ("AHS", "1602"): ("Health Careers", "dentistry - a dental clinic\u2026) You will"),
+                ("HIST", "3514"): ("Water and Oil", "the far-reaching impacts"),
+                ("CHIC", "1112"): ("Chicana/o/x Studies", "part of the Am\u00e9ricas."),
+                ("SPAN", "1001"): classes[("SPAN", "1001")],
+            },
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

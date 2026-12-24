@@ -24,6 +24,21 @@ class ClassTitleTest(unittest.TestCase):
         self.assertEqual(class_dist.class_desc, "Biliteracy Development in Dual Language/Immersion Classrooms")
 
 
+class ClassPunctuationTest(unittest.TestCase):
+    def test_windows_1252_punctuation_and_html_entities_are_repaired_when_stored(self):
+        class_dist = ClassDistribution(
+            class_desc="Global Climate Challenge \x96 Creating an Empowered Movement for Change",
+            onestop_desc="China\x92s economy \x93legalized\x94 the complexity&#32;of orgs &amp; teams\x85",
+        )
+        self.assertEqual(class_dist.class_desc, "Global Climate Challenge \u2013 Creating an Empowered Movement for Change")
+        self.assertEqual(class_dist.onestop_desc, "China\u2019s economy \u201clegalized\u201d the complexity of orgs & teams\u2026")
+
+    def test_text_without_broken_punctuation_is_stored_as_is(self):
+        description = "Les Am\u00e9ricas \u2013 R&D, caf\u00e9s & \u201cquotes\u201d;\nsecond line"
+        self.assertEqual(ClassDistribution(onestop_desc=description).onestop_desc, description)
+        self.assertIsNone(ClassDistribution(onestop_desc=None).onestop_desc)
+
+
 class DepartmentCampusTest(unittest.TestCase):
     def test_fresh_database_accepts_a_department_code_on_two_campuses(self):
         engine = create_engine("sqlite://")

@@ -1,3 +1,5 @@
+import html
+
 from sqlalchemy import Column, ForeignKeyConstraint, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship, sessionmaker, validates
@@ -11,6 +13,16 @@ Has definitions for Libeds, Distributions, Class Distributions, Professors, and 
 
 
 Base = declarative_base()
+
+# Windows-1252 punctuation (curly quotes, dashes, bullets) that arrives as the C1 control character with the same byte value.
+C1_CONTROL_TO_WINDOWS_1252 = {
+    code: char for code in range(0x80, 0xA0) if (char := bytes([code]).decode("cp1252", errors="ignore"))
+}
+
+
+def repair_punctuation(text: str) -> str:
+    """Decodes HTML entities and mis-decoded Windows-1252 punctuation, which browsers show as boxes or raw codes."""
+    return html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252)
 
 libedAssociationTable = Table(
     "libedAssociationTable",
@@ -107,7 +119,11 @@ class ClassDistribution(Base):
     @validates("class_desc")
     def normalize_class_desc(self, key: str, class_desc: str) -> str:
         # Source titles arrive with line breaks, tabs and padding, which search cannot match.
-        return " ".join(class_desc.split())
+        return " ".join(repair_punctuation(class_desc).split())
+
+    @validates("onestop_desc")
+    def repair_onestop_desc(self, key: str, onestop_desc: str | None) -> str | None:
+        return onestop_desc and repair_punctuation(onestop_desc)
 
     def __str__(self) -> str:
         return f"{self.dept_abbr} {self.course_num}: {self.total_grades}"
