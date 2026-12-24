@@ -305,79 +305,12 @@ const exportSchedule = async (courses, sampleDate) => {
     context
   )(sampleDate);
   const recurring = {};
-  for (const { courseName, calendarStrings } of exported.courses) {
+  exported.courses.forEach(({ courseName, calendarStrings }) => {
     const { dtStart, rRule, exDates } = calendarStrings;
     (recurring[courseName] ??= []).push(dtStart, rRule, ...exDates);
-  }
+  });
   return { recurring, oneOffEvents: exported.additionalMeetings.length };
 };
-
-const EVERY_CLASS_RECURRING = {
-  recurring: {
-    "CSCI 2021": [
-      "20250903T090500",
-      "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=MO,WE,FR",
-    ],
-    "PE 1007": [
-      "20250902T132500",
-      "FREQ=WEEKLY;WKST=SU;UNTIL=20251020T235900;BYDAY=TU,TH",
-    ],
-    "PE 1015": [
-      "20251021T132500",
-      "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=TU,TH",
-    ],
-  },
-  oneOffEvents: 0,
-};
-
-test("a second-half class exports as a recurring event from a first-half week", async () => {
-  assert.deepEqual(
-    await exportSchedule(
-      [FULL_SEMESTER, FIRST_HALF, SECOND_HALF],
-      "2025-09-08"
-    ),
-    EVERY_CLASS_RECURRING
-  );
-});
-
-test("a first-half class exports as a recurring event from a second-half week", async () => {
-  assert.deepEqual(
-    await exportSchedule(
-      [FULL_SEMESTER, FIRST_HALF, SECOND_HALF],
-      "2025-11-03"
-    ),
-    EVERY_CLASS_RECURRING
-  );
-});
-
-test("the whole term exports when a half-semester class is listed first", async () => {
-  assert.deepEqual(
-    await exportSchedule(
-      [FIRST_HALF, FULL_SEMESTER, SECOND_HALF],
-      "2025-09-08"
-    ),
-    EVERY_CLASS_RECURRING
-  );
-});
-
-test("two half-semester classes with no week in common both export", async () => {
-  const { recurring } = EVERY_CLASS_RECURRING;
-  const halves = {
-    recurring: {
-      "PE 1007": recurring["PE 1007"],
-      "PE 1015": recurring["PE 1015"],
-    },
-    oneOffEvents: 0,
-  };
-  assert.deepEqual(
-    await exportSchedule([FIRST_HALF, SECOND_HALF], "2025-09-08"),
-    halves
-  );
-  assert.deepEqual(
-    await exportSchedule([FIRST_HALF, SECOND_HALF], "2025-11-03"),
-    halves
-  );
-});
 
 // A class with two weekly times, which has one details row for each.
 const MATH_4242 = {
@@ -462,4 +395,71 @@ test("a one-day meeting before a weekly time starts stays a one-off event", asyn
     recurring: { "MATH 4242": ["20250908T090500", MATH_4242_EVENTS[1]] },
     oneOffEvents: 1,
   });
+});
+
+const EVERY_CLASS_RECURRING = {
+  recurring: {
+    "CSCI 2021": [
+      "20250903T090500",
+      "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=MO,WE,FR",
+    ],
+    "PE 1007": [
+      "20250902T132500",
+      "FREQ=WEEKLY;WKST=SU;UNTIL=20251020T235900;BYDAY=TU,TH",
+    ],
+    "PE 1015": [
+      "20251021T132500",
+      "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=TU,TH",
+    ],
+  },
+  oneOffEvents: 0,
+};
+
+test("a second-half class exports as a recurring event from a first-half week", async () => {
+  assert.deepEqual(
+    await exportSchedule(
+      [FULL_SEMESTER, FIRST_HALF, SECOND_HALF],
+      "2025-09-08"
+    ),
+    EVERY_CLASS_RECURRING
+  );
+});
+
+test("a first-half class exports as a recurring event from a second-half week", async () => {
+  assert.deepEqual(
+    await exportSchedule(
+      [FULL_SEMESTER, FIRST_HALF, SECOND_HALF],
+      "2025-11-03"
+    ),
+    EVERY_CLASS_RECURRING
+  );
+});
+
+test("the whole term exports when a half-semester class is listed first", async () => {
+  assert.deepEqual(
+    await exportSchedule(
+      [FIRST_HALF, FULL_SEMESTER, SECOND_HALF],
+      "2025-09-08"
+    ),
+    EVERY_CLASS_RECURRING
+  );
+});
+
+test("two half-semester classes with no week in common both export", async () => {
+  const { recurring } = EVERY_CLASS_RECURRING;
+  const halves = {
+    recurring: {
+      "PE 1007": recurring["PE 1007"],
+      "PE 1015": recurring["PE 1015"],
+    },
+    oneOffEvents: 0,
+  };
+  assert.deepEqual(
+    await exportSchedule([FIRST_HALF, SECOND_HALF], "2025-09-08"),
+    halves
+  );
+  assert.deepEqual(
+    await exportSchedule([FIRST_HALF, SECOND_HALF], "2025-11-03"),
+    halves
+  );
 });
