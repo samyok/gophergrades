@@ -145,5 +145,48 @@ class RepairClassPunctuationTest(unittest.TestCase):
         )
 
 
+class RepairQuestionMarkPunctuationTest(unittest.TestCase):
+    def test_lost_punctuation_is_repaired_and_real_question_marks_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("FINA", "6111"): ("Financing over a Firm?s Lifecycle", "Capital over a firm?s life; it isn?t fixed."),
+            ("PE", "1007"): ("Beginning Swimming", "Students show what they?ve learned and you?ll improve."),
+            ("ANAT", "1905"): ("The Talking Dead ? Using the human body as forensic evidence", None),
+            ("PA", "5933"): ("Survey Methods", "Topics:\n? Basic pitfalls ? names, definitions\n?\tSampling"),
+            ("BIOL", "5701"): ("Science Communication", "for the nonpro?t sector"),
+            ("ARTH", "5576"): ("Folk, Self-Taught, Visionary, Na?ve: Outsiders in American Art", "the history of Al-Andal?s"),
+            ("FREN", "3015"): ("Advanced French", "Voil?, une bi?re"),
+            ("PUBH", "3202"): ("What is Public Health?", "Who is to blame?\nWhy? Can we fix it?"),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "e8c13f7a2b90_repair_question_mark_punctuation.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("FINA", "6111"): ("Financing over a Firm\u2019s Lifecycle", "Capital over a firm\u2019s life; it isn\u2019t fixed."),
+                ("PE", "1007"): ("Beginning Swimming", "Students show what they\u2019ve learned and you\u2019ll improve."),
+                ("ANAT", "1905"): ("The Talking Dead \u2013 Using the human body as forensic evidence", None),
+                ("PA", "5933"): ("Survey Methods", "Topics:\n\u2022 Basic pitfalls \u2013 names, definitions\n\u2022\tSampling"),
+                ("BIOL", "5701"): ("Science Communication", "for the nonprofit sector"),
+                ("ARTH", "5576"): ("Folk, Self-Taught, Visionary, Na\u00efve: Outsiders in American Art", "the history of Al-Andal\u00fas"),
+                ("FREN", "3015"): classes[("FREN", "3015")],
+                ("PUBH", "3202"): classes[("PUBH", "3202")],
+            },
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
