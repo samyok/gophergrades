@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import debounce from "lodash/debounce";
 import { useRouter } from "next/router";
+import { getSearchUrl } from "../../lib/searchUrl";
 
 export const useSearch = () => {
   const router = useRouter();
@@ -17,7 +18,7 @@ export const useSearch = () => {
 
   const debouncedSearch = useRef(
     debounce((text) => {
-      fetch(`/api/search?q=${text}`)
+      fetch(getSearchUrl(text))
         .then((r) => r.json())
         .then((data) => setSearchResults(data));
     }, 500)
