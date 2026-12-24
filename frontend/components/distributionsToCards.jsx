@@ -95,6 +95,11 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                     variant={"outline"}
                     textAlign={"center"}
                     colorScheme={RMPToColor(dist.rating)}
+                    color={`${RMPToColor(dist.rating)}.700`}
+                    role={"img"}
+                    aria-label={`RateMyProfessor rating ${dist.rating.toFixed(
+                      1
+                    )} out of 5`}
                     py={1}
                   >
                     {dist.rating.toFixed(1)}
