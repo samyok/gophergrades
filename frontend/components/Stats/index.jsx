@@ -65,10 +65,15 @@ export default function Stats({
         isMobile={isMobile}
         distribution={distribution}
         averageGPA={averageGPA}
+        hasLetterGrades={totalImpactingStudents > 0}
       />
     ),
     BarChart: (
-      <BarChartComponent isMobile={isMobile} distribution={distribution} />
+      <BarChartComponent
+        isMobile={isMobile}
+        distribution={distribution}
+        hasLetterGrades={totalImpactingStudents > 0}
+      />
     ),
     averageGPA,
     averageGradeLetter,
