@@ -5,6 +5,11 @@ import PageLayout from "../components/Layout/PageLayout";
 import { sendReport } from "../lib/sendReport.mjs";
 import trackEvent from "../lib/track";
 
+const BUTTON_LABELS = {
+  sent: "Reported",
+  failed: "Try again",
+};
+
 const REASONS = {
   "listed.":
     "No instructor listed on the schedule yet, so we don't have any data for them.",
@@ -14,9 +19,7 @@ const REASONS = {
 
 export default function NotFound() {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState("idle");
   const [reason, setReason] = useState(REASONS.default);
   const [email, setEmail] = useState("");
 
@@ -34,8 +37,7 @@ export default function NotFound() {
   }, []);
 
   const onClick = async () => {
-    setLoading(true);
-    setFailed(false);
+    setStatus("sending");
     trackEvent(router.asPath.replaceAll("/", "_"), {
       type: "report-broken-link",
     });
@@ -44,14 +46,8 @@ export default function NotFound() {
       email,
       source: window.self === window.top ? "website" : "extension",
     });
-    setLoading(false);
-    setSubmitted(sent);
-    setFailed(!sent);
+    setStatus(sent ? "sent" : "failed");
   };
-
-  let buttonLabel = "Report";
-  if (submitted) buttonLabel = "Reported";
-  else if (failed) buttonLabel = "Try again";
 
   return (
     <PageLayout footer={false}>
@@ -74,7 +70,7 @@ export default function NotFound() {
             <Heading mb={1} fontSize={"lg"}>
               {reason}
             </Heading>
-            {failed ? (
+            {status === "failed" ? (
               <Text fontSize={"sm"} color={"red.600"} role={"alert"}>
                 We couldn&apos;t send your report. Please try again.
               </Text>
@@ -88,13 +84,13 @@ export default function NotFound() {
           <Button
             width={["100%", "150px"]}
             flexShrink={0}
-            isLoading={loading}
-            variant={submitted ? "solid" : "outline"}
+            isLoading={status === "sending"}
+            variant={status === "sent" ? "solid" : "outline"}
             colorScheme={"red"}
-            disabled={submitted}
+            disabled={status === "sent"}
             onClick={onClick}
           >
-            {buttonLabel}
+            {BUTTON_LABELS[status] ?? "Report"}
           </Button>
         </Flex>
       </Flex>
