@@ -18,9 +18,6 @@ depends_on = None
 classdistribution = sa.table(
     'classdistribution',
     sa.column('id', sa.Integer),
-    sa.column('campus', sa.VARCHAR),
-    sa.column('dept_abbr', sa.VARCHAR),
-    sa.column('course_num', sa.VARCHAR),
     sa.column('class_desc', sa.VARCHAR),
 )
 
@@ -38,18 +35,6 @@ def upgrade() -> None:
                 .where(classdistribution.c.id == class_id)
                 .values(class_desc=normalized)
             )
-
-    # The grade data lost the "ï"; the university catalog has it.
-    connection.execute(
-        classdistribution.update()
-        .where(
-            classdistribution.c.campus == 'UMNTC',
-            classdistribution.c.dept_abbr == 'ARTH',
-            classdistribution.c.course_num == '5576',
-            classdistribution.c.class_desc == 'Folk, Self-Taught, Visionary, Na?ve: Outsiders in American Art',
-        )
-        .values(class_desc='Folk, Self-Taught, Visionary, Naïve: Outsiders in American Art')
-    )
 
 
 def downgrade() -> None:
