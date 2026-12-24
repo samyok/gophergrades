@@ -181,13 +181,13 @@ const googleApi = async (url, token, body, method = "POST") => {
     },
     body: JSON.stringify(body),
   });
-  const res = await response.json().catch(() => ({}));
-  if (!response.ok || res.error) {
+  if (!response.ok) {
+    const { error } = await response.json().catch(() => ({}));
     throw new Error(
-      res.error?.message || `Google Calendar returned error ${response.status}.`
+      error?.message || `Google Calendar returned error ${response.status}.`
     );
   }
-  return res;
+  return response.json();
 };
 
 const trackEvent = (name, data = {}) => {
@@ -239,7 +239,8 @@ const addToGoogleCalendar = async () => {
     setLoadingMessage("Adding calendar to calendar list...");
     console.log(createdCalendar);
 
-    // add calendar to calendarList
+    // Google already lists a calendar for the account that created it. This
+    // only sets its color, so a failure here does not stop the import.
     await googleApi(
       `https://www.googleapis.com/calendar/v3/users/me/calendarList`,
       token,
@@ -248,7 +249,7 @@ const addToGoogleCalendar = async () => {
         colorId: "6", // color id of the calendar, it is 6 for now -- we could let them pick from colors.calendar.
         selected: true,
       }
-    );
+    ).catch(console.error);
     console.log("added calendar to calendar list");
     calendarId = createdCalendar.id;
   } else {

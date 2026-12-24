@@ -173,6 +173,41 @@ test("a failure part way through stops the import and does not open Google Calen
   assert.match(result.error, /^Couldn't add your classes to Google Calendar\./);
 });
 
+test("the import carries on when only coloring the new calendar fails", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: (url) =>
+      url.endsWith("/calendarList")
+        ? jsonResponse(409, { error: { code: 409, message: "Duplicate." } })
+        : jsonResponse(200, { id: "new-calendar" }),
+  });
+
+  assert.deepEqual(result.requests, [
+    "POST /calendar/v3/calendars",
+    "POST /calendar/v3/users/me/calendarList",
+    "POST /calendar/v3/calendars/new-calendar/events",
+  ]);
+  assert.equal(result.openedUrl, "https://calendar.google.com/calendar/");
+  assert.equal(result.error, null);
+});
+
+test("a successful status with an unreadable body is an error", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: () => ({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("Unexpected end of JSON input");
+      },
+    }),
+  });
+
+  assert.equal(result.openedUrl, "");
+  assert.equal(result.reviewScreenShown, true);
+  assert.match(result.error, /\(Unexpected end of JSON input\)$/);
+});
+
 test("a response that is not JSON is reported with its status", async () => {
   const result = await importClasses({
     token: "token",
