@@ -156,22 +156,37 @@ const loadCourseSchedule = (courseSchedule) => {
   }
 };
 
-const onAppChange = async () => {
+// whether the option to load the graphs inline is on; undefined until it is known
+let displayGraphsInline;
+
+const onAppChange = () => {
+  if (!displayGraphsInline) return;
+
   const courseList = document.querySelector(".course-list-results");
   const courseInfo = document.querySelector("#crse-info");
   const courseSchedule = document.querySelector("#schedule-courses");
-
-  // see if the option to disable the inline graph loading is enabled
-  const displayGraphsInline = await chrome.storage.sync
-    .get("settings")
-    .then((result) => result.settings["sb:displayGraphsInline"]);
-  if (!displayGraphsInline) return;
 
   // determine which page we're on and load the appropriate data.
   if (courseList) loadCourses(courseList);
   else if (courseInfo) loadCourseInfo(courseInfo);
   else if (courseSchedule) loadCourseSchedule(courseSchedule);
 };
+
+const applySettings = (settings) => {
+  displayGraphsInline = Boolean(settings?.["sb:displayGraphsInline"]);
+  onAppChange();
+};
+
+// a change that arrives before this read answers is newer than its result
+chrome.storage.sync.get("settings").then((result) => {
+  if (displayGraphsInline === undefined) applySettings(result.settings);
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "sync" && changes.settings) {
+    applySettings(changes.settings.newValue);
+  }
+});
 
 let loaded = false;
 const onLoad = () => {
@@ -180,9 +195,7 @@ const onLoad = () => {
 
   const app = document.querySelector("#app-container");
 
-  const appObserver = new MutationObserver((mutations) => {
-    onAppChange();
-  });
+  const appObserver = new MutationObserver(onAppChange);
 
   appObserver.observe(app, { childList: true, subtree: true });
 };

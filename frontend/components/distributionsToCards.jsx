@@ -23,6 +23,7 @@ import {
 import Stats from "./Stats";
 import Card from "./Card";
 import { letterToColor, RMPToColor, termToName } from "../lib/letterTo";
+import { count } from "../lib/count.mjs";
 import { byAverageGPA } from "../lib/sortDistributions.mjs";
 
 const sortingFunctions = {
@@ -94,7 +95,13 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                     variant={"outline"}
                     textAlign={"center"}
                     colorScheme={RMPToColor(dist.rating)}
+                    color={`${RMPToColor(dist.rating)}.700`}
+                    role={"img"}
+                    aria-label={`RateMyProfessor rating ${dist.rating.toFixed(
+                      1
+                    )} out of 5`}
                     py={1}
+                    flexShrink={0}
                   >
                     {dist.rating.toFixed(1)}
                     <Show breakpoint={"(min-width: 450px)"}>
@@ -163,7 +170,7 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
 
           <VStack minW={0}>
             <HStack>
-              <Badge>{dist.students} students</Badge>
+              <Badge>{count(dist.students, "student")}</Badge>
             </HStack>
             {/* The chart row may reach 12px into the card's 20px side padding
                 before the charts shrink, which keeps them 8px from the card

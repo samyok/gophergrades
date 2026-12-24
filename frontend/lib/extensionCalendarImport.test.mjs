@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import vm from "node:vm";
 
@@ -8,6 +9,10 @@ const extensionScript = (path) =>
     new URL(`../../chrome-extension/${path}`, import.meta.url),
     "utf8"
   );
+
+const { rrulestr } = createRequire(import.meta.url)(
+  "../../chrome-extension/static/vendor/rrule.min.js"
+);
 
 const SCRIPTS = [
   "calendar/utils/date.js",
@@ -42,7 +47,7 @@ const FORBIDDEN = jsonResponse(403, {
 // Loads the "Add to Calendar" page script on a stub page holding one class,
 // clicks "Continue with Google" and returns what the page shows afterwards.
 // `token` is what Google sign-in hands back; `google` answers each API call.
-const importClasses = async ({ token, google }) => {
+const importClasses = async ({ token, google, course = COURSE }) => {
   const elements = {};
   const element = (selector) => {
     elements[selector] ??= {
@@ -95,17 +100,17 @@ const importClasses = async ({ token, google }) => {
       storage: {
         local: {
           get: (keys, callback) =>
-            setImmediate(() => callback({ cal: { courses: [COURSE] } })),
+            setImmediate(() => callback({ cal: { courses: [course] } })),
         },
       },
       identity: { getAuthToken: (options, callback) => callback(token) },
     },
-    fetch: async (url, { method }) => {
+    fetch: async (url, { method, body }) => {
       if (!url.startsWith("https://www.googleapis.com/")) {
         return jsonResponse(200, {});
       }
       requests.push(`${method} ${new URL(url).pathname}`);
-      return google(url);
+      return google(url, body && JSON.parse(body));
     },
   });
   SCRIPTS.forEach((script) => vm.runInContext(script, context));
@@ -242,3 +247,155 @@ test("a cancelled sign-in stays on the review screen with an error", async () =>
       "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Google sign-in was cancelled.)",
   });
 });
+
+// Imports a weekly class whose last meeting is on `lastDay` (yyyymmdd) and
+// returns the recurrence Google is sent for it.
+const importedRecurrence = async (lastDay) => {
+  const events = [];
+  await importClasses({
+    token: "token",
+    course: {
+      ...COURSE,
+      calendarStrings: {
+        ...COURSE.calendarStrings,
+        rRule: `FREQ=WEEKLY;WKST=SU;UNTIL=${lastDay}T235900;BYDAY=MO`,
+      },
+    },
+    google: (url, body) => {
+      if (url.endsWith("/events")) events.push(body);
+      return jsonResponse(200, { id: "new-calendar" });
+    },
+  });
+  return events.map((event) => event.recurrence);
+};
+
+// A class repeats until 11:59 PM in Chicago on its last day, which Google is
+// told in UTC: 6 hours later in December, 5 hours later in May.
+test("a fall class repeats until the end of its last day in Chicago", async () => {
+  assert.deepEqual(await importedRecurrence("20261214"), [
+    ["RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20261215T055900Z;BYDAY=MO"],
+  ]);
+});
+
+test("a spring class repeats until the end of its last day in Chicago", async () => {
+  assert.deepEqual(await importedRecurrence("20270503"), [
+    ["RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20270504T045900Z;BYDAY=MO"],
+  ]);
+});
+
+// Builds a weekly class with the extension's own export code, the way the MyU
+// scraper hands it over. Days are yyyy-mm-dd.
+const exportedClass = ({ timeRange, weekdays, firstDay, lastDay, daysOff }) => {
+  const context = vm.createContext({ console: { log: () => {} } });
+  ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
+    vm.runInContext(extensionScript(path), context)
+  );
+  context.course = {
+    ...COURSE,
+    term: "1269",
+    courseNum: "12345",
+    timeRange,
+    daysOfWeek: ["SU", "MO", "TU", "WE", "TH", "FR", "SA"].map((weekday) =>
+      weekdays.includes(weekday)
+    ),
+    firstDate: new Date(firstDay),
+    dateRange: [new Date(firstDay), new Date(lastDay)],
+    excludedDates: daysOff.map((day) => new Date(day)),
+  };
+  return JSON.parse(
+    vm.runInContext(
+      `(() => {
+        const exported = courseToExportJSON(course);
+        const ics = portableToIcsBlob({
+          courses: [exported],
+          additionalMeetings: [],
+        });
+        return JSON.stringify({ exported, ics });
+      })()`,
+      context
+    )
+  );
+};
+
+// A UTC time such as "20261215T055900Z" as the clock time in Chicago.
+const chicagoClock = (utc) =>
+  new Date(utc.replace(/(..)(..)T(..)(..)(..)Z/, "-$1-$2T$3:$4:$5Z"))
+    .toLocaleString("sv-SE", { timeZone: "America/Chicago" })
+    .replace(/[-:]/g, "")
+    .replace(" ", "T");
+
+// Every meeting a recurrence produces, as Chicago clock times. The .ics file
+// holds clock times only; Google is sent a UTC UNTIL and Chicago EXDATEs.
+const meetings = (dtStart, recurrenceLines) =>
+  rrulestr(
+    [`DTSTART:${dtStart}`, ...recurrenceLines]
+      .join("\n")
+      .replace(
+        /UNTIL=(\d{8}T\d{6}Z)/,
+        (match, until) => `UNTIL=${chicagoClock(until)}`
+      )
+      .replace(/^EXDATE;TZID=America\/Chicago:/m, "EXDATE:")
+  )
+    .all()
+    .map((date) => date.toISOString().slice(0, 16));
+
+const SCHEDULES = {
+  "a fall daytime class": {
+    timeRange: "09:05 AM - 09:55 AM",
+    weekdays: ["MO", "WE", "FR"],
+    firstDay: "2026-09-09",
+    lastDay: "2026-12-14",
+    daysOff: ["2026-11-27"],
+    exDate: "EXDATE;TZID=America/Chicago:20261127T090500",
+  },
+  "a fall evening class": {
+    timeRange: "08:00 PM - 09:15 PM",
+    weekdays: ["TU", "TH"],
+    firstDay: "2026-09-08",
+    lastDay: "2026-12-15",
+    daysOff: ["2026-11-26"],
+    exDate: "EXDATE;TZID=America/Chicago:20261126T200000",
+  },
+  "a spring daytime class": {
+    timeRange: "01:25 PM - 02:15 PM",
+    weekdays: ["MO", "WE", "FR"],
+    firstDay: "2027-01-20",
+    lastDay: "2027-05-03",
+    daysOff: ["2027-03-08", "2027-03-10", "2027-03-12"],
+    exDate:
+      "EXDATE;TZID=America/Chicago:20270308T132500,20270310T132500,20270312T132500",
+  },
+  "a spring evening class": {
+    timeRange: "08:00 PM - 09:15 PM",
+    weekdays: ["TU", "TH"],
+    firstDay: "2027-01-19",
+    lastDay: "2027-05-04",
+    daysOff: ["2027-03-09", "2027-03-11"],
+    exDate: "EXDATE;TZID=America/Chicago:20270309T200000,20270311T200000",
+  },
+};
+
+Object.entries(SCHEDULES).forEach(([name, { exDate, ...schedule }]) =>
+  test(`${name} skips the same days off in Google Calendar as in the .ics file`, async () => {
+    const { exported, ics } = exportedClass(schedule);
+    const events = [];
+    await importClasses({
+      token: "token",
+      course: exported,
+      google: (url, body) => {
+        if (url.endsWith("/events")) events.push(body);
+        return jsonResponse(200, { id: "new-calendar" });
+      },
+    });
+    const [{ recurrence }] = events;
+    const { dtStart } = exported.calendarStrings;
+    const icsMeetings = meetings(dtStart, ics.match(/^(RRULE|EXDATE):.*$/gm));
+
+    assert.equal(recurrence[1], exDate);
+    assert.equal(recurrence.length, 2);
+    assert.deepEqual(meetings(dtStart, recurrence), icsMeetings);
+    schedule.daysOff.forEach((day) =>
+      assert.ok(!icsMeetings.some((meeting) => meeting.startsWith(day)))
+    );
+  })
+);

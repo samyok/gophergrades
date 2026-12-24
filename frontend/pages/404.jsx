@@ -75,7 +75,7 @@ export default function NotFound() {
           gap={[3, 4]}
         >
           <Box>
-            <Heading mb={1} fontSize={"lg"}>
+            <Heading as={"h1"} mb={1} fontSize={"lg"}>
               {reason}
             </Heading>
             {status === "failed" ? (

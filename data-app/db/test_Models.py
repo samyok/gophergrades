@@ -24,6 +24,33 @@ class ClassTitleTest(unittest.TestCase):
         self.assertEqual(class_dist.class_desc, "Biliteracy Development in Dual Language/Immersion Classrooms")
 
 
+class ClassPunctuationTest(unittest.TestCase):
+    def test_windows_1252_punctuation_and_html_entities_are_repaired_when_stored(self):
+        class_dist = ClassDistribution(
+            class_desc="Global Climate Challenge \x96 Creating an Empowered Movement for Change",
+            onestop_desc="China\x92s economy \x93legalized\x94 the complexity&#32;of orgs &amp; teams\x85",
+        )
+        self.assertEqual(class_dist.class_desc, "Global Climate Challenge \u2013 Creating an Empowered Movement for Change")
+        self.assertEqual(class_dist.onestop_desc, "China\u2019s economy \u201clegalized\u201d the complexity of orgs & teams\u2026")
+
+    def test_known_lost_characters_are_restored_when_the_catalog_serves_them_again(self):
+        descriptions = {
+            "working mothers, \u00e2\u00bf\u00bfchildfree\u00e2\u00bf\x9d advocates.": "working mothers, \u201cchildfree\u201d advocates.",
+            "dentistry - a dental clinic\u00e2\x80\u00a6) You will": "dentistry - a dental clinic\u2026) You will",
+            "focuses on the far\u00e2\x80'reaching impacts": "focuses on the far-reaching impacts",
+            "are part of the Am\ufffdricas.": "are part of the Am\u00e9ricas.",
+            "are part of the Am?ricas.": "are part of the Am\u00e9ricas.",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_text_without_broken_punctuation_is_stored_as_is(self):
+        description = "Les Am\u00e9ricas \u2013 R&D, caf\u00e9s & \u201cquotes\u201d;\nsecond line"
+        self.assertEqual(ClassDistribution(onestop_desc=description).onestop_desc, description)
+        self.assertIsNone(ClassDistribution(onestop_desc=None).onestop_desc)
+
+
 class DepartmentCampusTest(unittest.TestCase):
     def test_fresh_database_accepts_a_department_code_on_two_campuses(self):
         engine = create_engine("sqlite://")

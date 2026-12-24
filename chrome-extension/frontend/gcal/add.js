@@ -74,11 +74,15 @@ chrome.storage.local.get(["cal"], (result) => {
   });
 });
 
-const colorPicker = (courseNum) =>
+const colorPicker = (name, selectedId) =>
   colors.event
     .map(
       (color, index) =>
-        `<button class="color" data-color-id="${index}" style="background-color: ${color.background}"></button>`
+        `<input type="radio" class="color" name="${name}" value="${index}" aria-label="${
+          color.name
+        }" style="background-color: ${color.background}"${
+          index === selectedId ? " checked" : ""
+        }>`
     )
     .join("");
 
@@ -122,12 +126,12 @@ const createCardElement = (bundle, courseNum) => {
         <div class="title">
             <h2 class="event-title">${courseName}: ${prettyName}</h2>
             <div class="color-switcher-container">
-                <button class="color-switcher">
+                <button class="color-switcher" aria-label="Change color for ${courseName}">
                     <div class="color current-color"></div>
                     <div class="arrow down"></div>
                 </button>
-                <div class="color-picker">
-                    ${colorPicker(courseNum)}
+                <div class="color-picker" role="radiogroup" aria-label="Color for ${courseName}">
+                    ${colorPicker(`${cardId}-color`, colorId)}
                 </div>
             </div>
         </div>
@@ -136,11 +140,13 @@ const createCardElement = (bundle, courseNum) => {
   const el = htmlToElement(htmlText);
   // add event listeners to the color picker
   el.querySelectorAll(".color-picker .color").forEach((colorEl) => {
-    colorEl.addEventListener("click", (e) => {
-      const colorId = e.target.getAttribute("data-color-id") || "0"; // default to "0"
-      const card = document.getElementById(`${cardId}-card`);
-      card.style.setProperty("--event-color", colors.event[colorId].background);
-      bundleColors[courseNum] = parseInt(colorId);
+    colorEl.addEventListener("change", () => {
+      const selectedId = parseInt(colorEl.value);
+      el.style.setProperty(
+        "--event-color",
+        colors.event[selectedId].background
+      );
+      bundleColors[courseNum] = selectedId;
     });
   });
   return el;
@@ -284,18 +290,16 @@ const addToGoogleCalendar = async () => {
       setLoadingMessage(
         `Adding classes to calendar... (${i + 1}/${classes.length})`
       );
-      const exDate = events[j].calendarStrings.exDates.join(",");
+      const { rRule, exDates } = events[j].calendarStrings;
       const recurrences = [
-        `RRULE:${events[j].calendarStrings.rRule.replace(
-          /([0-9]{8}T[0-9]{6})([^Z])/,
-          "$1Z$2"
+        `RRULE:${rRule.replace(
+          /UNTIL=([0-9]{8}T[0-9]{6})(?!Z)/,
+          (match, until) => `UNTIL=${chicagoToUtcString(until)}`
         )}`,
       ];
-      // if (exDate) {
-      //   recurrences.push(
-      //     `EXDATE;TZID=America/Chicago:${exDate.replaceAll("Z", "")}`
-      //   );
-      // }
+      if (exDates.length > 0) {
+        recurrences.push(`EXDATE;TZID=America/Chicago:${exDates.join(",")}`);
+      }
       const event = {
         start: {
           dateTime: rrToDate(events[j].calendarStrings.dtStart)

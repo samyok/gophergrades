@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatNumber } from "../../lib/count.mjs";
 import { BAR_GRADES } from "../../lib/letterTo";
 import { SHRINK_TO_FIT } from "./shrinkToFit";
 
@@ -115,7 +116,9 @@ export const BarChart = ({ distribution, isMobile = true }) => {
                 fill: color,
               }}
             >
-              {hovered && hoveredGrade === i ? grades[grade] : grade}
+              {hovered && hoveredGrade === i
+                ? formatNumber(grades[grade])
+                : grade}
             </text>
           </g>
         ))

@@ -130,15 +130,53 @@ test("an exact name typed without its space comes first", async () => {
 
 test("last names starting with the text rank with first names", async () => {
   const names = await instructorNames("kim");
-  assert.ok(names.includes("Kimberly Byrd"));
-  assert.ok(names.includes("Suyon Kim"));
+  assert.ok(names.includes("Kimberly Kosto"));
+  assert.ok(names.includes("Minjung Kim"));
 });
 
 test("text in the middle of a name comes after names starting with it", async () => {
-  // Angaluki Muaka is rated higher than Kim Todd
-  const names = await instructorNames("kim");
-  assert.ok(names.includes("Kim Todd"));
-  assert.ok(!names.includes("Angaluki Muaka"));
+  // Eileen Weber taught more students than Hyunsuk Lee
+  const names = await instructorNames("lee");
+  assert.ok(names.includes("Hyunsuk Lee"));
+  assert.ok(!names.includes("Eileen Weber"));
+});
+
+test("instructors who taught the most students come first", async () => {
+  assert.deepEqual(await instructorNames("smith"), [
+    "David Smith",
+    "Beverly Smith-Keiling",
+    "Stephen Smith",
+    "Jeff Henning-Smith",
+    "Sarah Wojnicki Smith",
+    "Carrie Henning-Smith",
+    "Patrick Smith",
+    "Dawn Smith",
+    "Sheila Smith",
+    "Tim Smith",
+  ]);
+});
+
+test("an instructor without a Rate My Professor score is found", async () => {
+  // Each of these names matches more than 10 rated instructors.
+  assert.ok((await instructorNames("smith")).includes("Dawn Smith"));
+  assert.ok((await instructorNames("johnson")).includes("Jessica Johnson"));
+  assert.ok((await instructorNames("lee")).includes("Ignatius Lee"));
+});
+
+test("sections without a named instructor do not crowd out instructors", async () => {
+  // Unknown Instructor has more students than any instructor.
+  const names = await instructorNames("in");
+  assert.ok(!names.includes("Unknown Instructor"));
+  assert.equal(names.length, 10);
+  assert.equal((await instructorNames("unknown"))[0], "Unknown Instructor");
+});
+
+test("an exact name stays ahead of instructors who taught more", async () => {
+  // Scott Johnson taught 3,397 students, the instructor stored as Johnson 13.
+  assert.deepEqual((await instructorNames("johnson")).slice(0, 2), [
+    "Johnson",
+    "Scott Johnson",
+  ]);
 });
 
 test("either half of a hyphenated last name counts as its start", async () => {

@@ -142,7 +142,7 @@ let formatDaysOfWeek = (daysOfWeek, format) => {
     );
   }
   let includedDays = [];
-  for (d = 0; d < 7; d++) {
+  for (let d = 0; d < 7; d++) {
     if (daysOfWeek[d]) {
       includedDays.push(weekdayNames[d]);
     }
@@ -162,4 +162,50 @@ const rrToDate = (dateString) => {
   let min = dateString.slice(11, 13);
   let sec = dateString.slice(13, 15);
   return new Date(Date.UTC(year, month - 1, day, hour, min, sec));
+};
+
+const CHICAGO_CLOCK = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Chicago",
+  hourCycle: "h23",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+});
+
+/**
+ * How far the clock in Chicago is from UTC at the given moment
+ * @param {Date} date
+ * @returns {number} milliseconds, negative because Chicago is behind UTC
+ */
+const chicagoUtcOffset = (date) => {
+  const clock = Object.fromEntries(
+    CHICAGO_CLOCK.formatToParts(date).map(({ type, value }) => [type, value])
+  );
+  return (
+    Date.UTC(
+      clock.year,
+      clock.month - 1,
+      clock.day,
+      clock.hour,
+      clock.minute,
+      clock.second
+    ) - date.getTime()
+  );
+};
+
+/**
+ * Turns a Chicago date-time into the same moment in UTC
+ * @param {string} dateString Chicago time, e.g. "20261214T235900"
+ * @returns {string} UTC time, e.g. "20261215T055900Z"
+ */
+const chicagoToUtcString = (dateString) => {
+  const clockTime = rrToDate(dateString).getTime();
+  // The offset is looked up twice because the first guess can land on the
+  // other side of a daylight saving change.
+  const guess = clockTime - chicagoUtcOffset(new Date(clockTime));
+  const utc = new Date(clockTime - chicagoUtcOffset(new Date(guess)));
+  return utc.toISOString().replace(/[-:]|\.\d{3}/g, "");
 };
