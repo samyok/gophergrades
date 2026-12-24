@@ -42,7 +42,7 @@ const FORBIDDEN = jsonResponse(403, {
 // Loads the "Add to Calendar" page script on a stub page holding one class,
 // clicks "Continue with Google" and returns what the page shows afterwards.
 // `token` is what Google sign-in hands back; `google` answers each API call.
-const importClasses = async ({ token, google }) => {
+const importClasses = async ({ token, google, course = COURSE }) => {
   const elements = {};
   const element = (selector) => {
     elements[selector] ??= {
@@ -95,17 +95,17 @@ const importClasses = async ({ token, google }) => {
       storage: {
         local: {
           get: (keys, callback) =>
-            setImmediate(() => callback({ cal: { courses: [COURSE] } })),
+            setImmediate(() => callback({ cal: { courses: [course] } })),
         },
       },
       identity: { getAuthToken: (options, callback) => callback(token) },
     },
-    fetch: async (url, { method }) => {
+    fetch: async (url, { method, body }) => {
       if (!url.startsWith("https://www.googleapis.com/")) {
         return jsonResponse(200, {});
       }
       requests.push(`${method} ${new URL(url).pathname}`);
-      return google(url);
+      return google(url, body && JSON.parse(body));
     },
   });
   SCRIPTS.forEach((script) => vm.runInContext(script, context));
@@ -241,4 +241,39 @@ test("a cancelled sign-in stays on the review screen with an error", async () =>
     error:
       "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Google sign-in was cancelled.)",
   });
+});
+
+// Imports a weekly class whose last meeting is on `lastDay` (yyyymmdd) and
+// returns the recurrence Google is sent for it.
+const importedRecurrence = async (lastDay) => {
+  const events = [];
+  await importClasses({
+    token: "token",
+    course: {
+      ...COURSE,
+      calendarStrings: {
+        ...COURSE.calendarStrings,
+        rRule: `FREQ=WEEKLY;WKST=SU;UNTIL=${lastDay}T235900;BYDAY=MO`,
+      },
+    },
+    google: (url, body) => {
+      if (url.endsWith("/events")) events.push(body);
+      return jsonResponse(200, { id: "new-calendar" });
+    },
+  });
+  return events.map((event) => event.recurrence);
+};
+
+// A class repeats until 11:59 PM in Chicago on its last day, which Google is
+// told in UTC: 6 hours later in December, 5 hours later in May.
+test("a fall class repeats until the end of its last day in Chicago", async () => {
+  assert.deepEqual(await importedRecurrence("20261214"), [
+    ["RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20261215T055900Z;BYDAY=MO"],
+  ]);
+});
+
+test("a spring class repeats until the end of its last day in Chicago", async () => {
+  assert.deepEqual(await importedRecurrence("20270503"), [
+    ["RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20270504T045900Z;BYDAY=MO"],
+  ]);
 });

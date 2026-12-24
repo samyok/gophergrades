@@ -115,6 +115,51 @@ test("a failed scrape stops the export after the alert", async () => {
   assert.deepEqual(sentMessages, []);
 });
 
+test("the first class repeats until its own last day, not a week later", async () => {
+  const classDetailRow = {
+    "[data-th='Days and Times']": "-M-W-F- 09:05 AM - 09:55 AM",
+    '[data-th="Days and Times"]': "-M-W-F- 09:05 AM - 09:55 AM",
+    '[data-th="Meeting Dates"]': "09/08/2025 - 12/10/2025",
+    '[data-th="Room"]': "Keller Hall 3-210",
+  };
+  const row = {
+    querySelector: (selector) => ({ innerText: classDetailRow[selector] }),
+  };
+  // Answers both MyU pages the scraper reads: a week of the schedule and the
+  // details of one class.
+  const page = {
+    querySelector: (selector) =>
+      selector === ".myu_calendar"
+        ? {
+            querySelectorAll: () => [
+              meetingElement([
+                "Lecture",
+                "09:05 - 09:55 AM",
+                " Keller Hall 3-210 ",
+              ]),
+            ],
+          }
+        : { querySelector: () => ({ querySelectorAll: () => [row] }) },
+  };
+  const context = loadCalendarScripts({
+    document: { createElement: () => page },
+  });
+
+  const { coursesInfo } = await vm.runInContext(
+    "scrapeASemester",
+    context
+  )("2025-09-08");
+  const { rRule } = vm.runInContext(
+    "courseToExportJSON",
+    context
+  )(coursesInfo[0]).calendarStrings;
+
+  assert.equal(
+    rRule,
+    "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=MO,WE,FR"
+  );
+});
+
 test("scraping and exporting a schedule creates no global variables", async () => {
   // One course listed for Wednesdays whose only scraped meeting is a Monday:
   // every week has an excluded date and an additional meeting.
