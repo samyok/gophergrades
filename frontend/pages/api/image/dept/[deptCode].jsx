@@ -1,6 +1,7 @@
 import { ImageResponse } from "@vercel/og";
 import { GPA_MAP } from "../../../../lib/letterTo";
 import Stats from "../../../../components/Stats";
+import { DATA_CACHE_CONTROL } from "../../../../lib/cacheControl.mjs";
 import { fetchPreviewData } from "../../../../lib/previewData.mjs";
 
 export const config = {
@@ -20,7 +21,7 @@ export default async function handler(req) {
   if (!deptCode) return null;
 
   const deptData = await fetchPreviewData(
-    `https://umn.lol/api/dept/${deptCode}`
+    new URL(`/api/dept/${deptCode}`, req.url)
   );
 
   if (!deptData) return new Response("Department not found", { status: 404 });
@@ -177,6 +178,7 @@ export default async function handler(req) {
         },
       ],
       emoji: "twemoji",
+      headers: { "Cache-Control": DATA_CACHE_CONTROL },
     }
   );
 }

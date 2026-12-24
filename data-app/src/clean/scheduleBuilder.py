@@ -1,11 +1,37 @@
 import pandas as pd
 from abstract import CleanBase
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
+from typing import Optional
 import warnings
 
 warnings.filterwarnings("ignore")
 
+API_URL = "https://schedulebuilder.umn.edu/api.php"
+# Schedule Builder answers with this for terms and courses it does not serve.
+REJECTED_STATUS = 400
+RETRIED_STATUSES = (500, 502, 503, 504)
+
 class ScheduleBuilderCleaner(CleanBase):
+    def __init__(self):
+        super().__init__()
+        retries = Retry(total=3, backoff_factor=1, status_forcelist=RETRIED_STATUSES, raise_on_status=False)
+        self.session = requests.Session()
+        self.session.mount(API_URL, HTTPAdapter(max_retries=retries))
+
+    def fetch(self, params: dict) -> Optional[requests.Response]:
+        """Query Schedule Builder, retrying outages.
+
+        :return: The response, or None when Schedule Builder rejects the request.
+        :raises requests.RequestException: If Schedule Builder is still failing or unreachable after the retries.
+        """
+        resp = self.session.get(API_URL, params=params)
+        if resp.status_code == REJECTED_STATUS:
+            return None
+        resp.raise_for_status()
+        return resp
+
     def fetch_unknown_prof(self, x: pd.DataFrame) -> pd.DataFrame:
         dept = x["SUBJECT"].iloc[0]
         catalog_nbr = x["CATALOG_NBR"].iloc[0]
@@ -17,21 +43,20 @@ class ScheduleBuilderCleaner(CleanBase):
         institution = str(x["INSTITUTION"].iloc[0])
         campus = str(x["CAMPUS"].iloc[0])
 
-        course_resp = requests.get(
-            "https://schedulebuilder.umn.edu/api.php",
-            params={
+        course_resp = self.fetch(
+            {
                 "type": "course",
                 "institution": institution,
                 "campus": campus,
                 "term": term,
                 "subject": dept,
                 "catalog_nbr": catalog_nbr,
-            },
+            }
         )
 
-        if course_resp.status_code != 200:
-            print(f"Failed to fetch section data for {dept} {catalog_nbr}")
-            return x
+        if course_resp is None:
+            print(f"[SB REJECTED] No section data for {dept} {catalog_nbr}, using Unknown Instructor")
+            return x.fillna({"NAME": "Unknown Instructor"})
 
         data = course_resp.json()
         
@@ -41,20 +66,19 @@ class ScheduleBuilderCleaner(CleanBase):
             # No data to work with.
             return x.fillna({"NAME": "Unknown Instructor"})
 
-        sections_resp = requests.get(
-            "https://schedulebuilder.umn.edu/api.php",
-            params={
+        sections_resp = self.fetch(
+            {
                 "type": "sections",
                 "institution": institution,
                 "campus": campus,
                 "term": term,
                 "class_nbrs": ", ".join([str(x) for x in data["sections"]]),
-            },
+            }
         )
 
-        if sections_resp.status_code != 200:
-            print(f"Failed to fetch section data for {dept} {catalog_nbr}")
-            return x
+        if sections_resp is None:
+            print(f"[SB REJECTED] No section data for {dept} {catalog_nbr}, using Unknown Instructor")
+            return x.fillna({"NAME": "Unknown Instructor"})
 
         root = []
         children = []
