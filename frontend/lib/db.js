@@ -1,6 +1,9 @@
 import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
-import { EVERY_INSTRUCTOR_SQL, INSTRUCTOR_INFO_SQL } from "./instructorQueries";
+import {
+  EVERY_INSTRUCTOR_SQL,
+  INSTRUCTOR_INFO_SQL,
+} from "./instructorQueries.mjs";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 

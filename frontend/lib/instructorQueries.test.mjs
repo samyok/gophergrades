@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
-import path from "node:path";
 import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
 import {
   EVERY_INSTRUCTOR_SQL,
   INSTRUCTOR_INFO_SQL,
-} from "./instructorQueries.js";
+} from "./instructorQueries.mjs";
 
 const db = new sqlite3.Database(
-  path.resolve(import.meta.dirname, "../../ProcessedData.db"),
+  fileURLToPath(new URL("../../ProcessedData.db", import.meta.url)),
   sqlite3.OPEN_READONLY
 );
 after(() => db.close());
