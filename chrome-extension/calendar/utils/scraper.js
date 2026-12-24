@@ -377,14 +377,14 @@ const scrapeASemester = async (sampleDateString = "today") => {
     );
     endDate.setUTCDate(endDate.getUTCDate() + 7);
 
-    // `date` is a date lying in the week of interest. step size is one week
+    // `date` is the sunday of the week of interest. step size is one week
     const newWeeksPromises = [];
     for (
-      let date = startDate;
+      let date = sundayThisWeek(startDate);
       date <= endDate;
       date.setUTCDate(date.getUTCDate() + 7)
     ) {
-      if (!weeksBySunday.has(sundayThisWeek(date).getTime())) {
+      if (!weeksBySunday.has(date.getTime())) {
         newWeeksPromises.push(weekToJSON(formatDate(date, "yyyy-mm-dd")));
       }
     }
