@@ -26,7 +26,7 @@ const getContributors = async () => {
 
 const SMALL_AVATAR_PX = 48;
 const BIG_AVATAR_PX = 96;
-// How close the footer gets to the screen before its avatars are loaded.
+// How close the footer gets to the screen before its avatars are rendered.
 const LOAD_MARGIN = "600px";
 
 const GithubAvatar = ({ name, ...props }) => (
@@ -40,9 +40,10 @@ const GithubAvatar = ({ name, ...props }) => (
 const ContributorGroup = () => {
   const [contributors, setContributors] = useState([]);
   const [bigContributors, setBigContributors] = useState([]);
+  const [isNearScreen, setIsNearScreen] = useState(false);
   const groupRef = useRef(null);
   useEffect(() => {
-    const showContributors = (c) => {
+    getContributors().then((c) => {
       const rowContributors = c.data.filter(
         (contrib) => !footerOverrides[contrib?.login]?.big
       );
@@ -55,12 +56,14 @@ const ContributorGroup = () => {
         .sort((a, b) => (a.index > b.index ? 1 : -1));
       setBigContributors(filteredBigContributors);
       setContributors(rowContributors);
-    };
+    });
+  }, []);
+  useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
         observer.disconnect();
-        getContributors().then(showContributors);
+        setIsNearScreen(true);
       },
       { rootMargin: LOAD_MARGIN }
     );
@@ -71,7 +74,7 @@ const ContributorGroup = () => {
   return (
     <VStack ref={groupRef} spacing={0} mb={4}>
       <Wrap spacing={10} overflow={"visible"} justify={"center"} mb={4}>
-        {bigContributors &&
+        {isNearScreen &&
           bigContributors.map((c) => (
             <WrapItem>
               <VStack
@@ -143,26 +146,27 @@ const ContributorGroup = () => {
       </Wrap>
 
       <Wrap justify={"center"} pb={4}>
-        {contributors.map((c) => (
-          <GithubAvatar
-            key={c.login}
-            name={c.name ? `${c.name} (${c.login})` : c.login}
-            src={avatarUrl(c.avatar_url, SMALL_AVATAR_PX)}
-            href={c.html_url}
-            as={"a"}
-            onClick={() => {
-              trackEvent(`avatar.${c.login}.click`, {
-                type: "footer",
-              });
-            }}
-            target={"_blank"}
-            opacity={0.7}
-            transitionDuration={"200ms"}
-            _hover={{
-              opacity: 1,
-            }}
-          />
-        ))}
+        {isNearScreen &&
+          contributors.map((c) => (
+            <GithubAvatar
+              key={c.login}
+              name={c.name ? `${c.name} (${c.login})` : c.login}
+              src={avatarUrl(c.avatar_url, SMALL_AVATAR_PX)}
+              href={c.html_url}
+              as={"a"}
+              onClick={() => {
+                trackEvent(`avatar.${c.login}.click`, {
+                  type: "footer",
+                });
+              }}
+              target={"_blank"}
+              opacity={0.7}
+              transitionDuration={"200ms"}
+              _hover={{
+                opacity: 1,
+              }}
+            />
+          ))}
       </Wrap>
       <Button
         size={"xs"}
