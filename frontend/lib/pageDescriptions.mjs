@@ -1,5 +1,4 @@
-const count = (n, singular, plural = `${singular}s`) =>
-  `${n.toLocaleString("en-US")} ${n === 1 ? singular : plural}`;
+import { count } from "./count.mjs";
 
 export const classDescription = ({
   dept_abbr: deptAbbr,
