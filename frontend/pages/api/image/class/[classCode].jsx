@@ -2,6 +2,7 @@ import { ImageResponse } from "@vercel/og";
 import { classImageTitle } from "../../../../lib/classImageTitle";
 import { GPA_MAP } from "../../../../lib/letterTo";
 import Stats from "../../../../components/Stats";
+import { DATA_CACHE_CONTROL } from "../../../../lib/cacheControl.mjs";
 import { fetchPreviewData } from "../../../../lib/previewData.mjs";
 
 export const config = {
@@ -166,6 +167,7 @@ export default async function handler(req) {
         },
       ],
       emoji: "twemoji",
+      headers: { "Cache-Control": DATA_CACHE_CONTROL },
     }
   );
 }
