@@ -3,7 +3,7 @@ import { LABEL_WIDTH, labelStyle } from "./staticChartLabel";
 
 export const StaticAreaChart = ({ distribution, averageGPA }) => {
   const scale = 3.2;
-  const AREA_GRAPH_HEIGHT = 50 * scale;
+  const AREA_GRAPH_HEIGHT = 45 * scale;
   const AREA_GRAPH_WIDTH = 300 * scale;
 
   const { grades } = distribution;
@@ -61,6 +61,15 @@ export const StaticAreaChart = ({ distribution, averageGPA }) => {
           fillOpacity={0.8}
         />
         <line
+          x1={0}
+          y1={AREA_GRAPH_HEIGHT - 1}
+          x2={AREA_GRAPH_WIDTH}
+          y2={AREA_GRAPH_HEIGHT - 1}
+          stroke={"#1B202B"}
+          strokeOpacity={0.15}
+          strokeWidth={2}
+        />
+        <line
           x1={(AREA_GRAPH_WIDTH * averageGPA) / maxGPA}
           y1={0}
           x2={(AREA_GRAPH_WIDTH * averageGPA) / maxGPA}
@@ -70,7 +79,7 @@ export const StaticAreaChart = ({ distribution, averageGPA }) => {
           strokeWidth={2}
         />
       </svg>
-      <div style={{ display: "flex", height: 36, position: "relative" }}>
+      <div style={{ display: "flex", height: 32, position: "relative" }}>
         {letterGrades.map(
           (grade, index) =>
             grade.length === 1 && (

@@ -93,6 +93,7 @@ export default async function handler(req) {
           justifyContent: "center",
           flexDirection: "column",
           backgroundColor: "#FCF9F9",
+          paddingBottom: 50,
         }}
       >
         <h1
@@ -100,7 +101,7 @@ export default async function handler(req) {
             fontWeight: "bold",
             color: "#5B0013",
             fontSize: 65,
-            marginTop: -50,
+            marginTop: 0,
             marginRight: 20,
             marginLeft: 20,
           }}
@@ -117,6 +118,7 @@ export default async function handler(req) {
               // left: "50%",
               // transform: "translate(-50%, 0)",
               fontSize: "24px",
+              margin: "0 0 20px",
               padding: "5px 10px 12.5px 10px",
               // border: "1px solid #5B0013",
               borderRadius: "8px",
@@ -132,11 +134,10 @@ export default async function handler(req) {
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
+            gap: 48,
           }}
         >
-          <div style={{ display: "flex", marginRight: 48 }}>
-            {stats.BarChart}
-          </div>
+          {stats.BarChart}
           {stats.Component}
         </div>
 

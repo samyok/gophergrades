@@ -2,8 +2,8 @@ import { labelStyle } from "./staticChartLabel";
 
 export const StaticBarChart = ({ distribution }) => {
   const scale = 3.2;
-  const BAR_GRAPH_HEIGHT = 50 * scale;
-  const BAR_GRAPH_WIDTH = 30 * scale;
+  const BAR_GRAPH_HEIGHT = 45 * scale;
+  const BAR_WIDTH = 10 * scale;
 
   const { grades } = distribution;
   // create a bar graph of the grade distribution of S, P, N, and W only in that order
@@ -28,7 +28,7 @@ export const StaticBarChart = ({ distribution }) => {
     0
   );
 
-  const barWidth = BAR_GRAPH_WIDTH / filteredGrades.length;
+  const BAR_GRAPH_WIDTH = BAR_WIDTH * filteredGrades.length;
 
   // leave 10 pixels of padding on the top, and create an array of [grade, count, height, color] for each bar
   // the color should be "red" if the grade is "W" and the number of Ws is greater than 7.5% of the total number of grades, otherwise it should be "rgba(0,0,0,0.5)"
@@ -38,6 +38,8 @@ export const StaticBarChart = ({ distribution }) => {
     (count / maxValue) * BAR_GRAPH_HEIGHT,
     grade === "W" && count > 0.075 * totalStudents ? "#ff0d14" : "#1B202B",
   ]);
+
+  if (barHeights.length === 0) return null;
 
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
@@ -49,18 +51,18 @@ export const StaticBarChart = ({ distribution }) => {
         {barHeights.map(([grade, , height, color], i) => (
           <rect
             key={grade}
-            x={i * barWidth}
+            x={i * BAR_WIDTH}
             y={BAR_GRAPH_HEIGHT - height}
-            width={barWidth}
+            width={BAR_WIDTH}
             height={height}
             fill={color}
             fillOpacity={0.3}
           />
         ))}
       </svg>
-      <div style={{ display: "flex", height: 36, alignItems: "flex-end" }}>
+      <div style={{ display: "flex", height: 32, alignItems: "flex-end" }}>
         {barHeights.map(([grade]) => (
-          <span key={grade} style={{ ...labelStyle, width: barWidth }}>
+          <span key={grade} style={{ ...labelStyle, width: BAR_WIDTH }}>
             {grade}
           </span>
         ))}
