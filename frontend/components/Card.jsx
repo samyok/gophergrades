@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/router";
 import { disabledPages } from "../lib/config";
-import { opensInSameTab } from "../lib/opensInSameTab.mjs";
 
 export default function Card({
   children,
@@ -59,9 +58,8 @@ export default function Card({
         ...staticStyles,
       }}
       _hover={hoverStyles}
-      onClick={(event) => {
-        if (href && !isStatic) setClicked(opensInSameTab(event));
-        else if (isStatic) {
+      onClick={() => {
+        if (isStatic) {
           const path = router.asPath.split("?")[0];
           window.parent.postMessage(
             { url: `https://umn.lol${path}?ref=ext` },
@@ -74,7 +72,7 @@ export default function Card({
       {...props}
     >
       {children}
-      {clicked && !isExternal && (
+      {clicked && (
         <Spinner size={"sm"} ml={2} position={"absolute"} left={-1.5} top={4} />
       )}
     </Box>
@@ -88,6 +86,7 @@ export default function Card({
         style={{
           width: "100%",
         }}
+        onNavigate={() => setClicked(true)}
         {...extraProps}
       >
         {card}
