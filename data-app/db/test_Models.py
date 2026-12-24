@@ -65,6 +65,10 @@ class ClassPunctuationTest(unittest.TestCase):
             ClassDistribution(class_desc="The Talking Dead ? Using the human body as forensic evidence").class_desc,
             "The Talking Dead \u2013 Using the human body as forensic evidence",
         )
+        self.assertEqual(
+            ClassDistribution(onestop_desc="critical analysis ? drawing on rhetorical principles ?  and document design").onestop_desc,
+            "critical analysis \u2013 drawing on rhetorical principles \u2013  and document design",
+        )
 
     def test_words_that_lost_a_letter_are_not_given_an_apostrophe(self):
         descriptions = {
@@ -77,6 +81,10 @@ class ClassPunctuationTest(unittest.TestCase):
         for served, expected in descriptions.items():
             with self.subTest(served=served):
                 self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_a_lost_fraction_is_not_given_a_dash(self):
+        served = "About ? of the course grade will be based on exams."
+        self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, served)
 
     def test_real_question_marks_are_kept(self):
         texts = [

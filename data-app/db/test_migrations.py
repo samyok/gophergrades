@@ -157,6 +157,7 @@ class RepairQuestionMarkPunctuationTest(unittest.TestCase):
             ("BIOL", "5701"): ("Science Communication", "for the nonpro?t sector"),
             ("ARTH", "5576"): ("Folk, Self-Taught, Visionary, Na?ve: Outsiders in American Art", "the history of Al-Andal?s"),
             ("FREN", "3015"): ("Advanced French", "Voil?, une bi?re"),
+            ("BIOL", "1012"): ("Human Biology", "About ? of the course grade is exams ? the rest ?  labs."),
             ("PUBH", "3202"): ("What is Public Health?", "Who is to blame?\nWhy? Can we fix it?"),
         }
         # Written with SQL so the model's own repair does not run on the way in.
@@ -183,6 +184,7 @@ class RepairQuestionMarkPunctuationTest(unittest.TestCase):
                 ("BIOL", "5701"): ("Science Communication", "for the nonprofit sector"),
                 ("ARTH", "5576"): ("Folk, Self-Taught, Visionary, Na\u00efve: Outsiders in American Art", "the history of Al-Andal\u00fas"),
                 ("FREN", "3015"): classes[("FREN", "3015")],
+                ("BIOL", "1012"): ("Human Biology", "About ? of the course grade is exams \u2013 the rest \u2013  labs."),
                 ("PUBH", "3202"): classes[("PUBH", "3202")],
             },
         )

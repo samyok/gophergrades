@@ -38,7 +38,7 @@ LOST_PUNCTUATION = (
         re.compile(r"\b(I|you|we|they|he|she|it|who|that|there|what)\?(?=(?:ll|ve|re|d|m)\b)", re.IGNORECASE),
         "\\1\u2019",
     ),  # they?ve, but not bi?re
-    (re.compile(r"(?<=\S) \? (?=\S)"), " \u2013 "),  # between words on one line
+    (re.compile(r"(?<=\S) \?(?= +(?!of\b)\S)"), " \u2013"),  # between words on one line; "about ? of" lost a fraction
     (re.compile(r"^([ \t]*)\?(?=[ \t])", re.MULTILINE), "\\1\u2022"),  # at the start of a line
 )
 
