@@ -142,7 +142,7 @@ let formatDaysOfWeek = (daysOfWeek, format) => {
     );
   }
   let includedDays = [];
-  for (d = 0; d < 7; d++) {
+  for (let d = 0; d < 7; d++) {
     if (daysOfWeek[d]) {
       includedDays.push(weekdayNames[d]);
     }
