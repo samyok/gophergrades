@@ -12,7 +12,10 @@ const readScript = (path) =>
 const calendarScript = readScript("calendar/calendar.js");
 const sidebarScript = readScript("sidebar/sidebar.js");
 
-const settled = () => new Promise((resolve) => setImmediate(resolve));
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 // Runs a content script on a stub page with the given stored settings and
 // elements, counting what each DOM change costs.
@@ -52,7 +55,9 @@ const runContentScript = async (script, { settings, elements = {} }) => {
       body: {},
       createElement: () => template,
       getElementsByClassName: (name) =>
-        name === "row" ? [, , , , elements.buttonRow] : [elements.buttons],
+        name === "row"
+          ? [null, null, null, null, elements.buttonRow]
+          : [elements.buttons],
       querySelector: (selector) => {
         page.queries.push(selector);
         return elements[selector];
