@@ -1,8 +1,15 @@
+import re
+import unicodedata
+
 import pandas as pd
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
 from collections import Counter
 from collections.abc import Iterable
+from nameparser import HumanName
 from mapping.mappings import term_to_name, dept_mapping, libed_mapping
+
+# An apostrophe can open a name ("'t Hooft"); other punctuation cannot.
+LEADING_PUNCTUATION = re.compile(r"^[^\w'’]+")
 
 class Process:
     @staticmethod
@@ -74,11 +81,36 @@ class Process:
         return x
     
     @staticmethod
+    def name_case(prof_name: str) -> str:
+        """
+        Gives name case to a name the source files wrote wholly in capitals or lowercase
+        ("PATRICIA LORCIN", "liz thomson"); a name in mixed case is kept as given.
+        """
+        # A name without a vowel ("MT MT") is initials, which stay as the source spells them.
+        # Decomposed, so an accented vowel ("JÖRG") counts as its base letter.
+        if not set(unicodedata.normalize("NFD", prof_name.casefold())) & set("aeiouy"):
+            return prof_name
+        parsed = HumanName(prof_name)
+        parsed.capitalize()
+        recased = str(parsed)
+        # Anything but a change of letter case means the parser rearranged the name.
+        return recased if recased.casefold() == prof_name.casefold() else prof_name
+
+    @staticmethod
+    def without_leading_punctuation(prof_name: str) -> str:
+        """
+        Drops punctuation the source files put before a name: a person with a single name is listed
+        as "Meixi,*", which the clean step turns into "* Meixi".
+        """
+        return LEADING_PUNCTUATION.sub("", prof_name) or prof_name
+
+    @staticmethod
     def process_profs(prof_names: Iterable[str]) -> dict[str, str]:
         """
         Adds the professors that are not stored yet and returns the stored spelling of every name.
         Names are compared ignoring letter case: the source files spell the same person differently
         from term to term ("Neil McKay", "Neil Mckay"), and the first spelling stored is kept.
+        A new name is stored in name case and without punctuation before it.
         """
         session = Session()
         stored_spellings = {}
@@ -87,11 +119,13 @@ class Process:
 
         spellings = {}
         for prof_name in prof_names:
-            if prof_name.casefold() not in stored_spellings:
-                session.add(Professor(name=prof_name))
-                stored_spellings[prof_name.casefold()] = prof_name
-                print(f"[PROF Create] Added New Professor {prof_name}.")
-            spellings[prof_name] = stored_spellings[prof_name.casefold()]
+            name = Process.without_leading_punctuation(prof_name)
+            if name.casefold() not in stored_spellings:
+                stored_name = Process.name_case(name)
+                session.add(Professor(name=stored_name))
+                stored_spellings[name.casefold()] = stored_name
+                print(f"[PROF Create] Added New Professor {stored_name}.")
+            spellings[prof_name] = stored_spellings[name.casefold()]
         session.commit()
         session.close()
         return spellings

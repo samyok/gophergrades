@@ -190,5 +190,52 @@ class RepairQuestionMarkPunctuationTest(unittest.TestCase):
         )
 
 
+class RecaseProfessorNamesTest(unittest.TestCase):
+    def test_names_in_one_letter_case_get_name_case_and_others_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            1: "PATRICIA LORCIN",
+            2: "liz thomson",
+            3: "NEIL MCKAY",
+            4: "MARÍA MUÑIZ",
+            5: "David LaPorte",
+            6: "Sasha CHOI",
+            7: "MT MT",
+            8: "Unknown Instructor",
+            9: "BO HU",
+            10: "JÖRG BÖHM",
+        }
+        with Session(engine) as session:
+            session.add_all([Professor(id=prof_id, name=name) for prof_id, name in names.items()])
+            session.commit()
+
+        upgrade(engine, "f2a6d94b1c35_recase_professor_names.py")
+
+        with Session(engine) as session:
+            stored = {prof.id: prof.name for prof in session.query(Professor)}
+        self.assertEqual(
+            stored,
+            {**names, 1: "Patricia Lorcin", 2: "Liz Thomson", 3: "Neil McKay", 4: "María Muñiz", 9: "Bo Hu", 10: "Jörg Böhm"},
+        )
+
+
+
+class StripProfessorNamePunctuationTest(unittest.TestCase):
+    def test_the_asterisk_before_meixi_is_removed_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {1: "* Meixi", 2: "Meixi Li", 3: "Unknown Instructor"}
+        with Session(engine) as session:
+            session.add_all([Professor(id=prof_id, name=name) for prof_id, name in names.items()])
+            session.commit()
+
+        upgrade(engine, "a7d3c58e0b14_strip_professor_name_punctuation.py")
+
+        with Session(engine) as session:
+            stored = {prof.id: prof.name for prof in session.query(Professor)}
+        self.assertEqual(stored, {**names, 1: "Meixi"})
+
+
 if __name__ == "__main__":
     unittest.main()
