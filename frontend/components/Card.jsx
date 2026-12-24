@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/router";
 import { disabledPages } from "../lib/config";
+import { opensInSameTab } from "../lib/opensInSameTab.mjs";
 
 export default function Card({
   children,
@@ -58,8 +59,8 @@ export default function Card({
         ...staticStyles,
       }}
       _hover={hoverStyles}
-      onClick={() => {
-        if (href && !isStatic) setClicked(true);
+      onClick={(event) => {
+        if (href && !isStatic) setClicked(opensInSameTab(event));
         else if (isStatic) {
           const path = router.asPath.split("?")[0];
           window.parent.postMessage(
