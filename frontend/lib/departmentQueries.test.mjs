@@ -3,6 +3,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
 import {
+  DEPARTMENT_CLASS_CARDS_SQL,
   DEPARTMENT_INFO_SQL,
   EVERY_DEPARTMENT_SQL,
 } from "./departmentQueries.mjs";
@@ -62,4 +63,37 @@ test("only departments with classes are listed", async () => {
   const listed = await departmentCodes(EVERY_DEPARTMENT_SQL);
 
   assert.deepEqual(listed.sort(), withClasses.sort());
+});
+
+test("class cards carry only the columns the department page reads", async () => {
+  const [card] = await query(DEPARTMENT_CLASS_CARDS_SQL, {
+    $dept_code: "CSCI",
+  });
+
+  assert.deepEqual(Object.keys(card), [
+    "id",
+    "dept_abbr",
+    "course_num",
+    "class_desc",
+    "total_students",
+    "total_grades",
+  ]);
+});
+
+test("class cards list every Twin Cities class of each department in course order", async () => {
+  const everyClass = await query(
+    `SELECT id, dept_abbr, course_num, class_desc, total_students, total_grades
+     FROM classdistribution
+     WHERE campus = 'UMNTC'
+     ORDER BY course_num ASC`
+  );
+
+  await Promise.all(
+    withClasses.map(async (code) =>
+      assert.deepEqual(
+        await query(DEPARTMENT_CLASS_CARDS_SQL, { $dept_code: code }),
+        everyClass.filter((row) => row.dept_abbr === code)
+      )
+    )
+  );
 });
