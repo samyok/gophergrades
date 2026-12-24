@@ -167,3 +167,16 @@ test("a one-off exam is not drawn as a weekly class", async () => {
     [16060, "Willey Hall"],
   ]);
 });
+
+test("a second weekly day in a building off the map is not drawn at the first building", async () => {
+  const [lecture, elsewhere] = lectureWithSecondDay.meetings;
+  const offTheMap = {
+    id: 23232,
+    meetings: [lecture, { ...elsewhere, room: { building: "Campbell Hall" } }],
+  };
+
+  assert.deepEqual(await stopsOn("Thursday", [offTheMap]), []);
+  assert.deepEqual(await stopsOn("Monday", [offTheMap]), [
+    [23232, "John T. Tate Hall"],
+  ]);
+});

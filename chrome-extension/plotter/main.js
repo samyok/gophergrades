@@ -309,18 +309,20 @@ function getDaySections(plotterSections, sectionData, day) {
   const dayIndex = days.indexOf(day)
 
   return sectionData
-      .map(section => ({id: section.id, meeting: section.meetingOn(dayIndex)}))
+      .map(section => ({section, meeting: section.meetingOn(dayIndex)}))
       .filter(({meeting}) => meeting)
       //sort by start time to plot schedule in order
       .sort((a, b) => a.meeting.startTime - b.meeting.startTime)
-      .map(({id, meeting}) => {
-        const {location, color} = plotterSections.find(ps => ps.id === id)
-        //the page scrape keeps one location per section; another day's meeting
-        // can be in a different building
-        const dayLocation =
-            locations.find(loc => loc.location === meeting.building) ?? location
+      .map(({section, meeting}) => {
+        const {id, location, color} = plotterSections.find(ps => ps.id === section.id)
+        //the page lists the building of a section's first meeting; a later
+        // meeting can be in another building, known only from the api
+        const dayLocation = meeting === section.meetings[0] ? location :
+            locations.find(loc => loc.location === meeting.building)
         return new PlotterSection(id, dayLocation, color)
       })
+      //a building that is not on the map cannot be drawn
+      .filter(section => section.location)
 }
 
 /**
