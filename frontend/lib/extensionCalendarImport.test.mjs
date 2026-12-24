@@ -170,7 +170,10 @@ test("a failure part way through stops the import and does not open Google Calen
 
   assert.equal(result.openedUrl, "");
   assert.equal(result.reviewScreenShown, true);
-  assert.match(result.error, /^Couldn't add your classes to Google Calendar\./);
+  assert.match(
+    result.error,
+    /^Only some of your classes were added to Google Calendar\. Remove them there before trying again/
+  );
 });
 
 test("the import carries on when only coloring the new calendar fails", async () => {
