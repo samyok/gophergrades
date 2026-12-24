@@ -31,6 +31,10 @@ const sortingFunctions = {
   RECENCY: (a, b) => (a.term < b.term ? 1 : -1),
 };
 
+// The chart row may reach 12px into the card's 20px side padding before the
+// charts shrink, which keeps them 8px from the card edge on narrow phones.
+const CHART_ROW_MAX_WIDTH = "calc(100% + 24px)";
+
 const SingleDistribution = ({ dist, isMobile, isStatic }) => {
   const { isOpen, onToggle } = useDisclosure();
   const title = dist.title ?? "Unknown";
@@ -156,11 +160,11 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
             )}
           </VStack>
 
-          <VStack>
+          <VStack minW={0}>
             <HStack>
               <Badge>{dist.students} students</Badge>
             </HStack>
-            <HStack>
+            <HStack maxW={CHART_ROW_MAX_WIDTH}>
               {dist.BarChart}
               {dist.averageGPA > 0 && dist.Component}
             </HStack>

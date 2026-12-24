@@ -2,6 +2,7 @@ import { useState } from "react";
 import { areaChartScale } from "../../lib/areaChartScale.mjs";
 import { letterToGpa } from "../../lib/letterTo";
 import { gradeHoverText } from "../../lib/gradeHoverText.mjs";
+import { SHRINK_TO_FIT } from "./shrinkToFit";
 
 export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
   const { isSummary } = distribution;
@@ -33,11 +34,13 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
 
   const averageX = gpaX(Number(averageGPA));
 
-  // get mouse coordinates relative to the graph
+  // get mouse coordinates relative to the graph, in its own units: the graph
+  // is drawn smaller than AREA_GRAPH_WIDTH when its card is narrower
   const getMouseCoords = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const unitsPerPixel = AREA_GRAPH_WIDTH / rect.width;
+    const x = (e.clientX - rect.left) * unitsPerPixel;
+    const y = (e.clientY - rect.top) * unitsPerPixel;
     return { x, y };
   };
 
@@ -88,6 +91,8 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
     <svg
       height={AREA_GRAPH_HEIGHT + BOTTOM_MARGIN}
       width={AREA_GRAPH_WIDTH}
+      viewBox={`0 0 ${AREA_GRAPH_WIDTH} ${AREA_GRAPH_HEIGHT + BOTTOM_MARGIN}`}
+      style={SHRINK_TO_FIT}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
