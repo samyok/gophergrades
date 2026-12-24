@@ -274,6 +274,12 @@ test("a hyphen in a title still finds the classes it found before", async () => 
   assert.equal(found.length, 10);
 });
 
+test("a class with a hyphenated title is found by its code and title", async () => {
+  const title = "The Economics of COVID-19";
+  assert.deepEqual(await classNames(`ECON 2020: ${title}`), ["ECON 2020"]);
+  assert.deepEqual(await classNames(`ECON-2020 - ${title}`), ["ECON 2020"]);
+});
+
 test("a title is not joined to a code that was not typed in full", async () => {
   assert.deepEqual(await classNames("1133 Introduction"), []);
   assert.deepEqual(await classNames("::"), []);

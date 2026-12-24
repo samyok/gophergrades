@@ -85,10 +85,10 @@ export const DEPARTMENT_SEARCH_SQL = `
         dept_abbr
       LIMIT 10`;
 
-// A hyphen typed inside a class's code is ignored, so that "csci-1133" finds
-// CSCI 1133.
+// A hyphen typed inside the class code a search starts with is ignored, so that
+// "csci-1133" finds CSCI 1133. One later on, as in "COVID-19", is part of a title.
 export const toClassSearchText = (text) =>
-  text.replace(/(?<=[a-z])-(?=\d)/gi, "");
+  text.replace(/^([a-z]+)-(?=\d)/i, "$1");
 
 const CLASS_CODE = "dept_abbr || course_num";
 
