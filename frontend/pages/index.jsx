@@ -31,13 +31,7 @@ const Home = () => {
   const showPage = rawShowPage && !search;
 
   return (
-    <PageLayout
-      imageUrl={`${
-        process.env.NEXT_PUBLIC_VERCEL_URL
-          ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}/images/advert.png`
-          : "/images/advert.png"
-      }`}
-    >
+    <PageLayout>
       <Flex
         alignItems={"start"}
         justifyContent={"space-between"}
