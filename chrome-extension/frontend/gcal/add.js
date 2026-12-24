@@ -214,12 +214,7 @@ const trackEvent = (name, data = {}) => {
     .then(console.log);
 };
 
-// Whether Google accepted part of the current import (a new calendar or some
-// events), so a second attempt would add them again.
-let partlyImported = false;
-
 const addToGoogleCalendar = async () => {
-  partlyImported = false;
   const token = await getCalendarToken();
   console.log(bundles, bundleColors);
   document.querySelector("#initial-screen").classList.add("hidden");
@@ -240,7 +235,6 @@ const addToGoogleCalendar = async () => {
         summary: "UMN.LOL Schedule",
       }
     );
-    partlyImported = true;
 
     setLoadingMessage("Adding calendar to calendar list...");
     console.log(createdCalendar);
@@ -332,7 +326,6 @@ const addToGoogleCalendar = async () => {
         token,
         event
       );
-      partlyImported = true;
     }
   }
   setLoadingMessage("Done!");
@@ -351,9 +344,7 @@ document.querySelector("#add").addEventListener("click", async (e) => {
     console.error(error);
     document.querySelector("#loading-screen").classList.add("hidden");
     document.querySelector("#initial-screen").classList.remove("hidden");
-    errorMessage.textContent = partlyImported
-      ? `Only some of your classes were added to Google Calendar. Remove them there before trying again, or you'll get duplicates. (${error.message})`
-      : `Couldn't add your classes to Google Calendar. Try again, or download the .ics file below. (${error.message})`;
+    errorMessage.textContent = `Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (${error.message})`;
     errorMessage.classList.remove("hidden");
   }
 });

@@ -155,7 +155,7 @@ test("a failed Google request returns to the review screen with an error", async
     reviewScreenShown: true,
     loadingScreenShown: false,
     error:
-      "Couldn't add your classes to Google Calendar. Try again, or download the .ics file below. (Insufficient authentication scopes.)",
+      "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Insufficient authentication scopes.)",
   });
 });
 
@@ -172,7 +172,7 @@ test("a failure part way through stops the import and does not open Google Calen
   assert.equal(result.reviewScreenShown, true);
   assert.match(
     result.error,
-    /^Only some of your classes were added to Google Calendar\. Remove them there before trying again/
+    /^Couldn't finish adding your classes to Google Calendar\./
   );
 });
 
@@ -239,6 +239,6 @@ test("a cancelled sign-in stays on the review screen with an error", async () =>
     reviewScreenShown: true,
     loadingScreenShown: false,
     error:
-      "Couldn't add your classes to Google Calendar. Try again, or download the .ics file below. (Google sign-in was cancelled.)",
+      "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Google sign-in was cancelled.)",
   });
 });
