@@ -28,7 +28,8 @@ class AbstractRMP(ABC):
 
 
 
-    def get_prof_by_school_and_name(self, college: dict[str, str], professor_name: str) -> list[dict[str, str | float | int]]:
+    def get_prof_by_school_and_name(self, college: dict[str, str], professor_name: str) -> list[dict[str, str | float | int]] | None:
+        """Returns the search results for a name at one school, or None when the search itself failed."""
         query = gql("""
             query NewSearchTeachersQuery($professorName: String!, $schoolID: ID!){
                 newSearch{
@@ -54,10 +55,10 @@ class AbstractRMP(ABC):
             result = self.gqlClient.execute(query, variable_values={"professorName": professor_name, "schoolID": college["id"]})
         except TimeoutError:
             print(f"[RMP ERROR] Timeout when searching for {professor_name} at {college['name']}")
-            return []
+            return None
         except Exception as e:
             print(f"[RMP ERROR] Unknown error {e} when searching for {professor_name} at {college['name']}")
-            return []
+            return None
         print(f"[RMP GQL] Searched for {professor_name} at {college['name']}")
         return result["newSearch"]["teachers"]["edges"]
 
