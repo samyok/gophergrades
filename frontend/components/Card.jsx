@@ -59,8 +59,7 @@ export default function Card({
       }}
       _hover={hoverStyles}
       onClick={() => {
-        if (href && !isStatic) setClicked(true);
-        else if (isStatic) {
+        if (isStatic) {
           const path = router.asPath.split("?")[0];
           window.parent.postMessage(
             { url: `https://umn.lol${path}?ref=ext` },
@@ -73,7 +72,7 @@ export default function Card({
       {...props}
     >
       {children}
-      {clicked && !isExternal && (
+      {clicked && (
         <Spinner size={"sm"} ml={2} position={"absolute"} left={-1.5} top={4} />
       )}
     </Box>
@@ -87,6 +86,7 @@ export default function Card({
         style={{
           width: "100%",
         }}
+        onNavigate={() => setClicked(true)}
         {...extraProps}
       >
         {card}
