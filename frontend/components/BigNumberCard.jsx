@@ -4,15 +4,19 @@ import {
   HStack,
   Tooltip,
   useDisclosure,
+  useOutsideClick,
   VStack,
   WrapItem,
 } from "@chakra-ui/react";
-import React from "react";
+import React, { useRef } from "react";
 import { InfoOutlineIcon } from "@chakra-ui/icons";
 import Card from "./Card";
 
 const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const labelRef = useRef(null);
+  // Safari does not focus a tapped button, so blur alone would never close it.
+  useOutsideClick({ ref: labelRef, handler: onClose, enabled: isOpen });
 
   return (
     <WrapItem flexGrow={1}>
@@ -45,6 +49,7 @@ const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
             closeOnClick={false}
           >
             <Badge
+              ref={labelRef}
               {...(tooltip && {
                 as: "button",
                 type: "button",
