@@ -1,6 +1,7 @@
 import { Wrap } from "@chakra-ui/react";
 import React from "react";
 import BigNumberCard from "./BigNumberCard";
+import { count } from "../lib/count.mjs";
 
 const parseJSON = (str) => {
   let result = {};
@@ -28,12 +29,15 @@ const SRTValues = ({ srtValues }) => {
     RESP: respondents,
   } = parsedJson;
 
+  const withResponses = (statement) =>
+    `${statement} (${count(respondents, "response")})`;
+
   return (
     <Wrap spacing={"8px"} width={"100%"} overflow={"visible"} mb={2}>
       {recommend && (
         <BigNumberCard
           source={"Recommend"}
-          tooltip={`I would recommend this class to a friend. (${respondents} responses)`}
+          tooltip={withResponses("I would recommend this class to a friend.")}
           val={recommend?.toFixed(2)}
           outOf={6}
         />
@@ -41,7 +45,7 @@ const SRTValues = ({ srtValues }) => {
       {effort && (
         <BigNumberCard
           source={"Effort"}
-          tooltip={`Effort needed to succeed is reasonable. (${respondents} responses)`}
+          tooltip={withResponses("Effort needed to succeed is reasonable.")}
           val={effort?.toFixed(2)}
           outOf={6}
         />
@@ -49,7 +53,7 @@ const SRTValues = ({ srtValues }) => {
       {deepUnderstanding && (
         <BigNumberCard
           source={"Understanding"}
-          tooltip={`Deeper understanding of the subject matter. (${respondents} responses)`}
+          tooltip={withResponses("Deeper understanding of the subject matter.")}
           val={deepUnderstanding?.toFixed(2)}
           outOf={6}
         />
@@ -57,7 +61,9 @@ const SRTValues = ({ srtValues }) => {
       {interestStimulated && (
         <BigNumberCard
           source={"Interesting"}
-          tooltip={`Interest in the subject matter was stimulated. (${respondents} responses)`}
+          tooltip={withResponses(
+            "Interest in the subject matter was stimulated."
+          )}
           val={interestStimulated?.toFixed(2)}
           outOf={6}
         />
@@ -65,7 +71,7 @@ const SRTValues = ({ srtValues }) => {
       {activitiesSupported && (
         <BigNumberCard
           source={"Activities"}
-          tooltip={`Activities supported learning. (${respondents} responses)`}
+          tooltip={withResponses("Activities supported learning.")}
           val={activitiesSupported?.toFixed(2)}
           outOf={6}
         />
