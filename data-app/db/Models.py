@@ -20,8 +20,20 @@ C1_CONTROL_TO_WINDOWS_1252 = {
 }
 
 
+# Catalog text whose original character was lost at the source, so no rule can restore it.
+LOST_CHARACTERS = {
+    "\u00e2\u00bf\u00bfchildfree\u00e2\u00bf\x9d advocates": "\u201cchildfree\u201d advocates",  # POL 4495
+    "a dental clinic\u00e2\x80\u00a6)": "a dental clinic\u2026)",  # AHS 1602
+    "the far\u00e2\x80'reaching impacts": "the far-reaching impacts",  # HIST 3514
+    "part of the Am\ufffdricas": "part of the Am\u00e9ricas",  # CHIC 1112
+    "part of the Am?ricas": "part of the Am\u00e9ricas",  # CHIC 1112, as the catalog serves it now
+}
+
+
 def repair_punctuation(text: str) -> str:
     """Decodes HTML entities and mis-decoded Windows-1252 punctuation, which browsers show as boxes or raw codes."""
+    for broken, repaired in LOST_CHARACTERS.items():
+        text = text.replace(broken, repaired)
     return html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252)
 
 libedAssociationTable = Table(
