@@ -16,6 +16,10 @@ const SearchBar = ({ value, onChange, placeholder }) => {
   const defaultPlaceholder = isMobile
     ? MOBILE_PLACEHOLDER
     : DEFAULT_PLACEHOLDER;
+  // The name keeps the words on screen, so voice control can target the box.
+  const defaultLabel = isMobile
+    ? `Search by ${MOBILE_PLACEHOLDER}`
+    : DEFAULT_PLACEHOLDER;
 
   return (
     <InputGroup>
@@ -24,6 +28,7 @@ const SearchBar = ({ value, onChange, placeholder }) => {
       </InputLeftElement>
       <Input
         type={"text"}
+        aria-label={placeholder ?? defaultLabel}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
