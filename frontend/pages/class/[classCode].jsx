@@ -3,9 +3,9 @@ import {
   Box,
   Collapse,
   Divider,
+  Flex,
   Heading,
   Link as ChakraLink,
-  Stack,
   Tag,
   Text,
   useMediaQuery,
@@ -14,8 +14,10 @@ import {
 import NextLink from "next/link";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 import PageLayout from "../../components/Layout/PageLayout";
+import { classUrl } from "../../lib/sitemapUrls.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
+import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -39,7 +41,7 @@ const DepartmentButton = ({ deptAbbr }) => (
   </ChakraLink>
 );
 
-export default function Class({ classData, query }) {
+export default function Class({ classData, staticFilter }) {
   const {
     class_desc: classDesc,
     onestop_desc: onestopDesc,
@@ -76,11 +78,12 @@ export default function Class({ classData, query }) {
     ],
     isMobile,
     "NONE",
-    !!query.static
+    !!staticFilter
   );
 
   const pageLayoutProps = {
     title: `${classDesc} (${className}) | GopherGrades`,
+    url: classUrl(classData),
     imageURL: `${
       process.env.NEXT_PUBLIC_VERCEL_URL
         ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
@@ -95,15 +98,15 @@ export default function Class({ classData, query }) {
     rating: dist.professor_RMP_score,
   }));
 
-  if (query.static === "all")
+  if (staticFilter === "all")
     return (
       <PageLayout {...pageLayoutProps} scriptOnly>
         {totalDistributions}
       </PageLayout>
     );
-  if (query.static) {
+  if (staticFilter) {
     const filtered = formattedDistributions.filter((dist) =>
-      dist.title.toLowerCase().includes(query.static.toLowerCase())
+      dist.title.toLowerCase().includes(staticFilter.toLowerCase())
     );
 
     return (
@@ -130,6 +133,7 @@ export default function Class({ classData, query }) {
         colorScheme={SPECIAL_TAGS.includes(libEd.name) ? "yellow" : "blue"}
         variant={"solid"}
         size={"sm"}
+        minH={6}
       >
         {libEd.name}
       </Tag>
@@ -158,7 +162,7 @@ export default function Class({ classData, query }) {
             <DepartmentButton deptAbbr={deptAbbr} />
             {classNumber}: {classDesc}
           </Heading>
-          <Stack direction={["column", "row"]} mt={1} spacing={2} wrap={"wrap"}>
+          <Flex mt={1} gap={2} wrap={"wrap"}>
             {creditMin !== null && (
               <Tag size={"md"}>
                 {creditMin + (creditMax > creditMin ? `-${creditMax}` : "")}{" "}
@@ -166,7 +170,7 @@ export default function Class({ classData, query }) {
               </Tag>
             )}
             {libEdTags}
-          </Stack>
+          </Flex>
           <Text mt={4} mb={2} fontSize={"sm"}>
             {onestopDesc}
           </Text>
@@ -221,10 +225,11 @@ export async function getServerSideProps({ res, params, query }) {
   }
 
   const { classCode } = params;
+  const staticFilter = firstQueryValue(query.static);
 
   const info = await getClassInfo(classCode);
 
-  if (info.length === 0 && !query.static) {
+  if (info.length === 0 && !staticFilter) {
     return {
       redirect: {
         destination: `/?q=${classCode}`,
@@ -232,7 +237,7 @@ export async function getServerSideProps({ res, params, query }) {
       },
     };
   }
-  if (info.length === 0 && query.static) {
+  if (info.length === 0 && staticFilter) {
     return {
       notFound: true,
     };
@@ -240,9 +245,9 @@ export async function getServerSideProps({ res, params, query }) {
 
   const distributions = await getDistribution(classCode);
 
-  if (query.static && query.static !== "all") {
+  if (staticFilter && staticFilter !== "all") {
     const filtered = distributions.filter((dist) =>
-      dist.professor_name.toLowerCase().includes(query.static.toLowerCase())
+      dist.professor_name.toLowerCase().includes(staticFilter.toLowerCase())
     );
     if (filtered.length === 0) {
       return {
@@ -257,7 +262,7 @@ export async function getServerSideProps({ res, params, query }) {
         ...info[0],
         distributions,
       },
-      query,
+      staticFilter: staticFilter ?? null,
     },
   };
 }
