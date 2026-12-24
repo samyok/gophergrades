@@ -5,7 +5,9 @@ import { isBlankSearch } from "../../lib/blankSearch";
 
 export const useSearch = () => {
   const router = useRouter();
-  const urlQuery = router.query?.q ?? "";
+  // Next.js parses a repeated parameter (?q=a&q=b) into an array
+  const { q } = router.query ?? {};
+  const urlQuery = (Array.isArray(q) ? q[0] : q) ?? "";
   const query = isBlankSearch(urlQuery) ? "" : urlQuery;
   const [search, setSearch] = useState(query ?? "");
   const [searchResults, setSearchResults] = useState(null);
