@@ -34,22 +34,29 @@ export const useSearch = () => {
   // arriving from the address (a link, Back or Forward) is run from there
   const addressSearch = useRef(null);
 
+  const writingAddress = useRef(false);
+
   const debouncedUpdateAddress = useRef(
     debounce((text) => {
       addressSearch.current = text.trim() === "" ? "" : text;
-      router.replace(
-        withSearchQuery(window.location.href, addressSearch.current),
-        undefined,
-        { shallow: true, scroll: false }
-      );
+      writingAddress.current = true;
+      router
+        .replace(
+          withSearchQuery(window.location.href, addressSearch.current),
+          undefined,
+          { shallow: true, scroll: false }
+        )
+        .finally(() => {
+          writingAddress.current = false;
+        });
     }, 500)
   ).current;
 
-  // a search still waiting to be written belongs to the page being left, also
-  // when the next page is on the same route and this hook stays mounted
+  // a search still waiting to be written belongs to the address being left,
+  // also when this hook stays mounted (same route, or Back to another search)
   useEffect(() => {
-    const cancelOnLeave = (url, { shallow }) => {
-      if (!shallow) debouncedUpdateAddress.cancel();
+    const cancelOnLeave = () => {
+      if (!writingAddress.current) debouncedUpdateAddress.cancel();
     };
     router.events.on("routeChangeStart", cancelOnLeave);
     return () => {
