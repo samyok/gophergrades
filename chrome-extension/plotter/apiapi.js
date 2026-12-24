@@ -37,13 +37,14 @@ class SBAPI {
           .then((response) => response.json())
 
       //add fetchSections to cache
-      data.forEach(s => {
+      //a class number the API does not know comes back as an invalid row with no id
+      data.filter(s => s.valid !== false).forEach(s => {
         const section_data = this.#constructSectionFromData(s)
         SBAPI.#cache.set(s.id, section_data)
       })
     }
 
-    return sections.map(s => SBAPI.#cache.get(s))
+    return sections.filter(s => SBAPI.#cache.has(s)).map(s => SBAPI.#cache.get(s))
   }
 
   /**
@@ -59,8 +60,7 @@ class SBAPI {
         campus,
         component, // lecture, discussion, laboratory, etc.
         credits,
-        // a class number the API does not know comes back without meetings
-        meetings = [],
+        meetings,
     } = data;
 
     // a row with a single date is a one-off such as an exam, not a weekly class

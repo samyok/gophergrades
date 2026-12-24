@@ -95,9 +95,12 @@ const loadPage = (sections) =>
 const loadApi = (sections) => vm.runInContext("SBAPI", loadPage(sections));
 
 // the stops the map draws for a day, for a schedule of these API sections
-const stopsOn = async (day, sections) => {
+const stopsOn = async (
+  day,
+  sections,
+  ids = sections.map((section) => section.id)
+) => {
   const context = loadPage(sections);
-  const ids = sections.map((section) => section.id);
   const sectionData = await vm
     .runInContext("SBAPI", context)
     .fetchSectionInformation(ids, 1269);
@@ -127,15 +130,24 @@ test("a section with no meeting time does not break the others", async () => {
   const api = loadApi([
     { id: 101, meetings: [meeting] },
     { id: 103, meetings: [] },
-    { id: 104 },
   ]);
-  const [withMeeting, withoutMeeting, unknown] =
-    await api.fetchSectionInformation([101, 103, 104], 1273);
+  const [withMeeting, withoutMeeting] = await api.fetchSectionInformation(
+    [101, 103],
+    1273
+  );
 
   assert.equal(withMeeting.meetingsOn(0)[0].startTime, 32700);
   assert.equal(withoutMeeting.id, 103);
   assert.deepEqual([...withoutMeeting.meetingsOn(0)], []);
-  assert.deepEqual([...unknown.meetingsOn(0)], []);
+});
+
+test("a class number the API does not know leaves the other classes on the map", async () => {
+  const unknown = { valid: false, complete: false };
+
+  assert.deepEqual(
+    await stopsOn("Thursday", [thursdayDiscussion, unknown], [23622, 99999]),
+    [[23622, "Lind Hall"]]
+  );
 });
 
 test("a class is on the map on its second weekly day, where it meets that day", async () => {
