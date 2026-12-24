@@ -1,0 +1,84 @@
+import unittest
+from unittest.mock import patch
+
+import pandas as pd
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from db.Models import Base, DepartmentDistribution, Distribution, Professor
+from src.generation.process import Process
+
+
+def class_rows(name, term):
+    return pd.DataFrame(
+        {
+            "TERM": [term, term],
+            "NAME": [name, name],
+            "FULL_NAME": ["DAKO 3123", "DAKO 3123"],
+            "CAMPUS": ["UMNTC", "UMNTC"],
+            "SUBJECT": ["DAKO", "DAKO"],
+            "CATALOG_NBR": ["3123", "3123"],
+            "DESCR": ["Intermediate Dakota", "Intermediate Dakota"],
+            "CRSE_GRADE_OFF": ["A", "B"],
+            "GRADE_HDCNT": [8, 4],
+        }
+    )
+
+
+class ProfessorLetterCaseTest(unittest.TestCase):
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine, autoflush=False)
+        patcher = patch("src.generation.process.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        with self.Session() as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="DAKO", dept_name="Dakota"))
+            session.commit()
+
+    def professor_names(self):
+        with self.Session() as session:
+            return [prof.name for prof in session.query(Professor).order_by(Professor.id)]
+
+    def test_a_name_in_another_letter_case_is_the_same_professor(self):
+        names = ["Neil McKay", "Neil Mckay", "NEIL MCKAY", "Neil Mackay", "María Muñiz", "MARÍA MUÑIZ"]
+
+        spellings = Process.process_profs(names)
+
+        self.assertEqual(self.professor_names(), ["Neil McKay", "Neil Mackay", "María Muñiz"])
+        self.assertEqual(
+            spellings,
+            {
+                "Neil McKay": "Neil McKay",
+                "Neil Mckay": "Neil McKay",
+                "NEIL MCKAY": "Neil McKay",
+                "Neil Mackay": "Neil Mackay",
+                "María Muñiz": "María Muñiz",
+                "MARÍA MUÑIZ": "María Muñiz",
+            },
+        )
+
+    def test_a_later_file_keeps_the_stored_spelling(self):
+        Process.process_profs(["Neil McKay"])
+
+        self.assertEqual(Process.process_profs(["Neil Mckay"]), {"Neil Mckay": "Neil McKay"})
+        self.assertEqual(self.professor_names(), ["Neil McKay"])
+
+    def test_grades_under_two_spellings_in_one_term_are_all_kept(self):
+        rows = pd.concat([class_rows("Neil McKay", 1239), class_rows("Neil Mckay", 1239)])
+        rows["NAME"] = rows["NAME"].map(Process.process_profs(rows["NAME"].unique()))
+
+        rows.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"], group_keys=False).apply(Process.process_dist)
+
+        with self.Session() as session:
+            dist = session.query(Distribution).one()
+            self.assertEqual(dist.prof.name, "Neil McKay")
+            self.assertEqual([(term_dist.term, term_dist.students) for term_dist in dist.term_dists], [(1239, 24)])
+            self.assertEqual(dist.term_dists[0].grades, {"A": 16, "B": 8})
+
+
+if __name__ == "__main__":
+    unittest.main()

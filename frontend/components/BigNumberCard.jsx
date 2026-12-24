@@ -33,7 +33,7 @@ const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => (
         </HStack>
         <Tooltip label={tooltip} hasArrow textAlign={"center"}>
           <Badge
-            color={"gray.500"}
+            color={"gray.600"}
             background={"transparent"}
             display={"flex"}
             alignItems={"center"}

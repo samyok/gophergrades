@@ -10,6 +10,7 @@ import {
 } from "@chakra-ui/react";
 import PageLayout from "../../components/Layout/PageLayout";
 import { profUrl } from "../../lib/sitemapUrls.mjs";
+import { instructorDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getInstructorClasses, getInstructorInfo } from "../../lib/db";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
@@ -85,6 +86,11 @@ export default function Prof({ profData }) {
   return (
     <PageLayout
       title={`${name} | GopherGrades`}
+      description={instructorDescription({
+        name,
+        classes: distributions.length,
+        students: totalDistribution.students,
+      })}
       url={profUrl(profData)}
       imageURL={`${
         process.env.NEXT_PUBLIC_VERCEL_URL
