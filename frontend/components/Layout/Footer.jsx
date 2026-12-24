@@ -26,7 +26,7 @@ const getContributors = async () => {
 
 const SMALL_AVATAR_PX = 48;
 const BIG_AVATAR_PX = 96;
-// How close the footer gets to the screen before its avatars are rendered.
+// How close the footer gets to the screen before its avatar images load.
 const LOAD_MARGIN = "600px";
 
 const GithubAvatar = ({ name, ...props }) => (
@@ -74,7 +74,7 @@ const ContributorGroup = () => {
   return (
     <VStack ref={groupRef} spacing={0} mb={4}>
       <Wrap spacing={10} overflow={"visible"} justify={"center"} mb={4}>
-        {isNearScreen &&
+        {bigContributors &&
           bigContributors.map((c) => (
             <WrapItem>
               <VStack
@@ -87,7 +87,11 @@ const ContributorGroup = () => {
                 <Avatar
                   size={"xl"}
                   name={c.name}
-                  src={avatarUrl(c.avatar_url, BIG_AVATAR_PX)}
+                  src={
+                    isNearScreen
+                      ? avatarUrl(c.avatar_url, BIG_AVATAR_PX)
+                      : undefined
+                  }
                 />
                 <Heading fontSize={20}>{c.name}</Heading>
                 <Text fontSize={14} fontWeight={300}>
@@ -146,27 +150,30 @@ const ContributorGroup = () => {
       </Wrap>
 
       <Wrap justify={"center"} pb={4}>
-        {isNearScreen &&
-          contributors.map((c) => (
-            <GithubAvatar
-              key={c.login}
-              name={c.name ? `${c.name} (${c.login})` : c.login}
-              src={avatarUrl(c.avatar_url, SMALL_AVATAR_PX)}
-              href={c.html_url}
-              as={"a"}
-              onClick={() => {
-                trackEvent(`avatar.${c.login}.click`, {
-                  type: "footer",
-                });
-              }}
-              target={"_blank"}
-              opacity={0.7}
-              transitionDuration={"200ms"}
-              _hover={{
-                opacity: 1,
-              }}
-            />
-          ))}
+        {contributors.map((c) => (
+          <GithubAvatar
+            key={c.login}
+            name={c.name ? `${c.name} (${c.login})` : c.login}
+            src={
+              isNearScreen
+                ? avatarUrl(c.avatar_url, SMALL_AVATAR_PX)
+                : undefined
+            }
+            href={c.html_url}
+            as={"a"}
+            onClick={() => {
+              trackEvent(`avatar.${c.login}.click`, {
+                type: "footer",
+              });
+            }}
+            target={"_blank"}
+            opacity={0.7}
+            transitionDuration={"200ms"}
+            _hover={{
+              opacity: 1,
+            }}
+          />
+        ))}
       </Wrap>
       <Button
         size={"xs"}
