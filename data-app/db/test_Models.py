@@ -93,6 +93,8 @@ class ClassPunctuationTest(unittest.TestCase):
             "terms such as ?authority?? and indeed politics itself? derive from",
             "that of ?mesti?o? in Portuguese",
             "to be espa?ola?",
+            # The closing mark of a quoted question may be the question's own.
+            "Lastly, in ?How does a unique individual develop from a single cell?, we will examine",
             "?a long quotation, far too long to be sure that both of its ends are quotation marks.?",
         ]
         for text in texts:

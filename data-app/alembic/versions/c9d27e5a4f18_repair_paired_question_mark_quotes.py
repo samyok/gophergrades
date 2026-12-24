@@ -30,8 +30,10 @@ LOST_CHARACTERS = {
     "?galit?": "\u00e9galit\u00e9",  # AHS 3003, not a quoted word
 }
 
-# ?drug war?, ?tribalism,? as a pair on one line; a lone "?" may be a real question
-LOST_QUOTATION_MARKS = re.compile(r"(?<![\w?!.])\?(\w[^?\n]{0,60}[\w,.!])\?(?![\w?])")
+# ?drug war?, ?tribalism,? as a pair on one line; a lone "?" or the one ending a quoted "?How does it work?" may be a real question
+LOST_QUOTATION_MARKS = re.compile(
+    r"(?<![\w?!.])\?(?!(?:How|What|Why|Who|Whose|When|Where|Which|Is|Are|Do|Does|Did|Can|Should|Will)\b)(\w[^?\n]{0,60}[\w,.!])\?(?![\w?])"
+)
 
 
 def repair_quotation_marks(text: str) -> str:

@@ -159,6 +159,7 @@ class RepairQuestionMarkPunctuationTest(unittest.TestCase):
             ("FREN", "3015"): ("Advanced French", "Voil?, une bi?re"),
             ("BIOL", "1012"): ("Human Biology", "About ? of the course grade is exams ? the rest ?  labs."),
             ("PUBH", "3202"): ("What is Public Health?", "Who is to blame?\nWhy? Can we fix it?"),
+            ("BIOL", "1012"): ("Human Biology", "Lastly, in ?How does an individual develop from a single cell?, we will examine"),
         }
         # Written with SQL so the model's own repair does not run on the way in.
         with engine.begin() as connection:
@@ -186,6 +187,7 @@ class RepairQuestionMarkPunctuationTest(unittest.TestCase):
                 ("FREN", "3015"): classes[("FREN", "3015")],
                 ("BIOL", "1012"): ("Human Biology", "About ? of the course grade is exams \u2013 the rest \u2013  labs."),
                 ("PUBH", "3202"): classes[("PUBH", "3202")],
+                ("BIOL", "1012"): classes[("BIOL", "1012")],
             },
         )
 
@@ -202,6 +204,7 @@ class RepairPairedQuestionMarkQuotesTest(unittest.TestCase):
             ("AHS", "3003"): ("Global Health", "The French believe in ?galit?, which means equality"),
             ("HSEM", "3414H"): ("Merchants of Death?", "what might be called ?merchants of life"),
             ("PUBH", "3202"): ("What is Public Health?", "Who is to blame?\nWhy? Can we fix it?"),
+            ("BIOL", "1012"): ("Human Biology", "Lastly, in ?How does an individual develop from a single cell?, we will examine"),
             ("STAT", "3011"): ("Statistics", None),
         }
         # Written with SQL so the model's own repair does not run on the way in.
@@ -228,6 +231,7 @@ class RepairPairedQuestionMarkQuotesTest(unittest.TestCase):
                 ("AHS", "3003"): ("Global Health", "The French believe in \u00e9galit\u00e9, which means equality"),
                 ("HSEM", "3414H"): classes[("HSEM", "3414H")],
                 ("PUBH", "3202"): classes[("PUBH", "3202")],
+                ("BIOL", "1012"): classes[("BIOL", "1012")],
                 ("STAT", "3011"): classes[("STAT", "3011")],
             },
         )

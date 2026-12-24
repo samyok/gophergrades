@@ -44,9 +44,9 @@ LOST_PUNCTUATION = (
         "\\1\u2019",
     ),  # they?ve, but not bi?re
     (
-        re.compile(r"(?<![\w?!.])\?(\w[^?\n]{0,60}[\w,.!])\?(?![\w?])"),
+        re.compile(r"(?<![\w?!.])\?(?!(?:How|What|Why|Who|Whose|When|Where|Which|Is|Are|Do|Does|Did|Can|Should|Will)\b)(\w[^?\n]{0,60}[\w,.!])\?(?![\w?])"),
         "\u201c\\1\u201d",
-    ),  # ?drug war?, ?tribalism,? as a pair on one line; a lone "?" may be a real question
+    ),  # ?drug war?, ?tribalism,? as a pair on one line; a lone "?" or the one ending a quoted "?How does it work?" may be a real question
     (re.compile(r"(?<=\S) \?(?= +(?!of\b)\S)"), " \u2013"),  # between words on one line; "about ? of" lost a fraction
     (re.compile(r"^([ \t]*)\?(?=[ \t])", re.MULTILINE), "\\1\u2022"),  # at the start of a line
 )
