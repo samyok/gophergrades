@@ -1,5 +1,6 @@
 import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
+import { CLASS_CODE_MATCHES_SQL, toClassCode } from "./classQueries.mjs";
 import {
   EVERY_INSTRUCTOR_SQL,
   INSTRUCTOR_INFO_SQL,
@@ -93,10 +94,10 @@ export const getDistribution = async (classCode) => {
                LEFT JOIN professor p on d.professor_id = p.id
       WHERE 
         classdistribution.campus == "UMNTC" AND
-        classdistribution.dept_abbr || course_num = REPLACE($class_name, ' ', '')`;
+        ${CLASS_CODE_MATCHES_SQL}`;
 
   const params = {
-    $class_name: classCode,
+    $class_code: toClassCode(classCode),
   };
 
   const rows = await promisedQuery(sql, params);
@@ -115,10 +116,10 @@ export const getClassInfo = async (classCode) => {
                                    LEFT JOIN libEd l ON lat.left_id = l.id
                           GROUP BY right_id) libEds on classdistribution.id = libEds.right_id
       WHERE classdistribution.campus == "UMNTC" AND
-      classdistribution.dept_abbr || course_num = REPLACE($class_name, ' ', '')`;
+      ${CLASS_CODE_MATCHES_SQL}`;
 
   const params = {
-    $class_name: classCode,
+    $class_code: toClassCode(classCode),
   };
 
   const rows = await promisedQuery(sql, params);
