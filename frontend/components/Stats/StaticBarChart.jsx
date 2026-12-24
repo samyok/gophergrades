@@ -1,3 +1,4 @@
+import { BAR_GRADES } from "../../lib/letterTo";
 import { LABEL_HEIGHT, labelStyle } from "./staticChartLabel";
 
 // a grade some students received never reads as 0%
@@ -9,23 +10,22 @@ const shareLabel = (count, total) => {
 export const StaticBarChart = ({ distribution, hasLetterGrades }) => {
   const BAR_GRAPH_HEIGHT = 144;
   // without an area chart beside them, the bars are the whole chart
-  const BAR_WIDTH = hasLetterGrades ? 32 : 96;
+  const BAR_WIDTH = hasLetterGrades ? 36 : 96;
   const BAR_GAP = hasLetterGrades ? 0 : 24;
 
   const { grades } = distribution;
-  // create a bar graph of the grade distribution of S, P, N, and W only in that order
-
-  const barGrades = ["S", "P", "N", "W"];
+  // create a bar graph of the grade distribution of NG, S, P, N, and W only in that order
 
   // filter out grades that aren't in the bar graph, and sort them to be in that order
-  // also, if there are no P grades, don't show that bar
+  // also, for each of P and NG, if there are no students in that grade, don't show that bar
   const filteredGrades = Object.entries(grades)
-    .filter(([grade]) => barGrades.includes(grade))
+    .filter(([grade]) => BAR_GRADES.includes(grade))
     .sort(
       ([gradeA], [gradeB]) =>
-        barGrades.indexOf(gradeA) - barGrades.indexOf(gradeB)
+        BAR_GRADES.indexOf(gradeA) - BAR_GRADES.indexOf(gradeB)
     )
-    .filter(([grade]) => grade !== "P" || grades.P > 0);
+    .filter(([grade]) => grade !== "P" || grades.P > 0)
+    .filter(([grade]) => grade !== "NG" || grades.NG > 0);
 
   // get the max value of ALL the grades so the graphs have the same scale
   const maxValue = Math.max(...Object.values(grades));
