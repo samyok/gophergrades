@@ -9,26 +9,19 @@ import {
 } from "@chakra-ui/react";
 import { AiOutlineChrome } from "react-icons/ai";
 import { BsBrowserEdge, BsBrowserFirefox } from "react-icons/bs";
+import { detectExtensionBrowser } from "../lib/extensionBrowser.mjs";
 import trackEvent from "../lib/track";
 
 const voidFunc = () => {};
 const ChromeExtensionBanner = ({ setShowAlert = voidFunc, source }) => {
   if (typeof window === "undefined") return null;
-  const isFirefox = navigator.userAgent.toLowerCase().indexOf("firefox") > -1;
-  const isMicrosoftEdge = navigator.userAgent.toLowerCase().indexOf("edg") > -1;
-  const isChrome = navigator.userAgent.toLowerCase().indexOf("chrome") > -1;
+  const detectedBrowser = detectExtensionBrowser(navigator.userAgent);
+  const isFirefox = detectedBrowser === "firefox";
+  const isMicrosoftEdge = detectedBrowser === "edge";
+  const isChrome = detectedBrowser === "chrome";
   const colorScheme = isFirefox ? "orange" : "green";
 
-  let browser;
-  if (isChrome) {
-    browser = "chrome";
-  } else if (isMicrosoftEdge) {
-    browser = "edge";
-  } else if (isFirefox) {
-    browser = "firefox";
-  } else {
-    browser = "Chrome";
-  }
+  const browser = detectedBrowser ?? "Chrome";
 
   const eventSource = `${browser}.${source}`;
 

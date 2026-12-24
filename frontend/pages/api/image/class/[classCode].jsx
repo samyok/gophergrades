@@ -2,6 +2,7 @@ import { ImageResponse } from "@vercel/og";
 import { classImageTitle } from "../../../../lib/classImageTitle";
 import { GPA_MAP } from "../../../../lib/letterTo";
 import Stats from "../../../../components/Stats";
+import { fetchPreviewData } from "../../../../lib/previewData.mjs";
 
 export const config = {
   runtime: "experimental-edge",
@@ -19,11 +20,11 @@ export default async function handler(req) {
 
   if (!classCode) return null;
 
-  const data = await fetch(`https://umn.lol/api/class/${classCode}`).then((r) =>
-    r.json()
+  const classData = await fetchPreviewData(
+    `https://umn.lol/api/class/${classCode}`
   );
 
-  const classData = data.data;
+  if (!classData) return new Response("Class not found", { status: 404 });
 
   // calculate the average GPA:
 

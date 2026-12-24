@@ -80,10 +80,7 @@ const Home = () => {
             maxW={"calc(100vw - 50px)"}
             width={"100%"}
           >
-            <SearchBar
-              placeholder={search || undefined}
-              onChange={handleChange}
-            />
+            <SearchBar value={search} onChange={handleChange} />
           </Box>
           <Collapse in={showPage} animateOpacity>
             <ChromeExtensionBanner source={"index"} />
