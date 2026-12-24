@@ -76,6 +76,20 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         self.assertEqual(self.professor_names(), stored)
         self.assertEqual(spellings, dict(zip(names, stored)))
 
+    def test_punctuation_before_a_name_is_not_stored(self):
+        names = ["* Meixi", "Meixi", "*Neil McKay", "- . Linda de Jong", "'t Hooft", "J. Smith Jr.", "*"]
+
+        spellings = Process.process_profs(names)
+
+        self.assertEqual(self.professor_names(), ["Meixi", "Neil McKay", "Linda de Jong", "'t Hooft", "J. Smith Jr.", "*"])
+        self.assertEqual(spellings, {**dict(zip(names, names)), "* Meixi": "Meixi", "*Neil McKay": "Neil McKay", "- . Linda de Jong": "Linda de Jong"})
+
+    def test_a_name_with_punctuation_before_it_is_the_stored_professor(self):
+        Process.process_profs(["Meixi"])
+
+        self.assertEqual(Process.process_profs(["* Meixi"]), {"* Meixi": "Meixi"})
+        self.assertEqual(self.professor_names(), ["Meixi"])
+
     def test_grades_under_two_spellings_in_one_term_are_all_kept(self):
         rows = pd.concat([class_rows("Neil McKay", 1239), class_rows("Neil Mckay", 1239)])
         rows["NAME"] = rows["NAME"].map(Process.process_profs(rows["NAME"].unique()))

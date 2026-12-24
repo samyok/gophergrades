@@ -138,4 +138,8 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}
         ${INSTRUCTOR_STUDENTS_SQL} DESC
       LIMIT 10`;
 
-export const withSingleSpaces = (text) => text.trim().replace(/ +/g, " ");
+// A pasted search can carry non-breaking spaces, tabs or line breaks, so every
+// kind of whitespace counts as a space here, like it does in isBlankSearch.
+export const withoutSpaces = (text) => text.replace(/\s/g, "");
+
+export const withSingleSpaces = (text) => text.trim().replace(/\s+/g, " ");
