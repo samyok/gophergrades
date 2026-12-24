@@ -162,17 +162,65 @@ const INSTRUCTOR_STUDENTS_SQL = `(
             t.dist_id = d.id
         )`;
 
-export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}
+// A name is often typed without the middle name it is stored with, or last
+// name first, so a search of several words also finds the names in which every
+// one of them starts a word: "Sarah Smith" finds Sarah Wojnicki Smith. A single
+// word that starts a word of a name is found in it as typed.
+// $word_searches holds a "contains" pattern for each word, and the pattern
+// for a word at the start of one is made by putting a space before the word.
+// A hyphen counts as a space in the typed words and in the names, so a typed
+// one stands for any character where a word is looked for anywhere.
+const TYPED_WORDS_SQL = `,
+      typed_words(anywhere, at_start) AS MATERIALIZED (
+        SELECT
+          REPLACE(value, '-', '_'),
+          '% ' || REPLACE(SUBSTR(value, 2), '-', ' ')
+        FROM json_each($word_searches)
+      )`;
+
+const hasEveryTypedWord = (name) => `NOT EXISTS (
+            SELECT 1
+            FROM typed_words
+            WHERE
+              ' ' || REPLACE(${name}, '-', ' ')
+                NOT LIKE at_start ESCAPE $escape
+          )`;
+
+// Few names hold any one typed word, so one is looked for before the rest: a
+// subquery for every name would double the time a search takes. Like
+// nameMatchesSearch, the names in plain_names get a second look.
+const INSTRUCTOR_HAS_EVERY_WORD = `(
+          json_array_length($word_searches) > 1
+          AND (
+            (
+              name LIKE (SELECT anywhere FROM typed_words LIMIT 1) ESCAPE $escape
+              AND ${hasEveryTypedWord("name")}
+            )
+            OR id IN (
+              SELECT id
+              FROM plain_names
+              WHERE ${hasEveryTypedWord("name")}
+            )
+          )
+        )`;
+
+// Names that hold the search as it was typed come first, in the order they had
+// before its words were looked for one by one.
+export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}
       SELECT *
       FROM professor
       WHERE
-        ${nameMatchesSearch("name")} AND
+        (
+          ${nameMatchesSearch("name")}
+          OR ${INSTRUCTOR_HAS_EVERY_WORD}
+        ) AND
         EXISTS (
           SELECT 1
           FROM distribution d, classdistribution c
           WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
         )
       ORDER BY
+        ${nameMatchesSearch("name")} DESC,
         ${matchesAsTyped("name")} DESC,
         REPLACE(${INSTRUCTOR_PLAIN_NAME}, ' ', '') = $typed COLLATE NOCASE DESC,
         INSTR(
@@ -188,3 +236,9 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}
 export const withoutSpaces = (text) => text.replace(/\s/g, "");
 
 export const withSingleSpaces = (text) => text.trim().replace(/\s+/g, " ");
+
+// The words of a search that withSingleSpaces has been through, each one once
+// whatever its case: a word typed again finds nothing more.
+export const toDistinctWords = (text) => [
+  ...new Set(text.toLowerCase().split(" ")),
+];

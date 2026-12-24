@@ -173,14 +173,14 @@ function createUI() {
   //add button functionality
   days.forEach(day => {
     const button = document.querySelector(`#gg-plotter-${day.toLowerCase()}-btn`)
-    if (day === "Monday")
-      button.className = "btn btn-default active";
     button.onclick = async function () {
       setDayButtonSelected(day)
       daySelected = day
       await updateMap()
     }
   })
+  //the UI is rebuilt on every view switch; keep the day the map still draws
+  setDayButtonSelected(daySelected)
   // const mapDiv = document.createElement("div")
   // mapDiv.id = "gg-plotter-slippy"
   // mapDiv.style.aspectRatio = "auto 2304/1296";
