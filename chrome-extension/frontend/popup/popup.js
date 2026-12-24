@@ -90,42 +90,5 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
   document.querySelector("#changes").style.display = "block";
 });
 
-function login() {
-  chrome.identity.getAuthToken({ interactive: true }, function (token) {
-    console.log(token);
-    if (chrome.runtime.lastError) {
-      alert(chrome.runtime.lastError.message);
-      return;
-    }
-    updateSignInStatus();
-  });
-}
-
-// document.getElementById("login").addEventListener("click", login);
-
-function updateSignInStatus() {
-  chrome.identity.getAuthToken({ interactive: false }, function (token) {
-    if (chrome.runtime.lastError) {
-      // logged out
-      // document.getElementById("logged-out").style.display = "block";
-      console.warn("[GGE] " + chrome.runtime.lastError.message);
-      return;
-    }
-    chrome.identity.getProfileUserInfo(function (userInfo) {
-      console.log({ userInfo });
-      // document.getElementById("logged-in").style.display = "block";
-      // document.getElementById("email").innerText = userInfo.email;
-    });
-    console.log("[GGE] TOKEN: " + token);
-  });
-}
-
-updateSignInStatus();
-
-chrome.identity.onSignInChanged.addListener((account, signedIn) => {
-  console.log({ account, signedIn });
-  updateSignInStatus();
-});
-
 document.querySelector("#version").innerText =
   chrome.runtime.getManifest().version;

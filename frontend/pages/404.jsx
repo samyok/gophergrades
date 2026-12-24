@@ -22,6 +22,10 @@ export default function NotFound() {
     window.addEventListener("message", (event) => {
       setEmail(event.data?.email ?? "unknown");
     });
+    // embedded by the extension: ask it who is reporting
+    if (window.parent !== window) {
+      window.parent.postMessage({ requestEmail: true }, "*");
+    }
 
     const query = new URLSearchParams(window.location.search);
     const r = REASONS[query.get("static") ?? "default"];

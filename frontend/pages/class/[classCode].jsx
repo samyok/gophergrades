@@ -19,6 +19,7 @@ import { creditLabel } from "../../lib/creditLabel.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
+import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { filterByInstructor } from "../../lib/instructorFilter.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
@@ -229,7 +230,7 @@ export async function getServerSideProps({ res, params, query }) {
   if (info.length === 0 && !staticFilter) {
     return {
       redirect: {
-        destination: `/?q=${classCode}`,
+        destination: searchPagePath(classCode),
         permanent: false,
       },
     };
