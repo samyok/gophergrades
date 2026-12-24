@@ -6,6 +6,7 @@ import {
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
+import { DEPARTMENT_SEARCH_SQL, withSingleSpaces } from "./searchQueries.mjs";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
@@ -28,6 +29,10 @@ const parseJSONFromRow = (row) => {
   if (row.libEds !== undefined) newRow.libEds = tryJSONParse(row.libEds, []);
   return newRow;
 };
+
+// Tied grade counts resolve to whichever grade is seen first, so the term
+// rows need a fixed order rather than whatever the query plan produces.
+const TERM_ROW_ORDER = "ORDER BY d.id, t.students, t.term";
 
 const groupBy = (array, key) => {
   return Object.values(
@@ -94,7 +99,8 @@ export const getDistribution = async (classCode) => {
                LEFT JOIN professor p on d.professor_id = p.id
       WHERE 
         classdistribution.campus == "UMNTC" AND
-        ${CLASS_CODE_MATCHES_SQL}`;
+        ${CLASS_CODE_MATCHES_SQL}
+      ${TERM_ROW_ORDER}`;
 
   const params = {
     $class_code: toClassCode(classCode),
@@ -212,7 +218,7 @@ export const getInstructorClasses = async (instructorId) => {
                LEFT JOIN classdistribution c on d.class_id = c.id
       WHERE professor.id = $instructor_id
       AND c.campus == "UMNTC"
-      `;
+      ${TERM_ROW_ORDER}`;
 
   const params = {
     $instructor_id: instructorId,
@@ -248,20 +254,15 @@ export const getSearch = async (search) => {
       ORDER BY RMP_score DESC
       LIMIT 10`;
 
-  const deptSQL = `
-      SELECT *
-      FROM departmentdistribution
-      WHERE 
-        (dept_name LIKE $search ESCAPE $escape OR dept_abbr LIKE $search ESCAPE $escape) AND
-        campus == "UMNTC"
-      LIMIT 10`;
-
   const params = {
     $search: toContainsPattern(search.replace(/ /g, "")),
     $escape: LIKE_ESCAPE,
   };
 
-  const departments = await promisedQuery(deptSQL, params);
+  const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
+    ...params,
+    $name_search: toContainsPattern(withSingleSpaces(search)),
+  });
   const classes = await promisedQuery(classDistSQL, params);
   const professors = await promisedQuery(professorSQL, params);
 
