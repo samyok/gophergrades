@@ -1,5 +1,62 @@
 import { DEPARTMENT_HAS_CLASSES_SQL } from "./departmentQueries.mjs";
 
+const COMBINING_MARKS = /\p{M}/gu;
+
+/**
+ * Text as it is searched: letters without their accents and typographic
+ * quotes as straight ones, so that "O’Loughlin" finds O'Loughlin and
+ * "sepulveda" finds Sepúlveda.
+ */
+export const toPlainText = (text) =>
+  text
+    .normalize("NFD")
+    .replace(COMBINING_MARKS, "")
+    .normalize("NFC")
+    .replace(/[‘’ʼ]/g, "'")
+    .replace(/[“”]/g, '"');
+
+// SQLite cannot ignore accents and only ignores case for ASCII, so the few
+// stored names that are not plain ASCII are read once with these, and their
+// plain text is given to each search as $plain_names (see toPlainNames).
+const HAS_NON_ASCII = "GLOB '*[^ -~]*'";
+
+export const ACCENTED_CLASS_NAMES_SQL = `
+      SELECT id, class_desc AS name
+      FROM classdistribution
+      WHERE class_desc ${HAS_NON_ASCII}`;
+
+export const ACCENTED_INSTRUCTOR_NAMES_SQL = `
+      SELECT id, name
+      FROM professor
+      WHERE name ${HAS_NON_ASCII}`;
+
+export const toPlainNames = (rows) =>
+  JSON.stringify(rows.map(({ id, name }) => [id, toPlainText(name)]));
+
+const PLAIN_NAMES_SQL = `
+      WITH plain_names(id, name) AS MATERIALIZED (
+        SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]')
+        FROM json_each($plain_names)
+      )`;
+
+// A plain search that matches a stored name also matches its plain form, so
+// only the names in plain_names need a second look.
+const nameMatchesSearch = (name) => `(
+          REPLACE(${name}, ' ', '') LIKE $search ESCAPE $escape
+          OR id IN (
+            SELECT id
+            FROM plain_names
+            WHERE REPLACE(name, ' ', '') LIKE $search ESCAPE $escape
+          )
+        )`;
+
+// What the search found before accents and curly quotes were ignored comes
+// first, so that "Lê" still shows Adam Lê ahead of every name with "le" in it.
+const matchesAsTyped = (name) => `(
+          $typed_search <> $search
+          AND REPLACE(${name}, ' ', '') LIKE $typed_search ESCAPE $escape
+        )`;
+
 // A department's name is matched with the spaces as typed, so that
 // "computer science" finds Computer Science. Its code is matched with them
 // removed, like the class and instructor searches.
@@ -28,23 +85,38 @@ export const DEPARTMENT_SEARCH_SQL = `
         dept_abbr
       LIMIT 10`;
 
+export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}
+      SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
+      FROM classdistribution
+      WHERE campus == "UMNTC" AND 
+        (
+          dept_abbr || course_num LIKE $search ESCAPE $escape
+          OR ${nameMatchesSearch("class_desc")}
+        )
+      ORDER BY ${matchesAsTyped("class_desc")} DESC, total_students DESC
+      LIMIT 10`;
+
 // Exact matches come first here too, then names with any word that starts with
 // the search, so that "kim" finds Suyon Kim as well as Kimberly Byrd. Each half
 // of a hyphenated name is a word.
-export const INSTRUCTOR_SEARCH_SQL = `
+const INSTRUCTOR_PLAIN_NAME =
+  "COALESCE((SELECT name FROM plain_names WHERE id = professor.id), name)";
+
+export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}
       SELECT *
       FROM professor
       WHERE
-        REPLACE(name, ' ', '') LIKE $search ESCAPE $escape AND
+        ${nameMatchesSearch("name")} AND
         EXISTS (
           SELECT 1
           FROM distribution d, classdistribution c
           WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
         )
       ORDER BY
-        REPLACE(name, ' ', '') = $typed COLLATE NOCASE DESC,
+        ${matchesAsTyped("name")} DESC,
+        REPLACE(${INSTRUCTOR_PLAIN_NAME}, ' ', '') = $typed COLLATE NOCASE DESC,
         INSTR(
-          ' ' || REPLACE(UPPER(name), '-', ' '),
+          ' ' || REPLACE(UPPER(${INSTRUCTOR_PLAIN_NAME}), '-', ' '),
           ' ' || REPLACE(UPPER($typed_name), '-', ' ')
         ) > 0 DESC,
         RMP_score DESC

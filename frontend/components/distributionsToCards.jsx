@@ -103,7 +103,12 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                     {dist.rating.toFixed(1)}
                     <Show breakpoint={"(min-width: 450px)"}>
                       <chakra.span pl={1} mt={-0.5}>
-                        {Array(Math.round(dist.rating)).fill(<StarIcon />)}
+                        {Array.from(
+                          { length: Math.round(dist.rating) },
+                          (_, i) => (
+                            <StarIcon key={i} />
+                          )
+                        )}
                       </chakra.span>
                     </Show>
                     <Hide breakpoint={"(min-width: 450px)"}>
@@ -175,6 +180,7 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
             <VStack spacing={3} p={2} pt={3}>
               {dist.terms?.sort(sortingFunctions.RECENCY).map((term) => (
                 <SingleDistribution
+                  key={term.term}
                   dist={{
                     ...term,
                     ...Stats({ distribution: term, isMobile }),

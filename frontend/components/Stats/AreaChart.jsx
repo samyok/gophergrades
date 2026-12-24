@@ -92,7 +92,9 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
       height={AREA_GRAPH_HEIGHT + BOTTOM_MARGIN}
       width={AREA_GRAPH_WIDTH}
       viewBox={`0 0 ${AREA_GRAPH_WIDTH} ${AREA_GRAPH_HEIGHT + BOTTOM_MARGIN}`}
-      style={SHRINK_TO_FIT}
+      // the hover marker is centred on the data point, which sits on the edge
+      // of the chart for the first, last and most common grade
+      style={{ ...SHRINK_TO_FIT, overflow: "visible" }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
