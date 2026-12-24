@@ -6,17 +6,18 @@ const PAGE_SIZE = 25;
 // How many items are showing is kept per browser history entry, so going back
 // to a page restores its list (and scroll position), while a fresh visit
 // starts at the first page.
+const shownByHistoryEntry = new Map();
 const listeners = new Set();
-const storageKey = () => `showMore:${window.history.state?.key}`;
+const historyKey = () => window.history.state?.key;
 const shownStore = {
   subscribe: (listener) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
   },
-  get: () => Number(window.sessionStorage.getItem(storageKey())) || PAGE_SIZE,
+  get: () => shownByHistoryEntry.get(historyKey()) ?? PAGE_SIZE,
   getOnServer: () => PAGE_SIZE,
   set: (count) => {
-    window.sessionStorage.setItem(storageKey(), count);
+    shownByHistoryEntry.set(historyKey(), count);
     listeners.forEach((listener) => listener());
   },
 };
