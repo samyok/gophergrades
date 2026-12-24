@@ -78,17 +78,23 @@ test("no instructor is stored twice under spellings that differ by letter case",
   assert.deepEqual(rows, []);
 });
 
-test("no two instructors of the same class differ only by a middle name", async () => {
+// A name that fits two fuller names of its classes stays apart: which of them
+// it belongs to is not known.
+test("no instructor is apart from the one fuller name that shares a class with it", async () => {
   const rows = await query(`
-    SELECT d.class_id, p.name
+    SELECT DISTINCT short.name, fuller.name AS fuller_name
     FROM distribution d
-    JOIN professor p ON p.id = d.professor_id
-    ORDER BY d.class_id, p.name`);
+    JOIN distribution other ON other.class_id = d.class_id
+    JOIN professor short ON short.id = d.professor_id
+    JOIN professor fuller ON fuller.id = other.professor_id
+    WHERE LENGTH(fuller.name) > LENGTH(short.name)
+    ORDER BY short.name, fuller.name`);
   const words = (name) => name.toLowerCase().split(/\s+/);
   const isWithoutMiddleNames = (name, fullerName) => {
     const [short, full] = [words(name), words(fullerName)];
     let next = 0;
     return (
+      short.length > 1 &&
       short.length < full.length &&
       short[0] === full[0] &&
       short.at(-1) === full.at(-1) &&
@@ -99,16 +105,20 @@ test("no two instructors of the same class differ only by a middle name", async 
     );
   };
 
-  const namesByClass = Map.groupBy(rows, (row) => row.class_id);
-  const split = [...namesByClass.values()].flatMap((taught) =>
-    taught.flatMap(({ name }) =>
-      taught
-        .filter((other) => isWithoutMiddleNames(name, other.name))
-        .map((other) => `${name} / ${other.name}`)
-    )
-  );
+  const fullerNames = new Map();
+  rows
+    .filter((row) => isWithoutMiddleNames(row.name, row.fuller_name))
+    .forEach((row) => {
+      fullerNames.set(row.name, [
+        ...(fullerNames.get(row.name) ?? []),
+        row.fuller_name,
+      ]);
+    });
+  const split = [...fullerNames]
+    .filter(([, fuller]) => fuller.length === 1)
+    .map(([name, [fullerName]]) => `${name} / ${fullerName}`);
 
-  assert.deepEqual([...new Set(split)], []);
+  assert.deepEqual(split, []);
 });
 
 const CLASS_CARD_COLUMNS = [

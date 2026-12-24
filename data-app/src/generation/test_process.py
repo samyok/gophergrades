@@ -124,13 +124,13 @@ class ProfessorMiddleNameTest(ProfessorTestCase):
         self.assertEqual(spellings, {"DAVID HELWICH": "David Cram Helwich"})
         self.assertEqual(self.professor_names(), ["David Cram Helwich"])
 
-    def test_a_stored_professor_of_the_same_class_takes_the_fuller_name(self):
+    def test_a_name_with_a_middle_name_added_is_the_stored_professor_of_the_same_class(self):
         self.store("Laura de Oliveira", "DAKO", "3123")
 
         spellings = Process.process_profs(["Laura Batista de Oliveira"], {"Laura Batista de Oliveira": {self.DAKO3123, self.DAKO1101}})
 
-        self.assertEqual(spellings, {"Laura Batista de Oliveira": "Laura Batista de Oliveira"})
-        self.assertEqual(self.professor_names(), ["Laura Batista de Oliveira"])
+        self.assertEqual(spellings, {"Laura Batista de Oliveira": "Laura de Oliveira"})
+        self.assertEqual(self.professor_names(), ["Laura de Oliveira"])
 
     def test_a_name_that_shares_no_class_is_another_professor(self):
         self.store("Matthew Sikkink Johnson", "DAKO", "3123")
@@ -163,6 +163,15 @@ class ProfessorMiddleNameTest(ProfessorTestCase):
 
         self.assertEqual(spellings, dict(zip(names, names)))
         self.assertEqual(self.professor_names(), names)
+
+    def test_a_fuller_name_that_fits_two_stored_professors_is_another_professor(self):
+        self.store("Ana Dalla Rodriguez", "DAKO", "3123")
+        self.store("Ana Martha Rodriguez", "DAKO", "3123")
+        name = "Ana Dalla Martha Rodriguez"
+
+        spellings = Process.process_profs([name], {name: {self.DAKO3123}})
+
+        self.assertEqual(spellings, {name: name})
 
     def test_two_stored_professors_stay_apart(self):
         self.store("Gloria Raheja", "DAKO", "3123")
