@@ -33,3 +33,10 @@ test("grades that start with a vowel sound take 'an'", () => {
     "1 student got an F (25%)"
   );
 });
+
+test("large counts get thousands separators", () => {
+  assert.equal(
+    gradeHoverText({ grade: "A", gradeCount: 12345, totalStudents: 24690 }),
+    "12,345 students got an A (50%)"
+  );
+});
