@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+
+const script = (name) =>
+  readFileSync(
+    new URL(`../../chrome-extension/plotter/${name}`, import.meta.url),
+    "utf8"
+  );
+
+const meeting = {
+  sunday: false,
+  monday: true,
+  tuesday: false,
+  wednesday: false,
+  thursday: false,
+  friday: false,
+  saturday: false,
+};
+
+// One class of the Schedule Builder section list: a header row carrying the
+// class colour, then a section row with its number and building.
+const classRows = ([nbr, building]) => [
+  { children: [{ style: { backgroundColor: "rgb(122, 0, 25)" } }, {}, {}] },
+  {
+    children: [
+      {},
+      {
+        classList: { contains: () => false },
+        firstElementChild: { textContent: String(nbr) },
+      },
+      {},
+      {},
+      { firstElementChild: { textContent: building } },
+    ],
+  },
+];
+
+// Runs the plotter content scripts on a stub Schedule Builder page. `show`
+// switches to a schedule and reports what the map says; `network` delays or
+// fails the next Schedule Builder API response.
+const openMap = () => {
+  const drawn = { circles: 0, text: [] };
+  const canvasContext = new Proxy(
+    { canvas: {} },
+    {
+      get: (target, key) => {
+        if (key in target) return target[key];
+        if (key === "arc") {
+          return () => {
+            drawn.circles += 1;
+          };
+        }
+        if (key === "fillText") return (text) => drawn.text.push(text);
+        return () => {};
+      },
+    }
+  );
+  const sectionList = { children: [] };
+  const distance = {};
+  const report = {};
+  const mapsLink = {};
+  const elements = {
+    "#gg-plotter-map": { getContext: () => canvasContext },
+    "#gg-plotter-distance": distance,
+    "#gg-plotter-report": report,
+    "#gg-plotter-gmaps": mapsLink,
+    "#schedule-courses > div > div > table > tbody": sectionList,
+    "#app-header > div > div.row.app-crumbs.hidden-print > div > ol > li:nth-child(2) > a":
+      { textContent: "Spring 2027" },
+  };
+  let nextResponse = Promise.resolve();
+  const network = {
+    hold: () => {
+      let release;
+      nextResponse = new Promise((resolve) => {
+        release = resolve;
+      });
+      return release;
+    },
+    fail: () => {
+      nextResponse = Promise.reject(new Error("Failed to fetch"));
+    },
+  };
+  const context = vm.createContext({
+    console: { log: () => {}, debug: () => {} },
+    chrome: {
+      runtime: { getURL: (path) => path },
+      storage: { sync: { get: async () => ({ settings: {} }) } },
+    },
+    document: {
+      body: { appendChild: () => {} },
+      querySelector: (selector) => elements[selector] ?? {},
+    },
+    // main.js takes this from sidebar/sidebar.js
+    htmlToElement: () => ({}),
+    MutationObserver: function MutationObserver() {
+      this.observe = () => {};
+    },
+    fetch: async (url) => {
+      const response = nextResponse;
+      nextResponse = Promise.resolve();
+      await response;
+      return {
+        json: async () =>
+          new URL(url).searchParams
+            .get("class_nbrs")
+            .split(",")
+            .map((id, i) => ({
+              id: Number(id),
+              meetings: [{ ...meeting, start_time: i, end_time: i + 1 }],
+            })),
+      };
+    },
+  });
+  ["apiapi.js", "util.js", "main.js"].forEach((name) =>
+    vm.runInContext(script(name), context)
+  );
+
+  const read = () => ({
+    warning: report.textContent,
+    distance: distance.textContent,
+    link: mapsLink.href,
+    circles: drawn.circles,
+    text: drawn.text,
+  });
+  const show = async (sections) => {
+    sectionList.children = sections.flatMap(classRows);
+    drawn.circles = 0;
+    drawn.text = [];
+    await context.updateMap();
+    return read();
+  };
+  return { show, read, network };
+};
+
+const oneWithoutRoom = [
+  [101, "Kenneth H Keller Hall"],
+  [102, "Vincent Hall"],
+  [103, "No room listed."],
+];
+const allWithRooms = [
+  [201, "Walter Library"],
+  [202, "Ford Hall"],
+];
+const onlineOnly = [
+  [301, "Online Only"],
+  [302, "Online Only"],
+];
+
+test("one section without a location is reported in the singular", async () => {
+  const { show } = openMap();
+  const map = await show(oneWithoutRoom);
+  assert.equal(map.warning, "Warning: 1 section does not have a location");
+});
+
+test("the warning goes away on a schedule where every class has a room", async () => {
+  const { show } = openMap();
+  await show(oneWithoutRoom);
+  const map = await show(allWithRooms);
+  assert.equal(map.warning, "");
+  assert.equal(map.circles, 2);
+});
+
+test("a schedule of online classes drops the previous route, distance and link", async () => {
+  const { show } = openMap();
+  const previous = await show(allWithRooms);
+  assert.equal(previous.circles, 2);
+  assert.notEqual(previous.distance, "Distance: >0 miles");
+
+  const map = await show(onlineOnly);
+  assert.equal(map.circles, 0);
+  assert.deepEqual(map.text, ["No Classes"]);
+  assert.equal(map.distance, "Distance: >0 miles");
+  assert.equal(map.link, "https://www.google.com/maps/dir/");
+  assert.equal(map.warning, "Warning: 2 sections do not have a location");
+});
+
+test("a late response for the previous schedule does not bring its route back", async () => {
+  const { show, network } = openMap();
+  const release = network.hold();
+  const previous = show(allWithRooms);
+  await show(onlineOnly);
+  release();
+
+  const map = await previous;
+  assert.equal(map.circles, 0);
+  assert.deepEqual(map.text, ["No Classes"]);
+  assert.equal(map.distance, "Distance: >0 miles");
+  assert.equal(map.link, "https://www.google.com/maps/dir/");
+  assert.equal(map.warning, "Warning: 2 sections do not have a location");
+});
+
+test("a failed sections request leaves nothing of the previous schedule", async () => {
+  const { show, network } = openMap();
+  await show(oneWithoutRoom);
+  network.fail();
+
+  const map = await show(allWithRooms);
+  assert.equal(map.warning, "");
+  assert.equal(map.circles, 0);
+  assert.deepEqual(map.text, ["No Classes"]);
+  assert.equal(map.distance, "Distance: >0 miles");
+  assert.equal(map.link, "https://www.google.com/maps/dir/");
+});
