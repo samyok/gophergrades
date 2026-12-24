@@ -53,3 +53,8 @@ test("a name stored with a doubled space is found", async () => {
   assert.deepEqual(await departmentCodes("English: Literature"), ["ENGL"]);
   assert.deepEqual(await departmentCodes("English:  Literature"), ["ENGL"]);
 });
+
+test("a department without classes is not found", async () => {
+  assert.deepEqual(await departmentCodes("anesthesiology"), []);
+  assert.deepEqual(await departmentCodes("anes"), ["JPN"]);
+});
