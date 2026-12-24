@@ -60,7 +60,6 @@ const matchesAsTyped = (name) => `(
 // A department's name is matched with the spaces as typed, so that
 // "computer science" finds Computer Science. Its code is matched with them
 // removed, like the class and instructor searches.
-// Both sides use single spaces: "English:  Literature" is stored with two.
 // Only 10 are shown, so exact matches come first, then those that start with
 // the search.
 export const DEPARTMENT_SEARCH_SQL = `
@@ -69,18 +68,18 @@ export const DEPARTMENT_SEARCH_SQL = `
       WHERE 
         ${DEPARTMENT_HAS_CLASSES_SQL} AND
         (
-          REPLACE(dept_name, '  ', ' ') LIKE $name_search ESCAPE $escape
+          dept_name LIKE $name_search ESCAPE $escape
           OR dept_abbr LIKE $search ESCAPE $escape
         ) AND
         campus == "UMNTC"
       ORDER BY
         (
           dept_abbr = $typed COLLATE NOCASE
-          OR REPLACE(dept_name, '  ', ' ') = $typed_name COLLATE NOCASE
+          OR dept_name = $typed_name COLLATE NOCASE
         ) DESC,
         (
           INSTR(UPPER(dept_abbr), UPPER($typed)) = 1
-          OR INSTR(UPPER(REPLACE(dept_name, '  ', ' ')), UPPER($typed_name)) = 1
+          OR INSTR(UPPER(dept_name), UPPER($typed_name)) = 1
         ) DESC,
         dept_abbr
       LIMIT 10`;
