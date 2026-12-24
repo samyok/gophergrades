@@ -8,6 +8,7 @@ import {
 } from "./departmentQueries.mjs";
 import {
   EVERY_INSTRUCTOR_SQL,
+  INSTRUCTOR_CLASS_CARDS_SQL,
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
@@ -241,6 +242,16 @@ export const getInstructorClasses = async (instructorId) => {
   const rows = await promisedQuery(sql, params);
 
   return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "class_id"));
+};
+
+export const getInstructorClassCards = async (instructorId) => {
+  const params = {
+    $instructor_id: instructorId,
+  };
+
+  const rows = await promisedQuery(INSTRUCTOR_CLASS_CARDS_SQL, params);
+
+  return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "id"));
 };
 
 let plainNames;
