@@ -67,6 +67,10 @@ export const useSearch = () => {
       setSearch(query);
       setShowPage(false);
       debouncedSearch(query);
+    } else {
+      setSearch("");
+      setShowPage(true);
+      debouncedSearch.cancel();
     }
   }, [query]);
 
