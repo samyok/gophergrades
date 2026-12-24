@@ -2,6 +2,9 @@ from .abstract import AbstractSRT
 import pandas as pd
 from db.Models import Session, ClassDistribution
 
+SCORES = ["DEEP_UND", "STIM_INT", "TECH_EFF", "ACC_SUP", "EFFORT", "GRAD_STAND", "RECC"]
+
+
 class SRT(AbstractSRT):
     """Implements the interface to get reviews from SRT (Student Rating of Teachers)."""
     
@@ -13,29 +16,16 @@ class SRT(AbstractSRT):
             "CATALOG_NBR",
             "TITLE",
             "TERM",
-            "DEEP_UND",
-            "STIM_INT",
-            "TECH_EFF",
-            "ACC_SUP",
-            "EFFORT",
-            "GRAD_STAND",
-            "RECC",
+            *SCORES,
             "RESP"
         ]
         df["FULL_NAME"] = df["SUBJECT"] + " " + df["CATALOG_NBR"]
-        df.drop(["SUBJECT", "CATALOG_NBR", "TITLE", "TERM"], axis=1, inplace=True)
-        grouped_df = df.groupby("FULL_NAME").aggregate(
-            {
-                "DEEP_UND": "mean",
-                "STIM_INT": "mean",
-                "TECH_EFF": "mean",
-                "ACC_SUP": "mean",
-                "EFFORT": "mean",
-                "GRAD_STAND": "mean",
-                "RECC": "mean",
-                "RESP": "sum"
-            }
-        )
+        # Weight each term by its responses, leaving out terms where that score is missing.
+        weights = df[SCORES].notna().mul(df["RESP"], axis=0)
+        weighted_scores = df[SCORES].mul(df["RESP"], axis=0)
+        courses = df["FULL_NAME"]
+        grouped_df = weighted_scores.groupby(courses).sum() / weights.groupby(courses).sum()
+        grouped_df["RESP"] = df["RESP"].groupby(courses).sum()
         SRT.dataframe = grouped_df
 
     @staticmethod
