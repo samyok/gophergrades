@@ -20,11 +20,11 @@ test("a search with no matches says so", () => {
 });
 
 test("a single match is counted in the singular", () => {
-  assert.equal(searchStatusMessage(results(0, 1, 0)), "1 result found.");
+  assert.equal(searchStatusMessage(results(0, 1, 0)), "Showing 1 result.");
 });
 
 test("departments, classes and instructors are counted together", () => {
-  assert.equal(searchStatusMessage(results(1, 10, 3)), "14 results found.");
+  assert.equal(searchStatusMessage(results(1, 10, 3)), "Showing 14 results.");
 });
 
 test("a failed search is left to its error alert", () => {
