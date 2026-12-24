@@ -1,3 +1,4 @@
+import { isBlankSearch } from "../../lib/blankSearch";
 import { getSearch } from "../../lib/db";
 
 export default async function handler(req, res) {
@@ -8,6 +9,14 @@ export default async function handler(req, res) {
     res
       .status(400)
       .json({ success: false, error: "Missing query (q) in query string" });
+    return;
+  }
+
+  if (isBlankSearch(q)) {
+    res.json({
+      success: true,
+      data: { departments: [], classes: [], professors: [] },
+    });
     return;
   }
 
