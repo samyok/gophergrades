@@ -44,6 +44,7 @@ const instructorNames = async (text) => {
   const typed = toPlainText(text).replace(/ /g, "");
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
+    $typed_search: `%${text.replace(/ /g, "")}%`,
     $escape: "\\",
     $typed: typed,
     $typed_name: withSingleSpaces(toPlainText(text)),
@@ -55,6 +56,7 @@ const instructorNames = async (text) => {
 const classNames = async (text) => {
   const rows = await query(CLASS_SEARCH_SQL, {
     $search: `%${toPlainText(text).replace(/ /g, "")}%`,
+    $typed_search: `%${text.replace(/ /g, "")}%`,
     $escape: "\\",
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
   });
@@ -177,6 +179,15 @@ test("an accented name is found with or without its accents, in any case", async
 test("an accented name ranks like a plain one", async () => {
   assert.equal((await instructorNames("adam le"))[0], "Adam Lê");
   assert.equal((await instructorNames("adam lê"))[0], "Adam Lê");
+});
+
+test("a search typed with accents still shows the names it showed before", async () => {
+  // Without its accent each of these is part of more than 10 other names.
+  assert.equal((await instructorNames("Lê"))[0], "Adam Lê");
+  assert.equal((await instructorNames("Díaz"))[0], "Vivian Franco Díaz");
+  const marias = await instructorNames("María");
+  assert.ok(marias.slice(0, 2).every((name) => name.includes("María")));
+  assert.equal(marias.length, 10);
 });
 
 test("an accented class name is found without its accents", async () => {

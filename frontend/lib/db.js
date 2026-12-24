@@ -240,7 +240,10 @@ const getPlainNames = () => {
     [ACCENTED_CLASS_NAMES_SQL, ACCENTED_INSTRUCTOR_NAMES_SQL].map(async (sql) =>
       toPlainNames(await promisedQuery(sql))
     )
-  );
+  ).catch((error) => {
+    plainNames = undefined;
+    throw error;
+  });
   return plainNames;
 };
 
@@ -255,6 +258,10 @@ export const getSearch = async (search) => {
     $search: toContainsPattern(typed),
     $escape: LIKE_ESCAPE,
   };
+  const nameParams = {
+    ...params,
+    $typed_search: toContainsPattern(search.replace(/ /g, "")),
+  };
 
   const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
     ...params,
@@ -263,11 +270,11 @@ export const getSearch = async (search) => {
     $typed_name: typedName,
   });
   const classes = await promisedQuery(CLASS_SEARCH_SQL, {
-    ...params,
+    ...nameParams,
     $plain_names: plainClassNames,
   });
   const professors = await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
-    ...params,
+    ...nameParams,
     $plain_names: plainInstructorNames,
     $typed: typed,
     $typed_name: typedName,

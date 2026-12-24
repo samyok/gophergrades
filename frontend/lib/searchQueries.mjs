@@ -50,6 +50,13 @@ const nameMatchesSearch = (name) => `(
           )
         )`;
 
+// What the search found before accents and curly quotes were ignored comes
+// first, so that "Lê" still shows Adam Lê ahead of every name with "le" in it.
+const matchesAsTyped = (name) => `(
+          $typed_search <> $search
+          AND REPLACE(${name}, ' ', '') LIKE $typed_search ESCAPE $escape
+        )`;
+
 // A department's name is matched with the spaces as typed, so that
 // "computer science" finds Computer Science. Its code is matched with them
 // removed, like the class and instructor searches.
@@ -86,7 +93,7 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}
           dept_abbr || course_num LIKE $search ESCAPE $escape
           OR ${nameMatchesSearch("class_desc")}
         )
-      ORDER BY total_students DESC
+      ORDER BY ${matchesAsTyped("class_desc")} DESC, total_students DESC
       LIMIT 10`;
 
 // Exact matches come first here too, then names with any word that starts with
@@ -106,6 +113,7 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}
           WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
         )
       ORDER BY
+        ${matchesAsTyped("name")} DESC,
         REPLACE(${INSTRUCTOR_PLAIN_NAME}, ' ', '') = $typed COLLATE NOCASE DESC,
         INSTR(
           ' ' || REPLACE(UPPER(${INSTRUCTOR_PLAIN_NAME}), '-', ' '),
