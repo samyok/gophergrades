@@ -83,6 +83,7 @@ export default function Dept({ deptData }) {
         <SearchResults
           searchResults={searchResults}
           search={search}
+          onRetry={() => handleChange(search)}
           pageShown={[showPage, setShowPage]}
         />
         <Collapse

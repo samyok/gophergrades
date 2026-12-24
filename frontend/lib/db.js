@@ -1,5 +1,9 @@
 import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
+import {
+  EVERY_INSTRUCTOR_SQL,
+  INSTRUCTOR_INFO_SQL,
+} from "./instructorQueries.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
@@ -134,11 +138,7 @@ export const getEveryClassCode = async () => {
 };
 
 export const getEveryProfessorCode = async () => {
-  const sql = `
-      SELECT id, name
-      FROM professor`;
-
-  const rows = await promisedQuery(sql);
+  const rows = await promisedQuery(EVERY_INSTRUCTOR_SQL);
 
   return rows.map(parseJSONFromRow);
 };
@@ -193,16 +193,11 @@ export const getClassDistribtionsInDept = async (deptCode) => {
 };
 
 export const getInstructorInfo = async (instructorId) => {
-  const sql = `
-      SELECT *
-      FROM professor
-      WHERE id = $instructor_id`;
-
   const params = {
     $instructor_id: instructorId,
   };
 
-  const rows = await promisedQuery(sql, params);
+  const rows = await promisedQuery(INSTRUCTOR_INFO_SQL, params);
 
   return rows.map(parseJSONFromRow);
 };
