@@ -48,3 +48,8 @@ test("spaces around and between the words do not matter", async () => {
 test("a code typed with spaces still finds its department", async () => {
   assert.deepEqual(await departmentCodes("cs ci"), ["CSCI"]);
 });
+
+test("a name stored with a doubled space is found", async () => {
+  assert.deepEqual(await departmentCodes("English: Literature"), ["ENGL"]);
+  assert.deepEqual(await departmentCodes("English:  Literature"), ["ENGL"]);
+});
