@@ -23,13 +23,11 @@ import {
 import Stats from "./Stats";
 import Card from "./Card";
 import { letterToColor, RMPToColor, termToName } from "../lib/letterTo";
+import { byAverageGPA } from "../lib/sortDistributions.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
-  AVERAGE_GPA: (array) =>
-    array
-      .sort((a, b) => (b.mostStudentsPercent < a.mostStudentsPercent ? -1 : 1))
-      .sort((a, b) => (b.averageGPA < a.averageGPA ? -1 : 1)),
+  AVERAGE_GPA: (array) => array.sort(byAverageGPA),
   RECENCY: (a, b) => (a.term < b.term ? 1 : -1),
 };
 

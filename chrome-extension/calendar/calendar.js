@@ -96,6 +96,7 @@ const buttonBody = async () => {
   } catch (error) {
     console.error(error);
     alert("Please navigate to a week with scheduled courses and try again."); // this message doesn't display. need to edit manifest?
+    return; // nothing was scraped, so there is nothing to export
   } finally {
     loadingPage.remove();
   }
