@@ -6,7 +6,11 @@ import {
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
-import { DEPARTMENT_SEARCH_SQL, withSingleSpaces } from "./searchQueries.mjs";
+import {
+  DEPARTMENT_SEARCH_SQL,
+  INSTRUCTOR_SEARCH_SQL,
+  withSingleSpaces,
+} from "./searchQueries.mjs";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
@@ -241,30 +245,26 @@ export const getSearch = async (search) => {
       ORDER BY total_students DESC
       LIMIT 10`;
 
-  const professorSQL = `
-      SELECT *
-      FROM professor
-      WHERE 
-        REPLACE(name, ' ', '') LIKE $search ESCAPE $escape AND
-        EXISTS (
-          SELECT 1
-          FROM distribution d, classdistribution c
-          WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
-        )
-      ORDER BY RMP_score DESC
-      LIMIT 10`;
+  const typed = search.replace(/ /g, "");
+  const typedName = withSingleSpaces(search);
 
   const params = {
-    $search: toContainsPattern(search.replace(/ /g, "")),
+    $search: toContainsPattern(typed),
     $escape: LIKE_ESCAPE,
   };
 
   const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
     ...params,
-    $name_search: toContainsPattern(withSingleSpaces(search)),
+    $name_search: toContainsPattern(typedName),
+    $typed: typed,
+    $typed_name: typedName,
   });
   const classes = await promisedQuery(classDistSQL, params);
-  const professors = await promisedQuery(professorSQL, params);
+  const professors = await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
+    ...params,
+    $typed: typed,
+    $typed_name: typedName,
+  });
 
   return {
     departments: departments.map(parseJSONFromRow),
