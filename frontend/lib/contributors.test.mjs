@@ -27,9 +27,8 @@ test("a failed route gives an empty list", async () => {
   assert.deepEqual(await getContributors(), []);
 });
 
-test("an error page instead of JSON gives an empty list", async () => {
-  globalThis.fetch = async () =>
-    new Response("Internal Server Error", { status: 500 });
+test("a successful answer that is not JSON gives an empty list", async () => {
+  globalThis.fetch = async () => new Response("<!DOCTYPE html>");
 
   assert.deepEqual(await getContributors(), []);
 });
