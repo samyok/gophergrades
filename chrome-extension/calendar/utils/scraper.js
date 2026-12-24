@@ -98,7 +98,7 @@ const weekToJSON = async (dateString = "today") => {
  * @param {string} term
  * @param {string} courseNum
  * @param {string} [institution="UMNTC"] // TODO: figure out institution codes for other campuses
- * @return {Array<Object>} one course object per weekly time of the class
+ * @return {Array<Object>} one course object per time the class meets
  */
 const generalClassInfo = async (term, courseNum, institution = "UMNTC") => {
   // example formatted url. note strm, institution, class_nbr
@@ -127,16 +127,11 @@ const generalClassInfo = async (term, courseNum, institution = "UMNTC") => {
       continue;
     }
     const course = rowToCourse(row, term, courseNum, institution);
-    const sameTime = courses.find(
-      (other) =>
-        other.timeRange === course.timeRange &&
-        other.daysOfWeek.join() === course.daysOfWeek.join()
-    );
-    if (sameTime) {
-      // one weekly time split over several rows, e.g. for a change of room
+    const previous = courses[courses.length - 1];
+    if (previous && isSameTime(previous, course)) {
       const [firstDay, lastDay] = course.dateRange;
-      if (firstDay < sameTime.dateRange[0]) sameTime.dateRange[0] = firstDay;
-      if (lastDay > sameTime.dateRange[1]) sameTime.dateRange[1] = lastDay;
+      if (firstDay < previous.dateRange[0]) previous.dateRange[0] = firstDay;
+      if (lastDay > previous.dateRange[1]) previous.dateRange[1] = lastDay;
     } else {
       courses.push(course);
     }
@@ -146,12 +141,46 @@ const generalClassInfo = async (term, courseNum, institution = "UMNTC") => {
     throw new Error(`[GG] no synchronous meeting found in generalClassInfo() for url ${url}`);
   }
 
-  // one-day rows (e.g. exams) are not weekly times; `scraperSecondPass` finds them as additional meetings
-  const weeklyCourses = courses.filter(
-    ({ dateRange: [firstDay, lastDay] }) => firstDay < lastDay
-  );
-  return weeklyCourses.length > 0 ? weeklyCourses : courses.slice(-1);
+  return courses;
 };
+
+/**
+ * @param {Object} course
+ * @returns {boolean} false for a single date, e.g. an exam
+ */
+const isWeekly = ({ dateRange: [firstDay, lastDay] }) => firstDay < lastDay;
+
+/**
+ * Whether two rows of a class are one time: the same days and hours, in one room or in two rooms at once.
+ * A class that moves to another room gets a course object per room instead
+ * @param {Object} course
+ * @param {Object} other
+ * @returns {boolean}
+ */
+const isSameTime = (course, other) =>
+  course.timeRange === other.timeRange &&
+  course.daysOfWeek.join() === other.daysOfWeek.join() &&
+  (course.room === other.room ||
+    (isWeekly(course) &&
+      isWeekly(other) &&
+      course.dateRange[0] <= other.dateRange[1] &&
+      other.dateRange[0] <= course.dateRange[1]));
+
+/**
+ * Drops the single dates (e.g. exams) of classes that also meet weekly; `scraperSecondPass` finds them as additional meetings.
+ * A class without a weekly time keeps its last date
+ * @param {Array<Object>} coursesInfo
+ * @returns {Array<Object>}
+ */
+const recurringCourses = (coursesInfo) =>
+  coursesInfo.filter(
+    (course, i) =>
+      isWeekly(course) ||
+      !coursesInfo.some(
+        (other, j) =>
+          other.courseNum === course.courseNum && (isWeekly(other) || j > i)
+      )
+  );
 
 /**
  * Reads one row of a class's meeting table
@@ -210,6 +239,19 @@ const isWeeklyMeeting = (meeting, course) => {
 };
 
 /**
+ * The first date a course is listed for, whether or not it meets that day
+ * @param {Object} course
+ * @returns {Date}
+ */
+const firstListedDate = (course) => {
+  const date = new Date(course.dateRange[0]);
+  for (let i = 0; i < 6 && !course.daysOfWeek[date.getUTCDay()]; i++) {
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+  return date;
+};
+
+/**
  * Enhances `coursesInfo` by cross-referencing between it and `weeks`.
  * Populates `meetingType`, `courseName` (but not `address` yet)
  * Also adds excluded meetings (e.g. breaks) and additional meetings (e.g. exams).
@@ -223,14 +265,14 @@ const scraperSecondPass = (weeks, coursesInfo) => {
   // copy over `meetingType` and `courseName`
   const allMeetings = weeks.flatMap((week) => week.meetingObjects);
   for (const course of coursesInfo) {
-    const firstMeeting =
-      allMeetings.find((meeting) => isWeeklyMeeting(meeting, course)) ??
+    const firstWeeklyMeeting = allMeetings.find((meeting) =>
+      isWeeklyMeeting(meeting, course)
+    );
+    course.firstDate = firstWeeklyMeeting?.date ?? firstListedDate(course);
+    const { meetingType, courseName, sectionID, prettyName } =
+      firstWeeklyMeeting ??
       allMeetings.find((meeting) => meeting.courseNum === course.courseNum);
-    course.firstDate = firstMeeting.date;
-    course.meetingType = firstMeeting.meetingType;
-    course.courseName = firstMeeting.courseName;
-    course.sectionID = firstMeeting.sectionID;
-    course.prettyName = firstMeeting.prettyName;
+    Object.assign(course, { meetingType, courseName, sectionID, prettyName });
   }
 
   /**
@@ -364,7 +406,7 @@ const scrapeASemester = async (sampleDateString = "today") => {
     ),
   });
 
-  const coursesInfo = []; // general class info for all the courses you're enrolled in
+  let coursesInfo = []; // general class info for all the courses you're enrolled in
   const weeksBySunday = new Map([
     [sampleWeek.sundayDate.getTime(), termMeetingsOnly(sampleWeek)],
   ]);
@@ -426,6 +468,8 @@ const scrapeASemester = async (sampleDateString = "today") => {
   const weeks = [...weeksBySunday.values()].sort(
     (week, other) => week.sundayDate - other.sundayDate
   );
+
+  coursesInfo = recurringCourses(coursesInfo);
 
   // soup up `coursesInfo` by pulling data out of `weeks`.
   let additionalMeetings = scraperSecondPass(weeks, coursesInfo);

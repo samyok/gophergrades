@@ -273,7 +273,7 @@ const exportSchedule = async (courses, sampleDate) => {
   const cellsOf = (course) => ({
     "Days and Times": course.daysAndTimes,
     "Meeting Dates": course.dates.join(" - "),
-    Room: "Cooke Hall 215",
+    Room: course.room ?? "Cooke Hall 215",
   });
   // The scraper sets each page's innerHTML to what `fetch` returned (here, the
   // URL it asked for), then queries it.
@@ -381,6 +381,64 @@ test("rows with the same days and time export as one event", async () => {
       oneOffEvents: 0,
     }
   );
+});
+
+test("a class that changes rooms exports each room for its own dates", async () => {
+  const events = await exportSchedule(
+    [
+      { ...MATH_4242, dates: ["09/02/2025", "10/15/2025"], room: "Ford 110" },
+      { ...MATH_4242, dates: ["10/16/2025", "12/10/2025"] },
+    ],
+    "2025-09-08"
+  );
+  assert.deepEqual(events, {
+    recurring: {
+      "MATH 4242": [
+        "20250903T090500",
+        "FREQ=WEEKLY;WKST=SU;UNTIL=20251015T235900;BYDAY=MO,WE,FR",
+        "20251017T090500",
+        "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=MO,WE,FR",
+      ],
+    },
+    oneOffEvents: 0,
+  });
+});
+
+test("a class in two rooms at once exports as one event", async () => {
+  assert.deepEqual(
+    await exportSchedule(
+      [MATH_4242, { ...MATH_4242, room: "Ford 110" }],
+      "2025-09-08"
+    ),
+    {
+      recurring: { "MATH 4242": MATH_4242_EVENTS.slice(0, 2) },
+      oneOffEvents: 0,
+    }
+  );
+});
+
+test("an exam weeks after the last class is still exported", async () => {
+  const exam = {
+    ...MATH_4242,
+    days: [2],
+    daysAndTimes: "--T---- 09:05 AM - 09:55 AM",
+    dates: ["11/25/2025", "11/25/2025"],
+  };
+  const firstHalf = { ...MATH_4242, dates: ["09/02/2025", "10/20/2025"] };
+  const { oneOffEvents } = await exportSchedule(
+    [firstHalf, exam],
+    "2025-09-08"
+  );
+  assert.equal(oneOffEvents, 1);
+});
+
+test("a weekly time that never meets starts on its own weekday", async () => {
+  const neverMeets = { ...MATH_4242_THURSDAY, days: [] };
+  const { recurring } = await exportSchedule(
+    [MATH_4242, neverMeets],
+    "2025-09-08"
+  );
+  assert.equal(recurring["MATH 4242"][2], "20250904T090500");
 });
 
 test("a one-day meeting before a weekly time starts stays a one-off event", async () => {
