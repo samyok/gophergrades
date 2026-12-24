@@ -14,6 +14,7 @@ import {
 import NextLink from "next/link";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 import PageLayout from "../../components/Layout/PageLayout";
+import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { classUrl } from "../../lib/sitemapUrls.mjs";
 import { classDescription } from "../../lib/pageDescriptions.mjs";
 import { creditLabel } from "../../lib/creditLabel.mjs";
@@ -97,11 +98,7 @@ export default function Class({ classData, staticFilter }) {
     title: `${classDesc} (${className}) | GopherGrades`,
     description: classDescription(classData),
     url: classUrl(classData),
-    imageURL: `${
-      process.env.NEXT_PUBLIC_VERCEL_URL
-        ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
-        : ""
-    }/api/image/class/${deptAbbr}${classNumber}`,
+    imageURL: shareImageUrl(`/api/image/class/${deptAbbr}${classNumber}`),
   };
 
   const formattedDistributions = distributions.map((dist) => ({
