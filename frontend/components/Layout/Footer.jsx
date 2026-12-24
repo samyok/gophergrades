@@ -196,7 +196,7 @@ const ContributorGroup = () => {
 
 export const Footer = () => {
   return (
-    <Box pt={10} pb={10}>
+    <Box as={"footer"} pt={10} pb={10}>
       <Divider borderColor={"rgba(91,0,19,0.42)"} mb={4} />
       <VStack spacing={4}>
         <ContributorGroup />
