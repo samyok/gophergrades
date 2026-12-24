@@ -1,4 +1,4 @@
-import { GPA_MAP } from "../../lib/letterTo";
+import { gpaSummary } from "../../lib/gpa.mjs";
 import { AreaChart } from "./AreaChart";
 import { BarChart } from "./BarChart";
 import { StaticAreaChart } from "./StaticAreaChart";
@@ -11,10 +11,6 @@ export default function Stats({
 }) {
   const { grades } = distribution;
 
-  const impactingGrades = Object.entries(grades ?? {}).filter(([grade]) =>
-    Object.keys(GPA_MAP).includes(grade)
-  );
-
   const allGrades = Object.entries(grades ?? {});
 
   const totalStudents = allGrades.reduce(
@@ -23,27 +19,8 @@ export default function Stats({
     0
   );
 
-  const totalImpactingStudents = impactingGrades.reduce(
-    (acc, [, count]) => acc + count,
-    0
-  );
-
-  const averageGPA = (
-    impactingGrades.reduce(
-      (acc, [grade, count]) => acc + GPA_MAP[grade] * count,
-      0
-    ) / totalImpactingStudents
-  ).toFixed(3);
-
-  // find closest letter grade to averageGPA
-  const averageGradeLetter = Object.entries(GPA_MAP).reduce(
-    (acc, [letter, gpa]) => {
-      if (Math.abs(gpa - averageGPA) < Math.abs(acc[1] - averageGPA)) {
-        return [letter, gpa];
-      }
-      return acc;
-    }
-  )[0];
+  const { averageGPA, averageGradeLetter, hasLetterGrades } =
+    gpaSummary(grades);
 
   // get the letter grade with the most students
   const mostStudents = allGrades.reduce(
@@ -65,14 +42,14 @@ export default function Stats({
         isMobile={isMobile}
         distribution={distribution}
         averageGPA={averageGPA}
-        hasLetterGrades={totalImpactingStudents > 0}
+        hasLetterGrades={hasLetterGrades}
       />
     ),
     BarChart: (
       <BarChartComponent
         isMobile={isMobile}
         distribution={distribution}
-        hasLetterGrades={totalImpactingStudents > 0}
+        hasLetterGrades={hasLetterGrades}
       />
     ),
     averageGPA,

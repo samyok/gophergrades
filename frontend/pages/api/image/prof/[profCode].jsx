@@ -1,11 +1,11 @@
 import { ImageResponse } from "@vercel/og";
-import { GPA_MAP } from "../../../../lib/letterTo";
+import { gpaSummary } from "../../../../lib/gpa.mjs";
 import Stats from "../../../../components/Stats";
 import { DATA_CACHE_CONTROL } from "../../../../lib/cacheControl.mjs";
 import { fetchPreviewData } from "../../../../lib/previewData.mjs";
 
 export const config = {
-  runtime: "experimental-edge",
+  runtime: "edge",
 };
 
 // Make sure the font exists in the specified path:
@@ -41,30 +41,7 @@ export default async function handler(req) {
     {}
   );
 
-  const impactingGrades = Object.entries(grades ?? {}).filter(([grade]) =>
-    Object.keys(GPA_MAP).includes(grade)
-  );
-
-  const totalImpactingStudents = impactingGrades.reduce(
-    (acc, [, count]) => acc + count,
-    0
-  );
-  const averageGPA = (
-    impactingGrades.reduce(
-      (acc, [grade, count]) => acc + GPA_MAP[grade] * count,
-      0
-    ) / totalImpactingStudents
-  ).toFixed(3);
-
-  // find closest letter grade to averageGPA
-  const averageGradeLetter = Object.entries(GPA_MAP).reduce(
-    (acc, [letter, gpa]) => {
-      if (Math.abs(gpa - averageGPA) < Math.abs(acc[1] - averageGPA)) {
-        return [letter, gpa];
-      }
-      return acc;
-    }
-  )[0];
+  const { averageGPA, averageGradeLetter } = gpaSummary(grades);
 
   const totalStudents = Object.values(grades).reduce(
     (acc, count) => acc + count,
