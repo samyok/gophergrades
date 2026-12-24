@@ -290,18 +290,16 @@ const addToGoogleCalendar = async () => {
       setLoadingMessage(
         `Adding classes to calendar... (${i + 1}/${classes.length})`
       );
-      const exDate = events[j].calendarStrings.exDates.join(",");
+      const { rRule, exDates } = events[j].calendarStrings;
       const recurrences = [
-        `RRULE:${events[j].calendarStrings.rRule.replace(
+        `RRULE:${rRule.replace(
           /UNTIL=([0-9]{8}T[0-9]{6})(?!Z)/,
           (match, until) => `UNTIL=${chicagoToUtcString(until)}`
         )}`,
       ];
-      // if (exDate) {
-      //   recurrences.push(
-      //     `EXDATE;TZID=America/Chicago:${exDate.replaceAll("Z", "")}`
-      //   );
-      // }
+      if (exDates.length > 0) {
+        recurrences.push(`EXDATE;TZID=America/Chicago:${exDates.join(",")}`);
+      }
       const event = {
         start: {
           dateTime: rrToDate(events[j].calendarStrings.dtStart)
