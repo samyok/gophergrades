@@ -49,7 +49,11 @@ class SRT(AbstractSRT):
                 ClassDistribution.course_num == crse_nbr
             ).first()
             if classDist:
-                classDist.srt_vals = row.to_dict()
+                # A score nobody answered is NaN, which is not valid JSON; store null.
+                classDist.srt_vals = {
+                    name: None if pd.isna(value) else value
+                    for name, value in row.items()
+                }
                 session.commit()
                 print(f"[SRT UPDATE] Updated {row.name} with new SRT data")
             else:
