@@ -15,7 +15,7 @@ const PageBackground = () => {
       bgImage={"url(/images/background-sm.png)"}
       bgRepeat={"no-repeat"}
       bgSize={"cover"}
-      bgPosition={["left center", "center"]}
+      bgPosition={"left center"}
     >
       {/*  <Box */}
       {/*    style={{ */}
