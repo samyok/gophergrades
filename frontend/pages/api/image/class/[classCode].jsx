@@ -62,6 +62,9 @@ export default async function handler(req) {
   const stats = Stats({ distribution: dist, isMobile: false, isStatic: true });
   const hasGrades = !Number.isNaN(averageGPA) && averageGPA > 0;
 
+  // long descriptions would wrap onto a third line and crowd the chart
+  const titleFontSize = classData.class_desc.length > 45 ? 48 : 65;
+
   const space = <span style={{ color: "transparent" }}>i</span>;
   return new ImageResponse(
     (
@@ -84,7 +87,7 @@ export default async function handler(req) {
           style={{
             fontWeight: "bold",
             color: "#5B0013",
-            fontSize: 65,
+            fontSize: titleFontSize,
             marginTop: 0,
             marginRight: 20,
             marginLeft: 20,
@@ -118,7 +121,7 @@ export default async function handler(req) {
           style={{
             display: "flex",
             justifyContent: "center",
-            alignItems: "center",
+            alignItems: "flex-end",
             gap: 48,
           }}
         >

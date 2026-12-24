@@ -1,10 +1,16 @@
 import { GRADE_ORDER } from "../../lib/letterTo";
-import { LABEL_WIDTH, labelStyle } from "./staticChartLabel";
+import { LABEL_HEIGHT, LABEL_WIDTH, labelStyle } from "./staticChartLabel";
 
-export const StaticAreaChart = ({ distribution, averageGPA }) => {
+export const StaticAreaChart = ({
+  distribution,
+  averageGPA,
+  hasLetterGrades,
+}) => {
   const scale = 3.2;
   const AREA_GRAPH_HEIGHT = 45 * scale;
   const AREA_GRAPH_WIDTH = 300 * scale;
+
+  if (!hasLetterGrades) return null;
 
   const { grades } = distribution;
   const hasAPlus = grades?.["A+"] > 0;
@@ -14,8 +20,6 @@ export const StaticAreaChart = ({ distribution, averageGPA }) => {
   const letterGrades = GRADE_ORDER.filter(
     (grade) => hasAPlus || grade !== "A+"
   );
-  if (!letterGrades.some((grade) => grades?.[grade] > 0)) return null;
-
   const gradeX = (index) =>
     (AREA_GRAPH_WIDTH * index) / (letterGrades.length - 1);
 
@@ -81,7 +85,9 @@ export const StaticAreaChart = ({ distribution, averageGPA }) => {
           strokeWidth={2}
         />
       </svg>
-      <div style={{ display: "flex", height: 32, position: "relative" }}>
+      <div
+        style={{ display: "flex", height: LABEL_HEIGHT, position: "relative" }}
+      >
         {letterGrades.map(
           (grade, index) =>
             grade.length === 1 && (

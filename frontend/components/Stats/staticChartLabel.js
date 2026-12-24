@@ -1,4 +1,5 @@
 export const LABEL_WIDTH = 40;
+export const LABEL_HEIGHT = 32;
 
 export const labelStyle = {
   width: LABEL_WIDTH,

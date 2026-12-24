@@ -1,9 +1,10 @@
-import { labelStyle } from "./staticChartLabel";
+import { LABEL_HEIGHT, labelStyle } from "./staticChartLabel";
 
-export const StaticBarChart = ({ distribution }) => {
-  const scale = 3.2;
-  const BAR_GRAPH_HEIGHT = 45 * scale;
-  const BAR_WIDTH = 10 * scale;
+export const StaticBarChart = ({ distribution, hasLetterGrades }) => {
+  const BAR_GRAPH_HEIGHT = 144;
+  // without an area chart beside them, the bars are the whole chart
+  const BAR_WIDTH = hasLetterGrades ? 32 : 96;
+  const BAR_GAP = hasLetterGrades ? 0 : 24;
 
   const { grades } = distribution;
   // create a bar graph of the grade distribution of S, P, N, and W only in that order
@@ -28,45 +29,52 @@ export const StaticBarChart = ({ distribution }) => {
     0
   );
 
-  const BAR_GRAPH_WIDTH = BAR_WIDTH * filteredGrades.length;
-
-  // leave 10 pixels of padding on the top, and create an array of [grade, count, height, color] for each bar
-  // the color should be "red" if the grade is "W" and the number of Ws is greater than 7.5% of the total number of grades, otherwise it should be "rgba(0,0,0,0.5)"
-  const barHeights = filteredGrades.map(([grade, count]) => [
+  // the color should be red if the grade is "W" and the number of Ws is greater than 7.5% of the total number of grades
+  const bars = filteredGrades.map(([grade, count]) => ({
     grade,
-    count,
-    (count / maxValue) * BAR_GRAPH_HEIGHT,
-    grade === "W" && count > 0.075 * totalStudents ? "#ff0d14" : "#1B202B",
-  ]);
-
-  if (barHeights.length === 0) return null;
+    percent: Math.round((100 * count) / totalStudents),
+    height: (count / maxValue) * BAR_GRAPH_HEIGHT,
+    color:
+      grade === "W" && count > 0.075 * totalStudents ? "#ff0d14" : "#1B202B",
+  }));
 
   return (
-    <div style={{ display: "flex", flexDirection: "column" }}>
-      <svg
-        height={BAR_GRAPH_HEIGHT}
-        width={BAR_GRAPH_WIDTH}
-        viewBox={`0 0 ${BAR_GRAPH_WIDTH} ${BAR_GRAPH_HEIGHT}`}
-      >
-        {barHeights.map(([grade, , height, color], i) => (
-          <rect
-            key={grade}
-            x={i * BAR_WIDTH}
-            y={BAR_GRAPH_HEIGHT - height}
-            width={BAR_WIDTH}
-            height={height}
-            fill={color}
-            fillOpacity={0.3}
+    <div style={{ display: "flex", alignItems: "flex-end", gap: BAR_GAP }}>
+      {bars.map(({ grade, percent, height, color }) => (
+        <div
+          key={grade}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            width: BAR_WIDTH,
+          }}
+        >
+          {!hasLetterGrades && (
+            <span style={{ ...labelStyle, width: BAR_WIDTH, marginBottom: 6 }}>
+              {percent}%
+            </span>
+          )}
+          <div
+            style={{
+              width: BAR_WIDTH,
+              height,
+              backgroundColor: color,
+              opacity: 0.3,
+            }}
           />
-        ))}
-      </svg>
-      <div style={{ display: "flex", height: 32, alignItems: "flex-end" }}>
-        {barHeights.map(([grade]) => (
-          <span key={grade} style={{ ...labelStyle, width: BAR_WIDTH }}>
+          <span
+            style={{
+              ...labelStyle,
+              width: BAR_WIDTH,
+              height: LABEL_HEIGHT,
+              alignItems: "flex-end",
+            }}
+          >
             {grade}
           </span>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
   );
 };

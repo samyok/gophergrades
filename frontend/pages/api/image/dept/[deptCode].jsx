@@ -133,7 +133,7 @@ export default async function handler(req) {
           style={{
             display: "flex",
             justifyContent: "center",
-            alignItems: "center",
+            alignItems: "flex-end",
             gap: 48,
           }}
         >
