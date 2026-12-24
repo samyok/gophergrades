@@ -68,7 +68,8 @@ class SBAPI {
         end_time,
         // bools representing whether a class takes place on a given weekday
         monday, tuesday, wednesday, thursday, friday, saturday, sunday,
-    } = meetings[0];
+      // a section with no meeting time (e.g. arranged or async) meets on no day
+    } = meetings[0] ?? {};
     //gather meeting info from meetings object
     const days = [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
 
