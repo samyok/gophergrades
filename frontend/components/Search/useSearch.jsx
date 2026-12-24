@@ -4,22 +4,18 @@ import { useRouter } from "next/router";
 import { withSearchQuery } from "../../lib/searchHistory.mjs";
 import { getSearchUrl } from "../../lib/searchUrl";
 
+import { isBlankSearch } from "../../lib/blankSearch";
 import { createLatestSearch } from "../../lib/latestSearch";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 
 export const useSearch = () => {
   const router = useRouter();
-  const query = firstQueryValue(router.query?.q) ?? "";
+  const urlQuery = firstQueryValue(router.query?.q) ?? "";
+  const query = isBlankSearch(urlQuery) ? "" : urlQuery;
   const [search, setSearch] = useState(query ?? "");
   const [searchResults, setSearchResults] = useState(null);
   const [showPage, setShowPage] = useState(!query);
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
-
-  const debouncedShowPage = useRef(
-    debounce(() => {
-      setShowPage(true);
-    }, 750)
-  ).current;
 
   const debouncedSearch = useRef(
     debounce((text) => {
@@ -38,7 +34,7 @@ export const useSearch = () => {
 
   const debouncedUpdateAddress = useRef(
     debounce((text) => {
-      addressSearch.current = text.trim() === "" ? "" : text;
+      addressSearch.current = isBlankSearch(text) ? "" : text;
       writingAddress.current = true;
       router
         .replace(
@@ -67,21 +63,17 @@ export const useSearch = () => {
 
   const handleChange = (value) => {
     latestSearch.cancel();
-    setSearch(value);
     debouncedUpdateAddress(value);
-    setShowPage(false);
-    if (value === "") {
-      debouncedShowPage();
+    if (isBlankSearch(value)) {
+      setSearch("");
+      setShowPage(true);
       debouncedSearch.cancel();
-    } else if (value.trim() === "") {
-      setSearchResults(null);
-      debouncedShowPage.cancel();
-      debouncedSearch.cancel();
-    } else {
-      setSearchResults(null);
-      debouncedShowPage.cancel();
-      debouncedSearch(value);
+      return;
     }
+    setSearch(value);
+    setShowPage(false);
+    setSearchResults(null);
+    debouncedSearch(value);
   };
 
   useEffect(() => {
