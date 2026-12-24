@@ -11,7 +11,7 @@ const buttonTemplate = `
 
 const loadingPageTemplate = `
 <div id="cover-spin">
-  <img src="https://umn.lol/images/icon.png"
+  <img src="${chrome.runtime.getURL("static/icons/icon-128.png")}"
      width="800"
      height="800"
      alt="loading icon"
