@@ -2,15 +2,18 @@ const BASE_URL = "https://umn.lol";
 
 console.log("sidebar grades is loaded :)");
 
-// listen for messages from iframes
+// listen for messages from the embedded umn.lol iframes; any other frame is ignored
 window.addEventListener("message", (event) => {
+  if (event.origin !== BASE_URL) return;
   console.log("[GG] received message from iframe", event);
-  if (event.data?.url) {
-    // open the url in a new tab
-    return window.open(event.data.url, "_blank");
+  const { url, requestEmail } = event.data ?? {};
+  // a clicked card asks for its class page, which opens in a new tab
+  if (typeof url === "string" && url.startsWith(`${BASE_URL}/`)) {
+    window.open(url, "_blank");
+    return;
   }
   // the "no data" page asks who is reporting, so bug reports can be followed up on
-  if (event.origin === BASE_URL && event.data?.requestEmail) {
+  if (requestEmail) {
     event.source.postMessage({ email: getInternetId() }, BASE_URL);
   }
 });
