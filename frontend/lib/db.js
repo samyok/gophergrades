@@ -6,6 +6,7 @@ import {
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
+import { DEPARTMENT_SEARCH_SQL, withSingleSpaces } from "./searchQueries.mjs";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
@@ -248,20 +249,15 @@ export const getSearch = async (search) => {
       ORDER BY RMP_score DESC
       LIMIT 10`;
 
-  const deptSQL = `
-      SELECT *
-      FROM departmentdistribution
-      WHERE 
-        (dept_name LIKE $search ESCAPE $escape OR dept_abbr LIKE $search ESCAPE $escape) AND
-        campus == "UMNTC"
-      LIMIT 10`;
-
   const params = {
     $search: toContainsPattern(search.replace(/ /g, "")),
     $escape: LIKE_ESCAPE,
   };
 
-  const departments = await promisedQuery(deptSQL, params);
+  const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
+    ...params,
+    $name_search: toContainsPattern(withSingleSpaces(search)),
+  });
   const classes = await promisedQuery(classDistSQL, params);
   const professors = await promisedQuery(professorSQL, params);
 
