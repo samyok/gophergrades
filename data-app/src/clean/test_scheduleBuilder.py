@@ -45,7 +45,7 @@ class FetchUnknownProfTest(unittest.TestCase):
         self.assert_unknown_instructor([response(400)])
 
     def test_rejected_sections_request_keeps_rows_as_unknown_instructor(self):
-        self.assert_unknown_instructor([response(200, {"sections": [12345]}), response(404)])
+        self.assert_unknown_instructor([response(200, {"sections": [12345]}), response(400)])
 
     def test_course_without_sections_keeps_rows_as_unknown_instructor(self):
         self.assert_unknown_instructor([response(200, {"sections": []})])
@@ -57,6 +57,10 @@ class FetchUnknownProfTest(unittest.TestCase):
     def test_sections_request_outage_stops_the_import(self):
         with self.assertRaises(requests.HTTPError):
             self.fetch_unknown_prof([response(200, {"sections": [12345]}), response(500)])
+
+    def test_not_found_stops_the_import(self):
+        with self.assertRaises(requests.HTTPError):
+            self.fetch_unknown_prof([response(404)])
 
     def test_network_error_stops_the_import(self):
         with self.assertRaises(requests.ConnectionError):

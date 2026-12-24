@@ -9,8 +9,8 @@ import warnings
 warnings.filterwarnings("ignore")
 
 API_URL = "https://schedulebuilder.umn.edu/api.php"
-# Schedule Builder answers with these for terms and courses it does not serve.
-REJECTED_STATUSES = (400, 404)
+# Schedule Builder answers with this for terms and courses it does not serve.
+REJECTED_STATUS = 400
 RETRIED_STATUSES = (500, 502, 503, 504)
 
 class ScheduleBuilderCleaner(CleanBase):
@@ -27,7 +27,7 @@ class ScheduleBuilderCleaner(CleanBase):
         :raises requests.RequestException: If Schedule Builder is still failing or unreachable after the retries.
         """
         resp = self.session.get(API_URL, params=params)
-        if resp.status_code in REJECTED_STATUSES:
+        if resp.status_code == REJECTED_STATUS:
             return None
         resp.raise_for_status()
         return resp
