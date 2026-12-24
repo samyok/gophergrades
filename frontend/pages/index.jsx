@@ -119,6 +119,7 @@ const Home = () => {
         search={search}
         searchResults={searchResults}
         onRetry={() => handleChange(search)}
+        titleAs={"h2"}
         pageShown={[showPage, setShowPage]}
       />
       <Box pb={[200, 250, 100]} />

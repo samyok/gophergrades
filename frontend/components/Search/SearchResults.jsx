@@ -112,6 +112,7 @@ export default function SearchResults({
   search,
   searchResults,
   onRetry,
+  titleAs = "h1",
   pageShown: [showPage, setShowPage],
 }) {
   const handleNavigate = () => {
@@ -146,7 +147,7 @@ export default function SearchResults({
         pb={16}
         minH={"75vh"}
       >
-        <Heading as={"h1"} pt={4}>
+        <Heading as={titleAs} pt={4}>
           Search Results for &ldquo;{search.trim()}&rdquo;
         </Heading>
         <Collapse

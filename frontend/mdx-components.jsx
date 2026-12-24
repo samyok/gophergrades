@@ -20,8 +20,8 @@ export function useMDXComponents(components) {
       />
     ),
     h2: (params) => <Heading py={2} fontSize={"xl"} {...params} />,
-    h3: (params) => <Heading py={2} fontSize={"lg"} {...params} />,
-    h4: (params) => <Heading py={2} fontSize={"md"} {...params} />,
+    h3: (params) => <Heading as={"h3"} py={2} fontSize={"lg"} {...params} />,
+    h4: (params) => <Heading as={"h4"} py={2} fontSize={"md"} {...params} />,
     p: (params) => <Text py={1} {...params} />,
     ul: (params) => <UnorderedList py={1} {...params} />,
     ol: (params) => <OrderedList py={1} {...params} />,
