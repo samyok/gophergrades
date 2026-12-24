@@ -148,7 +148,7 @@ class Process:
     def process_libeds() -> None:
         """ Adds all libeds as defined in libed_mapping to the database if they do not already exist."""
         session = Session()
-        if len(session.query(Libed).all()) == 0:
-            session.add_all([Libed(name=libed) for libed in set(libed_mapping.values())])
-            session.commit()
+        stored = {libed.name for libed in session.query(Libed)}
+        session.add_all([Libed(name=libed) for libed in sorted(set(libed_mapping.values()) - stored)])
+        session.commit()
         session.close()
