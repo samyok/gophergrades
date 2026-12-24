@@ -169,7 +169,7 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
           </VStack>
         </HStack>
         {dist.terms && dist.terms.length > 1 && (
-          <Collapse in={isOpen} animateOpacity>
+          <Collapse in={isOpen} animateOpacity unmountOnExit>
             <VStack spacing={3} p={2} pt={3}>
               {dist.terms?.sort(sortingFunctions.RECENCY).map((term) => (
                 <SingleDistribution

@@ -13,6 +13,7 @@ import { getClassDistribtionsInDept, getDeptInfo } from "../../lib/db";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
+import ShowMore from "../../components/ShowMore";
 
 export default function Dept({ deptData }) {
   const { dept_abbr: deptAbbr, dept_name: deptName, distributions } = deptData;
@@ -107,7 +108,9 @@ export default function Dept({ deptData }) {
                 opacity: 0.15,
               }}
             />
-            {renderedDistributions}
+            <ShowMore key={deptAbbr} itemName={"courses"}>
+              {renderedDistributions}
+            </ShowMore>
           </VStack>
         </Collapse>
       </Box>

@@ -1,4 +1,5 @@
 import React from "react";
+import pick from "lodash/pick";
 import {
   Box,
   Collapse,
@@ -15,6 +16,19 @@ import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
 import BigNumberCard from "../../components/BigNumberCard";
+import ShowMore from "../../components/ShowMore";
+
+// the only fields of a class distribution this page renders
+const DISTRIBUTION_FIELDS = [
+  "id",
+  "dept_abbr",
+  "course_num",
+  "class_desc",
+  "grades",
+  "students",
+  "term",
+  "terms",
+];
 
 export default function Prof({ profData }) {
   const {
@@ -132,7 +146,9 @@ export default function Prof({ profData }) {
                 opacity: 0.15,
               }}
             />
-            {renderedDistributions}
+            <ShowMore key={id} itemName={"courses"}>
+              {renderedDistributions}
+            </ShowMore>
           </VStack>
         </Collapse>
       </Box>
@@ -175,7 +191,9 @@ export async function getServerSideProps({ res, params }) {
     props: {
       profData: {
         ...info[0],
-        distributions,
+        distributions: distributions.map((dist) =>
+          pick(dist, DISTRIBUTION_FIELDS)
+        ),
       },
     },
   };
