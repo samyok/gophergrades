@@ -76,6 +76,7 @@ export const useSearch = () => {
 
     if (query) {
       setSearch(query);
+      setSearchResults(null);
       setShowPage(false);
       debouncedSearch(query);
     } else {
