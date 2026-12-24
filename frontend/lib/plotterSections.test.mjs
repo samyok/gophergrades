@@ -1,21 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
-
-const source = readFileSync(
-  new URL("../../chrome-extension/plotter/apiapi.js", import.meta.url),
-  "utf8"
-);
-
-const mainSource = readFileSync(
-  new URL("../../chrome-extension/plotter/main.js", import.meta.url),
-  "utf8"
-);
-const utilSource = readFileSync(
-  new URL("../../chrome-extension/plotter/util.js", import.meta.url),
-  "utf8"
-);
+import { loadPlotter } from "./plotterPage.mjs";
 
 const noDays = {
   sunday: false,
@@ -102,41 +88,23 @@ const lectureWithExams = {
   ],
 };
 
-// the plotter files are plain content scripts, so load them the way the
-// browser does.
-const loadApi = (sections) => {
-  const context = vm.createContext({
-    fetch: async () => ({ json: async () => sections }),
-  });
-  vm.runInContext(source, context);
-  // declared with class, so it is not a property of the context
-  return vm.runInContext("SBAPI", context);
-};
+const loadPage = (sections) =>
+  loadPlotter({ fetch: async () => ({ json: async () => sections }) });
+
+// declared with class, so it is not a property of the context
+const loadApi = (sections) => vm.runInContext("SBAPI", loadPage(sections));
 
 // the stops the map draws for a day, for a schedule of these API sections
 // whose page rows each list the section's first building
 const stopsOn = async (day, sections) => {
-  const context = vm.createContext({
-    fetch: async () => ({ json: async () => sections }),
-    console: { log() {}, debug() {} },
-    chrome: {
-      storage: { sync: { get: async () => ({ settings: {} }) } },
-      runtime: { getURL: (path) => path },
-    },
-    MutationObserver: function MutationObserver() {
-      this.observe = () => {};
-    },
-    htmlToElement: () => ({}),
-    document: { body: { appendChild: () => {} } },
+  const context = loadPage(sections);
+  Object.assign(context, {
     ids: sections.map((section) => section.id),
     firstBuildings: sections.map(
       (section) => section.meetings[0].room.building
     ),
     day,
   });
-  [source, utilSource, mainSource].forEach((script) =>
-    vm.runInContext(script, context)
-  );
   const stops = await vm.runInContext(
     `SBAPI.fetchSectionInformation(ids, 1269).then((sectionData) =>
       getDaySections(

@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import vm from "node:vm";
-
-const script = (name) =>
-  readFileSync(
-    new URL(`../../chrome-extension/plotter/${name}`, import.meta.url),
-    "utf8"
-  );
+import { loadPlotter } from "./plotterPage.mjs";
 
 const meeting = {
   sunday: false,
@@ -83,21 +76,8 @@ const openMap = () => {
       nextResponse = Promise.reject(new Error("Failed to fetch"));
     },
   };
-  const context = vm.createContext({
-    console: { log: () => {}, debug: () => {} },
-    chrome: {
-      runtime: { getURL: (path) => path },
-      storage: { sync: { get: async () => ({ settings: {} }) } },
-    },
-    document: {
-      body: { appendChild: () => {} },
-      querySelector: (selector) => elements[selector] ?? {},
-    },
-    // main.js takes this from sidebar/sidebar.js
-    htmlToElement: () => ({}),
-    MutationObserver: function MutationObserver() {
-      this.observe = () => {};
-    },
+  const context = loadPlotter({
+    querySelector: (selector) => elements[selector] ?? {},
     fetch: async (url) => {
       const response = nextResponse;
       nextResponse = Promise.resolve();
@@ -114,9 +94,6 @@ const openMap = () => {
       };
     },
   });
-  ["apiapi.js", "util.js", "main.js"].forEach((name) =>
-    vm.runInContext(script(name), context)
-  );
 
   const read = () => ({
     warning: report.textContent,
