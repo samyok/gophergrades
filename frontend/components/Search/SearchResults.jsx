@@ -5,12 +5,14 @@ import {
   Spinner,
   Text,
   useMediaQuery,
+  VisuallyHidden,
   VStack,
 } from "@chakra-ui/react";
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Card from "../Card";
 import { searchDurations } from "../../lib/config";
+import { searchStatusMessage } from "../../lib/searchStatus.mjs";
 
 const ChromeExtensionBanner = dynamic(import("../ChromeExtensionBanner"), {
   ssr: false,
@@ -162,6 +164,9 @@ export default function SearchResults({
             setShowAlert={setShowAlert}
           />
         </Collapse>
+        <VisuallyHidden role={"status"}>
+          {searchStatusMessage(searchResults)}
+        </VisuallyHidden>
         {searchResults?.success === false && <SearchError onRetry={onRetry} />}
         {/* no results box: */}
         {searchResults?.success &&

@@ -24,6 +24,7 @@ const SearchBar = ({ value, onChange, placeholder }) => {
       </InputLeftElement>
       <Input
         type={"text"}
+        aria-label={DEFAULT_PLACEHOLDER}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
