@@ -1,3 +1,6 @@
-// "1 student", "129,154 students": a count with its noun, as shown to people.
+// "129,154": a number as shown to people.
+export const formatNumber = (n) => n.toLocaleString("en-US");
+
+// "1 student", "129,154 students": a count with its noun.
 export const count = (n, singular, plural = `${singular}s`) =>
-  `${n.toLocaleString("en-US")} ${n === 1 ? singular : plural}`;
+  `${formatNumber(n)} ${n === 1 ? singular : plural}`;
