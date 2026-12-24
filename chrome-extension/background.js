@@ -66,5 +66,11 @@ chrome.runtime.onInstalled.addListener(async () => {
     return acc;
   }, {});
 
-  await chrome.storage.sync.set({ settings: defaultSettingCodes });
+  // onInstalled also fires on updates: keep what the user already chose.
+  const { settings: storedSettings } = await chrome.storage.sync.get(
+    "settings"
+  );
+  await chrome.storage.sync.set({
+    settings: { ...defaultSettingCodes, ...storedSettings },
+  });
 });
