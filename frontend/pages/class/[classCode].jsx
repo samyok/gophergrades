@@ -3,9 +3,9 @@ import {
   Box,
   Collapse,
   Divider,
+  Flex,
   Heading,
   Link as ChakraLink,
-  Stack,
   Tag,
   Text,
   useMediaQuery,
@@ -14,7 +14,7 @@ import {
 import NextLink from "next/link";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 import PageLayout from "../../components/Layout/PageLayout";
-import { classPath } from "../../lib/canonicalUrl.mjs";
+import { classUrl } from "../../lib/sitemapUrls.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
@@ -83,7 +83,7 @@ export default function Class({ classData, staticFilter }) {
 
   const pageLayoutProps = {
     title: `${classDesc} (${className}) | GopherGrades`,
-    path: classPath(classData),
+    url: classUrl(classData),
     imageURL: `${
       process.env.NEXT_PUBLIC_VERCEL_URL
         ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
@@ -133,6 +133,7 @@ export default function Class({ classData, staticFilter }) {
         colorScheme={SPECIAL_TAGS.includes(libEd.name) ? "yellow" : "blue"}
         variant={"solid"}
         size={"sm"}
+        minH={6}
       >
         {libEd.name}
       </Tag>
@@ -161,7 +162,7 @@ export default function Class({ classData, staticFilter }) {
             <DepartmentButton deptAbbr={deptAbbr} />
             {classNumber}: {classDesc}
           </Heading>
-          <Stack direction={["column", "row"]} mt={1} spacing={2} wrap={"wrap"}>
+          <Flex mt={1} gap={2} wrap={"wrap"}>
             {creditMin !== null && (
               <Tag size={"md"}>
                 {creditMin + (creditMax > creditMin ? `-${creditMax}` : "")}{" "}
@@ -169,7 +170,7 @@ export default function Class({ classData, staticFilter }) {
               </Tag>
             )}
             {libEdTags}
-          </Stack>
+          </Flex>
           <Text mt={4} mb={2} fontSize={"sm"}>
             {onestopDesc}
           </Text>
