@@ -13,7 +13,7 @@ import {
   WrapItem,
 } from "@chakra-ui/react";
 import NextLink from "next/link";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { FaGithub, FaHome, FaLinkedinIn } from "react-icons/fa";
 import LinkButton from "../LinkButton";
 import { footerOverrides } from "../../lib/config";
@@ -26,16 +26,13 @@ const getContributors = async () => {
 
 const SMALL_AVATAR_PX = 48;
 const BIG_AVATAR_PX = 96;
-
-// ignoreFallback stops Chakra preloading the image, so loading="lazy" applies.
-const LazyAvatar = (props) => (
-  <Avatar ignoreFallback loading={"lazy"} {...props} />
-);
+// How close the footer gets to the screen before its avatars are loaded.
+const LOAD_MARGIN = "600px";
 
 const GithubAvatar = ({ name, ...props }) => (
   <WrapItem>
     <Tooltip label={name} placement={"top"} hasArrow>
-      <LazyAvatar size={"md"} name={name} {...props} />
+      <Avatar size={"md"} name={name} {...props} />
     </Tooltip>
   </WrapItem>
 );
@@ -43,8 +40,9 @@ const GithubAvatar = ({ name, ...props }) => (
 const ContributorGroup = () => {
   const [contributors, setContributors] = useState([]);
   const [bigContributors, setBigContributors] = useState([]);
+  const groupRef = useRef(null);
   useEffect(() => {
-    getContributors().then((c) => {
+    const showContributors = (c) => {
       const rowContributors = c.data.filter(
         (contrib) => !footerOverrides[contrib?.login]?.big
       );
@@ -57,11 +55,21 @@ const ContributorGroup = () => {
         .sort((a, b) => (a.index > b.index ? 1 : -1));
       setBigContributors(filteredBigContributors);
       setContributors(rowContributors);
-    });
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        getContributors().then(showContributors);
+      },
+      { rootMargin: LOAD_MARGIN }
+    );
+    observer.observe(groupRef.current);
+    return () => observer.disconnect();
   }, []);
 
   return (
-    <VStack spacing={0} mb={4}>
+    <VStack ref={groupRef} spacing={0} mb={4}>
       <Wrap spacing={10} overflow={"visible"} justify={"center"} mb={4}>
         {bigContributors &&
           bigContributors.map((c) => (
@@ -73,7 +81,7 @@ const ContributorGroup = () => {
                 py={8}
                 borderRadius={10}
               >
-                <LazyAvatar
+                <Avatar
                   size={"xl"}
                   name={c.name}
                   src={avatarUrl(c.avatar_url, BIG_AVATAR_PX)}
