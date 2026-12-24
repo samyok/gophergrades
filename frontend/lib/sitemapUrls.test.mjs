@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { classUrl, deptUrl, profUrl } from "./sitemapUrls.mjs";
+import { disabledPages } from "./disabledPages.mjs";
+import { classUrl, deptUrl, isDisabledUrl, profUrl } from "./sitemapUrls.mjs";
 
 test("classUrl joins department and course number without whitespace", () => {
   assert.equal(
@@ -22,4 +23,21 @@ test("profUrl and deptUrl contain no whitespace", () => {
     deptUrl({ dept_abbr: "CSCI", dept_name: "Computer Science" }),
     "https://umn.lol/dept/CSCI/computer-science"
   );
+});
+
+test("isDisabledUrl matches only the disabled pages", () => {
+  const [page] = disabledPages;
+
+  const urls = [
+    "https://umn.lol/",
+    `https://umn.lol${page}`,
+    `https://umn.lol${page}/unknown-instructor`,
+    `https://umn.lol${page}0/goldy-gopher`,
+    "https://umn.lol/class/CSCI2021/machine-architecture-and-organization",
+  ];
+
+  assert.deepEqual(urls.filter(isDisabledUrl), [
+    `https://umn.lol${page}`,
+    `https://umn.lol${page}/unknown-instructor`,
+  ]);
 });
