@@ -63,23 +63,20 @@ class SBAPI {
         meetings,
     } = data;
 
+    const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    // a row with no day (e.g. arranged or async) has no place in the week
+    const held = meetings.filter(meeting => weekdays.some(day => meeting[day]))
     // beside a weekly row, a row with a single date is a one-off such as an
     // exam; a class with only such rows (e.g. seven Fridays) meets on those
-    const recurring = meetings
+    const recurring = held
         .filter(({start_date, end_date}) => start_date == null || start_date !== end_date)
-    const weeklyMeetings = (recurring.length > 0 ? recurring : meetings)
-        .map(meeting => {
-          const {
-              start_time,
-              end_time,
-              room,
-              // bools representing whether a class takes place on a given weekday
-              monday, tuesday, wednesday, thursday, friday, saturday, sunday,
-          } = meeting
-          const days = [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
-
-          return new SBMeeting(days, start_time, end_time, room?.building)
-        })
+    const weeklyMeetings = (recurring.length > 0 ? recurring : held)
+        .map(meeting => new SBMeeting(
+            // bools representing whether a class takes place on a given weekday
+            weekdays.map(day => meeting[day]),
+            meeting.start_time,
+            meeting.end_time,
+            meeting.room?.building))
 
     return new SBSection(id, weeklyMeetings)
   }

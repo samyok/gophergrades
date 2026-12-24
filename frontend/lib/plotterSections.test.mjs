@@ -202,11 +202,15 @@ test("a class that meets only on single dates is drawn on their weekday", async 
   const friday = { ...meeting, monday: false, wednesday: false, friday: true };
   const seminar = {
     id: 15948,
-    meetings: [1789102800000, 1790312400000].map((date) => ({
-      ...friday,
-      start_date: date,
-      end_date: date,
-    })),
+    meetings: [
+      ...[1789102800000, 1790312400000].map((date) => ({
+        ...friday,
+        start_date: date,
+        end_date: date,
+      })),
+      // CI 5103-001 also has a term-long row with no day or room
+      { ...noDays, ...semester, start_time: 0, end_time: 0, room: null },
+    ],
   };
 
   assert.deepEqual(await stopsOn("Friday", [seminar]), [[15948, "Lind Hall"]]);
