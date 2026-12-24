@@ -8,6 +8,7 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import PageLayout from "../../components/Layout/PageLayout";
+import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { deptUrl } from "../../lib/sitemapUrls.mjs";
 import { departmentDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
@@ -81,11 +82,7 @@ export default function Dept({ deptData }) {
         classes: distributions.length,
       })}
       url={deptUrl(deptData)}
-      imageURL={`${
-        process.env.NEXT_PUBLIC_VERCEL_URL
-          ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
-          : ""
-      }/api/image/dept/${deptAbbr}`}
+      imageURL={shareImageUrl(`/api/image/dept/${deptAbbr}`)}
     >
       <Box py={8} align={"start"} width={"100%"}>
         <SearchBar value={search} onChange={handleChange} />
