@@ -141,18 +141,17 @@ const generalClassInfo = async (term, courseNum, institution = "UMNTC") => {
     return parseDate(dateString, "mm/dd/yyyy");
   });
 
+  // "Th", "Su" and "Sa" take two characters, so the days end at the first space, not at a fixed width
+  let daysAndTimes = synchronousRow.querySelector('[data-th="Days and Times"]').innerText;
+  let daysEnd = daysAndTimes.indexOf(" ");
+
   return {
     term: term.trim(), // {string}
     courseNum: courseNum.trim(), // {string}
     institution: institution.trim(), // {string}
     dateRange: dateRange, // {Array<Date>}
-    daysOfWeek: daysOfWeekToArray(
-      synchronousRow.querySelector('[data-th="Days and Times"]').innerText.slice(0, 7)
-    ), // {Array<boolean>}
-    timeRange: synchronousRow
-      .querySelector('[data-th="Days and Times"]')
-      .innerText.slice(8)
-      .trim(), // {string} // everything after character 8 (inclusive) // format: hh:mm pm - hh:mm pm
+    daysOfWeek: daysOfWeekToArray(daysAndTimes.slice(0, daysEnd)), // {Array<boolean>}
+    timeRange: daysAndTimes.slice(daysEnd).trim(), // {string} // format: hh:mm pm - hh:mm pm
     room: synchronousRow.querySelector('[data-th="Room"]').innerText.trim(), // {string}
     // "meetingType"   : // {string} populated in scraperSecondPass
     // "courseName"    : // {string} populated in scraperSecondPass
