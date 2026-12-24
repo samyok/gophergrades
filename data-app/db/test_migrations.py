@@ -111,6 +111,8 @@ class RepairClassPunctuationTest(unittest.TestCase):
             ("AHS", "1602"): ("Health Careers", "dentistry - a dental clinic\u00e2\x80\u00a6) You will"),
             ("HIST", "3514"): ("Water and Oil", "the far\u00e2\x80'reaching impacts"),
             ("CHIC", "1112"): ("Chicana/o/x Studies", "part of the Am\ufffdricas."),
+            # The same damage as the catalog serves it now, in case an import ran before this migration.
+            ("CHIC", "1112H"): ("Chicana/o/x Studies", "part of the Am?ricas."),
             ("SPAN", "1001"): ("Beginning Spanish \u2013 Caf\u00e9", "R&D in the Am\u00e9ricas:\n\u2022 \u201cquotes\u201d"),
         }
         # Written with SQL so the model's own repair does not run on the way in.
@@ -137,6 +139,7 @@ class RepairClassPunctuationTest(unittest.TestCase):
                 ("AHS", "1602"): ("Health Careers", "dentistry - a dental clinic\u2026) You will"),
                 ("HIST", "3514"): ("Water and Oil", "the far-reaching impacts"),
                 ("CHIC", "1112"): ("Chicana/o/x Studies", "part of the Am\u00e9ricas."),
+                ("CHIC", "1112H"): ("Chicana/o/x Studies", "part of the Am\u00e9ricas."),
                 ("SPAN", "1001"): classes[("SPAN", "1001")],
             },
         )

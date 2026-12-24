@@ -24,7 +24,7 @@ classdistribution = sa.table(
     sa.column('onestop_desc', sa.VARCHAR),
 )
 
-# Same rule as db.Models.repair_punctuation, with the lost characters found in the shipped data.
+# Same rule as db.Models.repair_punctuation.
 C1_CONTROL_TO_WINDOWS_1252 = {
     code: char for code in range(0x80, 0xA0) if (char := bytes([code]).decode("cp1252", errors="ignore"))
 }
@@ -34,6 +34,7 @@ LOST_CHARACTERS = {
     "a dental clinic\u00e2\x80\u00a6)": "a dental clinic\u2026)",  # AHS 1602
     "the far\u00e2\x80'reaching impacts": "the far-reaching impacts",  # HIST 3514
     "part of the Am\ufffdricas": "part of the Am\u00e9ricas",  # CHIC 1112
+    "part of the Am?ricas": "part of the Am\u00e9ricas",  # CHIC 1112, as the catalog serves it now
 }
 
 
