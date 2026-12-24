@@ -5,6 +5,22 @@
  */
 
 /**
+ * Reads the meeting type (e.g. "Lecture", "Seminar") out of a meeting's details text
+ * @param {string} classDetails // one line each for the type, the time range and the room
+ * @returns {string} meetingType // "" if the details have no type line
+ */
+const scrapeMeetingType = (classDetails) => {
+  const knownType = classDetails.match(/^(Lecture)|(Discussion)|(Laboratory)$/m);
+  if (knownType) return knownType[0];
+
+  // any other type: the line that is neither the time range (has a colon) nor the room (space-padded)
+  const typeLine = classDetails
+    .split("\n")
+    .find((line) => line.trim() && !line.includes(":") && !/^ .* $/.test(line));
+  return typeLine ? typeLine.trim() : "";
+};
+
+/**
  * Scrapes a list of json objects containing all the meetings in a given week
  * Json includes course name, number, date (a single date!), time, room, etc.
  * @param {string} [dateString="today"] // a day during the week in question (Let's say the Sunday.), in format "yyyy-mm-dd", WITH DASHES. "today" gives the current week
@@ -58,7 +74,7 @@ const weekToJSON = async (dateString = "today") => {
       term: meetingEl.getAttribute("data-strm").trim(), // {string} // in format `xyyx', where `yy` is the year and `xx` = `13` is spring, `19` is fall
       courseNum: meetingEl.getAttribute("data-class-nbr").trim(), // {string}
       date: parseDate(meetingEl.getAttribute("data-fulldate"), "yyyymmdd"), // {Date}
-      meetingType: classDetails.match(/^(Lecture)|(Discussion)|(Laboratory)$/m)[0], // {string} // may need updating if list is not exhaustive
+      meetingType: scrapeMeetingType(classDetails), // {string}
       timeRange: classDetails.match(/.*:.*/m)[0], // {string}
       room: classDetails.match(/^ .* $/m)[0].trim(), // {string} // (room has leading and trailing space)
       courseName: meetingEl

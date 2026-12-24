@@ -1,6 +1,9 @@
 import unittest
 
-from db.Models import ClassDistribution
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from db.Models import Base, ClassDistribution, DepartmentDistribution
 
 
 class ClassTitleTest(unittest.TestCase):
@@ -19,6 +22,18 @@ class ClassTitleTest(unittest.TestCase):
         class_dist = ClassDistribution(class_desc="Statistics")
         class_dist.class_desc = "Biliteracy Development in Dual Language/Immersion\nClassrooms"
         self.assertEqual(class_dist.class_desc, "Biliteracy Development in Dual Language/Immersion Classrooms")
+
+
+class DepartmentCampusTest(unittest.TestCase):
+    def test_fresh_database_accepts_a_department_code_on_two_campuses(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="ACCT", dept_name="Accounting"))
+            session.add(DepartmentDistribution(campus="UMNDL", dept_abbr="ACCT", dept_name="Accounting"))
+            session.commit()
+            campuses = [dept.campus for dept in session.query(DepartmentDistribution).order_by(DepartmentDistribution.campus)]
+        self.assertEqual(campuses, ["UMNDL", "UMNTC"])
 
 
 if __name__ == "__main__":
