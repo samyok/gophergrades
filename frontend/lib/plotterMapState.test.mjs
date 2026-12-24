@@ -37,8 +37,9 @@ const classRows = ([nbr, building]) => [
   },
 ];
 
-// Runs the plotter content scripts on a stub Schedule Builder page and
-// returns a function that shows a schedule and reports what the map says.
+// Runs the plotter content scripts on a stub Schedule Builder page. `show`
+// switches to a schedule and reports what the map says; `network` delays or
+// fails the next Schedule Builder API response.
 const openMap = () => {
   const drawn = { circles: 0, text: [] };
   const canvasContext = new Proxy(
@@ -69,6 +70,19 @@ const openMap = () => {
     "#app-header > div > div.row.app-crumbs.hidden-print > div > ol > li:nth-child(2) > a":
       { textContent: "Spring 2027" },
   };
+  let nextResponse = Promise.resolve();
+  const network = {
+    hold: () => {
+      let release;
+      nextResponse = new Promise((resolve) => {
+        release = resolve;
+      });
+      return release;
+    },
+    fail: () => {
+      nextResponse = Promise.reject(new Error("Failed to fetch"));
+    },
+  };
   const context = vm.createContext({
     console: { log: () => {}, debug: () => {} },
     chrome: {
@@ -84,34 +98,41 @@ const openMap = () => {
     MutationObserver: function MutationObserver() {
       this.observe = () => {};
     },
-    fetch: async (url) => ({
-      json: async () =>
-        new URL(url).searchParams
-          .get("class_nbrs")
-          .split(",")
-          .map((id, i) => ({
-            id: Number(id),
-            meetings: [{ ...meeting, start_time: i, end_time: i + 1 }],
-          })),
-    }),
+    fetch: async (url) => {
+      const response = nextResponse;
+      nextResponse = Promise.resolve();
+      await response;
+      return {
+        json: async () =>
+          new URL(url).searchParams
+            .get("class_nbrs")
+            .split(",")
+            .map((id, i) => ({
+              id: Number(id),
+              meetings: [{ ...meeting, start_time: i, end_time: i + 1 }],
+            })),
+      };
+    },
   });
   ["apiapi.js", "util.js", "main.js"].forEach((name) =>
     vm.runInContext(script(name), context)
   );
 
-  return async (sections) => {
+  const read = () => ({
+    warning: report.textContent,
+    distance: distance.textContent,
+    link: mapsLink.href,
+    circles: drawn.circles,
+    text: drawn.text,
+  });
+  const show = async (sections) => {
     sectionList.children = sections.flatMap(classRows);
     drawn.circles = 0;
     drawn.text = [];
     await context.updateMap();
-    return {
-      warning: report.textContent,
-      distance: distance.textContent,
-      link: mapsLink.href,
-      circles: drawn.circles,
-      text: drawn.text,
-    };
+    return read();
   };
+  return { show, read, network };
 };
 
 const oneWithoutRoom = [
@@ -129,13 +150,13 @@ const onlineOnly = [
 ];
 
 test("one section without a location is reported in the singular", async () => {
-  const show = openMap();
+  const { show } = openMap();
   const map = await show(oneWithoutRoom);
   assert.equal(map.warning, "Warning: 1 section does not have a location");
 });
 
 test("the warning goes away on a schedule where every class has a room", async () => {
-  const show = openMap();
+  const { show } = openMap();
   await show(oneWithoutRoom);
   const map = await show(allWithRooms);
   assert.equal(map.warning, "");
@@ -143,7 +164,7 @@ test("the warning goes away on a schedule where every class has a room", async (
 });
 
 test("a schedule of online classes drops the previous route, distance and link", async () => {
-  const show = openMap();
+  const { show } = openMap();
   const previous = await show(allWithRooms);
   assert.equal(previous.circles, 2);
   assert.notEqual(previous.distance, "Distance: >0 miles");
@@ -154,4 +175,27 @@ test("a schedule of online classes drops the previous route, distance and link",
   assert.equal(map.distance, "Distance: >0 miles");
   assert.equal(map.link, "https://www.google.com/maps/dir/");
   assert.equal(map.warning, "Warning: 2 sections do not have a location");
+});
+
+test("a late response for the previous schedule does not bring its route back", async () => {
+  const { show, network } = openMap();
+  const release = network.hold();
+  const previous = show(allWithRooms);
+  await show(onlineOnly);
+  release();
+
+  const map = await previous;
+  assert.equal(map.circles, 0);
+  assert.deepEqual(map.text, ["No Classes"]);
+  assert.equal(map.distance, "Distance: >0 miles");
+  assert.equal(map.link, "https://www.google.com/maps/dir/");
+  assert.equal(map.warning, "Warning: 2 sections do not have a location");
+});
+
+test("the warning is cleared even when the sections request fails", async () => {
+  const { show, read, network } = openMap();
+  await show(oneWithoutRoom);
+  network.fail();
+  await assert.rejects(show(allWithRooms));
+  assert.equal(read().warning, "");
 });
