@@ -196,3 +196,38 @@ test("a meeting split into two parts of the term is drawn once", async () => {
 
   assert.deepEqual(await stopsOn("Monday", [split]), [[17891, "Lind Hall"]]);
 });
+
+test("hovering a class brings each of its stops that day to the front", () => {
+  const context = loadPage([]);
+  const filled = [];
+  let at;
+  const canvas = new Proxy(
+    { canvas: {} },
+    {
+      get: (target, key) => {
+        if (key in target) return target[key];
+        if (key === "arc") {
+          return (x, y) => {
+            at = `${x},${y}`;
+          };
+        }
+        if (key === "fill") return () => filled.push([at, target.fillStyle]);
+        return () => {};
+      },
+    }
+  );
+  const here = { x: 1, y: 1 };
+  const there = { x: 2, y: 2 };
+  // the hovered class meets twice; another class is in its second building later
+  const stops = [
+    { id: 101, location: here, color: "red" },
+    { id: 101, location: there, color: "red" },
+    { id: 102, location: there, color: "blue" },
+  ];
+
+  const Mapper = vm.runInContext("Mapper", context);
+  new Mapper(canvas).drawMap({ sections: stops, highlight: 101 });
+
+  const onTop = Object.fromEntries(filled);
+  assert.deepEqual(onTop, { "1,1": "red", "2,2": "red" });
+});

@@ -155,10 +155,10 @@ class Mapper {
           section.color = "rgb(221, 221, 221)"
           this.doCircle(section);
       });
-      const highlightedSection = sections.find(section => section.id === highlight)
-      if (highlightedSection) {
-        this.doCircle(highlightedSection)
-      } // else the section is probably just not in this day's schedule
+      //a section has a stop for each of its meetings that day, or none if
+      // it is not in this day's schedule
+      sections.filter(section => section.id === highlight)
+          .forEach(section => this.doCircle(section))
     } else {
       //when no particular section is highlighted, a class (which groups sections)
       // may be hovered, so still need to draw grayed nodes
