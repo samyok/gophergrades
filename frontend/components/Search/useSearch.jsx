@@ -4,10 +4,11 @@ import { useRouter } from "next/router";
 import { getSearchUrl } from "../../lib/searchUrl";
 
 import { createLatestSearch } from "../../lib/latestSearch";
+import { firstQueryValue } from "../../lib/queryParam.mjs";
 
 export const useSearch = () => {
   const router = useRouter();
-  const query = router.query?.q ?? "";
+  const query = firstQueryValue(router.query?.q) ?? "";
   const [search, setSearch] = useState(query ?? "");
   const [searchResults, setSearchResults] = useState(null);
   const [showPage, setShowPage] = useState(!query);
