@@ -18,7 +18,6 @@ import { classUrl } from "../../lib/sitemapUrls.mjs";
 import { creditLabel } from "../../lib/creditLabel.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
-import { catalogLink } from "../../lib/catalogLink.mjs";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { filterByInstructor } from "../../lib/instructorFilter.mjs";
@@ -61,7 +60,6 @@ export default function Class({ classData, staticFilter }) {
   } = classData;
 
   const className = `${deptAbbr} ${classNumber}`;
-  const catalogUrl = catalogLink(onestop);
 
   const [isMobile] = useMediaQuery("(max-width: 550px)");
   const {
@@ -180,10 +178,10 @@ export default function Class({ classData, staticFilter }) {
             {onestopDesc}
           </Text>
           <Text mb={4} fontSize={"sm"}>
-            {catalogUrl && (
+            {onestop && (
               <ChakraLink
                 as={NextLink}
-                href={catalogUrl}
+                href={onestop}
                 isExternal
                 style={{
                   opacity: 0.5,

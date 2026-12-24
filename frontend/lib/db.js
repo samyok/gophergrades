@@ -6,6 +6,7 @@ import {
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
+import { catalogLink } from "./catalogLink.mjs";
 import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
@@ -134,7 +135,10 @@ export const getClassInfo = async (classCode) => {
 
   const rows = await promisedQuery(sql, params);
 
-  return rows.map(parseJSONFromRow);
+  return rows.map(parseJSONFromRow).map((row) => ({
+    ...row,
+    onestop: catalogLink(row.onestop),
+  }));
 };
 
 export const getEveryClassCode = async () => {
