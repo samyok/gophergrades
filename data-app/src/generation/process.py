@@ -129,9 +129,10 @@ class Process:
         Names are compared ignoring letter case: the source files spell the same person differently
         from term to term ("Neil McKay", "Neil Mckay"), and the first spelling stored is kept.
         The files also leave out a middle name in some terms ("David Helwich", "David Cram Helwich"):
-        a new name is a stored professor when the two differ only by a middle name and have taught
-        the same class, and no other stored professor fits. `classes_taught` gives the classes of
-        each name in the file as (campus, subject, catalog number).
+        a name is the professor with the fuller name when the two differ only by a middle name and
+        have taught the same class, exactly one fuller name fits, and at least one of the two is new.
+        A stored professor then takes the fuller name. `classes_taught` gives the classes of each
+        name in the file as (campus, subject, catalog number).
         A new name is stored in name case and without punctuation before it.
         """
         classes_taught = classes_taught or {}
@@ -150,33 +151,48 @@ class Process:
         for stored_name, *class_key in stored_classes:
             classes[stored_name].add(tuple(class_key))
         names = {prof_name: Process.without_leading_punctuation(prof_name) for prof_name in prof_names}
+        spellings = dict(stored_spellings)
+        for name in names.values():
+            spellings.setdefault(name.casefold(), Process.name_case(name))
         for prof_name, name in names.items():
-            if name.casefold() in stored_spellings:
-                classes[stored_spellings[name.casefold()]] |= classes_taught.get(prof_name, set())
+            classes[spellings[name.casefold()]] |= classes_taught.get(prof_name, set())
 
         same_ends = defaultdict(list)
-        for stored_name in stored_spellings.values():
-            same_ends[Process.name_ends(stored_name)].append(stored_name)
+        for spelling in spellings.values():
+            same_ends[Process.name_ends(spelling)].append(spelling)
 
-        spellings = {}
-        for prof_name, name in names.items():
-            taught = classes_taught.get(prof_name, set())
-            if name.casefold() not in stored_spellings:
-                same_person = [
-                    stored_name
-                    for stored_name in same_ends[Process.name_ends(name)]
-                    if Process.differ_by_middle_name(name, stored_name) and taught & classes[stored_name]
-                ]
-                if len(same_person) == 1:
-                    stored_name = same_person[0]
-                else:
-                    stored_name = Process.name_case(name)
-                    session.add(Professor(name=stored_name))
-                    same_ends[Process.name_ends(stored_name)].append(stored_name)
-                    print(f"[PROF Create] Added New Professor {stored_name}.")
-                stored_spellings[name.casefold()] = stored_name
-            spellings[prof_name] = stored_spellings[name.casefold()]
-            classes[spellings[prof_name]] |= taught
+        def word_count(spelling: str) -> int:
+            return len(spelling.split())
+
+        stored = set(stored_spellings.values())
+        fuller_names = {}
+        # Shortest first, so a stored professor is renamed before a name that joins it is looked up.
+        for spelling in sorted(spellings.values(), key=word_count):
+            fuller = [
+                other
+                for other in same_ends[Process.name_ends(spelling)]
+                if word_count(other) > word_count(spelling)
+                and Process.differ_by_middle_name(spelling, other)
+                and classes[spelling] & classes[other]
+            ]
+            if len(fuller) != 1 or (spelling in stored and fuller[0] in stored):
+                continue
+            fuller_names[spelling] = fuller[0]
+            if spelling in stored:
+                session.query(Professor).filter(Professor.name == spelling).update({Professor.name: fuller[0]})
+                stored.add(fuller[0])
+                print(f"[PROF Rename] Professor {spelling} is now {fuller[0]}.")
+
+        def fullest_name(spelling: str) -> str:
+            while spelling in fuller_names:
+                spelling = fuller_names[spelling]
+            return spelling
+
+        for spelling in spellings.values():
+            if spelling not in stored and spelling not in fuller_names:
+                session.add(Professor(name=spelling))
+                print(f"[PROF Create] Added New Professor {spelling}.")
+        spellings = {prof_name: fullest_name(spellings[name.casefold()]) for prof_name, name in names.items()}
         session.commit()
         session.close()
         return spellings

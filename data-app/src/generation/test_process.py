@@ -124,13 +124,13 @@ class ProfessorMiddleNameTest(ProfessorTestCase):
         self.assertEqual(spellings, {"DAVID HELWICH": "David Cram Helwich"})
         self.assertEqual(self.professor_names(), ["David Cram Helwich"])
 
-    def test_a_name_with_a_middle_name_added_is_the_stored_professor_of_the_same_class(self):
+    def test_a_stored_professor_of_the_same_class_takes_the_fuller_name(self):
         self.store("Laura de Oliveira", "DAKO", "3123")
 
         spellings = Process.process_profs(["Laura Batista de Oliveira"], {"Laura Batista de Oliveira": {self.DAKO3123, self.DAKO1101}})
 
-        self.assertEqual(spellings, {"Laura Batista de Oliveira": "Laura de Oliveira"})
-        self.assertEqual(self.professor_names(), ["Laura de Oliveira"])
+        self.assertEqual(spellings, {"Laura Batista de Oliveira": "Laura Batista de Oliveira"})
+        self.assertEqual(self.professor_names(), ["Laura Batista de Oliveira"])
 
     def test_a_name_that_shares_no_class_is_another_professor(self):
         self.store("Matthew Sikkink Johnson", "DAKO", "3123")
@@ -155,6 +155,23 @@ class ProfessorMiddleNameTest(ProfessorTestCase):
         spellings = Process.process_profs(["Ana Rodriguez"], {"Ana Rodriguez": {self.DAKO3123}})
 
         self.assertEqual(spellings, {"Ana Rodriguez": "Ana Rodriguez"})
+
+    def test_a_new_name_that_fits_two_new_names_of_the_same_class_is_another_professor(self):
+        names = ["Ana Rodriguez", "Ana Maria Rodriguez", "Ana Dalla Rodriguez"]
+
+        spellings = Process.process_profs(names, dict.fromkeys(names, {self.DAKO3123}))
+
+        self.assertEqual(spellings, dict(zip(names, names)))
+        self.assertEqual(self.professor_names(), names)
+
+    def test_two_stored_professors_stay_apart(self):
+        self.store("Gloria Raheja", "DAKO", "3123")
+        self.store("Gloria Goodwin Raheja", "DAKO", "1101")
+        names = ["Gloria Raheja", "Gloria Goodwin Raheja"]
+
+        spellings = Process.process_profs(names, dict.fromkeys(names, {self.DAKO3123}))
+
+        self.assertEqual(spellings, dict(zip(names, names)))
 
     def test_two_new_names_that_share_a_class_in_one_file_are_one_professor(self):
         names = ["Gloria Goodwin Raheja", "Gloria Raheja", "Neil McKay"]
