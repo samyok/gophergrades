@@ -27,4 +27,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute(professor.update().where(professor.c.name == "Meixi").values(name="* Meixi"))
+    # A stored "Meixi" may never have had the asterisk, so there is nothing safe to restore.
+    pass
