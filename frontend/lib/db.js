@@ -1,10 +1,12 @@
 import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
+import { CLASS_CODE_MATCHES_SQL, toClassCode } from "./classQueries.mjs";
 import {
   EVERY_INSTRUCTOR_SQL,
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
+import { DEPARTMENT_SEARCH_SQL, withSingleSpaces } from "./searchQueries.mjs";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
@@ -93,10 +95,10 @@ export const getDistribution = async (classCode) => {
                LEFT JOIN professor p on d.professor_id = p.id
       WHERE 
         classdistribution.campus == "UMNTC" AND
-        classdistribution.dept_abbr || course_num = REPLACE($class_name, ' ', '')`;
+        ${CLASS_CODE_MATCHES_SQL}`;
 
   const params = {
-    $class_name: classCode,
+    $class_code: toClassCode(classCode),
   };
 
   const rows = await promisedQuery(sql, params);
@@ -115,10 +117,10 @@ export const getClassInfo = async (classCode) => {
                                    LEFT JOIN libEd l ON lat.left_id = l.id
                           GROUP BY right_id) libEds on classdistribution.id = libEds.right_id
       WHERE classdistribution.campus == "UMNTC" AND
-      classdistribution.dept_abbr || course_num = REPLACE($class_name, ' ', '')`;
+      ${CLASS_CODE_MATCHES_SQL}`;
 
   const params = {
-    $class_name: classCode,
+    $class_code: toClassCode(classCode),
   };
 
   const rows = await promisedQuery(sql, params);
@@ -247,20 +249,15 @@ export const getSearch = async (search) => {
       ORDER BY RMP_score DESC
       LIMIT 10`;
 
-  const deptSQL = `
-      SELECT *
-      FROM departmentdistribution
-      WHERE 
-        (dept_name LIKE $search ESCAPE $escape OR dept_abbr LIKE $search ESCAPE $escape) AND
-        campus == "UMNTC"
-      LIMIT 10`;
-
   const params = {
     $search: toContainsPattern(search.replace(/ /g, "")),
     $escape: LIKE_ESCAPE,
   };
 
-  const departments = await promisedQuery(deptSQL, params);
+  const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
+    ...params,
+    $name_search: toContainsPattern(withSingleSpaces(search)),
+  });
   const classes = await promisedQuery(classDistSQL, params);
   const professors = await promisedQuery(professorSQL, params);
 
