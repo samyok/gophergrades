@@ -120,8 +120,8 @@ const buttonBody = async () => {
   // console.log(createRecurringVEVENT(c, []))
 };
 
-// whether the setting to enable this feature is on; unknown until it is read
-let addToCalendarButtonEnabled = false;
+// whether the setting to enable this feature is on; undefined until it is known
+let addToCalendarButtonEnabled;
 
 const addButtonIfMissing = () => {
   if (!addToCalendarButtonEnabled) return;
@@ -135,9 +135,10 @@ const applySettings = (settings) => {
   addButtonIfMissing();
 };
 
-chrome.storage.sync
-  .get("settings")
-  .then((result) => applySettings(result.settings));
+// a change that arrives before this read answers is newer than its result
+chrome.storage.sync.get("settings").then((result) => {
+  if (addToCalendarButtonEnabled === undefined) applySettings(result.settings);
+});
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "sync" && changes.settings) {

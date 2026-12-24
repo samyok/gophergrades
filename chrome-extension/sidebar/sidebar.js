@@ -156,8 +156,8 @@ const loadCourseSchedule = (courseSchedule) => {
   }
 };
 
-// whether the option to load the graphs inline is on; unknown until it is read
-let displayGraphsInline = false;
+// whether the option to load the graphs inline is on; undefined until it is known
+let displayGraphsInline;
 
 const onAppChange = () => {
   if (!displayGraphsInline) return;
@@ -177,9 +177,10 @@ const applySettings = (settings) => {
   onAppChange();
 };
 
-chrome.storage.sync
-  .get("settings")
-  .then((result) => applySettings(result.settings));
+// a change that arrives before this read answers is newer than its result
+chrome.storage.sync.get("settings").then((result) => {
+  if (displayGraphsInline === undefined) applySettings(result.settings);
+});
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "sync" && changes.settings) {

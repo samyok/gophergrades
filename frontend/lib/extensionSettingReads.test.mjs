@@ -18,8 +18,12 @@ const settled = () =>
   });
 
 // Runs a content script on a stub page with the given stored settings and
-// elements, counting what each DOM change costs.
-const runContentScript = async (script, { settings, elements = {} }) => {
+// elements, counting what each DOM change costs. The settings read answers
+// once `storageAnswers` resolves.
+const runContentScript = async (
+  script,
+  { settings, elements = {}, storageAnswers }
+) => {
   const page = { storageReads: 0, logs: 0, queries: [], observers: [] };
   let settingsChanged;
   const template = {
@@ -41,6 +45,7 @@ const runContentScript = async (script, { settings, elements = {} }) => {
         sync: {
           get: async () => {
             page.storageReads += 1;
+            await storageAnswers;
             return { settings };
           },
         },
@@ -160,4 +165,23 @@ test("Schedule Builder: graphs follow the setting", async () => {
   await page.changeDom();
   assert.ok(page.queries.includes(".course-list-results"));
   assert.equal(page.storageReads, 1);
+});
+
+test("a change made while the first read is pending is not overwritten by it", async () => {
+  let answer;
+  const storageAnswers = new Promise((resolve) => {
+    answer = resolve;
+  });
+  const { inserted, elements } = schedulePage();
+  const page = await runContentScript(calendarScript, {
+    settings: { "myu:addToCalendarButton": true },
+    elements,
+    storageAnswers,
+  });
+
+  page.changeSettings({ "myu:addToCalendarButton": false });
+  answer();
+  await page.changeDom();
+
+  assert.equal(inserted.length, 0);
 });
