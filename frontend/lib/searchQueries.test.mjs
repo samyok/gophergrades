@@ -34,9 +34,11 @@ const departmentCodes = async (text) => {
 };
 
 const instructorNames = async (text) => {
+  const typed = text.replace(/ /g, "");
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
-    $search: `%${text.replace(/ /g, "")}%`,
+    $search: `%${typed}%`,
     $escape: "\\",
+    $typed: typed,
     $typed_name: withSingleSpaces(text),
   });
   return rows.map((row) => row.name);
@@ -94,6 +96,12 @@ test("departments go exact name first, then names starting with it", async () =>
     assert.equal(names[0], name);
     assert.equal(names.length, 10);
   });
+});
+
+test("an exact name typed without its space comes first", async () => {
+  const names = await instructorNames("kho");
+  assert.equal(names[0], "K Ho");
+  assert.equal(names.length, 10);
 });
 
 test("last names starting with the text rank with first names", async () => {

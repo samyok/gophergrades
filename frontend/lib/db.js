@@ -262,6 +262,7 @@ export const getSearch = async (search) => {
   const classes = await promisedQuery(classDistSQL, params);
   const professors = await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
     ...params,
+    $typed: typed,
     $typed_name: typedName,
   });
 

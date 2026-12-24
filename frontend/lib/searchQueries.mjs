@@ -39,7 +39,7 @@ export const INSTRUCTOR_SEARCH_SQL = `
           WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
         )
       ORDER BY
-        name = $typed_name COLLATE NOCASE DESC,
+        REPLACE(name, ' ', '') = $typed COLLATE NOCASE DESC,
         INSTR(
           ' ' || REPLACE(UPPER(name), '-', ' '),
           ' ' || REPLACE(UPPER($typed_name), '-', ' ')
