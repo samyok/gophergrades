@@ -80,8 +80,8 @@ class Process:
         Gives name case to a name the source files wrote wholly in capitals or lowercase
         ("PATRICIA LORCIN", "liz thomson"); a name in mixed case is kept as given.
         """
-        # "MT MT" may be how that instructor is known, so initials stay as the source spells them.
-        if all(len(word) <= 2 for word in prof_name.split()):
+        # A name without a vowel ("MT MT") is initials, which stay as the source spells them.
+        if not set(prof_name.casefold()) & set("aeiouy"):
             return prof_name
         parsed = HumanName(prof_name)
         parsed.capitalize()

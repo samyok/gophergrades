@@ -25,8 +25,8 @@ professor = sa.table(
 
 def name_case(name: str) -> str:
     # Same rule as Process.name_case.
-    # "MT MT" may be how that instructor is known, so initials stay as the source spells them.
-    if all(len(word) <= 2 for word in name.split()):
+    # A name without a vowel ("MT MT") is initials, which stay as the source spells them.
+    if not set(name.casefold()) & set("aeiouy"):
         return name
     parsed = HumanName(name)
     parsed.capitalize()
