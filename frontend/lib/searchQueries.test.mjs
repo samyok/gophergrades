@@ -9,9 +9,9 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toDistinctWords,
   toPlainNames,
   toPlainText,
-  toWords,
   withSingleSpaces,
   withoutSpaces,
 } from "./searchQueries.mjs";
@@ -52,7 +52,9 @@ const instructorNames = async (text) => {
     $typed: typed,
     $typed_name: withSingleSpaces(toPlainText(text)),
     $word_searches: JSON.stringify(
-      toWords(toPlainText(text)).map((word) => `%${word}%`)
+      toDistinctWords(withSingleSpaces(toPlainText(text))).map(
+        (word) => `%${word}%`
+      )
     ),
     $plain_names: await plainNames(ACCENTED_INSTRUCTOR_NAMES_SQL),
   });
@@ -262,11 +264,31 @@ test("every typed word has to start a word of an instructor's name", async () =>
   assert.deepEqual(await instructorNames("adam le"), ["Adam Lê", "Adam Lewis"]);
 });
 
+test("a hyphen in a typed word matches a space in an instructor's name", async () => {
+  assert.deepEqual(await instructorNames("Sarah-Wojnicki Smith"), [
+    "Sarah Wojnicki Smith",
+  ]);
+  assert.deepEqual(await instructorNames("lee yang may"), ["May Lee-Yang"]);
+});
+
+test("a word typed again in an instructor search is looked for once", () => {
+  assert.deepEqual(toDistinctWords("a A sarah a"), ["a", "sarah"]);
+});
+
 test("names holding the search as typed stay ahead of those with its words", async () => {
-  // More than 10 instructors with a name starting with "li" taught more students.
-  const names = await instructorNames("li li");
-  assert.deepEqual(names.slice(0, 2), ["Liliya Williams", "Lili Yan"]);
-  assert.equal(names.length, 10);
+  const names = await instructorNames("li y");
+  assert.deepEqual(names, [
+    "Liliya Williams",
+    "Liyan Xie",
+    "Lili Yan",
+    "Ali Yildirim",
+    "Kaliya Jones",
+    "Xiaoli Yang",
+    "Liya Ouyang",
+    "Daliya Jokondo",
+    "Yuchen Liu",
+    "Yan Liu",
+  ]);
 });
 
 test("a curly apostrophe finds the same instructors as a straight one", async () => {

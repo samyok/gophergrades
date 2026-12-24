@@ -162,9 +162,13 @@ const INSTRUCTOR_STUDENTS_SQL = `(
 // word that starts a word of a name is found in it as typed.
 // $word_searches holds a "contains" pattern for each word, and the pattern
 // for a word at the start of one is made by putting a space before the word.
+// A hyphen counts as a space in the typed words and in the names, so a typed
+// one stands for any character where a word is looked for anywhere.
 const TYPED_WORDS_SQL = `,
       typed_words(anywhere, at_start) AS MATERIALIZED (
-        SELECT value, '% ' || REPLACE(SUBSTR(value, 2), '-', ' ')
+        SELECT
+          REPLACE(value, '-', '_'),
+          '% ' || REPLACE(SUBSTR(value, 2), '-', ' ')
         FROM json_each($word_searches)
       )`;
 
@@ -227,4 +231,8 @@ export const withoutSpaces = (text) => text.replace(/\s/g, "");
 
 export const withSingleSpaces = (text) => text.trim().replace(/\s+/g, " ");
 
-export const toWords = (text) => withSingleSpaces(text).split(" ");
+// The words of a search that withSingleSpaces has been through, each one once
+// whatever its case: a word typed again finds nothing more.
+export const toDistinctWords = (text) => [
+  ...new Set(text.toLowerCase().split(" ")),
+];
