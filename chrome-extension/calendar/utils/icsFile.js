@@ -61,31 +61,33 @@ function formatDatetime(datetime) {
 
 /**
  * Gets start and end times for event (array of formatted strings)
- * Does a little bit of inference of the am/pm status of the first event
- * @param {string} timeRange // format: "hh:mm - hh:mm pm"
+ * Only the end time carries AM/PM, so the start is the latest matching clock time before the end
+ * @param {string} timeRange // format: "hh:mm - hh:mm PM"
  * @param {Date} date
  * @returns {Array<string>}
  */
 function getTimes(timeRange, date) {
-  let [t1, _, t2, end] = timeRange.split(" ");
-  let [t1H, t1M] = t1.split(":");
-  let [t2H, t2M] = t2.split(":");
-  t1H = Number(t1H);
-  t1M = Number(t1M);
-  t2H = Number(t2H);
-  t2M = Number(t2M);
-  if (end == "PM") {
-    if (t2H != 12) {
-      t2H += 12;
-    }
-    if (t1H < 8) {
-      //only AM/PM for end time is given
-      t1H += 12; //guess if start should be AM or PM bases on start
-    }
-  }
+  const MINUTES_PER_HALF_DAY = 12 * 60;
+  const MINUTES_PER_DAY = 24 * 60;
+  const toMinutes = (time) => time.hour * 60 + time.min;
+
+  const [startStr, endStr] = timeRange.split(" - ");
+  const end = toMinutes(parseTime(endStr));
+  const startOnClock = toMinutes(parseTime(`${startStr} AM`));
+
+  // classes last at most 12 hours
+  const duration =
+    (end - startOnClock + MINUTES_PER_DAY) % MINUTES_PER_HALF_DAY ||
+    MINUTES_PER_HALF_DAY;
+  // a class ending after midnight starts the evening before
+  const start = (end - duration + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  const endsNextDay = start + duration >= MINUTES_PER_DAY;
+  const endDate = new Date(date);
+  if (endsNextDay) endDate.setUTCDate(endDate.getUTCDate() + 1);
+
   return [
-    formatDateWithTime(t1H, t1M, date),
-    formatDateWithTime(t2H, t2M, date),
+    formatDateWithTime(Math.floor(start / 60), start % 60, date),
+    formatDateWithTime(Math.floor(end / 60), end % 60, endDate),
   ];
 }
 
