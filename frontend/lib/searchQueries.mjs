@@ -97,11 +97,15 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}
       LIMIT 10`;
 
 // Exact matches come first here too, then names with any word that starts with
-// the search, so that "kim" finds Suyon Kim as well as Kimberly Byrd. Each half
-// of a hyphenated name is a word. Within each of those, instructors who taught
-// the most students come first, like classes.
+// the search, so that "kim" finds Minjung Kim as well as Kimberly Kosto. Each
+// half of a hyphenated name is a word. Within each of those, instructors who
+// taught the most students come first, like classes.
 const INSTRUCTOR_PLAIN_NAME =
   "COALESCE((SELECT name FROM plain_names WHERE id = professor.id), name)";
+
+// Sections without a named instructor are stored under this name. It has more
+// students than anyone, so it goes after the named instructors it ranks with.
+const IS_UNKNOWN_INSTRUCTOR = `name = 'Unknown Instructor'`;
 
 const INSTRUCTOR_STUDENTS_SQL = `(
           SELECT SUM(t.students)
@@ -130,6 +134,7 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}
           ' ' || REPLACE(UPPER(${INSTRUCTOR_PLAIN_NAME}), '-', ' '),
           ' ' || REPLACE(UPPER($typed_name), '-', ' ')
         ) > 0 DESC,
+        ${IS_UNKNOWN_INSTRUCTOR},
         ${INSTRUCTOR_STUDENTS_SQL} DESC
       LIMIT 10`;
 

@@ -163,6 +163,14 @@ test("an instructor without a Rate My Professor score is found", async () => {
   assert.ok((await instructorNames("lee")).includes("Ignatius Lee"));
 });
 
+test("sections without a named instructor do not crowd out instructors", async () => {
+  // Unknown Instructor has more students than any instructor.
+  const names = await instructorNames("in");
+  assert.ok(!names.includes("Unknown Instructor"));
+  assert.equal(names.length, 10);
+  assert.equal((await instructorNames("unknown"))[0], "Unknown Instructor");
+});
+
 test("an exact name stays ahead of instructors who taught more", async () => {
   // Scott Johnson taught 3,397 students, the instructor stored as Johnson 13.
   assert.deepEqual((await instructorNames("johnson")).slice(0, 2), [
