@@ -197,6 +197,22 @@ test("two meetings of a class on one day are both drawn, in time order", async (
   ]);
 });
 
+test("a class that meets only on single dates is drawn on their weekday", async () => {
+  // OLPD 8011-001 meets on seven separate Fridays
+  const friday = { ...meeting, monday: false, wednesday: false, friday: true };
+  const seminar = {
+    id: 15948,
+    meetings: [1789102800000, 1790312400000].map((date) => ({
+      ...friday,
+      start_date: date,
+      end_date: date,
+    })),
+  };
+
+  assert.deepEqual(await stopsOn("Friday", [seminar]), [[15948, "Lind Hall"]]);
+  assert.deepEqual(await stopsOn("Monday", [seminar]), []);
+});
+
 test("a meeting split into two parts of the term is drawn once", async () => {
   const split = {
     id: 17891,

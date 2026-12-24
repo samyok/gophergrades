@@ -63,9 +63,11 @@ class SBAPI {
         meetings,
     } = data;
 
-    // a row with a single date is a one-off such as an exam, not a weekly class
-    const weeklyMeetings = meetings
+    // beside a weekly row, a row with a single date is a one-off such as an
+    // exam; a class with only such rows (e.g. seven Fridays) meets on those
+    const recurring = meetings
         .filter(({start_date, end_date}) => start_date == null || start_date !== end_date)
+    const weeklyMeetings = (recurring.length > 0 ? recurring : meetings)
         .map(meeting => {
           const {
               start_time,
