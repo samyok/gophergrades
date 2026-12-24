@@ -22,7 +22,6 @@ const settingsAfterInstalled = async (stored) => {
   const addListener = () => {};
   const chrome = {
     omnibox: { onInputEntered: { addListener } },
-    action: { onClicked: { addListener } },
     runtime: {
       onMessage: { addListener },
       onInstalled: {
