@@ -185,9 +185,7 @@ export default function Class({ classData, staticFilter }) {
                 as={NextLink}
                 href={onestop}
                 isExternal
-                style={{
-                  opacity: 0.5,
-                }}
+                color={"gray.600"}
               >
                 View on University Catalog
                 <ExternalLinkIcon mx={1} mb={1} />
