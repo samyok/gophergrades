@@ -244,8 +244,8 @@ test("a cancelled sign-in stays on the review screen with an error", async () =>
 });
 
 // Imports a weekly class whose last meeting is on `lastDay` (yyyymmdd) and
-// returns the moment Google is told the repeat ends.
-const importedRepeatEnd = async (lastDay) => {
+// returns the recurrence Google is sent for it.
+const importedRecurrence = async (lastDay) => {
   const events = [];
   await importClasses({
     token: "token",
@@ -261,44 +261,19 @@ const importedRepeatEnd = async (lastDay) => {
       return jsonResponse(200, { id: "new-calendar" });
     },
   });
-
-  assert.equal(events.length, 1);
-  const [, rule, until] = events[0].recurrence[0].match(
-    /^RRULE:(.*UNTIL=)(\d{8}T\d{6}Z)(?=;|$)/
-  );
-  assert.equal(rule, "FREQ=WEEKLY;WKST=SU;UNTIL=");
-  return new Date(
-    until.replace(
-      /(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/,
-      "$1-$2-$3T$4:$5:$6Z"
-    )
-  );
+  return events.map((event) => event.recurrence);
 };
 
-// Chicago is 6 hours behind UTC in December and 5 hours behind in May.
-[
-  { term: "fall", lastDay: "20261214", date: "2026-12-14", offset: "-06:00" },
-  { term: "spring", lastDay: "20270503", date: "2027-05-03", offset: "-05:00" },
-].forEach(({ term, lastDay, date, offset }) => {
-  test(`a ${term} class keeps its last meeting at every start time`, async () => {
-    const repeatEnd = await importedRepeatEnd(lastDay);
+// A class repeats until 11:59 PM in Chicago on its last day, which Google is
+// told in UTC: 6 hours later in December, 5 hours later in May.
+test("a fall class repeats until the end of its last day in Chicago", async () => {
+  assert.deepEqual(await importedRecurrence("20261214"), [
+    ["RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20261215T055900Z;BYDAY=MO"],
+  ]);
+});
 
-    for (let hour = 0; hour < 24; hour++) {
-      const lastMeeting = new Date(
-        `${date}T${String(hour).padStart(2, "0")}:30:00${offset}`
-      );
-      assert.ok(
-        lastMeeting <= repeatEnd,
-        `${hour}:30 meeting on ${date} is after the repeat ends`
-      );
-    }
-  });
-
-  test(`a ${term} class does not repeat past its last day`, async () => {
-    const repeatEnd = await importedRepeatEnd(lastDay);
-    const nextDay = new Date(`${date}T00:00:00${offset}`);
-    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-
-    assert.ok(repeatEnd < nextDay);
-  });
+test("a spring class repeats until the end of its last day in Chicago", async () => {
+  assert.deepEqual(await importedRecurrence("20270503"), [
+    ["RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20270504T045900Z;BYDAY=MO"],
+  ]);
 });
