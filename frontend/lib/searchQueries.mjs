@@ -4,10 +4,10 @@ const COMBINING_MARKS = /\p{M}/gu;
 
 // Text pasted from a web page or a document can carry characters that cannot be
 // seen: zero-width spaces, soft hyphens, direction marks, control characters.
-// No stored name has one. Tabs and line breaks are control characters too, but
-// count as spaces (see withoutSpaces).
+// No stored name has one. Tabs, line breaks and the byte order mark are among
+// them too, but count as spaces (see withoutSpaces).
 export const withoutInvisibleCharacters = (text) =>
-  text.replace(/\p{Cf}|(?!\s)\p{Cc}/gu, "");
+  text.replace(/(?!\s)[\p{Cc}\p{Cf}]/gu, "");
 
 /**
  * Text as it is searched: letters without their accents and typographic

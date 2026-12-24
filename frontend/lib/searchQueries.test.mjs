@@ -105,6 +105,7 @@ const OTHER_SPACES = {
   "a line break": "\n",
   "a narrow non-breaking space": "\u202f",
   "an ideographic space": "\u3000",
+  "a byte order mark": "\ufeff",
 };
 
 Object.entries(OTHER_SPACES).forEach(([name, space]) => {
@@ -140,7 +141,6 @@ const INVISIBLE_CHARACTERS = {
   "a left-to-right mark": "\u200e",
   "a soft hyphen": "\u00ad",
   "a word joiner": "\u2060",
-  "a byte order mark": "\ufeff",
   "a null character": "\0",
   "a control character": "\u001f",
 };
