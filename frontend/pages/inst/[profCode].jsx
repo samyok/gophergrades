@@ -12,6 +12,7 @@ import PageLayout from "../../components/Layout/PageLayout";
 import { profUrl } from "../../lib/sitemapUrls.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getInstructorClasses, getInstructorInfo } from "../../lib/db";
+import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -166,7 +167,7 @@ export async function getServerSideProps({ res, params }) {
   if (info.length === 0) {
     return {
       redirect: {
-        destination: `/?q=${profCode}`,
+        destination: searchPagePath(profCode),
         permanent: false,
       },
     };
