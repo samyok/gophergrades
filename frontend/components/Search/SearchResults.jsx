@@ -61,7 +61,7 @@ const Departments = ({ searchResults, onNavigate }) => {
       </Heading>
       {searchResults.data.departments.map((row) => (
         <Card
-          key={row.id}
+          key={row.dept_abbr}
           href={`/dept/${row.dept_abbr}`}
           onNavigate={onNavigate}
         >

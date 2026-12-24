@@ -219,7 +219,6 @@ export default function Class({ classData, staticFilter }) {
 }
 
 export async function getServerSideProps({ res, params, query }) {
-  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   if (!params.classCode) {
     return {
       redirect: {
@@ -263,6 +262,7 @@ export async function getServerSideProps({ res, params, query }) {
     }
   }
 
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       classData: {

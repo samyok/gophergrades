@@ -126,7 +126,6 @@ export default function Dept({ deptData }) {
 }
 
 export async function getServerSideProps({ res, params }) {
-  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   if (!params.deptCode) {
     return {
       redirect: {
@@ -151,6 +150,7 @@ export async function getServerSideProps({ res, params }) {
 
   const distributions = await getClassCardsInDept(deptCode);
 
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       deptData: {
