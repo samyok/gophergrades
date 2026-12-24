@@ -223,10 +223,11 @@ const SingleDistribution = ({ dist, isMobile, isStatic, isTerm = false }) => {
           colorScheme={"blackAlpha"}
           rounded={"full"}
           onClick={onToggle}
-          // Keeps the 24px chevron but gives touch a 44px target.
+          // Keeps the 24px chevron but gives touch a 34x44px target. It does
+          // not grow right, where it would take taps meant for the title link.
           _before={
             isMobile
-              ? { content: '""', pos: "absolute", inset: "-10px" }
+              ? { content: '""', pos: "absolute", inset: "-10px 0 -10px -10px" }
               : undefined
           }
         >
