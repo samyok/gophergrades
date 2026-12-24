@@ -51,7 +51,8 @@
     {
       "files": [
         "*.js",
-        "*.jsx"
+        "*.jsx",
+        "*.mjs"
       ],
       "rules": {
         "@typescript-eslint/explicit-module-boundary-types": "off"
@@ -79,6 +80,17 @@
     "@typescript-eslint/no-unused-vars": "error",
     "@typescript-eslint/no-var-requires": "off",
     "arrow-body-style": "off",
+    "import/extensions": [
+      "error",
+      "ignorePackages",
+      {
+        "js": "never",
+        "jsx": "never",
+        "mjs": "always",
+        "ts": "never",
+        "tsx": "never"
+      }
+    ],
     "import/no-import-module-exports": [
       "error",
       {
