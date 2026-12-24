@@ -1,4 +1,5 @@
 import html
+import re
 
 from sqlalchemy import Column, ForeignKeyConstraint, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
 from sqlalchemy.ext.declarative import declarative_base
@@ -27,13 +28,30 @@ LOST_CHARACTERS = {
     "the far\u00e2\x80'reaching impacts": "the far-reaching impacts",  # HIST 3514
     "part of the Am\ufffdricas": "part of the Am\u00e9ricas",  # CHIC 1112
     "part of the Am?ricas": "part of the Am\u00e9ricas",  # CHIC 1112, as the catalog serves it now
+    "Al-Andal?s": "Al-Andal\u00fas",  # SPAN 3703, not a possessive
+    "Na?ve": "Na\u00efve",  # ARTH 5576
+    "na?ve": "na\u00efve",  # ESPM 3921 and others
+    "nonpro?t": "nonprofit",  # BIOL 5701, a lost "fi" ligature
 }
+
+# The catalog serves "?" where it lost an apostrophe, a dash or a bullet. Only the forms a real question mark cannot take are rewritten.
+LOST_PUNCTUATION = (
+    (re.compile(r"(?<=[\w.])\?(?=s\b)|(?<=n)\?(?=t\b)", re.IGNORECASE), "\u2019"),  # Firm?s, isn?t
+    (
+        re.compile(r"\b(I|you|we|they|he|she|it|who|that|there|what)\?(?=(?:ll|ve|re|d|m)\b)", re.IGNORECASE),
+        "\\1\u2019",
+    ),  # they?ve, but not bi?re
+    (re.compile(r"(?<=\S) \?(?= +(?!of\b)\S)"), " \u2013"),  # between words on one line; "about ? of" lost a fraction
+    (re.compile(r"^([ \t]*)\?(?=[ \t])", re.MULTILINE), "\\1\u2022"),  # at the start of a line
+)
 
 
 def repair_punctuation(text: str) -> str:
-    """Decodes HTML entities and mis-decoded Windows-1252 punctuation, which browsers show as boxes or raw codes."""
+    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters and "?" placeholders."""
     for broken, repaired in LOST_CHARACTERS.items():
         text = text.replace(broken, repaired)
+    for lost, repaired in LOST_PUNCTUATION:
+        text = lost.sub(repaired, text)
     return html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252)
 
 libedAssociationTable = Table(

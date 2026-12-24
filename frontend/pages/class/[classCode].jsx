@@ -180,8 +180,8 @@ export default function Class({ classData, staticFilter }) {
             )}
             {libEdTags}
           </Flex>
-          <Text mt={4} mb={2} fontSize={"sm"}>
-            {onestopDesc}
+          <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
+            {onestopDesc?.trim()}
           </Text>
           <Text mb={4} fontSize={"sm"}>
             {onestop && (
