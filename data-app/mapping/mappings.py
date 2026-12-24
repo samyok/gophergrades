@@ -733,3 +733,34 @@ def term_to_name(term: int):
     term //= 10
     retVal += f"{1900 + (term)}"
     return retVal
+
+
+# Names the source files give one person with and without a middle name, each mapped to the name
+# that person is stored under. Both names of a pair carry the same INTERNET_ID in the files.
+professor_name_variants = {
+    "Ariel Pino": "Ariel Ibarra Pino",
+    "Ayca Atabay": "Ayca Ozdogan Atabay",
+    "Carlos Rodas": "Carlos Villanueva Rodas",
+    "Carolina De Vasconcellos Serell": "Carolina Cassese De Vasconcellos Serell",
+    "Curtis Chamblee": "Curtis Ladrillo Chamblee",
+    "David Martínez": "David Rodríguez Martínez",
+    "Demoz Egziabher": "Demoz Gebre Egziabher",
+    "Denisse Jaimes": "Denisse Mendoza Jaimes",
+    "Erica Olson": "Erica Timko Olson",
+    "Eugenie Nya": "Eugenie Ngandjeu Nya",
+    "Eunha Wood": "Eunha Jeong Wood",
+    "Eva Zuniga": "Eva Palma Zuniga",
+    "Grace Olive": "Grace Geier Olive",
+    "Ioana Pribiag": "Ioana Vartolomei Pribiag",
+    "Laura de Oliveira": "Laura Batista de Oliveira",
+    "Marcy Eastley": "Marcy Bock Eastley",
+    "Margaret Kustritz": "Margaret Root Kustritz",
+    "Maria Colon": "Maria Nieves Colon",
+    "Marisol Estevez": "Marisol Galicia Estevez",
+    "Max Galbraith": "Max Cordes Galbraith",
+    "Michelle Bizri": "Michelle Mason Bizri",
+    "Natalia Otto": "Natalia Bittencourt Otto",
+    "Vanessa Gonzalez": "Vanessa R. Gonzalez",
+    "William Moreira": "William Cornejo Moreira",
+    "Yomary Tequia": "Yomary Carrillo Tequia",
+}

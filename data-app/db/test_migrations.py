@@ -1,4 +1,5 @@
 import importlib.util
+import sqlite3
 import unittest
 from pathlib import Path
 
@@ -8,8 +9,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Professor, TermDistribution
+from mapping.mappings import professor_name_variants
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
+SHIPPED_DATABASE = Path(__file__).parent.parent.parent / "ProcessedData.db"
 
 
 def upgrade(engine, filename):
@@ -238,7 +241,7 @@ class StripProfessorNamePunctuationTest(unittest.TestCase):
 
 
 class MergeProfessorsSplitByMiddleNameTest(unittest.TestCase):
-    def test_names_that_share_a_class_become_the_fuller_name_with_every_term(self):
+    def test_the_listed_name_variants_become_the_kept_name_with_every_term(self):
         engine = create_engine("sqlite://")
         Base.metadata.create_all(engine)
 
@@ -257,23 +260,19 @@ class MergeProfessorsSplitByMiddleNameTest(unittest.TestCase):
             shared, seminar, survey, methods = new_class("1914W"), new_class("8001"), new_class("1001"), new_class("3002")
             session.add_all(
                 [
-                    Professor(id=1, name="Gloria Raheja", RMP_score=1.9, RMP_link=rmp + "1", dists=[taught(shared, {1179: {"A": 10}, 1183: {"A": 2}})]),
+                    Professor(id=1, name="Eva Zuniga", RMP_score=1.9, RMP_link=rmp + "1", dists=[taught(shared, {1179: {"A": 10}, 1183: {"A": 2}})]),
                     Professor(
                         id=2,
-                        name="Gloria Goodwin Raheja",
+                        name="Eva Palma Zuniga",
                         RMP_score=0.0,
                         RMP_link=rmp + "2",
                         dists=[taught(shared, {1183: {"A": 7, "B": 1}}), taught(seminar, {1203: {"A": 5}})],
                     ),
-                    # Shares no class with either Matthew Johnson with a middle name, only a department.
-                    Professor(id=3, name="Matthew Johnson", dists=[taught(survey, {1183: {"B": 30}})]),
-                    Professor(id=4, name="Matthew Sikkink Johnson", dists=[taught(methods, {1183: {"A": 9}})]),
-                    # Shares a class with two fuller names, so which one it is cannot be told.
-                    Professor(id=5, name="Ana Rodriguez", dists=[taught(survey, {1193: {"A": 4}})]),
-                    Professor(id=6, name="Ana Maria Rodriguez", dists=[taught(survey, {1193: {"A": 6}})]),
-                    Professor(id=7, name="Ana Dalla Rodriguez", dists=[taught(survey, {1203: {"A": 8}})]),
-                    # A different middle name is a different person.
-                    Professor(id=8, name="Gloria Jean Raheja", dists=[taught(seminar, {1203: {"C": 3}})]),
+                    # Not in the list, so they stay two professors even with a class in common.
+                    Professor(id=3, name="Gloria Raheja", dists=[taught(survey, {1183: {"B": 30}})]),
+                    Professor(id=4, name="Gloria Goodwin Raheja", dists=[taught(survey, {1183: {"A": 9}})]),
+                    # The kept name is not stored yet, so the professor takes it.
+                    Professor(id=5, name="Curtis Chamblee", dists=[taught(survey, {1193: {"A": 4}})]),
                     Professor(id=9, name="laura de oliveira", RMP_score=3.5, RMP_link=rmp + "9", dists=[taught(methods, {1213: {"A": 1}})]),
                     Professor(id=10, name="Laura Batista de Oliveira", RMP_score=4.1, RMP_link=rmp + "10", dists=[taught(methods, {1223: {"A": 2}})]),
                 ]
@@ -299,22 +298,28 @@ class MergeProfessorsSplitByMiddleNameTest(unittest.TestCase):
                 professors,
                 {
                     2: (
-                        "Gloria Goodwin Raheja",
+                        "Eva Palma Zuniga",
                         1.9,
                         rmp + "1",
                         {"1914W": {1179: (10, {"A": 10}), 1183: (10, {"A": 9, "B": 1})}, "8001": {1203: (5, {"A": 5})}},
                     ),
-                    3: ("Matthew Johnson", None, None, {"1001": {1183: (30, {"B": 30})}}),
-                    4: ("Matthew Sikkink Johnson", None, None, {"3002": {1183: (9, {"A": 9})}}),
-                    5: ("Ana Rodriguez", None, None, {"1001": {1193: (4, {"A": 4})}}),
-                    6: ("Ana Maria Rodriguez", None, None, {"1001": {1193: (6, {"A": 6})}}),
-                    7: ("Ana Dalla Rodriguez", None, None, {"1001": {1203: (8, {"A": 8})}}),
-                    8: ("Gloria Jean Raheja", None, None, {"8001": {1203: (3, {"C": 3})}}),
+                    3: ("Gloria Raheja", None, None, {"1001": {1183: (30, {"B": 30})}}),
+                    4: ("Gloria Goodwin Raheja", None, None, {"1001": {1183: (9, {"A": 9})}}),
+                    5: ("Curtis Ladrillo Chamblee", None, None, {"1001": {1193: (4, {"A": 4})}}),
                     10: ("Laura Batista de Oliveira", 4.1, rmp + "10", {"3002": {1213: (1, {"A": 1}), 1223: (2, {"A": 2})}}),
                 },
             )
-            self.assertEqual(session.query(Distribution).count(), 9)
-            self.assertEqual(session.query(TermDistribution).count(), 11)
+            self.assertEqual(session.query(Distribution).count(), 6)
+            self.assertEqual(session.query(TermDistribution).count(), 8)
+
+
+class ShippedDatabaseTest(unittest.TestCase):
+    def test_no_listed_name_variant_is_stored_next_to_the_kept_name(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {name.casefold() for (name,) in connection.execute("SELECT name FROM professor")}
+
+        self.assertEqual([variant for variant in professor_name_variants if variant.casefold() in stored], [])
+        self.assertEqual([kept_name for kept_name in professor_name_variants.values() if kept_name.casefold() not in stored], [])
 
 
 if __name__ == "__main__":

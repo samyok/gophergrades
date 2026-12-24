@@ -5,10 +5,12 @@ Revises: a7d3c58e0b14
 Create Date: 2026-12-24 22:30:00.000000
 
 """
-from collections import Counter, defaultdict
+from collections import Counter
 
 from alembic import op
 import sqlalchemy as sa
+
+from mapping.mappings import professor_name_variants
 
 
 # revision identifiers, used by Alembic.
@@ -41,15 +43,6 @@ termdistribution = sa.table(
     sa.column('term', sa.SmallInteger),
     sa.column('grades', sa.JSON),
 )
-
-
-def differ_by_middle_name(name: str, other: str) -> bool:
-    # Same rule as Process.differ_by_middle_name.
-    words, more_words = sorted((name.casefold().split(), other.casefold().split()), key=len)
-    if len(words) < 2 or len(words) == len(more_words) or (words[0], words[-1]) != (more_words[0], more_words[-1]):
-        return False
-    remaining = iter(more_words)
-    return all(word in remaining for word in words)
 
 
 def move_terms(connection, from_dist_id: int, to_dist_id: int) -> None:
@@ -104,35 +97,16 @@ def merge_professor(connection, duplicate_id: int, kept_id: int) -> None:
 def upgrade() -> None:
     connection = op.get_bind()
 
-    # Same rule as Process.process_profs: a name is the professor with the fuller name when the two
-    # differ only by a middle name and have taught the same class, and exactly one professor fits.
-    names = dict(connection.execute(sa.select(professor.c.id, professor.c.name)).fetchall())
-    classes = defaultdict(set)
-    for dist in connection.execute(sa.select(distribution)).fetchall():
-        classes[dist.professor_id].add(dist.class_id)
+    ids = {}
+    for professor_id, name in connection.execute(sa.select(professor.c.id, professor.c.name).order_by(professor.c.id)).fetchall():
+        ids.setdefault(name.casefold(), professor_id)
 
-    same_ends = defaultdict(list)
-    for professor_id, name in names.items():
-        words = name.casefold().split()
-        if len(words) >= 2:
-            same_ends[words[0], words[-1]].append(professor_id)
-
-    fuller_names = {}
-    for professor_ids in same_ends.values():
-        for professor_id in professor_ids:
-            fuller = [
-                other_id
-                for other_id in professor_ids
-                if len(names[other_id].split()) > len(names[professor_id].split())
-                and differ_by_middle_name(names[professor_id], names[other_id])
-                and classes[professor_id] & classes[other_id]
-            ]
-            if len(fuller) == 1:
-                fuller_names[professor_id] = fuller[0]
-
-    # Shortest first, so a professor is complete before it joins a fuller name in turn.
-    for duplicate_id in sorted(fuller_names, key=lambda professor_id: (len(names[professor_id].split()), professor_id)):
-        merge_professor(connection, duplicate_id, fuller_names[duplicate_id])
+    for variant, kept_name in professor_name_variants.items():
+        duplicate_id, kept_id = ids.get(variant.casefold()), ids.get(kept_name.casefold())
+        if duplicate_id is not None and kept_id is not None:
+            merge_professor(connection, duplicate_id, kept_id)
+        elif duplicate_id is not None:
+            connection.execute(professor.update().where(professor.c.id == duplicate_id).values(name=kept_name))
 
 
 def downgrade() -> None:
