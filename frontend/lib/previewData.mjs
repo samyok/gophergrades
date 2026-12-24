@@ -1,12 +1,16 @@
 /**
  * Fetches the JSON API record a link preview image is drawn from.
- * Resolves to null when the lookup failed (e.g. an unknown id), so the
- * caller can answer 404 instead of rendering.
+ * Resolves to null when the record does not exist (the API answers 404),
+ * so the caller can answer 404 instead of rendering. Any other failure
+ * throws, so it is not mistaken for a missing record.
  */
 export const fetchPreviewData = async (url, fetcher = fetch) => {
   const res = await fetcher(url);
-  if (!res.ok) return null;
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Preview data request failed with ${res.status}: ${url}`);
+  }
 
-  const { success, data } = await res.json();
-  return success && data ? data : null;
+  const { data } = await res.json();
+  return data;
 };

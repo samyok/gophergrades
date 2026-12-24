@@ -24,9 +24,12 @@ test("returns null for an unknown id", async () => {
   assert.equal(await fetchPreviewData("/api/class/NOPE1", fetcher), null);
 });
 
-test("returns null when the API fails without a JSON body", async () => {
+test("throws when the API fails, rather than reporting a missing record", async () => {
   const fetcher = async () =>
     new Response("<html>error</html>", { status: 500 });
 
-  assert.equal(await fetchPreviewData("/api/class/CSCI1133", fetcher), null);
+  await assert.rejects(
+    fetchPreviewData("/api/class/CSCI1133", fetcher),
+    /failed with 500/
+  );
 });
