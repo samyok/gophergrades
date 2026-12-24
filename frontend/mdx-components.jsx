@@ -1,5 +1,6 @@
 import {
   Heading,
+  Link,
   ListItem,
   OrderedList,
   Text,
@@ -26,6 +27,9 @@ export function useMDXComponents(components) {
     ul: (params) => <UnorderedList py={1} {...params} />,
     ol: (params) => <OrderedList py={1} {...params} />,
     li: (params) => <ListItem {...params} />,
+    a: (params) => (
+      <Link color={"rgb(91, 0, 19)"} textDecoration={"underline"} {...params} />
+    ),
   };
   return { ...components, ...chakraComponents };
 }
