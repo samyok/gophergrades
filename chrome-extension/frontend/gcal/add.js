@@ -74,11 +74,11 @@ chrome.storage.local.get(["cal"], (result) => {
   });
 });
 
-const colorPicker = (courseNum) =>
+const colorPicker = () =>
   colors.event
     .map(
       (color, index) =>
-        `<button class="color" data-color-id="${index}" style="background-color: ${color.background}"></button>`
+        `<button class="color" data-color-id="${index}" aria-label="${color.name}" style="background-color: ${color.background}"></button>`
     )
     .join("");
 
@@ -122,12 +122,12 @@ const createCardElement = (bundle, courseNum) => {
         <div class="title">
             <h2 class="event-title">${courseName}: ${prettyName}</h2>
             <div class="color-switcher-container">
-                <button class="color-switcher">
+                <button class="color-switcher" aria-label="Change color for ${courseName}">
                     <div class="color current-color"></div>
                     <div class="arrow down"></div>
                 </button>
                 <div class="color-picker">
-                    ${colorPicker(courseNum)}
+                    ${colorPicker()}
                 </div>
             </div>
         </div>
