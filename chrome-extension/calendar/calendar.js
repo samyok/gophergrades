@@ -120,22 +120,32 @@ const buttonBody = async () => {
   // console.log(createRecurringVEVENT(c, []))
 };
 
-const appObserver = new MutationObserver(async (mutations) => {
-  // check if the setting to enable this feature is enabled
-  const addToCalendarButton = await chrome.storage.sync
-    .get("settings")
-    .then((result) => result.settings["myu:addToCalendarButton"]);
+// whether the setting to enable this feature is on; undefined until it is known
+let addToCalendarButtonEnabled;
 
-  console.log("[GG] addToCalendarButton enabled:", addToCalendarButton);
-
-  if (addToCalendarButton === false) return;
+const addButtonIfMissing = () => {
+  if (!addToCalendarButtonEnabled) return;
 
   const look = document.querySelector("div[class='myu_btn-group col-lg-12']");
-  if (look) {
-    if (look.parentNode.children.length < 4) {
-      appendButton();
-    }
+  if (look && look.parentNode.children.length < 4) appendButton();
+};
+
+const applySettings = (settings) => {
+  addToCalendarButtonEnabled = settings?.["myu:addToCalendarButton"] !== false;
+  addButtonIfMissing();
+};
+
+// a change that arrives before this read answers is newer than its result
+chrome.storage.sync.get("settings").then((result) => {
+  if (addToCalendarButtonEnabled === undefined) applySettings(result.settings);
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "sync" && changes.settings) {
+    applySettings(changes.settings.newValue);
   }
 });
+
+const appObserver = new MutationObserver(addButtonIfMissing);
 
 appObserver.observe(document.body, { childList: true, subtree: true });

@@ -15,8 +15,14 @@ const loadCalendarScripts = ({ alert, sendMessage, document } = {}) => {
     MutationObserver: function MutationObserver() {
       this.observe = () => {};
     },
-    chrome: { runtime: { getURL: (path) => path, sendMessage } },
-    document: { body: {}, ...document },
+    chrome: {
+      runtime: { getURL: (path) => path, sendMessage },
+      storage: {
+        sync: { get: async () => ({}) },
+        onChanged: { addListener: () => {} },
+      },
+    },
+    document: { body: {}, querySelector: () => null, ...document },
     fetch: async () => ({ text: async () => "" }),
     alert,
   });
