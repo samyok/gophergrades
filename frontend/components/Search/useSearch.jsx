@@ -22,15 +22,13 @@ export const useSearch = () => {
     debounce((text) => {
       fetch(`/api/search?q=${text}`)
         .then((r) => r.json())
-        .then(
-          (body) => latestSearch.resolve(text, body),
-          () => latestSearch.reject(text)
-        );
+        .catch(() => null)
+        .then(latestSearch.start());
     }, 500)
   ).current;
 
   const handleChange = (value) => {
-    latestSearch.start(value);
+    latestSearch.cancel();
     setSearch(value);
     setShowPage(false);
     if (value === "") {
@@ -51,7 +49,7 @@ export const useSearch = () => {
     if (query) {
       setSearch(query);
       setShowPage(false);
-      latestSearch.start(query);
+      latestSearch.cancel();
       debouncedSearch(query);
     }
   }, [query]);

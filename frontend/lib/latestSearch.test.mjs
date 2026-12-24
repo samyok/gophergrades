@@ -18,21 +18,21 @@ const track = () => {
 
 test("a slow response to an older query does not replace newer results", () => {
   const { shown, search } = track();
-  search.start("math");
-  search.start("csci 1133");
+  const settleMath = search.start();
+  const settleCsci = search.start();
 
-  search.resolve("csci 1133", results("CSCI 1133"));
-  search.resolve("math", results("MATH 1271"));
+  settleCsci(results("CSCI 1133"));
+  settleMath(results("MATH 1271"));
 
   assert.deepEqual(shown, [results("CSCI 1133")]);
 });
 
-test("a response that arrives after the search was cleared is dropped", () => {
+test("a response that arrives after the search was cancelled is dropped", () => {
   const { shown, search } = track();
-  search.start("math");
-  search.start("");
+  const settleMath = search.start();
+  search.cancel();
 
-  search.resolve("math", results("MATH 1271"));
+  settleMath(results("MATH 1271"));
 
   assert.deepEqual(shown, []);
 });
@@ -41,34 +41,35 @@ test("a response that arrives after the search was cleared is dropped", () => {
   ["an error body", { success: false, error: "Missing query (q)" }],
   ["a body without data", { success: true }],
   ["a body with partial data", { success: true, data: { classes: [] } }],
-  ["an empty body", null],
+  ["the null of a request that threw", null],
 ].forEach(([name, body]) => {
   test(`${name} becomes a failed search instead of results`, () => {
     const { shown, search } = track();
-    search.start("math");
 
-    search.resolve("math", body);
+    search.start()(body);
 
     assert.deepEqual(shown, [FAILED_SEARCH]);
   });
 });
 
-test("a request that throws becomes a failed search", () => {
-  const { shown, search } = track();
-  search.start("math");
-
-  search.reject("math");
-
-  assert.deepEqual(shown, [FAILED_SEARCH]);
-});
-
 test("a failed older request does not replace newer results", () => {
   const { shown, search } = track();
-  search.start("math");
-  search.start("csci 1133");
+  const settleMath = search.start();
+  const settleCsci = search.start();
 
-  search.resolve("csci 1133", results("CSCI 1133"));
-  search.reject("math");
+  settleCsci(results("CSCI 1133"));
+  settleMath(null);
 
   assert.deepEqual(shown, [results("CSCI 1133")]);
+});
+
+test("an older request for the same query does not replace the newer one", () => {
+  const { shown, search } = track();
+  const settleFirst = search.start();
+  const settleRepeat = search.start();
+
+  settleRepeat(results("MATH 1271"));
+  settleFirst(null);
+
+  assert.deepEqual(shown, [results("MATH 1271")]);
 });

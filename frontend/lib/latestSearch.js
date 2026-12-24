@@ -7,23 +7,28 @@ const isSearchResults = (body) =>
   );
 
 /**
- * Passes search responses on to `onResults` only while they answer the most
- * recently started query, and turns anything that is not a well-formed result
- * set into FAILED_SEARCH.
+ * `start()` returns the function that settles that request: it passes the
+ * response body on to `onResults` unless a later request was started or the
+ * search was cancelled, and turns anything that is not a well-formed result
+ * set (including the `null` of a request that threw) into FAILED_SEARCH.
  */
 export const createLatestSearch = (onResults) => {
-  let latestQuery = null;
+  let latestRequest = 0;
 
-  const settle = (query, results) => {
-    if (query === latestQuery) onResults(results);
+  const cancel = () => {
+    latestRequest += 1;
   };
 
-  return {
-    start: (query) => {
-      latestQuery = query;
-    },
-    resolve: (query, body) =>
-      settle(query, isSearchResults(body) ? body : FAILED_SEARCH),
-    reject: (query) => settle(query, FAILED_SEARCH),
+  const start = () => {
+    cancel();
+    const request = latestRequest;
+
+    return (body) => {
+      if (request === latestRequest) {
+        onResults(isSearchResults(body) ? body : FAILED_SEARCH);
+      }
+    };
   };
+
+  return { start, cancel };
 };
