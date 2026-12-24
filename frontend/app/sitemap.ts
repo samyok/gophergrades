@@ -27,7 +27,6 @@ const getAllRoutes = async () => {
 
   const indexPage = {
     url: "https://umn.lol/",
-    // image: "https://umn.lol/images/advert.png",
     changeFrequency: "monthly",
   };
 
