@@ -69,7 +69,8 @@ if __name__ == "__main__":
     session = Session()
     new_additions = df[~df["TERM"].isin(list(set(TermDist.term for TermDist in session.query(TermDistribution).all())))]
     session.close()
-    new_additions.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"], group_keys=False).apply(Process.process_dist)
+    for _, class_rows in new_additions.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"]):
+        Process.process_dist(class_rows)
     print("[MAIN] Finished Generating Distributions")
 
     if not args.DisableCI:

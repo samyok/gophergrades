@@ -71,7 +71,8 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         rows = pd.concat([class_rows("Neil McKay", 1239), class_rows("Neil Mckay", 1239)])
         rows["NAME"] = rows["NAME"].map(Process.process_profs(rows["NAME"].unique()))
 
-        rows.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"], group_keys=False).apply(Process.process_dist)
+        for _, group in rows.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"]):
+            Process.process_dist(group)
 
         with self.Session() as session:
             dist = session.query(Distribution).one()
