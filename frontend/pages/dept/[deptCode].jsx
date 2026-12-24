@@ -1,4 +1,5 @@
 import React from "react";
+import pick from "lodash/pick";
 import {
   Box,
   Collapse,
@@ -14,6 +15,16 @@ import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
 import ShowMore from "../../components/ShowMore";
+
+// the only fields of a course this page renders
+const DISTRIBUTION_FIELDS = [
+  "id",
+  "dept_abbr",
+  "course_num",
+  "class_desc",
+  "total_students",
+  "total_grades",
+];
 
 export default function Dept({ deptData }) {
   const { dept_abbr: deptAbbr, dept_name: deptName, distributions } = deptData;
@@ -153,7 +164,9 @@ export async function getServerSideProps({ res, params }) {
     props: {
       deptData: {
         ...info[0],
-        distributions,
+        distributions: distributions.map((dist) =>
+          pick(dist, DISTRIBUTION_FIELDS)
+        ),
       },
     },
   };
