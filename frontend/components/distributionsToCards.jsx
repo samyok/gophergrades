@@ -21,7 +21,7 @@ import {
   StarIcon,
 } from "@chakra-ui/icons";
 import Stats from "./Stats";
-import Card from "./Card";
+import Card, { CARD_PADDING_X } from "./Card";
 import { letterToColor, RMPToColor, termToName } from "../lib/letterTo";
 import { byAverageGPA } from "../lib/sortDistributions.mjs";
 
@@ -31,7 +31,20 @@ const sortingFunctions = {
   RECENCY: (a, b) => (a.term < b.term ? 1 : -1),
 };
 
-const SingleDistribution = ({ dist, isMobile, isStatic }) => {
+// Phone cards are too narrow to inset a second card around the charts, so
+// per-term rows sit flush inside their parent, separated by a hairline.
+// Collapse clips its content, so there it spans the parent's padding to give
+// the term charts the same room as the parent's own.
+const flatTermsCollapseStyle = { margin: `0 -${CARD_PADDING_X}px` };
+const flatTermStyle = {
+  padding: "12px 0 0",
+  background: "none",
+  boxShadow: "none",
+  borderRadius: 0,
+  borderTop: "1px solid rgba(111, 19, 29, 0.1)",
+};
+
+const SingleDistribution = ({ dist, isMobile, isStatic, isTerm = false }) => {
   const { isOpen, onToggle } = useDisclosure();
   const title = dist.title ?? "Unknown";
   let { subtitle } = dist;
@@ -57,6 +70,7 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
         isSummary={dist.isSummary}
         href={isStatic ? "#" : dist.href}
         isStatic={isStatic}
+        style={isTerm && isMobile ? flatTermStyle : undefined}
       >
         <HStack
           justify={"center"}
@@ -167,8 +181,17 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
           </VStack>
         </HStack>
         {dist.terms && dist.terms.length > 1 && (
-          <Collapse in={isOpen} animateOpacity>
-            <VStack spacing={3} p={2} pt={3}>
+          <Collapse
+            in={isOpen}
+            animateOpacity
+            style={isMobile ? flatTermsCollapseStyle : undefined}
+          >
+            <VStack
+              spacing={3}
+              px={isMobile ? `${CARD_PADDING_X}px` : 2}
+              pt={3}
+              pb={2}
+            >
               {dist.terms?.sort(sortingFunctions.RECENCY).map((term) => (
                 <SingleDistribution
                   dist={{
@@ -179,23 +202,33 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                   }}
                   isMobile={isMobile}
                   isStatic={isStatic}
+                  isTerm
                 />
               ))}
             </VStack>
           </Collapse>
         )}
       </Card>
-      {!isStatic && !isMobile && dist.terms && dist.terms.length > 1 && (
+      {!isStatic && dist.terms && dist.terms.length > 1 && (
         <IconButton
           pos={"absolute"}
           size={"xs"}
-          top={"35.5px"}
+          // Phone titles often wrap, so there the chevron sits beside the
+          // title's first line instead of the subtitle below it.
+          top={isMobile ? "13.5px" : "35.5px"}
           left={"1px"}
           aria-label={"toggle dropdown"}
+          aria-expanded={isOpen}
           variant={"ghost"}
           colorScheme={"blackAlpha"}
           rounded={"full"}
           onClick={onToggle}
+          // Keeps the 24px chevron but gives touch a 44px target.
+          _before={
+            isMobile
+              ? { content: '""', pos: "absolute", inset: "-10px" }
+              : undefined
+          }
         >
           {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
         </IconButton>
