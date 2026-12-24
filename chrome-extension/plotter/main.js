@@ -32,6 +32,12 @@ async function onChange(mutations) {
   //update iff schedule view is present
   if (!schedule) return;
 
+  // the plotter's own writes (distance text, maps link, day buttons) are not
+  // page changes; reacting to them would redraw the map forever
+  const plotter = document.querySelector("#gg-plotter")
+  mutations = mutations.filter(m => !plotter?.contains(m.target))
+  if (mutations.length === 0) return;
+
   // update button only when necessary
   // (changes to DOM structure, e.g. button is removed)
   let doUpdateButton = mutations.find(m => m.type === "childList")
@@ -172,10 +178,7 @@ function createUI() {
     button.onclick = async function () {
       setDayButtonSelected(day)
       daySelected = day
-      //this technically doesn't need to happen due to setDayButtonSelected
-      // causing an attribute change to be signalled but just in case i ever
-      // need it i'm going to leave it here with this egregiously long note
-      // await updateMap()
+      await updateMap()
     }
   })
   // const mapDiv = document.createElement("div")
