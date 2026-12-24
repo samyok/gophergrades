@@ -1,4 +1,4 @@
-import { Box, Button, Heading, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import PageLayout from "../components/Layout/PageLayout";
@@ -19,13 +19,16 @@ export default function NotFound() {
   const [email, setEmail] = useState("");
 
   useEffect(() => {
-    window.addEventListener("message", (event) => {
+    const onMessage = (event) => {
       setEmail(event.data?.email ?? "unknown");
-    });
+    };
+    window.addEventListener("message", onMessage);
 
     const query = new URLSearchParams(window.location.search);
     const r = REASONS[query.get("static") ?? "default"];
     if (r) setReason(r);
+
+    return () => window.removeEventListener("message", onMessage);
   }, []);
 
   const onClick = async () => {
@@ -49,43 +52,43 @@ export default function NotFound() {
   };
   return (
     <PageLayout footer={false}>
-      <Box
-        display={"flex"}
-        flexDirection={"column"}
+      <Flex
         position={"fixed"}
-        justifyContent={"center"}
-        top={0}
-        left={0}
-        w={"100vw"}
-        h={"100vh"}
+        inset={0}
+        px={2}
+        overflowY={"auto"}
         background={"rgba(255,255,255,0.8)"}
-        mx={2}
       >
-        <Heading mb={1} fontSize={"lg"}>
-          {reason}
-        </Heading>
-        <Text fontSize={"sm"}>
-          Please click the report button if this is a mistake, and we&apos;ll be
-          pinged on Discord.
-        </Text>
-      </Box>
-      <Box
-        position={"fixed"}
-        top={"50%"}
-        right={2}
-        transform={"translate(0, -50%)"}
-      >
-        <Button
-          width={"150px"}
-          isLoading={loading}
-          variant={submitted ? "solid" : "outline"}
-          colorScheme={"red"}
-          disabled={submitted}
-          onClick={onClick}
+        <Flex
+          flex={1}
+          my={"auto"}
+          direction={["column", "row"]}
+          justifyContent={"space-between"}
+          alignItems={["stretch", "center"]}
+          gap={[3, 4]}
         >
-          {submitted ? "Reported" : "Report"}
-        </Button>
-      </Box>
+          <Box>
+            <Heading mb={1} fontSize={"lg"}>
+              {reason}
+            </Heading>
+            <Text fontSize={"sm"}>
+              Please click the report button if this is a mistake, and
+              we&apos;ll be pinged on Discord.
+            </Text>
+          </Box>
+          <Button
+            width={["100%", "150px"]}
+            flexShrink={0}
+            isLoading={loading}
+            variant={submitted ? "solid" : "outline"}
+            colorScheme={"red"}
+            disabled={submitted}
+            onClick={onClick}
+          >
+            {submitted ? "Reported" : "Report"}
+          </Button>
+        </Flex>
+      </Flex>
     </PageLayout>
   );
 }
