@@ -1,3 +1,5 @@
+import { fetchGithubContributors } from "../../lib/githubContributors.mjs";
+
 export default async function handler(req, res) {
   if (!process.env.GITHUB_TOKEN) {
     res.status(401).json({
@@ -7,32 +9,19 @@ export default async function handler(req, res) {
     });
     return;
   }
-  const contribs = await fetch(
-    "https://api.github.com/repos/samyok/gophergrades/collaborators",
-    {
-      headers: {
-        Authorization: `token ${process.env.GITHUB_TOKEN}`,
-      },
-    }
-  ).then((r) => r.json());
-  // get the name of each user by looping through contribs and making a request to the github api
-
-  const contribsWithNames = await Promise.all(
-    contribs.map(async (contrib) => {
-      const user = await fetch(contrib.url, {
-        headers: {
-          Authorization: `token ${process.env.GITHUB_TOKEN}`,
-        },
-      }).then((r) => r.json());
-      // only the fields the footer reads
-      return {
-        login: user.login,
-        name: user.name,
-        avatar_url: user.avatar_url,
-        html_url: user.html_url,
-      };
-    })
-  );
+  let contribsWithNames;
+  try {
+    contribsWithNames = await fetchGithubContributors(process.env.GITHUB_TOKEN);
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error(error);
+    res.status(502).json({
+      // 502 - GitHub did not give us the contributors
+      success: false,
+      data: [],
+    });
+    return;
+  }
 
   // cache this request for a month
   res.setHeader(

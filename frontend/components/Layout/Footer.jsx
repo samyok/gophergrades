@@ -18,11 +18,8 @@ import { FaGithub, FaHome, FaLinkedinIn } from "react-icons/fa";
 import LinkButton from "../LinkButton";
 import { footerOverrides } from "../../lib/config";
 import { avatarUrl } from "../../lib/avatarUrl.mjs";
+import { getContributors } from "../../lib/contributors.mjs";
 import trackEvent from "../../lib/track";
-
-const getContributors = async () => {
-  return fetch("/api/contributors").then((r) => r.json());
-};
 
 const SMALL_AVATAR_PX = 48;
 const BIG_AVATAR_PX = 96;
@@ -43,11 +40,11 @@ const ContributorGroup = () => {
   const [isNearScreen, setIsNearScreen] = useState(false);
   const groupRef = useRef(null);
   useEffect(() => {
-    getContributors().then((c) => {
-      const rowContributors = c.data.filter(
+    getContributors().then((all) => {
+      const rowContributors = all.filter(
         (contrib) => !footerOverrides[contrib?.login]?.big
       );
-      const filteredBigContributors = c.data
+      const filteredBigContributors = all
         .filter((contrib) => footerOverrides[contrib?.login]?.big)
         .map((contrib) => ({
           ...contrib,
