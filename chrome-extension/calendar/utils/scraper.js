@@ -326,7 +326,7 @@ console.log("[GG] scraper.js runs!");
  */
 const scrapeASemester = async (sampleDateString = "today") => {
   const sampleWeek = await weekToJSON(sampleDateString);
-  const { term, institution } = sampleWeek.meetingObjects[0];
+  const { term } = sampleWeek.meetingObjects[0];
   const termMeetingsOnly = (week) => ({
     ...week,
     meetingObjects: week.meetingObjects.filter(
@@ -338,25 +338,31 @@ const scrapeASemester = async (sampleDateString = "today") => {
   const weeksBySunday = new Map([
     [sampleWeek.sundayDate.getTime(), termMeetingsOnly(sampleWeek)],
   ]);
-  const unreadCourseNums = () => {
-    const readCourseNums = coursesInfo.map((course) => course.courseNum);
-    const courseNums = [...weeksBySunday.values()].flatMap((week) =>
-      week.meetingObjects.map((meeting) => meeting.courseNum)
-    );
-    return [...new Set(courseNums)].filter(
-      (courseNum) => !readCourseNums.includes(courseNum)
-    );
+  // one meeting of each course that is in the scraped weeks but not yet in `coursesInfo`
+  const meetingsOfUnreadCourses = () => {
+    const meetingByCourseNum = new Map();
+    for (const week of weeksBySunday.values()) {
+      for (const meeting of week.meetingObjects) {
+        if (!meetingByCourseNum.has(meeting.courseNum)) {
+          meetingByCourseNum.set(meeting.courseNum, meeting);
+        }
+      }
+    }
+    for (const course of coursesInfo) {
+      meetingByCourseNum.delete(course.courseNum);
+    }
+    return [...meetingByCourseNum.values()];
   };
 
   for (
-    let courseNums = unreadCourseNums();
-    courseNums.length > 0;
-    courseNums = unreadCourseNums()
+    let meetings = meetingsOfUnreadCourses();
+    meetings.length > 0;
+    meetings = meetingsOfUnreadCourses()
   ) {
     coursesInfo.push(
       ...(await Promise.all(
-        courseNums.map((courseNum) =>
-          generalClassInfo(term, courseNum, institution)
+        meetings.map((meeting) =>
+          generalClassInfo(term, meeting.courseNum, meeting.institution)
         )
       ))
     ); // concurrency, yo!
