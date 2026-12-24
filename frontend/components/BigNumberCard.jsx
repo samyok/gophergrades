@@ -3,6 +3,7 @@ import {
   Heading,
   HStack,
   Tooltip,
+  useDisclosure,
   VStack,
   WrapItem,
 } from "@chakra-ui/react";
@@ -10,40 +11,57 @@ import React from "react";
 import { InfoOutlineIcon } from "@chakra-ui/icons";
 import Card from "./Card";
 
-const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => (
-  <WrapItem flexGrow={1}>
-    <Card
-      isSummary
-      style={{
-        paddingTop: 20,
-        paddingBottom: 20,
-        ...style,
-      }}
-      href={href}
-      isExternal
-    >
-      <VStack align={"center"} spacing={0}>
-        <HStack align={"start"}>
-          <Heading as={"p"} color={"black"} size={"2xl"} m={0}>
-            {val}
-          </Heading>
-          <Heading as={"p"} color={"black"} size={"md"} pt={2}>
-            /{outOf}
-          </Heading>
-        </HStack>
-        <Tooltip label={tooltip} hasArrow textAlign={"center"}>
-          <Badge
-            color={"gray.600"}
-            background={"transparent"}
-            display={"flex"}
-            alignItems={"center"}
+const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
+  const { isOpen, onOpen, onClose } = useDisclosure();
+
+  return (
+    <WrapItem flexGrow={1}>
+      <Card
+        isSummary
+        style={{
+          paddingTop: 20,
+          paddingBottom: 20,
+          ...style,
+        }}
+        href={href}
+        isExternal
+      >
+        <VStack align={"center"} spacing={0}>
+          <HStack align={"start"}>
+            <Heading as={"p"} color={"black"} size={"2xl"} m={0}>
+              {val}
+            </Heading>
+            <Heading as={"p"} color={"black"} size={"md"} pt={2}>
+              /{outOf}
+            </Heading>
+          </HStack>
+          <Tooltip
+            label={tooltip}
+            hasArrow
+            textAlign={"center"}
+            isOpen={isOpen}
+            onOpen={onOpen}
+            onClose={onClose}
+            closeOnClick={false}
           >
-            {source} {tooltip && <InfoOutlineIcon ml={1} />}
-          </Badge>
-        </Tooltip>
-      </VStack>
-    </Card>
-  </WrapItem>
-);
+            <Badge
+              {...(tooltip && {
+                as: "button",
+                type: "button",
+                onClick: onOpen,
+              })}
+              color={"gray.600"}
+              background={"transparent"}
+              display={"flex"}
+              alignItems={"center"}
+            >
+              {source} {tooltip && <InfoOutlineIcon ml={1} />}
+            </Badge>
+          </Tooltip>
+        </VStack>
+      </Card>
+    </WrapItem>
+  );
+};
 
 export default BigNumberCard;
