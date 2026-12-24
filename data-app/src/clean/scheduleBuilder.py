@@ -31,7 +31,7 @@ class ScheduleBuilderCleaner(CleanBase):
 
         if course_resp.status_code != 200:
             print(f"Failed to fetch section data for {dept} {catalog_nbr}")
-            return x
+            return x.fillna({"NAME": "Unknown Instructor"})
 
         data = course_resp.json()
         
@@ -54,7 +54,7 @@ class ScheduleBuilderCleaner(CleanBase):
 
         if sections_resp.status_code != 200:
             print(f"Failed to fetch section data for {dept} {catalog_nbr}")
-            return x
+            return x.fillna({"NAME": "Unknown Instructor"})
 
         root = []
         children = []
