@@ -27,8 +27,8 @@ const loadPlotter = () => {
       storage: { sync: { get: async () => ({ settings: {} }) } },
       runtime: { getURL: (path) => path },
     },
-    MutationObserver: class {
-      observe = () => {};
+    MutationObserver: function MutationObserver() {
+      this.observe = () => {};
     },
     htmlToElement: () => ({ style: {} }),
     debug: () => {},
