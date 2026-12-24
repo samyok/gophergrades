@@ -1,11 +1,9 @@
+import { disabledPages } from "./disabledPages.mjs";
+
 const searchDurations = {
   enter: 0.3,
   exit: 0.75,
 };
-
-const disabledPages = [
-  "/inst/7810", // "unknown professor" -- lags too much
-];
 
 const footerOverrides = {
   samyok: {

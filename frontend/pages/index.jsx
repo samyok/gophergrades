@@ -49,6 +49,7 @@ const Home = () => {
             }}
           >
             <Heading
+              as={"h1"}
               fontSize={["50px", "55px", "90px"]}
               paddingTop={[0, 10, "calc(50vh - 185px)"]}
               textAlign={["center", "left", "left"]}
@@ -118,6 +119,7 @@ const Home = () => {
         search={search}
         searchResults={searchResults}
         onRetry={() => handleChange(search)}
+        titleAs={"h2"}
         pageShown={[showPage, setShowPage]}
       />
       <Box pb={[200, 250, 100]} />
