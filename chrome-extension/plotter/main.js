@@ -248,7 +248,12 @@ async function updateMap() {
   //fetch data from api
   //this await is necessary despite saying it's not idk it's async bro
   const update = ++latestMapUpdate
+  // if the request fails the map is drawn empty rather than left on the previous schedule
   const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term)
+      .catch(error => {
+        log("could not load sections: " + error)
+        return []
+      })
   // a newer update started while this one waited; the map is that one's to draw
   if (update !== latestMapUpdate) return
 

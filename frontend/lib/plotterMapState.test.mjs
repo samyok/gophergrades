@@ -192,10 +192,15 @@ test("a late response for the previous schedule does not bring its route back", 
   assert.equal(map.warning, "Warning: 2 sections do not have a location");
 });
 
-test("the warning is cleared even when the sections request fails", async () => {
-  const { show, read, network } = openMap();
+test("a failed sections request leaves nothing of the previous schedule", async () => {
+  const { show, network } = openMap();
   await show(oneWithoutRoom);
   network.fail();
-  await assert.rejects(show(allWithRooms));
-  assert.equal(read().warning, "");
+
+  const map = await show(allWithRooms);
+  assert.equal(map.warning, "");
+  assert.equal(map.circles, 0);
+  assert.deepEqual(map.text, ["No Classes"]);
+  assert.equal(map.distance, "Distance: >0 miles");
+  assert.equal(map.link, "https://www.google.com/maps/dir/");
 });
