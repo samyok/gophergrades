@@ -1,6 +1,5 @@
 import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
-import { getSearchPattern } from "./searchPattern";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
@@ -233,8 +232,8 @@ export const getSearch = async (search) => {
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
         (
-          dept_abbr || course_num LIKE $search ESCAPE '\\'
-          OR REPLACE(class_desc, ' ', '') LIKE $search ESCAPE '\\'
+          dept_abbr || course_num LIKE $search
+          OR REPLACE(class_desc, ' ', '') LIKE $search
         )
       ORDER BY total_students DESC
       LIMIT 10`;
@@ -243,7 +242,7 @@ export const getSearch = async (search) => {
       SELECT *
       FROM professor
       WHERE 
-        REPLACE(name, ' ', '') LIKE $search ESCAPE '\\' AND
+        REPLACE(name, ' ', '') LIKE $search AND
         EXISTS (
           SELECT 1
           FROM distribution d, classdistribution c
@@ -256,12 +255,12 @@ export const getSearch = async (search) => {
       SELECT *
       FROM departmentdistribution
       WHERE 
-        (dept_name LIKE $search ESCAPE '\\' OR dept_abbr LIKE $search ESCAPE '\\') AND
+        (dept_name LIKE $search OR dept_abbr LIKE $search) AND
         campus == "UMNTC"
       LIMIT 10`;
 
   const params = {
-    $search: getSearchPattern(search),
+    $search: `%${search.replace(/ /g, "")}%`,
   };
 
   const departments = await promisedQuery(deptSQL, params);
