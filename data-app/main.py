@@ -1,6 +1,5 @@
 import argparse
 import pandas as pd
-import numpy as np
 from db.Models import Session, Professor, DepartmentDistribution, TermDistribution
 
 from src.generation.process import Process
@@ -30,15 +29,9 @@ if __name__ == "__main__":
 
     print("[MAIN] Adding Instructors")
     # Add All Instructors Including an "Unknown Instructor" for non-attributed values to the Database
-    session = Session()
-    prof_list = np.array([prof.name for prof in session.query(Professor).all()])
-    session.close()
-    data_list = df["NAME"].unique()
-    diff_list = np.setdiff1d(data_list,prof_list)
-    if diff_list.size > 0:
-        print(f"[MAIN] Adding {len(diff_list)} new instructors: {diff_list}")
-        for x in diff_list:
-            Process.process_prof(x)
+    added_profs = sum(Process.process_prof(name) for name in df["NAME"].unique())
+    if added_profs > 0:
+        print(f"[MAIN] Added {added_profs} new instructors.")
     else:
         print("[MAIN] No new instructors found.")
 

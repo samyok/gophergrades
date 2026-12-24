@@ -66,3 +66,13 @@ test("only instructors with Twin Cities classes are listed", async () => {
     twinCities.sort((a, b) => a - b)
   );
 });
+
+test("no instructor is stored twice under spellings that differ by letter case", async () => {
+  const rows = await query(`
+    SELECT GROUP_CONCAT(name, ' / ') AS spellings
+    FROM professor
+    GROUP BY LOWER(name)
+    HAVING COUNT(*) > 1`);
+
+  assert.deepEqual(rows, []);
+});

@@ -1,4 +1,6 @@
 import pandas as pd
+from sqlalchemy import func
+from sqlalchemy.orm import Session as OrmSession
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
 from collections import Counter
 from mapping.mappings import term_to_name, dept_mapping, libed_mapping
@@ -44,7 +46,7 @@ class Process:
         # Begin Insertion
         class_dist = session.query(ClassDistribution).filter(and_(ClassDistribution.dept_abbr == dept_abbr, ClassDistribution.course_num == catalog_num, ClassDistribution.campus == campus)).first()
         # dept = session.query(DepartmentDistribution).filter(and_(DepartmentDistribution.dept_abbr == dept_abbr, DepartmentDistribution.campus == campus)).first()
-        prof = session.query(Professor).filter(Professor.name == prof_name).first() or session.query(Professor).filter(Professor.name == "Unknown Instructor").first()
+        prof = Process.find_prof(session, prof_name) or session.query(Professor).filter(Professor.name == "Unknown Instructor").first()
         if class_dist == None:
             class_dist = ClassDistribution(campus=campus,dept_abbr=dept_abbr,course_num=catalog_num,class_desc=class_descr,total_students=num_students,total_grades=grade_hash)
             session.add(class_dist)
@@ -73,13 +75,25 @@ class Process:
         return x
     
     @staticmethod
-    def process_prof(prof_name: str) -> None:
+    def find_prof(session: OrmSession, prof_name: str) -> Professor | None:
+        """
+        Finds a professor by name, ignoring letter case: the source files spell the same person
+        differently from term to term ("Neil McKay", "Neil Mckay"). The stored spelling is kept.
+        """
+        return session.query(Professor).filter(func.lower(Professor.name) == func.lower(prof_name)).order_by(Professor.id).first()
+
+    @staticmethod
+    def process_prof(prof_name: str) -> bool:
+        """ Adds the professor unless they are already stored. Returns whether they were added."""
         session = Session()
-        professor = Professor(name=prof_name)
-        session.add(professor)
-        session.commit()
-        print(f"[PROF Create] Added New Professor {professor.name}.")
+        is_new = Process.find_prof(session, prof_name) is None
+        if is_new:
+            professor = Professor(name=prof_name)
+            session.add(professor)
+            session.commit()
+            print(f"[PROF Create] Added New Professor {professor.name}.")
         session.close()
+        return is_new
 
     @staticmethod
     def process_dept(dept_tuple: tuple[str, str]) -> None:
