@@ -54,16 +54,16 @@ test("does not open a URL posted by another origin", () => {
 });
 
 test("does not open a URL that points away from the site", () => {
-  for (const url of [
+  [
     "https://evil.example/phish",
     "https://umn.lol.evil.example/phish",
     "https://umn.lol@evil.example/phish",
-    "javascript:alert(1)",
+    "//evil.example/phish",
     { href: "https://umn.lol/" },
-  ]) {
+  ].forEach((url) => {
     assert.deepEqual(
       tabsOpenedBy({ origin: "https://umn.lol", data: { url } }),
       []
     );
-  }
+  });
 });
