@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { chartLabel } from "../../lib/chartLabel.mjs";
 import { formatNumber } from "../../lib/count.mjs";
 import { BAR_GRADES } from "../../lib/letterTo";
 import { SHRINK_TO_FIT } from "./shrinkToFit";
@@ -36,6 +37,9 @@ export const BarChart = ({ distribution, isMobile = true }) => {
 
   const barWidth = BAR_GRAPH_WIDTH / filteredGrades.length;
 
+  // a class with none of these grades keeps the chart's space but draws nothing
+  const hasBars = filteredGrades.length > 0;
+
   // leave 10 pixels of padding on the top, and create an array of [grade, count, height, color] for each bar
   // the color should be "red" if the grade is "W" and the number of Ws is greater than 7.5% of the total number of grades, otherwise it should be "rgba(0,0,0,0.5)"
   const barHeights = filteredGrades.map(([grade, count]) => [
@@ -67,6 +71,16 @@ export const BarChart = ({ distribution, isMobile = true }) => {
 
   return (
     <svg
+      {...(hasBars
+        ? {
+            role: "img",
+            "aria-label": chartLabel({
+              title: "Students by other grade",
+              grades,
+              shown: filteredGrades.map(([grade]) => grade),
+            }),
+          }
+        : { "aria-hidden": true })}
       height={BAR_GRAPH_HEIGHT + BOTTOM_MARGIN}
       width={BAR_GRAPH_WIDTH}
       viewBox={`0 0 ${BAR_GRAPH_WIDTH} ${BAR_GRAPH_HEIGHT + BOTTOM_MARGIN}`}
@@ -105,6 +119,7 @@ export const BarChart = ({ distribution, isMobile = true }) => {
             />
 
             <text
+              aria-hidden
               x={i * barWidth + barWidth / 2}
               // if the text is off the top of the graph, move it down
               y={BAR_GRAPH_HEIGHT + BOTTOM_MARGIN}
