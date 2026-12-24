@@ -249,8 +249,7 @@ const addToGoogleCalendar = async () => {
         colorId: "6", // color id of the calendar, it is 6 for now -- we could let them pick from colors.calendar.
         selected: true,
       }
-    ).catch(console.error);
-    console.log("added calendar to calendar list");
+    ).then(() => console.log("added calendar to calendar list"), console.error);
     calendarId = createdCalendar.id;
   } else {
     setLoadingMessage("Getting primary calendar...");
