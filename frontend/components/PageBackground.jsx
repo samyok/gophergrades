@@ -6,17 +6,16 @@ import React from "react";
 const PageBackground = () => {
   return (
     <Box
-      style={{
-        zIndex: -1,
-        position: "fixed",
-        width: "100vw",
-        height: "100vh",
-        top: 0,
-        left: 0,
-        background:
-          "url(/images/background-xs.png) no-repeat center center fixed",
-        backgroundSize: "cover",
-      }}
+      zIndex={-1}
+      position={"fixed"}
+      width={"100vw"}
+      height={"100vh"}
+      top={0}
+      left={0}
+      bgImage={"url(/images/background-sm.png)"}
+      bgRepeat={"no-repeat"}
+      bgSize={"cover"}
+      bgPosition={["left center", "center"]}
     >
       {/*  <Box */}
       {/*    style={{ */}
