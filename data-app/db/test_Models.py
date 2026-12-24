@@ -70,6 +70,44 @@ class ClassPunctuationTest(unittest.TestCase):
             "critical analysis \u2013 drawing on rhetorical principles \u2013  and document design",
         )
 
+    def test_paired_question_marks_around_a_phrase_become_quotation_marks(self):
+        descriptions = {
+            "the effects of the ?drug war? on populations": "the effects of the \u201cdrug war\u201d on populations",
+            "highlight famines, ?tribalism,? failed states": "highlight famines, \u201ctribalism,\u201d failed states",
+            "?hicks,? ?geeks,? and ?preps? are\n?Dare to Think? is the motto": (
+                "\u201chicks,\u201d \u201cgeeks,\u201d and \u201cpreps\u201d are\n\u201cDare to Think\u201d is the motto"
+            ),
+            "the question of ?why?!": "the question of \u201cwhy\u201d!",
+            "anti-money laundering (?AML?) laws": "anti-money laundering (\u201cAML\u201d) laws",
+            # Only the pair is certain: the quote opened before it stays as served.
+            "aim to ?guide you through the ?why? and ?how? of": "aim to ?guide you through the \u201cwhy\u201d and \u201chow\u201d of",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_question_marks_that_are_not_a_pair_on_one_line_are_kept(self):
+        texts = [
+            "What might be called ?merchants of life",
+            "Is it fair?\nWho decides? Students debate.",
+            "terms such as ?authority?? and indeed politics itself? derive from",
+            "that of ?mesti?o? in Portuguese",
+            "to be espa?ola?",
+            "?a long quotation, far too long to be sure that both of its ends are quotation marks.?",
+        ]
+        for text in texts:
+            with self.subTest(text=text):
+                self.assertEqual(ClassDistribution(onestop_desc=text).onestop_desc, text)
+
+    def test_words_between_two_lost_letters_are_not_quoted(self):
+        descriptions = {
+            "home to the Dakota peoples, Oceti ?akowi?, and Ojibwe": "home to the Dakota peoples, Oceti \u0160akowi\u014b, and Ojibwe",
+            "The French believe in ?galit?, which means equality": "The French believe in \u00e9galit\u00e9, which means equality",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
     def test_words_that_lost_a_letter_are_not_given_an_apostrophe(self):
         descriptions = {
             "for the nonpro?t sector": "for the nonprofit sector",
