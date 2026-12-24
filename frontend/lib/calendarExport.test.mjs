@@ -267,7 +267,8 @@ const meetingsInWeekOf = (courses, day) => {
 };
 
 // Exports `courses` (in the order MyU lists them) from the week of `sampleDate`
-// and returns each class's recurring event, plus the one-off events.
+// and returns each class's recurring events, plus the number of one-off events.
+// Entries that share a `courseNum` are the rows of one class's details.
 const exportSchedule = async (courses, sampleDate) => {
   const cellsOf = (course) => ({
     "Days and Times": course.daysAndTimes,
@@ -283,15 +284,15 @@ const exportSchedule = async (courses, sampleDate) => {
         const meetings = meetingsInWeekOf(courses, params.get("effdt"));
         return meetings.length ? { querySelectorAll: () => meetings } : null;
       }
-      const cells = cellsOf(
-        courses.find((course) => course.courseNum === params.get("CLASS_NBR"))
-      );
-      const row = {
-        querySelector: (cell) => ({
-          innerText: cells[cell.match(/data-th=["'](.*)["']/)[1]],
-        }),
-      };
-      return { querySelector: () => ({ querySelectorAll: () => [row] }) };
+      const rows = courses
+        .filter((course) => course.courseNum === params.get("CLASS_NBR"))
+        .map(cellsOf)
+        .map((cells) => ({
+          querySelector: (cell) => ({
+            innerText: cells[cell.match(/data-th=["'](.*)["']/)[1]],
+          }),
+        }));
+      return { querySelector: () => ({ querySelectorAll: () => rows }) };
     },
   });
   const context = loadCalendarScripts({
@@ -303,19 +304,12 @@ const exportSchedule = async (courses, sampleDate) => {
     "(date) => scrapeASemester(date).then(dataToExportJSON)",
     context
   )(sampleDate);
-  return {
-    recurring: Object.fromEntries(
-      exported.courses.map(({ courseName, calendarStrings }) => [
-        courseName,
-        [
-          calendarStrings.dtStart,
-          calendarStrings.rRule,
-          ...calendarStrings.exDates,
-        ],
-      ])
-    ),
-    oneOffEvents: exported.additionalMeetings.length,
-  };
+  const recurring = {};
+  for (const { courseName, calendarStrings } of exported.courses) {
+    const { dtStart, rRule, exDates } = calendarStrings;
+    (recurring[courseName] ??= []).push(dtStart, rRule, ...exDates);
+  }
+  return { recurring, oneOffEvents: exported.additionalMeetings.length };
 };
 
 const EVERY_CLASS_RECURRING = {
@@ -383,4 +377,89 @@ test("two half-semester classes with no week in common both export", async () =>
     await exportSchedule([FIRST_HALF, SECOND_HALF], "2025-11-03"),
     halves
   );
+});
+
+// A class with two weekly times, which has one details row for each.
+const MATH_4242 = {
+  courseNum: "22592",
+  name: "MATH 4242",
+  days: [1, 3, 5],
+  daysAndTimes: "-M-W-F- 09:05 AM - 09:55 AM",
+  weekTime: "09:05 - 09:55 AM",
+  dates: ["09/02/2025", "12/10/2025"],
+};
+const MATH_4242_THURSDAY = {
+  ...MATH_4242,
+  days: [4],
+  daysAndTimes: "----Th-- 09:05 AM - 09:55 AM",
+};
+const MATH_4242_EVENTS = [
+  "20250903T090500",
+  "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=MO,WE,FR",
+  "20250904T090500",
+  "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=TH",
+];
+
+test("every weekly time of a class exports from its own first day", async () => {
+  assert.deepEqual(
+    await exportSchedule([MATH_4242, MATH_4242_THURSDAY], "2025-09-08"),
+    { recurring: { "MATH 4242": MATH_4242_EVENTS }, oneOffEvents: 0 }
+  );
+});
+
+test("an exam listed with a class stays a one-off event", async () => {
+  const exam = {
+    ...MATH_4242,
+    days: [2],
+    daysAndTimes: "--T---- 06:00 PM - 08:00 PM",
+    weekTime: "06:00 - 08:00 PM",
+    dates: ["10/14/2025", "10/14/2025"],
+  };
+  assert.deepEqual(
+    await exportSchedule([MATH_4242, MATH_4242_THURSDAY, exam], "2025-09-08"),
+    { recurring: { "MATH 4242": MATH_4242_EVENTS }, oneOffEvents: 1 }
+  );
+});
+
+test("rows with the same days and time export as one event", async () => {
+  const lab = {
+    courseNum: "63070",
+    name: "NURS 3705",
+    days: [2],
+    daysAndTimes: "--T---- 01:25 PM - 05:30 PM",
+    weekTime: "01:25 - 05:30 PM",
+  };
+  assert.deepEqual(
+    await exportSchedule(
+      [
+        { ...lab, dates: ["09/02/2025", "09/02/2025"] },
+        { ...lab, dates: ["09/16/2025", "12/10/2025"] },
+      ],
+      "2025-09-16"
+    ),
+    {
+      recurring: {
+        "NURS 3705": [
+          "20250902T132500",
+          "FREQ=WEEKLY;WKST=SU;UNTIL=20251210T235900;BYDAY=TU",
+          "20250909T132500",
+        ],
+      },
+      oneOffEvents: 0,
+    }
+  );
+});
+
+test("a one-day meeting before a weekly time starts stays a one-off event", async () => {
+  const oneDay = {
+    ...MATH_4242,
+    days: [5],
+    daysAndTimes: "-----F- 09:05 AM - 09:55 AM",
+    dates: ["09/05/2025", "09/05/2025"],
+  };
+  const weekly = { ...MATH_4242, dates: ["09/08/2025", "12/10/2025"] };
+  assert.deepEqual(await exportSchedule([oneDay, weekly], "2025-09-08"), {
+    recurring: { "MATH 4242": ["20250908T090500", MATH_4242_EVENTS[1]] },
+    oneOffEvents: 1,
+  });
 });
