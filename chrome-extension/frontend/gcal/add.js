@@ -139,10 +139,15 @@ const createCardElement = (bundle, courseNum) => {
     </div>`;
   const el = htmlToElement(htmlText);
   // add event listeners to the color picker
-  el.querySelector(".color-picker").addEventListener("change", (e) => {
-    const selectedId = parseInt(e.target.value);
-    el.style.setProperty("--event-color", colors.event[selectedId].background);
-    bundleColors[courseNum] = selectedId;
+  el.querySelectorAll(".color-picker .color").forEach((colorEl) => {
+    colorEl.addEventListener("change", () => {
+      const selectedId = parseInt(colorEl.value);
+      el.style.setProperty(
+        "--event-color",
+        colors.event[selectedId].background
+      );
+      bundleColors[courseNum] = selectedId;
+    });
   });
   return el;
 };
