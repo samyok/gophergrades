@@ -20,22 +20,6 @@ const LETTER_TO_COLOR = {
   N: "red",
 };
 
-export const GRADE_ORDER = [
-  "F",
-  "D-",
-  "D",
-  "D+",
-  "C-",
-  "C",
-  "C+",
-  "B-",
-  "B",
-  "B+",
-  "A-",
-  "A",
-  "A+",
-];
-
 export const BAR_GRADES = ["NG", "S", "P", "N", "W"];
 
 export const letterToColor = (letter) => {

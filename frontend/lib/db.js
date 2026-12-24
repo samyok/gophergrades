@@ -10,6 +10,7 @@ import {
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
+import { catalogLink } from "./catalogLink.mjs";
 import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
@@ -35,6 +36,7 @@ const parseJSONFromRow = (row) => {
   if (row.grades) newRow.grades = tryJSONParse(row.grades);
   if (row.total_grades) newRow.total_grades = tryJSONParse(row.total_grades);
   if (row.libEds !== undefined) newRow.libEds = tryJSONParse(row.libEds, []);
+  if (row.onestop) newRow.onestop = catalogLink(row.onestop);
   return newRow;
 };
 
