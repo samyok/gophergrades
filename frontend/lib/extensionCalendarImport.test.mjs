@@ -42,7 +42,7 @@ const FORBIDDEN = jsonResponse(403, {
 // Loads the "Add to Calendar" page script on a stub page holding one class,
 // clicks "Continue with Google" and returns what the page shows afterwards.
 // `token` is what Google sign-in hands back; `google` answers each API call.
-const importClasses = async ({ token, google }) => {
+const importClasses = async ({ token, google, course = COURSE }) => {
   const elements = {};
   const element = (selector) => {
     elements[selector] ??= {
@@ -95,17 +95,17 @@ const importClasses = async ({ token, google }) => {
       storage: {
         local: {
           get: (keys, callback) =>
-            setImmediate(() => callback({ cal: { courses: [COURSE] } })),
+            setImmediate(() => callback({ cal: { courses: [course] } })),
         },
       },
       identity: { getAuthToken: (options, callback) => callback(token) },
     },
-    fetch: async (url, { method }) => {
+    fetch: async (url, { method, body }) => {
       if (!url.startsWith("https://www.googleapis.com/")) {
         return jsonResponse(200, {});
       }
       requests.push(`${method} ${new URL(url).pathname}`);
-      return google(url);
+      return google(url, body && JSON.parse(body));
     },
   });
   SCRIPTS.forEach((script) => vm.runInContext(script, context));
@@ -240,5 +240,65 @@ test("a cancelled sign-in stays on the review screen with an error", async () =>
     loadingScreenShown: false,
     error:
       "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Google sign-in was cancelled.)",
+  });
+});
+
+// Imports a weekly class whose last meeting is on `lastDay` (yyyymmdd) and
+// returns the moment Google is told the repeat ends.
+const importedRepeatEnd = async (lastDay) => {
+  const events = [];
+  await importClasses({
+    token: "token",
+    course: {
+      ...COURSE,
+      calendarStrings: {
+        ...COURSE.calendarStrings,
+        rRule: `FREQ=WEEKLY;WKST=SU;UNTIL=${lastDay}T235900;BYDAY=MO`,
+      },
+    },
+    google: (url, body) => {
+      if (url.endsWith("/events")) events.push(body);
+      return jsonResponse(200, { id: "new-calendar" });
+    },
+  });
+
+  assert.equal(events.length, 1);
+  const [, rule, until] = events[0].recurrence[0].match(
+    /^RRULE:(.*UNTIL=)(\d{8}T\d{6}Z)(?=;|$)/
+  );
+  assert.equal(rule, "FREQ=WEEKLY;WKST=SU;UNTIL=");
+  return new Date(
+    until.replace(
+      /(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/,
+      "$1-$2-$3T$4:$5:$6Z"
+    )
+  );
+};
+
+// Chicago is 6 hours behind UTC in December and 5 hours behind in May.
+[
+  { term: "fall", lastDay: "20261214", date: "2026-12-14", offset: "-06:00" },
+  { term: "spring", lastDay: "20270503", date: "2027-05-03", offset: "-05:00" },
+].forEach(({ term, lastDay, date, offset }) => {
+  test(`a ${term} class keeps its last meeting at every start time`, async () => {
+    const repeatEnd = await importedRepeatEnd(lastDay);
+
+    for (let hour = 0; hour < 24; hour++) {
+      const lastMeeting = new Date(
+        `${date}T${String(hour).padStart(2, "0")}:30:00${offset}`
+      );
+      assert.ok(
+        lastMeeting <= repeatEnd,
+        `${hour}:30 meeting on ${date} is after the repeat ends`
+      );
+    }
+  });
+
+  test(`a ${term} class does not repeat past its last day`, async () => {
+    const repeatEnd = await importedRepeatEnd(lastDay);
+    const nextDay = new Date(`${date}T00:00:00${offset}`);
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+
+    assert.ok(repeatEnd < nextDay);
   });
 });

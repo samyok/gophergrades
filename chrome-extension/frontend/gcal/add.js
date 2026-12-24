@@ -287,8 +287,8 @@ const addToGoogleCalendar = async () => {
       const exDate = events[j].calendarStrings.exDates.join(",");
       const recurrences = [
         `RRULE:${events[j].calendarStrings.rRule.replace(
-          /([0-9]{8}T[0-9]{6})([^Z])/,
-          "$1Z$2"
+          /UNTIL=([0-9]{8}T[0-9]{6})(?!Z)/,
+          (match, until) => `UNTIL=${chicagoToUtcString(until)}`
         )}`,
       ];
       // if (exDate) {
