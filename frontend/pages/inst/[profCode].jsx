@@ -9,7 +9,7 @@ import {
   Wrap,
 } from "@chakra-ui/react";
 import PageLayout from "../../components/Layout/PageLayout";
-import { profPath } from "../../lib/canonicalUrl.mjs";
+import { profUrl } from "../../lib/sitemapUrls.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getInstructorClasses, getInstructorInfo } from "../../lib/db";
 import { distributionsToCards } from "../../components/distributionsToCards";
@@ -83,7 +83,7 @@ export default function Prof({ profData }) {
   return (
     <PageLayout
       title={`${name} | GopherGrades`}
-      path={profPath(profData)}
+      url={profUrl(profData)}
       imageURL={`${
         process.env.NEXT_PUBLIC_VERCEL_URL
           ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`

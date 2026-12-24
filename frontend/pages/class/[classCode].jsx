@@ -14,7 +14,7 @@ import {
 import NextLink from "next/link";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 import PageLayout from "../../components/Layout/PageLayout";
-import { classPath } from "../../lib/canonicalUrl.mjs";
+import { classUrl } from "../../lib/sitemapUrls.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
@@ -83,7 +83,7 @@ export default function Class({ classData, staticFilter }) {
 
   const pageLayoutProps = {
     title: `${classDesc} (${className}) | GopherGrades`,
-    path: classPath(classData),
+    url: classUrl(classData),
     imageURL: `${
       process.env.NEXT_PUBLIC_VERCEL_URL
         ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
