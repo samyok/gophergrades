@@ -127,15 +127,15 @@ test("a section with no meeting time does not break the others", async () => {
   const api = loadApi([
     { id: 101, meetings: [meeting] },
     { id: 103, meetings: [] },
+    { id: 104 },
   ]);
-  const [withMeeting, withoutMeeting] = await api.fetchSectionInformation(
-    [101, 103],
-    1273
-  );
+  const [withMeeting, withoutMeeting, unknown] =
+    await api.fetchSectionInformation([101, 103, 104], 1273);
 
   assert.equal(withMeeting.meetingsOn(0)[0].startTime, 32700);
   assert.equal(withoutMeeting.id, 103);
   assert.deepEqual([...withoutMeeting.meetingsOn(0)], []);
+  assert.deepEqual([...unknown.meetingsOn(0)], []);
 });
 
 test("a class is on the map on its second weekly day, where it meets that day", async () => {

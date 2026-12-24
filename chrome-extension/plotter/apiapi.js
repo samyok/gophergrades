@@ -59,7 +59,8 @@ class SBAPI {
         campus,
         component, // lecture, discussion, laboratory, etc.
         credits,
-        meetings,
+        // a class number the API does not know comes back without meetings
+        meetings = [],
     } = data;
 
     // a row with a single date is a one-off such as an exam, not a weekly class
