@@ -24,16 +24,16 @@ const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => (
     >
       <VStack align={"center"} spacing={0}>
         <HStack align={"start"}>
-          <Heading color={"black"} size={"2xl"} m={0}>
+          <Heading as={"p"} color={"black"} size={"2xl"} m={0}>
             {val}
           </Heading>
-          <Heading color={"black"} size={"md"} pt={2}>
+          <Heading as={"p"} color={"black"} size={"md"} pt={2}>
             /{outOf}
           </Heading>
         </HStack>
         <Tooltip label={tooltip} hasArrow textAlign={"center"}>
           <Badge
-            color={"gray.500"}
+            color={"gray.600"}
             background={"transparent"}
             display={"flex"}
             alignItems={"center"}

@@ -2,11 +2,13 @@ import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
 import { CLASS_CODE_MATCHES_SQL, toClassCode } from "./classQueries.mjs";
 import {
+  DEPARTMENT_CLASS_CARDS_SQL,
   DEPARTMENT_INFO_SQL,
   EVERY_DEPARTMENT_SQL,
 } from "./departmentQueries.mjs";
 import {
   EVERY_INSTRUCTOR_SQL,
+  INSTRUCTOR_CLASS_CARDS_SQL,
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
@@ -202,6 +204,16 @@ export const getClassDistribtionsInDept = async (deptCode) => {
   return rows.map(parseJSONFromRow);
 };
 
+export const getClassCardsInDept = async (deptCode) => {
+  const params = {
+    $dept_code: deptCode.toUpperCase(),
+  };
+
+  const rows = await promisedQuery(DEPARTMENT_CLASS_CARDS_SQL, params);
+
+  return rows.map(parseJSONFromRow);
+};
+
 export const getInstructorInfo = async (instructorId) => {
   const params = {
     $instructor_id: instructorId,
@@ -230,6 +242,16 @@ export const getInstructorClasses = async (instructorId) => {
   const rows = await promisedQuery(sql, params);
 
   return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "class_id"));
+};
+
+export const getInstructorClassCards = async (instructorId) => {
+  const params = {
+    $instructor_id: instructorId,
+  };
+
+  const rows = await promisedQuery(INSTRUCTOR_CLASS_CARDS_SQL, params);
+
+  return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "id"));
 };
 
 let plainNames;
