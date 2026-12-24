@@ -4,9 +4,6 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 from typing import Optional
-import warnings
-
-warnings.filterwarnings("ignore")
 
 API_URL = "https://schedulebuilder.umn.edu/api.php"
 # Schedule Builder answers with this for terms and courses it does not serve.
@@ -80,8 +77,8 @@ class ScheduleBuilderCleaner(CleanBase):
             print(f"[SB REJECTED] No section data for {dept} {catalog_nbr}, using Unknown Instructor")
             return x.fillna({"NAME": "Unknown Instructor"})
 
-        root = []
-        children = []
+        lectures = []
+        section_lectures = []
         for item in sections_resp.json():
             if not item.get("auto_enroll_sections?"):
                 if not item.get("meetings"):
@@ -91,43 +88,28 @@ class ScheduleBuilderCleaner(CleanBase):
                 for meeting in item["meetings"]:
                     if meeting.get("instructors"):
                         instructor_info = meeting["instructors"][0]
-                        root.append(
+                        lectures.append(
                             (
                                 item["id"],
                                 instructor_info.get("label_name", "Unknown Instructor"),
                                 instructor_info.get("internet_id", ""),
-                                item.get('section_number',"")
                             )
                         )
+                        section_lectures.append((item["section_number"], item["id"]))
                         break
             else:
-                children.append((item["section_number"], item["auto_enroll_sections"][0]))
+                section_lectures.append((item["section_number"], item["auto_enroll_sections"][0]))
 
-        root_df = pd.DataFrame(root, columns=['id', 'NAME', 'INTERNET_ID', "CLASS_SECTION"])
-        children_df = pd.DataFrame(children, columns=['CLASS_SECTION', 'root_id'])
+        lectures_df = pd.DataFrame(lectures, columns=["LECTURE_ID", "NAME", "INTERNET_ID"])
+        section_lectures_df = pd.DataFrame(section_lectures, columns=["CLASS_SECTION", "LECTURE_ID"])
+        # Every section, the lecture itself included, takes its lecture's instructor.
+        section_instructors = pd.merge(section_lectures_df, lectures_df, on="LECTURE_ID").drop(columns="LECTURE_ID")
 
-        merged_instructors = pd.merge(root_df, children_df, left_on='id', right_on='root_id', how='outer')
+        merged_total = pd.merge(x, section_instructors, on="CLASS_SECTION", how="left", suffixes=("", "_FOUND"))
+        for column in ("NAME", "INTERNET_ID"):
+            merged_total[column] = merged_total[column].fillna(merged_total.pop(f"{column}_FOUND")).astype("string")
 
-        del merged_instructors['root_id']
-        del merged_instructors['id']
-
-        merged_instructors["CLASS_SECTION_y"].fillna(merged_instructors["CLASS_SECTION_x"], inplace=True)
-        del merged_instructors["CLASS_SECTION_x"]
-        merged_instructors.rename(columns={"CLASS_SECTION_y": "CLASS_SECTION"}, inplace=True)
-
-        merged_total = pd.merge(x, merged_instructors, on='CLASS_SECTION', how='left')
-        merged_total["NAME_x"].fillna(merged_total["NAME_y"], inplace=True)
-        del merged_total["NAME_y"]
-        merged_total.rename(columns={"NAME_x": "NAME"}, inplace=True)
-
-        merged_total["INTERNET_ID_x"].fillna(merged_total["INTERNET_ID_y"], inplace=True)
-        del merged_total["INTERNET_ID_y"]
-        merged_total.rename(columns={"INTERNET_ID_x": "INTERNET_ID"}, inplace=True)
-
-        merged_total["NAME"] = merged_total["NAME"].astype("string")
-        merged_total["INTERNET_ID"] = merged_total["INTERNET_ID"].astype("string")
-
-        merged_total["NAME"].fillna("Unknown Instructor", inplace=True)
+        merged_total = merged_total.fillna({"NAME": "Unknown Instructor"})
 
         print(f"[SB SEARCH] Filled data for {dept} {catalog_nbr}")
 

@@ -29,6 +29,44 @@ def missing_instructor_rows():
     )
 
 
+def section(section_id, section_number, instructor, lecture_id=None):
+    name, internet_id = instructor
+    return {
+        "id": section_id,
+        "section_number": section_number,
+        "auto_enroll_sections?": lecture_id is not None,
+        "auto_enroll_sections": [] if lecture_id is None else [lecture_id],
+        "meetings": [{"instructors": [{"label_name": name, "internet_id": internet_id}]}],
+    }
+
+
+TAYLOR = ("Nathan Taylor", "taylo740")
+FOUNTAIN = ("Samuel Fountain", "fount032")
+# CSCI 1133 as Schedule Builder serves it: each lecture has labs that enroll with it.
+LECTURES_WITH_LABS = [
+    section(23556, "001", TAYLOR),
+    section(23557, "002", TAYLOR, lecture_id=23556),
+    section(24030, "030", FOUNTAIN),
+    section(24031, "031", FOUNTAIN, lecture_id=24030),
+]
+
+
+def rows_without_instructor(sections):
+    return pd.DataFrame(
+        {
+            "TERM": 1269,
+            "INSTITUTION": "UMNTC",
+            "CAMPUS": "UMNTC",
+            "SUBJECT": "CSCI",
+            "CATALOG_NBR": "1133",
+            "CLASS_SECTION": sections,
+            "GRADE_HDCNT": 30,
+            "NAME": None,
+            "INTERNET_ID": None,
+        }
+    )
+
+
 class FetchUnknownProfTest(unittest.TestCase):
     def fetch_unknown_prof(self, responses):
         cleaner = ScheduleBuilderCleaner()
@@ -40,6 +78,27 @@ class FetchUnknownProfTest(unittest.TestCase):
 
         self.assertEqual(result["NAME"].tolist(), ["Unknown Instructor"] * 2)
         self.assertEqual(result["GRADE_HDCNT"].sum(), 30)
+
+    def test_lectures_and_their_labs_get_the_lecture_instructor(self):
+        cleaner = ScheduleBuilderCleaner()
+        responses = [
+            response(200, {"sections": [item["id"] for item in LECTURES_WITH_LABS]}),
+            response(200, LECTURES_WITH_LABS),
+        ]
+        with patch.object(cleaner.session, "get", side_effect=responses):
+            result = cleaner.fetch_unknown_prof(rows_without_instructor(["001", "002", "030", "031", "099"]))
+
+        self.assertEqual(
+            result[["CLASS_SECTION", "NAME", "INTERNET_ID"]].fillna("").values.tolist(),
+            [
+                ["001", "Nathan Taylor", "taylo740"],
+                ["002", "Nathan Taylor", "taylo740"],
+                ["030", "Samuel Fountain", "fount032"],
+                ["031", "Samuel Fountain", "fount032"],
+                ["099", "Unknown Instructor", ""],
+            ],
+        )
+        self.assertEqual(result["GRADE_HDCNT"].sum(), 150)
 
     def test_rejected_course_request_keeps_rows_as_unknown_instructor(self):
         self.assert_unknown_instructor([response(400)])
