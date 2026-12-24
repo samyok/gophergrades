@@ -31,12 +31,6 @@ const sortingFunctions = {
   RECENCY: (a, b) => (a.term < b.term ? 1 : -1),
 };
 
-// The chart row may reach 12px into the card's 20px side padding before the
-// charts shrink, which keeps them 8px from the card edge on narrow phones.
-// Static (embedded) cards have no padding to reach into.
-const chartRowMaxWidth = (isStatic) =>
-  isStatic ? "100%" : "calc(100% + 24px)";
-
 const SingleDistribution = ({ dist, isMobile, isStatic }) => {
   const { isOpen, onToggle } = useDisclosure();
   const title = dist.title ?? "Unknown";
@@ -171,7 +165,11 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
             <HStack>
               <Badge>{dist.students} students</Badge>
             </HStack>
-            <HStack maxW={chartRowMaxWidth(isStatic)}>
+            {/* The chart row may reach 12px into the card's 20px side padding
+                before the charts shrink, which keeps them 8px from the card
+                edge on narrow phones. Static (embedded) cards have no padding
+                to reach into. */}
+            <HStack maxW={isStatic ? "100%" : "calc(100% + 24px)"}>
               {dist.BarChart}
               {dist.averageGPA > 0 && dist.Component}
             </HStack>
