@@ -5,6 +5,9 @@ let plotterPresented = false
 
 let daySelected = "Monday"
 
+// counts map updates, so one that waited on the network can tell it is stale
+let latestMapUpdate = 0
+
 /**
  * updates the UI to match the current state of the page
  *
@@ -234,16 +237,25 @@ async function updateMap() {
   const section_nbrs = schedule.sections.map(s => s.id)
   const term = Number(getTermStrm())
 
-  // classes not loaded yet
-  // there shouldn't be a case where the scheduler is loaded without sections
-  if (schedule.sections.length === 0) {
-    log("no classes have assigned classrooms yet")
-    return
-  }
+  //report if there are any sections that do not have a location
+  // (known from the page alone, so it does not wait for the api)
+  const reportNode = document.querySelector("#gg-plotter-report")
+  const missing = invalidSections.length
+  log("sections without locations: " + missing)
+  reportNode.textContent = missing === 0 ? "" :
+      `Warning: ${missing} ${missing === 1 ? "section does" : "sections do"} not have a location`
 
   //fetch data from api
   //this await is necessary despite saying it's not idk it's async bro
+  const update = ++latestMapUpdate
+  // if the request fails the map is drawn empty rather than left on the previous schedule
   const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term)
+      .catch(error => {
+        log("could not load sections: " + error)
+        return []
+      })
+  // a newer update started while this one waited; the map is that one's to draw
+  if (update !== latestMapUpdate) return
 
   const sections = getDaySections(schedule.sections, section_data, daySelected)
   //maybe this object stuff is kinda gross, where should this parsing go
@@ -280,14 +292,6 @@ async function updateMap() {
   // i really wish i knew what i was doing
   if (gMapsNode.href !== link) {
     gMapsNode.href = link
-  }
-
-  //report if there are any sections that do not have a location
-  const reportNode = document.querySelector("#gg-plotter-report")
-  log(invalidSections.length)
-  if (invalidSections.length > 0) {
-    log("sections without locations: " + invalidSections.length)
-    reportNode.textContent = `Warning: ${invalidSections.length} sections do not have a location`
   }
 }
 
