@@ -121,7 +121,7 @@ class ClassDistribution(Base):
 class DepartmentDistribution(Base):
     __tablename__ = "departmentdistribution"
     campus = Column(VARCHAR(8),nullable=True)
-    dept_abbr = Column(VARCHAR(4),nullable=False, unique=True)
+    dept_abbr = Column(VARCHAR(4),nullable=False)
     
     dept_name = Column(VARCHAR(255),nullable=False)
     class_dists = relationship('ClassDistribution',backref="dept",lazy="selectin")

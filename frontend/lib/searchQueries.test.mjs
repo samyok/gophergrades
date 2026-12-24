@@ -60,6 +60,11 @@ test("a department is still found by its code", async () => {
   assert.deepEqual(await departmentCodes("csci"), ["CSCI"]);
 });
 
+test("a department without classes is not found", async () => {
+  assert.deepEqual(await departmentCodes("anesthesiology"), []);
+  assert.deepEqual(await departmentCodes("anes"), ["JPN"]);
+});
+
 test("spaces around and between the words do not matter", async () => {
   assert.deepEqual(await departmentCodes(" computer  science "), ["CSCI"]);
 });
