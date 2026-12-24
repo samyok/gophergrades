@@ -20,6 +20,7 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toDistinctWords,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
@@ -308,6 +309,9 @@ export const getSearch = async (search) => {
     $plain_names: plainInstructorNames,
     $typed: typed,
     $typed_name: typedName,
+    $word_searches: JSON.stringify(
+      toDistinctWords(typedName).map(toContainsPattern)
+    ),
   });
 
   return {
