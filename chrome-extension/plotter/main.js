@@ -232,8 +232,6 @@ async function updateMap() {
 
   let schedule = getScheduleSections()
   const invalidSections = schedule.sections.filter(sec => sec.location === undefined)
-  //use only sections that have a valid location
-  schedule.sections = schedule.sections.filter(sec => sec.location)
   const section_nbrs = schedule.sections.map(s => s.id)
   const term = Number(getTermStrm())
 
