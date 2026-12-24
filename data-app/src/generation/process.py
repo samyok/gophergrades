@@ -1,6 +1,7 @@
 import pandas as pd
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
 from collections import Counter
+from collections.abc import Iterable
 from mapping.mappings import term_to_name, dept_mapping, libed_mapping
 
 class Process:
@@ -73,13 +74,27 @@ class Process:
         return x
     
     @staticmethod
-    def process_prof(prof_name: str) -> None:
+    def process_profs(prof_names: Iterable[str]) -> dict[str, str]:
+        """
+        Adds the professors that are not stored yet and returns the stored spelling of every name.
+        Names are compared ignoring letter case: the source files spell the same person differently
+        from term to term ("Neil McKay", "Neil Mckay"), and the first spelling stored is kept.
+        """
         session = Session()
-        professor = Professor(name=prof_name)
-        session.add(professor)
+        stored_spellings = {}
+        for professor in session.query(Professor).order_by(Professor.id):
+            stored_spellings.setdefault(professor.name.casefold(), professor.name)
+
+        spellings = {}
+        for prof_name in prof_names:
+            if prof_name.casefold() not in stored_spellings:
+                session.add(Professor(name=prof_name))
+                stored_spellings[prof_name.casefold()] = prof_name
+                print(f"[PROF Create] Added New Professor {prof_name}.")
+            spellings[prof_name] = stored_spellings[prof_name.casefold()]
         session.commit()
-        print(f"[PROF Create] Added New Professor {professor.name}.")
         session.close()
+        return spellings
 
     @staticmethod
     def process_dept(dept_tuple: tuple[str, str]) -> None:
