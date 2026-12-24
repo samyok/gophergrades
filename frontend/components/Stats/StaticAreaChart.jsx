@@ -14,6 +14,8 @@ export const StaticAreaChart = ({ distribution, averageGPA }) => {
   const letterGrades = GRADE_ORDER.filter(
     (grade) => hasAPlus || grade !== "A+"
   );
+  if (!letterGrades.some((grade) => grades?.[grade] > 0)) return null;
+
   const gradeX = (index) =>
     (AREA_GRAPH_WIDTH * index) / (letterGrades.length - 1);
 
