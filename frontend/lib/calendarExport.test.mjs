@@ -340,21 +340,28 @@ test("every weekly time of a class exports from its own first day", async () => 
   );
 });
 
-test("an exam listed with a class stays a one-off event", async () => {
+test("exams listed with a class stay one-off events", async () => {
   const exam = {
     ...MATH_4242,
     days: [2],
     daysAndTimes: "--T---- 06:00 PM - 08:00 PM",
     weekTime: "06:00 - 08:00 PM",
-    dates: ["10/14/2025", "10/14/2025"],
   };
   assert.deepEqual(
-    await exportSchedule([MATH_4242, MATH_4242_THURSDAY, exam], "2025-09-08"),
-    { recurring: { "MATH 4242": MATH_4242_EVENTS }, oneOffEvents: 1 }
+    await exportSchedule(
+      [
+        MATH_4242,
+        MATH_4242_THURSDAY,
+        { ...exam, dates: ["10/14/2025", "10/14/2025"] },
+        { ...exam, dates: ["11/18/2025", "11/18/2025"] },
+      ],
+      "2025-09-08"
+    ),
+    { recurring: { "MATH 4242": MATH_4242_EVENTS }, oneOffEvents: 2 }
   );
 });
 
-test("rows with the same days and time export as one event", async () => {
+test("a first class listed apart from the weekly time exports with it", async () => {
   const lab = {
     courseNum: "63070",
     name: "NURS 3705",
@@ -404,16 +411,18 @@ test("a class that changes rooms exports each room for its own dates", async () 
   });
 });
 
-test("a class in two rooms at once exports as one event", async () => {
+test("a class in two rooms at once exports each weekly time once", async () => {
   assert.deepEqual(
     await exportSchedule(
-      [MATH_4242, { ...MATH_4242, room: "Ford 110" }],
+      [
+        MATH_4242,
+        MATH_4242_THURSDAY,
+        { ...MATH_4242, room: "Ford 110" },
+        { ...MATH_4242_THURSDAY, room: "Ford 110" },
+      ],
       "2025-09-08"
     ),
-    {
-      recurring: { "MATH 4242": MATH_4242_EVENTS.slice(0, 2) },
-      oneOffEvents: 0,
-    }
+    { recurring: { "MATH 4242": MATH_4242_EVENTS }, oneOffEvents: 0 }
   );
 });
 

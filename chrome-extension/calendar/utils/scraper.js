@@ -127,11 +127,11 @@ const generalClassInfo = async (term, courseNum, institution = "UMNTC") => {
       continue;
     }
     const course = rowToCourse(row, term, courseNum, institution);
-    const previous = courses[courses.length - 1];
-    if (previous && isSameTime(previous, course)) {
+    const sameTime = courses.find((other) => isSameTime(course, other));
+    if (sameTime) {
       const [firstDay, lastDay] = course.dateRange;
-      if (firstDay < previous.dateRange[0]) previous.dateRange[0] = firstDay;
-      if (lastDay > previous.dateRange[1]) previous.dateRange[1] = lastDay;
+      if (firstDay < sameTime.dateRange[0]) sameTime.dateRange[0] = firstDay;
+      if (lastDay > sameTime.dateRange[1]) sameTime.dateRange[1] = lastDay;
     } else {
       courses.push(course);
     }
@@ -151,7 +151,8 @@ const generalClassInfo = async (term, courseNum, institution = "UMNTC") => {
 const isWeekly = ({ dateRange: [firstDay, lastDay] }) => firstDay < lastDay;
 
 /**
- * Whether two rows of a class are one time: the same days and hours, in one room or in two rooms at once.
+ * Whether two rows of a class are one weekly time: the same days and hours, either in two rooms at once
+ * or with a single date listed apart from the weeks in the same room.
  * A class that moves to another room gets a course object per room instead
  * @param {Object} course
  * @param {Object} other
@@ -160,11 +161,10 @@ const isWeekly = ({ dateRange: [firstDay, lastDay] }) => firstDay < lastDay;
 const isSameTime = (course, other) =>
   course.timeRange === other.timeRange &&
   course.daysOfWeek.join() === other.daysOfWeek.join() &&
-  (course.room === other.room ||
-    (isWeekly(course) &&
-      isWeekly(other) &&
-      course.dateRange[0] <= other.dateRange[1] &&
-      other.dateRange[0] <= course.dateRange[1]));
+  (isWeekly(course) === isWeekly(other)
+    ? course.dateRange[0] < other.dateRange[1] &&
+      other.dateRange[0] < course.dateRange[1]
+    : course.room === other.room);
 
 /**
  * Drops the single dates (e.g. exams) of classes that also meet weekly; `scraperSecondPass` finds them as additional meetings.
