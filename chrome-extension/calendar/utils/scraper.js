@@ -86,7 +86,7 @@ const weekToJSON = async (dateString = "today") => {
     }); // {MeetingObject} spec
   }
 
-  weekObject = {
+  const weekObject = {
     meetingObjects: meetingObjects,
     sundayDate: sundayThisWeek(parseDate(dateString, "yyyy-mm-dd")),
   }; // {WeekObject} spec
@@ -205,6 +205,7 @@ const scraperSecondPass = (weeks, coursesInfo) => {
      */
     const timeRangeRepr = (timeRangeString, format) => {
       let ARBITRARY_DATE = new Date();
+      let timeRange;
       if (format == "week") {
         // "hh:mm - hh:mm pm" (first am/pm is ommitted)
         timeRange = getTimes(timeRangeString, ARBITRARY_DATE); // long string that is dumb. we will cut it down >:)
@@ -223,7 +224,7 @@ const scraperSecondPass = (weeks, coursesInfo) => {
     // First, set up model week hash table
     // ###################################
     let modelWeekHT = {}; // empty json object (hash table)
-    for (day = 0; day < 7; day++) {
+    for (let day = 0; day < 7; day++) {
       // for day in a week
 
       // console.log(coursesInfo) // debug
@@ -232,8 +233,8 @@ const scraperSecondPass = (weeks, coursesInfo) => {
         // console.log(course) // debug
         if (course.daysOfWeek[day]) {
           // if the course has a meeting on this day, add the course to today's hash table
-          timeRange = timeRangeRepr(course.timeRange, "coursesInfo"); // single standardized string representing the timeRange
-          hash = [day, timeRange, course.courseNum].join("-");
+          const timeRange = timeRangeRepr(course.timeRange, "coursesInfo"); // single standardized string representing the timeRange
+          const hash = [day, timeRange, course.courseNum].join("-");
           modelWeekHT[hash] = { course: course, day: day }; // content of hash table: pointer to the course object
         }
         // hash table. hash is based on day, time range, course num. value is pointer to the course object
@@ -266,7 +267,7 @@ const scraperSecondPass = (weeks, coursesInfo) => {
         if (thisWeekHT[hash] == null) {
           let dayOfWeek = modelWeekHT[hash].day;
           // console.log(dayOfWeek)
-          excludedDate = new Date(week.sundayDate.getTime()); // make copy of the sunday
+          const excludedDate = new Date(week.sundayDate.getTime()); // make copy of the sunday
           excludedDate.setDate(excludedDate.getDate() + dayOfWeek); // then shift the date to the correct day of week
           // console.log(excludedDate)
 
@@ -283,7 +284,7 @@ const scraperSecondPass = (weeks, coursesInfo) => {
         if (modelWeekHT[hash] == null) {
           // if this meeting doesn't appear in the model week
           console.log(`[GG] Additional meeting found! hash: ${hash}`);
-          additionalMeeting = thisWeekHT[hash];
+          const additionalMeeting = thisWeekHT[hash];
           console.log(`[GG] date: ${additionalMeeting.date}$`);
           additionalMeetings.push(additionalMeeting);
         }
@@ -338,8 +339,8 @@ const scrapeASemester = async (sampleDateString = "today") => {
   let coursesInfo = await Promise.all(coursesInfoPromises); // concurrency, yo!
 
   // 3: loop through week by week and do ...stuff
-  startDate = endDate = coursesInfo[0].dateRange[0];
-  endDate = new Date(coursesInfo[0].dateRange[1].getTime()); // a copy, so the course keeps its real last day
+  const startDate = coursesInfo[0].dateRange[0];
+  const endDate = new Date(coursesInfo[0].dateRange[1].getTime()); // a copy, so the course keeps its real last day
   endDate.setDate(endDate.getDate() + 7); // pad an extra week onto endDate so we can be sure we got everything
 
   // for loop from startDate to endDate. step size is one week
