@@ -9,6 +9,10 @@ window.addEventListener("message", (event) => {
     // open the url in a new tab
     return window.open(event.data.url, "_blank");
   }
+  // the "no data" page asks who is reporting, so bug reports can be followed up on
+  if (event.origin === BASE_URL && event.data?.requestEmail) {
+    event.source.postMessage({ email: getInternetId() }, BASE_URL);
+  }
 });
 
 // a debounce function to prevent the findCourses function from being called too many times
@@ -78,14 +82,6 @@ const prependFrame = (url, elem, direction = "prepend") => {
   frameContainer.attachShadow({ mode: "open" }).append(...frameContainer.childNodes);
   frame.src = url.replace(/ /g, "");
   elem[direction](frameContainer);
-  let interval = setInterval(() => {
-    console.log("[GG] sending message to iframe");
-    if (!frame.contentWindow) {
-      clearInterval(interval);
-      return;
-    }
-    frame.contentWindow.postMessage({ email: getInternetId() }, "*");
-  }, 1000);
 };
 
 // if we need to go the other way, we can use this function (append instead of prepend)
