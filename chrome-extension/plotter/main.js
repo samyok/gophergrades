@@ -245,21 +245,7 @@ async function updateMap() {
   //this await is necessary despite saying it's not idk it's async bro
   const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term)
 
-  // sift through returned sections to get sections needed for the day selected
-  const day_sections = []
-  //yeah the order is different on purpose oh god this is so awful
-  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  section_data.forEach(section => {
-    // i am disgusted by and ashamed of this
-    if (section.days[days.indexOf(daySelected)])
-      day_sections.push(section);
-  })
-  //sort by start time to plot schedule in order
-  day_sections.sort((a, b) => a.startTime - b.startTime)
-  //map back onto PlotterSections for the plotter to use
-  const sections = day_sections.map(s => {
-    return schedule.sections.find(ps => ps.id === s.id)
-  })
+  const sections = getDaySections(schedule.sections, section_data, daySelected)
   //maybe this object stuff is kinda gross, where should this parsing go
   schedule.sections = sections
 
@@ -303,6 +289,34 @@ async function updateMap() {
     log("sections without locations: " + invalidSections.length)
     reportNode.textContent = `Warning: ${invalidSections.length} sections do not have a location`
   }
+}
+
+/**
+ * picks out the sections that meet on a day, in the order they are attended
+ *
+ * @param plotterSections{PlotterSection[]} sections scraped from the page
+ * @param sectionData{SBSection[]} the same sections' meetings from the API
+ * @param day{string} name of the day
+ * @returns {PlotterSection[]} the day's sections, each where it meets that day
+ */
+function getDaySections(plotterSections, sectionData, day) {
+  //the API's week starts on Monday, unlike the day buttons
+  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const dayIndex = days.indexOf(day)
+
+  return sectionData
+      .map(section => ({id: section.id, meeting: section.meetingOn(dayIndex)}))
+      .filter(({meeting}) => meeting)
+      //sort by start time to plot schedule in order
+      .sort((a, b) => a.meeting.startTime - b.meeting.startTime)
+      .map(({id, meeting}) => {
+        const {location, color} = plotterSections.find(ps => ps.id === id)
+        //the page scrape keeps one location per section; another day's meeting
+        // can be in a different building
+        const dayLocation =
+            locations.find(loc => loc.location === meeting.building) ?? location
+        return new PlotterSection(id, dayLocation, color)
+      })
 }
 
 /**

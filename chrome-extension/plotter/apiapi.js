@@ -62,18 +62,42 @@ class SBAPI {
         meetings,
     } = data;
 
-    //todo replace with foreach for multiple meetings per section
-    const {
-        start_time,
-        end_time,
-        // bools representing whether a class takes place on a given weekday
-        monday, tuesday, wednesday, thursday, friday, saturday, sunday,
-      // a section with no meeting time (e.g. arranged or async) meets on no day
-    } = meetings[0] ?? {};
-    //gather meeting info from meetings object
-    const days = [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+    // a row with a single date is a one-off such as an exam, not a weekly class
+    const weeklyMeetings = meetings
+        .filter(meeting => meeting.start_date !== meeting.end_date)
+        .map(meeting => {
+          const {
+              start_time,
+              end_time,
+              room,
+              // bools representing whether a class takes place on a given weekday
+              monday, tuesday, wednesday, thursday, friday, saturday, sunday,
+          } = meeting
+          const days = [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
 
-    return new SBSection(id, days, start_time, end_time)
+          return new SBMeeting(days, start_time, end_time, room?.building)
+        })
+
+    return new SBSection(id, weeklyMeetings)
+  }
+}
+
+/**
+ * one weekly meeting of a section; a section has one for each set of days that
+ * share a time and place (e.g. a lecture on MWF plus one on Th)
+ */
+class SBMeeting {
+  /**
+   * @param days{boolean[]} whether it takes place on each weekday, from Monday
+   * @param startTime{int} start time in seconds since midnight
+   * @param endTime{int} end time in seconds since midnight
+   * @param building{?string} name of the building it takes place in
+   */
+  constructor(days, startTime, endTime, building) {
+    this.days = days
+    this.startTime = startTime
+    this.endTime = endTime
+    this.building = building
   }
 }
 
@@ -84,16 +108,19 @@ class SBAPI {
 class SBSection {
   /**
    * @param id{int}
-   * @param days{boolean[]}
-   * @param startTime{int} start time in seconds since midnight
-   * @param endTime{int} end time in seconds since midnight
+   * @param meetings{SBMeeting[]} empty for a section with no meeting time
+   * (e.g. arranged or async)
    */
-  constructor(id, days, startTime, endTime) {
+  constructor(id, meetings) {
     this.id = id
-    this.days = days
-    //only works for sections with a meeting time/location
-    // (the overwhelming majority of classes, but not all unfortunately)
-    this.startTime = startTime
-    this.endTime = endTime
+    this.meetings = meetings
+  }
+
+  /**
+   * @param day{int} weekday index, from Monday
+   * @returns {?SBMeeting} the section's meeting on that day, if it has one
+   */
+  meetingOn(day) {
+    return this.meetings.find(meeting => meeting.days[day])
   }
 }
