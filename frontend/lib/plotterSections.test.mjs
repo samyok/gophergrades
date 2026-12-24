@@ -184,3 +184,15 @@ test("two meetings of a class on one day are both drawn, in time order", async (
     [101, "Ford Hall"],
   ]);
 });
+
+test("a meeting split into two parts of the term is drawn once", async () => {
+  const split = {
+    id: 17891,
+    meetings: [
+      { ...meeting, end_date: 1790830800000 },
+      { ...meeting, start_date: 1791003600000 },
+    ],
+  };
+
+  assert.deepEqual(await stopsOn("Monday", [split]), [[17891, "Lind Hall"]]);
+});

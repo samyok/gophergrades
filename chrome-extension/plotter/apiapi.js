@@ -121,6 +121,9 @@ class SBSection {
    * @returns {?SBMeeting} the section's meeting on that day, if it has one
    */
   meetingsOn(day) {
-    return this.meetings.filter(meeting => meeting.days[day])
+    const onDay = this.meetings.filter(meeting => meeting.days[day])
+    // the API splits a meeting into one row per part of the term, e.g. around an exam
+    return onDay.filter((meeting, i) =>
+        onDay.findIndex(other => other.startTime === meeting.startTime) === i)
   }
 }
