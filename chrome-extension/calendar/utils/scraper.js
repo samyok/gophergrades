@@ -268,7 +268,7 @@ const scraperSecondPass = (weeks, coursesInfo) => {
           const { course, day: dayOfWeek } = modelWeekHT[hash];
           // console.log(dayOfWeek)
           const excludedDate = new Date(week.sundayDate.getTime()); // make copy of the sunday
-          excludedDate.setDate(excludedDate.getDate() + dayOfWeek); // then shift the date to the correct day of week
+          excludedDate.setUTCDate(excludedDate.getUTCDate() + dayOfWeek); // then shift the date to the correct day of week
           // console.log(excludedDate)
 
           // a course only misses a meeting between its own first and last day
@@ -365,18 +365,18 @@ const scrapeASemester = async (sampleDateString = "today") => {
     const startDate = new Date(
       Math.min(...coursesInfo.map((course) => course.dateRange[0]))
     );
-    startDate.setDate(startDate.getDate() - 7);
+    startDate.setUTCDate(startDate.getUTCDate() - 7);
     const endDate = new Date(
       Math.max(...coursesInfo.map((course) => course.dateRange[1]))
     );
-    endDate.setDate(endDate.getDate() + 7);
+    endDate.setUTCDate(endDate.getUTCDate() + 7);
 
     // `date` is a date lying in the week of interest. step size is one week
     const newWeeksPromises = [];
     for (
       let date = startDate;
       date <= endDate;
-      date.setDate(date.getDate() + 7)
+      date.setUTCDate(date.getUTCDate() + 7)
     ) {
       if (!weeksBySunday.has(sundayThisWeek(date).getTime())) {
         newWeeksPromises.push(weekToJSON(formatDate(date, "yyyy-mm-dd")));
