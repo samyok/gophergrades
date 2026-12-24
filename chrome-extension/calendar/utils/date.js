@@ -108,7 +108,7 @@ const sundayThisWeek = (date) => {
  * @returns {Array<boolean>} Sunday is index 0, Monday 1, etc.
  */
 const daysOfWeekToArray = (daysOfWeekString) => {
-  let patterns = [/S([^a]||$)/, /M/, /T[^h]/, /W/, /Th/, /F/, /Sa/];
+  let patterns = [/S(?!a)/, /M/, /T[^h]/, /W/, /Th/, /F/, /Sa/];
   return patterns.map((p) => !(daysOfWeekString.search(p) === -1)); // this is so fancy
 };
 
