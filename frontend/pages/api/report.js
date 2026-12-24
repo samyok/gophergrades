@@ -1,23 +1,19 @@
 import { MessageBuilder, Webhook } from "discord-webhook-node";
+import { reportEmbed } from "../../lib/reportEmbed.mjs";
 
 const hook = new Webhook(process.env.DISCORD_WEBHOOK);
 
 export default async (req, res) => {
-  const { body } = req;
-  const { url, email, source } = body;
+  const report = reportEmbed(req.body);
 
-  if (!url) {
+  if (!report) {
     res.status(400).end();
     return;
   }
 
   const embed = new MessageBuilder()
-    .setTitle(`Missing URL: https://umn.lol${url}`)
-    .setDescription(
-      `Reported by ${email ? `${email}@umn.edu` : "unknown"} on the ${
-        source ?? "??"
-      }`
-    )
+    .setTitle(report.title)
+    .setDescription(report.description)
     .setColor(0x5b0013)
     .setTimestamp();
 
