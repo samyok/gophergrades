@@ -175,7 +175,7 @@ Object.entries(INVISIBLE_CHARACTERS).forEach(([name, invisible]) => {
   });
 });
 
-test("a name stored with a doubled space is found", async () => {
+test("a name typed with a doubled space is found", async () => {
   assert.deepEqual(await departmentCodes("English: Literature"), ["ENGL"]);
   assert.deepEqual(await departmentCodes("English:  Literature"), ["ENGL"]);
 });
