@@ -291,13 +291,13 @@ test("a merged instructor is found by the name that was merged away", async () =
     "Laura de Oliveira": "Laura Batista de Oliveira",
     "Vanessa Gonzalez": "Vanessa R. Gonzalez",
   };
-  const found = await Promise.all(Object.keys(keptNames).map(instructorNames));
-
-  assert.deepEqual(
-    found.map((names, index) =>
-      names.includes(Object.values(keptNames)[index])
-    ),
-    [true, true, true, true]
+  await Promise.all(
+    Object.entries(keptNames).map(async ([mergedName, keptName]) => {
+      assert.ok(
+        (await instructorNames(mergedName)).includes(keptName),
+        `${mergedName} finds ${keptName}`
+      );
+    })
   );
   assert.deepEqual(await instructorNames("Eunha Wood"), ["Eunha Jeong Wood"]);
 });
