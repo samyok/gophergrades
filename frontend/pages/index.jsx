@@ -110,7 +110,7 @@ const Home = () => {
               alignSelf={"center"}
             >
               <chakra.img
-                src={"images/Goldy.png"}
+                src={"images/Goldy.webp"}
                 alt={""}
                 style={{
                   aspectRatio: "1762/1403",
