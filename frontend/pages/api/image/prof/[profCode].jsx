@@ -1,5 +1,5 @@
 import { ImageResponse } from "@vercel/og";
-import { gpaSummary } from "../../../../lib/gpa.mjs";
+import { gpaSummary, sumGrades } from "../../../../lib/gpa.mjs";
 import Stats from "../../../../components/Stats";
 import { DATA_CACHE_CONTROL } from "../../../../lib/cacheControl.mjs";
 import { fetchPreviewData } from "../../../../lib/previewData.mjs";
@@ -29,18 +29,7 @@ export default async function handler(req) {
 
   // calculate the average GPA:
 
-  const grades = profData.distributions.reduce(
-    (acc, curr) => ({
-      ...acc,
-      ...Object.fromEntries(
-        Object.entries(curr.grades).map(([key, val]) => [
-          key,
-          (acc[key] || 0) + val,
-        ])
-      ),
-    }),
-    {}
-  );
+  const grades = sumGrades(profData.distributions.map((dist) => dist.grades));
 
   const { averageGPA, averageGradeLetter } = gpaSummary(grades);
 

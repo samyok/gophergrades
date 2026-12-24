@@ -15,6 +15,20 @@ export const GPA_MAP = {
 };
 
 /**
+ * Adds up maps of grade to student count, grade by grade. Grades keep the
+ * order in which they first appear.
+ */
+export const sumGrades = (gradeMaps) => {
+  const total = {};
+  gradeMaps.forEach((grades) => {
+    Object.entries(grades).forEach(([grade, count]) => {
+      total[grade] = (total[grade] || 0) + count;
+    });
+  });
+  return total;
+};
+
+/**
  * Average GPA (to 3 decimals) and the letter closest to it, from a map of
  * grade to student count. Grades without a GPA value (S, N, P, W, ...) are
  * ignored; with no letter grades at all, `averageGPA` is "NaN".
