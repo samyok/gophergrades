@@ -1,3 +1,5 @@
+import { disabledPages } from "./disabledPages.mjs";
+
 const BASE_URL = "https://umn.lol";
 
 /** @param {{ toString: () => string }} id */
@@ -33,3 +35,10 @@ export const deptUrl = (dept) =>
   `${BASE_URL}/dept/${cleanPrimaryID(dept.dept_abbr)}/${cleanDescription(
     dept.dept_name
   )}`;
+
+/** @param {string} url */
+export const isDisabledUrl = (url) =>
+  disabledPages.some(
+    (page) =>
+      url === `${BASE_URL}${page}` || url.startsWith(`${BASE_URL}${page}/`)
+  );
