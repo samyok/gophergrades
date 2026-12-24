@@ -3,9 +3,9 @@ import {
   Box,
   Collapse,
   Divider,
+  Flex,
   Heading,
   Link as ChakraLink,
-  Stack,
   Tag,
   Text,
   useMediaQuery,
@@ -159,7 +159,7 @@ export default function Class({ classData, staticFilter }) {
             <DepartmentButton deptAbbr={deptAbbr} />
             {classNumber}: {classDesc}
           </Heading>
-          <Stack direction={["column", "row"]} mt={1} spacing={2} wrap={"wrap"}>
+          <Flex mt={1} gap={2} wrap={"wrap"}>
             {creditMin !== null && (
               <Tag size={"md"}>
                 {creditMin + (creditMax > creditMin ? `-${creditMax}` : "")}{" "}
@@ -167,7 +167,7 @@ export default function Class({ classData, staticFilter }) {
               </Tag>
             )}
             {libEdTags}
-          </Stack>
+          </Flex>
           <Text mt={4} mb={2} fontSize={"sm"}>
             {onestopDesc}
           </Text>
