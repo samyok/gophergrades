@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BAR_GRADES } from "../../lib/letterTo";
+import { SHRINK_TO_FIT } from "./shrinkToFit";
 
 export const BarChart = ({ distribution, isMobile = true }) => {
   const { isSummary } = distribution;
@@ -57,8 +58,8 @@ export const BarChart = ({ distribution, isMobile = true }) => {
 
   const handleMouseMove = (event) => {
     const { clientX } = event;
-    const { left } = event.currentTarget.getBoundingClientRect();
-    const x = clientX - left;
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const x = ((clientX - left) * BAR_GRAPH_WIDTH) / width;
     const barIndex = Math.floor(x / barWidth);
     setHoveredGrade(barIndex);
   };
@@ -67,6 +68,8 @@ export const BarChart = ({ distribution, isMobile = true }) => {
     <svg
       height={BAR_GRAPH_HEIGHT + BOTTOM_MARGIN}
       width={BAR_GRAPH_WIDTH}
+      viewBox={`0 0 ${BAR_GRAPH_WIDTH} ${BAR_GRAPH_HEIGHT + BOTTOM_MARGIN}`}
+      style={SHRINK_TO_FIT}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
