@@ -28,7 +28,13 @@ const deliver = (message) => {
   vm.runInNewContext(sidebarScript, {
     window,
     console: { log: () => {} },
-    chrome: { runtime: { getURL: (path) => path } },
+    chrome: {
+      runtime: { getURL: (path) => path },
+      storage: {
+        sync: { get: async () => ({}) },
+        onChanged: { addListener: () => {} },
+      },
+    },
     document: { querySelector: (selector) => elements[selector] },
     MutationObserver: function MutationObserver() {
       this.observe = () => {};
