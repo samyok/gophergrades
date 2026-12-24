@@ -2,6 +2,7 @@ import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
 import { CLASS_CODE_MATCHES_SQL, toClassCode } from "./classQueries.mjs";
 import {
+  DEPARTMENT_CLASS_CARDS_SQL,
   DEPARTMENT_INFO_SQL,
   EVERY_DEPARTMENT_SQL,
 } from "./departmentQueries.mjs";
@@ -198,6 +199,16 @@ export const getClassDistribtionsInDept = async (deptCode) => {
   };
 
   const rows = await promisedQuery(sql, params);
+
+  return rows.map(parseJSONFromRow);
+};
+
+export const getClassCardsInDept = async (deptCode) => {
+  const params = {
+    $dept_code: deptCode.toUpperCase(),
+  };
+
+  const rows = await promisedQuery(DEPARTMENT_CLASS_CARDS_SQL, params);
 
   return rows.map(parseJSONFromRow);
 };

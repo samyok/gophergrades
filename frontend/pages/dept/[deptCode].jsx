@@ -11,7 +11,7 @@ import PageLayout from "../../components/Layout/PageLayout";
 import { deptUrl } from "../../lib/sitemapUrls.mjs";
 import { departmentDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
-import { getClassDistribtionsInDept, getDeptInfo } from "../../lib/db";
+import { getClassCardsInDept, getDeptInfo } from "../../lib/db";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
@@ -149,7 +149,7 @@ export async function getServerSideProps({ res, params }) {
     };
   }
 
-  const distributions = await getClassDistribtionsInDept(deptCode);
+  const distributions = await getClassCardsInDept(deptCode);
 
   return {
     props: {
