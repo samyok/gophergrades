@@ -114,3 +114,50 @@ test("a failed scrape stops the export after the alert", async () => {
   assert.equal(alerts.length, 1);
   assert.deepEqual(sentMessages, []);
 });
+
+test("scraping and exporting a schedule creates no global variables", async () => {
+  // One course listed for Wednesdays whose only scraped meeting is a Monday:
+  // every week has an excluded date and an additional meeting.
+  const cells = {
+    "Days and Times": "---W--- 09:05 AM - 09:55 AM",
+    "Meeting Dates": "09/08/2025 - 09/15/2025",
+    Room: " Keller Hall 3-210 ",
+  };
+  const row = {
+    querySelector: (selector) => ({
+      innerText: cells[selector.match(/data-th=["'](.*)["']/)[1]],
+    }),
+  };
+  const meetings = [
+    meetingElement(["Lecture", "09:05 - 09:55 AM", " Keller Hall 3-210 "]),
+  ];
+  const page = {
+    querySelector: (selector) =>
+      selector === ".myu_calendar"
+        ? { querySelectorAll: () => meetings }
+        : { querySelector: () => ({ querySelectorAll: () => [row] }) },
+  };
+  const context = loadCalendarScripts({
+    document: { createElement: () => page },
+  });
+  const globalsBefore = Object.keys(context);
+
+  const exported = await vm.runInContext(
+    `scrapeASemester("2025-09-08").then((scrape) => {
+      const portable = dataToExportJSON(scrape);
+      return [
+        scrape.coursesInfo[0].excludedDates.length,
+        scrape.additionalMeetings.length,
+        dataToRecurringICS(scrape),
+        createData(scrape),
+        portableToIcsBlob(portable),
+        formatDaysOfWeek(scrape.coursesInfo[0].daysOfWeek, "MO,"),
+      ];
+    })`,
+    context
+  );
+
+  const [excludedDates, additionalMeetings] = exported;
+  assert.deepEqual([excludedDates, additionalMeetings], [3, 3]);
+  assert.deepEqual(Object.keys(context), globalsBefore);
+});

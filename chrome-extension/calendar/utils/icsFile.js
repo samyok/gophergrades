@@ -161,7 +161,7 @@ RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=${recurrenceEndDate};BYDAY=${formatDaysOfWeek(co
 
   let eventStartTime = parseTime(courseData.timeRange.split(" - ")[0]);
   // Now add the excluded dates
-  for (excludedDate of courseData.excludedDates) {
+  for (const excludedDate of courseData.excludedDates) {
     accum += `EXDATE:${formatDateWithTime(
       eventStartTime.hour,
       eventStartTime.min,
@@ -205,7 +205,7 @@ const courseToExportJSON = (courseData) => {
     uID: createUniqueId(courseData.term, courseData.courseNum),
   };
 
-  for (excludedDate of courseData.excludedDates) {
+  for (const excludedDate of courseData.excludedDates) {
     let exDateString = formatDateWithTime(
       eventStartTime.hour,
       eventStartTime.min,
@@ -288,12 +288,12 @@ X-WR-TIMEZONE:America/Chicago
 const dataToRecurringICS = (scrapedData) => {
   console.log("[GG] Composing ics file...");
   let outputString = icsHeader.slice(); // `slice()` is to make a copy? check if it's necessary
-  for (courseInfo of scrapedData.coursesInfo) {
+  for (const courseInfo of scrapedData.coursesInfo) {
     outputString += createRecurringVEVENT(courseInfo);
   }
 
   // add additional dates
-  for (additionalMeeting of scrapedData.additionalMeetings) {
+  for (const additionalMeeting of scrapedData.additionalMeetings) {
     outputString += createVEVENT(additionalMeeting);
   }
 
@@ -309,10 +309,10 @@ const dataToRecurringICS = (scrapedData) => {
  */
 const dataToExportJSON = (scrapedData) => {
   let result = { courses: [], additionalMeetings: [] };
-  for (courseInfo of scrapedData.coursesInfo) {
+  for (const courseInfo of scrapedData.coursesInfo) {
     result.courses.push(courseToExportJSON(courseInfo));
   }
-  for (meeting of scrapedData.additionalMeetings) {
+  for (const meeting of scrapedData.additionalMeetings) {
     result.additionalMeetings.push(meetingToExportJSON(meeting));
   }
   return result;
@@ -329,8 +329,8 @@ function createData(scrapedData) {
   //creates ics file string
   console.log("[GG] Started createData");
   let ouputString = icsHeader;
-  for (week of scrapedData.weeks) {
-    for (classEvent of week.meetingObjects) {
+  for (const week of scrapedData.weeks) {
+    for (const classEvent of week.meetingObjects) {
       ouputString += createVEVENT(classEvent);
     }
   }
@@ -350,7 +350,7 @@ function portableToIcsBlob(portable) {
   let blob = icsHeader.slice();
   
   // regular vevents (includes excluded dates)
-  for (course of portable.courses) {
+  for (const course of portable.courses) {
     blob += `BEGIN:VEVENT
 DTSTART:${course.calendarStrings.dtStart}
 DTEND:${course.calendarStrings.dtEnd}
@@ -364,7 +364,7 @@ END:VEVENT
 `;
   }
   // additional meetings
-  for (additionalMeeting of portable.additionalMeetings) {
+  for (const additionalMeeting of portable.additionalMeetings) {
       blob += `BEGIN:VEVENT
 DTSTART:${additionalMeeting.calendarStrings.dtStart}
 DTEND:${additionalMeeting.calendarStrings.dtEnd}
