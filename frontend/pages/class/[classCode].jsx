@@ -70,6 +70,11 @@ export default function Class({ classData, staticFilter }) {
     handleChange,
   } = useSearch();
 
+  // Sections with no named instructor are filed under this placeholder.
+  const hasUnknownInstructor = distributions.some(
+    (dist) => dist.professor_name === "Unknown Instructor"
+  );
+
   const totalDistributions = distributionsToCards(
     [
       {
@@ -78,7 +83,9 @@ export default function Class({ classData, staticFilter }) {
         title: "All Instructors",
         distribution_id: classData.id,
         isSummary: true,
-        info: "This total also includes data from semesters with unknown instructors.",
+        info: hasUnknownInstructor
+          ? "This total also includes data from semesters with unknown instructors."
+          : undefined,
       },
     ],
     isMobile,
