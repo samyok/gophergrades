@@ -97,11 +97,7 @@
   display: none;
 }
 
-/* Stays open while keyboard focus is inside; a colour focused by a mouse click
-   keeps it open only while hovered. */
-.color-switcher:focus + .color-picker,
-.color-picker:hover,
-.color-switcher-container:focus-within:not(:has(.color:focus:not(:focus-visible))) .color-picker {
+.color-switcher-container:focus-within .color-picker, .color-picker:hover {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -117,6 +113,11 @@
   /*box-shadow: var(--event-color) 1px 0 4px;*/
   outline: var(--event-color) 1px solid;
   padding: 5px;
+}
+
+/* A colour focused by a mouse click keeps the picker open only while hovered. */
+.color-picker:has(.color:focus:not(:focus-visible)):not(:hover) {
+  display: none;
 }
 
 .color-picker .color {
