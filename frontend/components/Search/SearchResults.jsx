@@ -1,7 +1,9 @@
 import {
+  Button,
   Collapse,
   Heading,
   Spinner,
+  Text,
   useMediaQuery,
   VStack,
 } from "@chakra-ui/react";
@@ -87,9 +89,26 @@ const Professors = ({ searchResults, onClick }) => {
   );
 };
 
+const SearchError = ({ onRetry }) => (
+  <VStack role={"alert"} spacing={3} pt={4} align={"start"}>
+    <Heading size={"md"}>We couldn&rsquo;t load your results.</Heading>
+    <Text>Something went wrong. Your search is still here.</Text>
+    <Button
+      onClick={onRetry}
+      size={"sm"}
+      variant={"outline"}
+      colorScheme={"blackAlpha"}
+      color={"rgb(91, 0, 19)"}
+    >
+      Try again
+    </Button>
+  </VStack>
+);
+
 export default function SearchResults({
   search,
   searchResults,
+  onRetry,
   pageShown: [showPage, setShowPage],
 }) {
   const clickHandler = () => {
@@ -139,8 +158,9 @@ export default function SearchResults({
             setShowAlert={setShowAlert}
           />
         </Collapse>
+        {searchResults?.success === false && <SearchError onRetry={onRetry} />}
         {/* no results box: */}
-        {searchResults !== null &&
+        {searchResults?.success &&
           searchResults.data.classes.length +
             searchResults.data.professors.length +
             searchResults.data.departments.length ===
