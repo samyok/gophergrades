@@ -237,5 +237,85 @@ class StripProfessorNamePunctuationTest(unittest.TestCase):
         self.assertEqual(stored, {**names, 1: "Meixi"})
 
 
+class MergeProfessorsSplitByMiddleNameTest(unittest.TestCase):
+    def test_names_that_share_a_class_become_the_fuller_name_with_every_term(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(course_num):
+            return ClassDistribution(campus="UMNTC", dept_abbr="ANTH", course_num=course_num, class_desc="Anthropology", total_students=0, total_grades={})
+
+        def taught(class_dist, terms):
+            return Distribution(
+                classdist=class_dist,
+                term_dists=[TermDistribution(term=term, students=sum(grades.values()), grades=grades) for term, grades in terms.items()],
+            )
+
+        rmp = "https://www.ratemyprofessors.com/professor/"
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="ANTH", dept_name="Anthropology"))
+            shared, seminar, survey, methods = new_class("1914W"), new_class("8001"), new_class("1001"), new_class("3002")
+            session.add_all(
+                [
+                    Professor(id=1, name="Gloria Raheja", RMP_score=1.9, RMP_link=rmp + "1", dists=[taught(shared, {1179: {"A": 10}, 1183: {"A": 2}})]),
+                    Professor(
+                        id=2,
+                        name="Gloria Goodwin Raheja",
+                        RMP_score=0.0,
+                        RMP_link=rmp + "2",
+                        dists=[taught(shared, {1183: {"A": 7, "B": 1}}), taught(seminar, {1203: {"A": 5}})],
+                    ),
+                    # Shares no class with either Matthew Johnson with a middle name, only a department.
+                    Professor(id=3, name="Matthew Johnson", dists=[taught(survey, {1183: {"B": 30}})]),
+                    Professor(id=4, name="Matthew Sikkink Johnson", dists=[taught(methods, {1183: {"A": 9}})]),
+                    # Shares a class with two fuller names, so which one it is cannot be told.
+                    Professor(id=5, name="Ana Rodriguez", dists=[taught(survey, {1193: {"A": 4}})]),
+                    Professor(id=6, name="Ana Maria Rodriguez", dists=[taught(survey, {1193: {"A": 6}})]),
+                    Professor(id=7, name="Ana Dalla Rodriguez", dists=[taught(survey, {1203: {"A": 8}})]),
+                    # A different middle name is a different person.
+                    Professor(id=8, name="Gloria Jean Raheja", dists=[taught(seminar, {1203: {"C": 3}})]),
+                    Professor(id=9, name="laura de oliveira", RMP_score=3.5, RMP_link=rmp + "9", dists=[taught(methods, {1213: {"A": 1}})]),
+                    Professor(id=10, name="Laura Batista de Oliveira", RMP_score=4.1, RMP_link=rmp + "10", dists=[taught(methods, {1223: {"A": 2}})]),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "b6e2f4a81d93_merge_professors_split_by_middle_name.py")
+
+        with Session(engine) as session:
+            professors = {
+                prof.id: (
+                    prof.name,
+                    prof.RMP_score,
+                    prof.RMP_link,
+                    {
+                        dist.classdist.course_num: {term_dist.term: (term_dist.students, term_dist.grades) for term_dist in dist.term_dists}
+                        for dist in prof.dists
+                    },
+                )
+                for prof in session.query(Professor)
+            }
+            self.assertEqual(
+                professors,
+                {
+                    2: (
+                        "Gloria Goodwin Raheja",
+                        1.9,
+                        rmp + "1",
+                        {"1914W": {1179: (10, {"A": 10}), 1183: (10, {"A": 9, "B": 1})}, "8001": {1203: (5, {"A": 5})}},
+                    ),
+                    3: ("Matthew Johnson", None, None, {"1001": {1183: (30, {"B": 30})}}),
+                    4: ("Matthew Sikkink Johnson", None, None, {"3002": {1183: (9, {"A": 9})}}),
+                    5: ("Ana Rodriguez", None, None, {"1001": {1193: (4, {"A": 4})}}),
+                    6: ("Ana Maria Rodriguez", None, None, {"1001": {1193: (6, {"A": 6})}}),
+                    7: ("Ana Dalla Rodriguez", None, None, {"1001": {1203: (8, {"A": 8})}}),
+                    8: ("Gloria Jean Raheja", None, None, {"8001": {1203: (3, {"C": 3})}}),
+                    10: ("Laura Batista de Oliveira", 4.1, rmp + "10", {"3002": {1213: (1, {"A": 1}), 1223: (2, {"A": 2})}}),
+                },
+            )
+            self.assertEqual(session.query(Distribution).count(), 9)
+            self.assertEqual(session.query(TermDistribution).count(), 11)
+
+
 if __name__ == "__main__":
     unittest.main()

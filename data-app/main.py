@@ -30,7 +30,11 @@ if __name__ == "__main__":
     print("[MAIN] Adding Instructors")
     # Add All Instructors Including an "Unknown Instructor" for non-attributed values to the Database
     # Every row then carries the stored spelling of its instructor, so one person is one group below.
-    df["NAME"] = df["NAME"].map(Process.process_profs(df["NAME"].unique()))
+    classes_taught = {
+        name: set(zip(rows["CAMPUS"], rows["SUBJECT"], rows["CATALOG_NBR"].astype(str)))
+        for name, rows in df.groupby("NAME")
+    }
+    df["NAME"] = df["NAME"].map(Process.process_profs(df["NAME"].unique(), classes_taught))
 
     session = Session()
     if session.query(Professor).filter(Professor.name == "Unknown Instructor").first() == None:

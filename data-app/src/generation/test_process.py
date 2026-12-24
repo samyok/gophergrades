@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from db.Models import Base, DepartmentDistribution, Distribution, Professor
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Professor
 from src.generation.process import Process
 
 
@@ -26,7 +26,7 @@ def class_rows(name, term):
     )
 
 
-class ProfessorLetterCaseTest(unittest.TestCase):
+class ProfessorTestCase(unittest.TestCase):
     def setUp(self):
         engine = create_engine("sqlite://", poolclass=StaticPool)
         Base.metadata.create_all(engine)
@@ -43,6 +43,8 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         with self.Session() as session:
             return [prof.name for prof in session.query(Professor).order_by(Professor.id)]
 
+
+class ProfessorLetterCaseTest(ProfessorTestCase):
     def test_a_name_in_another_letter_case_is_the_same_professor(self):
         names = ["Neil McKay", "Neil Mckay", "NEIL MCKAY", "Neil Mackay", "María Muñiz", "MARÍA MUÑIZ"]
 
@@ -102,6 +104,74 @@ class ProfessorLetterCaseTest(unittest.TestCase):
             self.assertEqual(dist.prof.name, "Neil McKay")
             self.assertEqual([(term_dist.term, term_dist.students) for term_dist in dist.term_dists], [(1239, 24)])
             self.assertEqual(dist.term_dists[0].grades, {"A": 16, "B": 8})
+
+
+class ProfessorMiddleNameTest(ProfessorTestCase):
+    DAKO3123 = ("UMNTC", "DAKO", "3123")
+    DAKO1101 = ("UMNTC", "DAKO", "1101")
+
+    def store(self, name, subject, catalog_nbr):
+        with self.Session() as session:
+            class_dist = ClassDistribution(campus="UMNTC", dept_abbr=subject, course_num=catalog_nbr, class_desc="Class", total_students=0, total_grades={})
+            session.add(Professor(name=name, dists=[Distribution(classdist=class_dist)]))
+            session.commit()
+
+    def test_a_name_without_the_middle_name_of_a_professor_of_the_same_class_is_that_professor(self):
+        self.store("David Cram Helwich", "DAKO", "3123")
+
+        spellings = Process.process_profs(["DAVID HELWICH"], {"DAVID HELWICH": {self.DAKO3123}})
+
+        self.assertEqual(spellings, {"DAVID HELWICH": "David Cram Helwich"})
+        self.assertEqual(self.professor_names(), ["David Cram Helwich"])
+
+    def test_a_name_with_a_middle_name_added_is_the_stored_professor_of_the_same_class(self):
+        self.store("Laura de Oliveira", "DAKO", "3123")
+
+        spellings = Process.process_profs(["Laura Batista de Oliveira"], {"Laura Batista de Oliveira": {self.DAKO3123, self.DAKO1101}})
+
+        self.assertEqual(spellings, {"Laura Batista de Oliveira": "Laura de Oliveira"})
+        self.assertEqual(self.professor_names(), ["Laura de Oliveira"])
+
+    def test_a_name_that_shares_no_class_is_another_professor(self):
+        self.store("Matthew Sikkink Johnson", "DAKO", "3123")
+
+        spellings = Process.process_profs(["Matthew Johnson"], {"Matthew Johnson": {self.DAKO1101}})
+
+        self.assertEqual(spellings, {"Matthew Johnson": "Matthew Johnson"})
+        self.assertEqual(self.professor_names(), ["Matthew Sikkink Johnson", "Matthew Johnson"])
+
+    def test_another_middle_name_or_last_name_is_another_professor(self):
+        self.store("David Cram Helwich", "DAKO", "3123")
+        names = ["David Lee Helwich", "David Cram", "Cram Helwich", "Helwich David"]
+
+        spellings = Process.process_profs(names, dict.fromkeys(names, {self.DAKO3123}))
+
+        self.assertEqual(spellings, dict(zip(names, names)))
+
+    def test_a_name_that_fits_two_professors_of_the_same_class_is_another_professor(self):
+        self.store("Ana Maria Rodriguez", "DAKO", "3123")
+        self.store("Ana Dalla Rodriguez", "DAKO", "3123")
+
+        spellings = Process.process_profs(["Ana Rodriguez"], {"Ana Rodriguez": {self.DAKO3123}})
+
+        self.assertEqual(spellings, {"Ana Rodriguez": "Ana Rodriguez"})
+
+    def test_two_new_names_that_share_a_class_in_one_file_are_one_professor(self):
+        names = ["Gloria Goodwin Raheja", "Gloria Raheja", "Neil McKay"]
+
+        spellings = Process.process_profs(names, dict.fromkeys(names, {self.DAKO3123}))
+
+        self.assertEqual(spellings, {"Gloria Goodwin Raheja": "Gloria Goodwin Raheja", "Gloria Raheja": "Gloria Goodwin Raheja", "Neil McKay": "Neil McKay"})
+        self.assertEqual(self.professor_names(), ["Gloria Goodwin Raheja", "Neil McKay"])
+
+    def test_a_stored_professor_teaching_a_new_class_in_the_file_is_matched_on_it(self):
+        self.store("David Cram Helwich", "DAKO", "3123")
+        classes_taught = {"David Helwich": {self.DAKO1101}, "David Cram Helwich": {self.DAKO1101}}
+
+        spellings = Process.process_profs(["David Helwich", "David Cram Helwich"], classes_taught)
+
+        self.assertEqual(spellings, {"David Helwich": "David Cram Helwich", "David Cram Helwich": "David Cram Helwich"})
+        self.assertEqual(self.professor_names(), ["David Cram Helwich"])
 
 
 if __name__ == "__main__":

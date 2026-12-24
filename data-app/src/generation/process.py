@@ -3,8 +3,8 @@ import unicodedata
 
 import pandas as pd
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
-from collections import Counter
-from collections.abc import Iterable
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Mapping, Set
 from nameparser import HumanName
 from mapping.mappings import term_to_name, dept_mapping, libed_mapping
 
@@ -105,27 +105,78 @@ class Process:
         return LEADING_PUNCTUATION.sub("", prof_name) or prof_name
 
     @staticmethod
-    def process_profs(prof_names: Iterable[str]) -> dict[str, str]:
+    def name_ends(name: str) -> tuple[str, ...]:
+        """ The first and last word of a name, ignoring letter case. """
+        words = name.casefold().split()
+        return (*words[:1], *words[-1:])
+
+    @staticmethod
+    def differ_by_middle_name(name: str, other: str) -> bool:
+        """
+        Whether one name is the other without one or more of its middle names
+        ("David Helwich", "David Cram Helwich"), ignoring letter case.
+        """
+        words, more_words = sorted((name.casefold().split(), other.casefold().split()), key=len)
+        if len(words) < 2 or len(words) == len(more_words) or Process.name_ends(name) != Process.name_ends(other):
+            return False
+        remaining = iter(more_words)
+        return all(word in remaining for word in words)
+
+    @staticmethod
+    def process_profs(prof_names: Iterable[str], classes_taught: Mapping[str, Set[tuple[str, str, str]]] | None = None) -> dict[str, str]:
         """
         Adds the professors that are not stored yet and returns the stored spelling of every name.
         Names are compared ignoring letter case: the source files spell the same person differently
         from term to term ("Neil McKay", "Neil Mckay"), and the first spelling stored is kept.
+        The files also leave out a middle name in some terms ("David Helwich", "David Cram Helwich"):
+        a new name is a stored professor when the two differ only by a middle name and have taught
+        the same class, and no other stored professor fits. `classes_taught` gives the classes of
+        each name in the file as (campus, subject, catalog number).
         A new name is stored in name case and without punctuation before it.
         """
+        classes_taught = classes_taught or {}
         session = Session()
         stored_spellings = {}
         for professor in session.query(Professor).order_by(Professor.id):
             stored_spellings.setdefault(professor.name.casefold(), professor.name)
 
+        # The classes of each stored professor, in the database and in this file.
+        classes = defaultdict(set)
+        stored_classes = (
+            session.query(Professor.name, ClassDistribution.campus, ClassDistribution.dept_abbr, ClassDistribution.course_num)
+            .join(Professor.dists)
+            .join(Distribution.classdist)
+        )
+        for stored_name, *class_key in stored_classes:
+            classes[stored_name].add(tuple(class_key))
+        names = {prof_name: Process.without_leading_punctuation(prof_name) for prof_name in prof_names}
+        for prof_name, name in names.items():
+            if name.casefold() in stored_spellings:
+                classes[stored_spellings[name.casefold()]] |= classes_taught.get(prof_name, set())
+
+        same_ends = defaultdict(list)
+        for stored_name in stored_spellings.values():
+            same_ends[Process.name_ends(stored_name)].append(stored_name)
+
         spellings = {}
-        for prof_name in prof_names:
-            name = Process.without_leading_punctuation(prof_name)
+        for prof_name, name in names.items():
+            taught = classes_taught.get(prof_name, set())
             if name.casefold() not in stored_spellings:
-                stored_name = Process.name_case(name)
-                session.add(Professor(name=stored_name))
+                same_person = [
+                    stored_name
+                    for stored_name in same_ends[Process.name_ends(name)]
+                    if Process.differ_by_middle_name(name, stored_name) and taught & classes[stored_name]
+                ]
+                if len(same_person) == 1:
+                    stored_name = same_person[0]
+                else:
+                    stored_name = Process.name_case(name)
+                    session.add(Professor(name=stored_name))
+                    same_ends[Process.name_ends(stored_name)].append(stored_name)
+                    print(f"[PROF Create] Added New Professor {stored_name}.")
                 stored_spellings[name.casefold()] = stored_name
-                print(f"[PROF Create] Added New Professor {stored_name}.")
             spellings[prof_name] = stored_spellings[name.casefold()]
+            classes[spellings[prof_name]] |= taught
         session.commit()
         session.close()
         return spellings

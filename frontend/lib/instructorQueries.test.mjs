@@ -78,6 +78,39 @@ test("no instructor is stored twice under spellings that differ by letter case",
   assert.deepEqual(rows, []);
 });
 
+test("no two instructors of the same class differ only by a middle name", async () => {
+  const rows = await query(`
+    SELECT d.class_id, p.name
+    FROM distribution d
+    JOIN professor p ON p.id = d.professor_id
+    ORDER BY d.class_id, p.name`);
+  const words = (name) => name.toLowerCase().split(/\s+/);
+  const isWithoutMiddleNames = (name, fullerName) => {
+    const [short, full] = [words(name), words(fullerName)];
+    let next = 0;
+    return (
+      short.length < full.length &&
+      short[0] === full[0] &&
+      short.at(-1) === full.at(-1) &&
+      short.every((word) => {
+        next = full.indexOf(word, next) + 1;
+        return next > 0;
+      })
+    );
+  };
+
+  const namesByClass = Map.groupBy(rows, (row) => row.class_id);
+  const split = [...namesByClass.values()].flatMap((taught) =>
+    taught.flatMap(({ name }) =>
+      taught
+        .filter((other) => isWithoutMiddleNames(name, other.name))
+        .map((other) => `${name} / ${other.name}`)
+    )
+  );
+
+  assert.deepEqual([...new Set(split)], []);
+});
+
 const CLASS_CARD_COLUMNS = [
   "id",
   "dept_abbr",
