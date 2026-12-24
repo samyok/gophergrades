@@ -72,6 +72,7 @@ export default function Dept({ deptData }) {
   return (
     <PageLayout
       title={`${deptAbbr}: ${deptName} | GopherGrades`}
+      path={`/dept/${deptAbbr}`}
       imageURL={`${
         process.env.NEXT_PUBLIC_VERCEL_URL
           ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`

@@ -81,6 +81,7 @@ export default function Class({ classData, query }) {
 
   const pageLayoutProps = {
     title: `${classDesc} (${className}) | GopherGrades`,
+    path: `/class/${deptAbbr}${classNumber}`,
     imageURL: `${
       process.env.NEXT_PUBLIC_VERCEL_URL
         ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
