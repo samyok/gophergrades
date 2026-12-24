@@ -1,4 +1,4 @@
-import { GRADE_ORDER } from "../../lib/letterTo";
+import { areaChartScale } from "../../lib/areaChartScale.mjs";
 import { LABEL_HEIGHT, LABEL_WIDTH, labelStyle } from "./staticChartLabel";
 
 export const StaticAreaChart = ({
@@ -13,26 +13,17 @@ export const StaticAreaChart = ({
   if (!hasLetterGrades) return null;
 
   const { grades } = distribution;
-  const hasAPlus = grades?.["A+"] > 0;
-
-  const maxGrade = Math.max(...Object.values(grades ?? {}));
-
-  const letterGrades = GRADE_ORDER.filter(
-    (grade) => hasAPlus || grade !== "A+"
-  );
-  const gradeX = (index) =>
-    (AREA_GRAPH_WIDTH * index) / (letterGrades.length - 1);
+  const { letterGrades, gradeX, countY, gpaX } = areaChartScale({
+    grades,
+    width: AREA_GRAPH_WIDTH,
+    height: AREA_GRAPH_HEIGHT,
+  });
 
   const points = `0,${AREA_GRAPH_HEIGHT} ${letterGrades
-    .map(
-      (grade, index) =>
-        `${gradeX(index)},${
-          AREA_GRAPH_HEIGHT * (1 - (grades?.[grade] ?? 0) / maxGrade)
-        }`
-    )
+    .map((grade) => `${gradeX(grade)},${countY(grades?.[grade] ?? 0)}`)
     .join(" ")} ${AREA_GRAPH_WIDTH},${AREA_GRAPH_HEIGHT}`;
 
-  const maxGPA = hasAPlus ? 4.333 : 4;
+  const averageX = gpaX(Number(averageGPA));
 
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
@@ -76,9 +67,9 @@ export const StaticAreaChart = ({
           strokeWidth={2}
         />
         <line
-          x1={(AREA_GRAPH_WIDTH * averageGPA) / maxGPA}
+          x1={averageX}
           y1={0}
-          x2={(AREA_GRAPH_WIDTH * averageGPA) / maxGPA}
+          x2={averageX}
           y2={AREA_GRAPH_HEIGHT}
           stroke={"#1B202B"}
           strokeOpacity={0.5}
@@ -89,7 +80,7 @@ export const StaticAreaChart = ({
         style={{ display: "flex", height: LABEL_HEIGHT, position: "relative" }}
       >
         {letterGrades.map(
-          (grade, index) =>
+          (grade) =>
             grade.length === 1 && (
               <span
                 key={grade}
@@ -97,7 +88,7 @@ export const StaticAreaChart = ({
                   ...labelStyle,
                   position: "absolute",
                   bottom: 0,
-                  left: gradeX(index) - LABEL_WIDTH / 2,
+                  left: gradeX(grade) - LABEL_WIDTH / 2,
                 }}
               >
                 {grade}
