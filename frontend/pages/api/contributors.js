@@ -24,8 +24,12 @@ export default async function handler(req, res) {
           Authorization: `token ${process.env.GITHUB_TOKEN}`,
         },
       }).then((r) => r.json());
+      // only the fields the footer reads
       return {
-        ...user,
+        login: user.login,
+        name: user.name,
+        avatar_url: user.avatar_url,
+        html_url: user.html_url,
       };
     })
   );
