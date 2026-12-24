@@ -15,6 +15,7 @@ def class_rows(name, term):
         {
             "TERM": [term, term],
             "NAME": [name, name],
+            "FULL_NAME": ["DAKO 3123", "DAKO 3123"],
             "CAMPUS": ["UMNTC", "UMNTC"],
             "SUBJECT": ["DAKO", "DAKO"],
             "CATALOG_NBR": ["3123", "3123"],
@@ -43,22 +44,40 @@ class ProfessorLetterCaseTest(unittest.TestCase):
             return [prof.name for prof in session.query(Professor).order_by(Professor.id)]
 
     def test_a_name_in_another_letter_case_is_the_same_professor(self):
-        added = [Process.process_prof(name) for name in ["Neil McKay", "Neil Mckay", "NEIL MCKAY", "Neil Mackay"]]
+        names = ["Neil McKay", "Neil Mckay", "NEIL MCKAY", "Neil Mackay", "María Muñiz", "MARÍA MUÑIZ"]
 
-        self.assertEqual(added, [True, False, False, True])
-        self.assertEqual(self.professor_names(), ["Neil McKay", "Neil Mackay"])
+        spellings = Process.process_profs(names)
 
-    def test_grades_under_another_letter_case_join_the_stored_professor(self):
-        for name in ["Neil McKay", "Unknown Instructor"]:
-            Process.process_prof(name)
+        self.assertEqual(self.professor_names(), ["Neil McKay", "Neil Mackay", "María Muñiz"])
+        self.assertEqual(
+            spellings,
+            {
+                "Neil McKay": "Neil McKay",
+                "Neil Mckay": "Neil McKay",
+                "NEIL MCKAY": "Neil McKay",
+                "Neil Mackay": "Neil Mackay",
+                "María Muñiz": "María Muñiz",
+                "MARÍA MUÑIZ": "María Muñiz",
+            },
+        )
 
-        Process.process_dist(class_rows("Neil McKay", 1229))
-        Process.process_dist(class_rows("Neil Mckay", 1239))
+    def test_a_later_file_keeps_the_stored_spelling(self):
+        Process.process_profs(["Neil McKay"])
+
+        self.assertEqual(Process.process_profs(["Neil Mckay"]), {"Neil Mckay": "Neil McKay"})
+        self.assertEqual(self.professor_names(), ["Neil McKay"])
+
+    def test_grades_under_two_spellings_in_one_term_are_all_kept(self):
+        rows = pd.concat([class_rows("Neil McKay", 1239), class_rows("Neil Mckay", 1239)])
+        rows["NAME"] = rows["NAME"].map(Process.process_profs(rows["NAME"].unique()))
+
+        rows.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"], group_keys=False).apply(Process.process_dist)
 
         with self.Session() as session:
-            dists = session.query(Distribution).all()
-            self.assertEqual([dist.prof.name for dist in dists], ["Neil McKay"])
-            self.assertEqual(sorted(term_dist.term for term_dist in dists[0].term_dists), [1229, 1239])
+            dist = session.query(Distribution).one()
+            self.assertEqual(dist.prof.name, "Neil McKay")
+            self.assertEqual([(term_dist.term, term_dist.students) for term_dist in dist.term_dists], [(1239, 24)])
+            self.assertEqual(dist.term_dists[0].grades, {"A": 16, "B": 8})
 
 
 if __name__ == "__main__":

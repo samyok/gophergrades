@@ -107,13 +107,10 @@ def merge_professors(connection, kept, duplicates) -> None:
 def upgrade() -> None:
     connection = op.get_bind()
 
-    # Same rule as Process.find_prof: one name in any letter case is one professor, the oldest row.
+    # Same rule as Process.process_profs: one name in any letter case is one professor, the oldest row.
     spellings = defaultdict(list)
-    rows = connection.execute(
-        sa.select(professor, sa.func.lower(professor.c.name).label('folded_name')).order_by(professor.c.id)
-    )
-    for row in rows.fetchall():
-        spellings[row.folded_name].append(row)
+    for row in connection.execute(sa.select(professor).order_by(professor.c.id)).fetchall():
+        spellings[row.name.casefold()].append(row)
 
     for kept, *duplicates in spellings.values():
         if duplicates:

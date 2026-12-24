@@ -29,11 +29,8 @@ if __name__ == "__main__":
 
     print("[MAIN] Adding Instructors")
     # Add All Instructors Including an "Unknown Instructor" for non-attributed values to the Database
-    added_profs = sum(Process.process_prof(name) for name in df["NAME"].unique())
-    if added_profs > 0:
-        print(f"[MAIN] Added {added_profs} new instructors.")
-    else:
-        print("[MAIN] No new instructors found.")
+    # Every row then carries the stored spelling of its instructor, so one person is one group below.
+    df["NAME"] = df["NAME"].map(Process.process_profs(df["NAME"].unique()))
 
     session = Session()
     if session.query(Professor).filter(Professor.name == "Unknown Instructor").first() == None:
