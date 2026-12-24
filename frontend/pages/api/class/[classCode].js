@@ -1,4 +1,5 @@
 import { getClassInfo, getDistribution } from "../../../lib/db";
+import { catalogLink } from "../../../lib/catalogLink.mjs";
 import { DATA_CACHE_CONTROL } from "../../../lib/cacheControl.mjs";
 
 export default async function handler(req, res) {
@@ -25,6 +26,7 @@ export default async function handler(req, res) {
     success: true,
     data: {
       ...info[0],
+      onestop: catalogLink(info[0].onestop),
       distributions,
     },
   });
