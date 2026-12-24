@@ -9,6 +9,7 @@ import {
   Wrap,
 } from "@chakra-ui/react";
 import PageLayout from "../../components/Layout/PageLayout";
+import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { profUrl } from "../../lib/sitemapUrls.mjs";
 import { instructorDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
@@ -93,11 +94,7 @@ export default function Prof({ profData }) {
         students: totalDistribution.students,
       })}
       url={profUrl(profData)}
-      imageURL={`${
-        process.env.NEXT_PUBLIC_VERCEL_URL
-          ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
-          : ""
-      }/api/image/prof/${id}`}
+      imageURL={shareImageUrl(`/api/image/prof/${id}`)}
     >
       <Box py={8} align={"start"} width={"100%"}>
         <SearchBar value={search} onChange={handleChange} />
