@@ -103,6 +103,18 @@ class UpdateProfWithNameVariantTest(unittest.TestCase):
         self.assertEqual(values, (4.5, 3.1, self.LINK))
         self.assertEqual(searched, ["Ariel Ibarra Pino", "Ariel Pino"])
 
+    def test_a_stored_name_in_another_letter_case_has_the_same_other_names(self):
+        with self.Session() as session:
+            session.get(Professor, 717).name = "Ariel Ibarra PINO"
+            session.commit()
+            self.prof = session.get(Professor, 717)
+        results = [rmp_result("Ariel", "Pino", 2758337)]
+
+        values, searched = self.update_with_results({"Ariel Ibarra PINO": results, "Ariel Pino": results})
+
+        self.assertEqual(values, (4.5, 3.1, self.LINK))
+        self.assertEqual(searched, ["Ariel Ibarra PINO", "Ariel Pino"])
+
     def test_a_profile_under_the_stored_name_comes_first(self):
         results = [rmp_result("Ariel Ibarra", "Pino", 1), rmp_result("Ariel", "Pino", 2)]
 

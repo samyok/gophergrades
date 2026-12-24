@@ -17,8 +17,8 @@ class RMP(AbstractRMP):
 
     def update_prof_by_name(self, prof: Professor) -> None:
         # RMP may have the professor under a name the source files also use for them, so those are
-        # searched when the stored name finds nobody.
-        names = [prof.name, *(variant for variant, kept_name in professor_name_variants.items() if kept_name == prof.name)]
+        # searched when the stored name finds nobody. Names are compared as the import compares them.
+        names = [prof.name, *(variant for variant, kept_name in professor_name_variants.items() if kept_name.casefold() == prof.name.casefold())]
         for name in names:
             profMatches = self.exact_matches(name)
             if profMatches is None:
