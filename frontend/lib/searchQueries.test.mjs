@@ -8,6 +8,7 @@ import {
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  toClassSearchText,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
@@ -55,8 +56,11 @@ const instructorNames = async (text) => {
 };
 
 const classNames = async (text) => {
+  const typed = withoutSpaces(toPlainText(text));
   const rows = await query(CLASS_SEARCH_SQL, {
-    $search: `%${withoutSpaces(toPlainText(text))}%`,
+    $search: `%${typed}%`,
+    $class_typed: toClassSearchText(typed),
+    $class_search: `%${toClassSearchText(typed)}%`,
     $typed_search: `%${withoutSpaces(text)}%`,
     $escape: "\\",
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
@@ -268,6 +272,53 @@ test("an accented class name is found without its accents", async () => {
   const classes = await classNames("Picasso, Dalí");
   assert.equal(classes.length, 2);
   assert.deepEqual(await classNames("picasso, dali"), classes);
+});
+
+test("a class is found by its code followed by its title", async () => {
+  const title = "Introduction to Computing and Programming Concepts";
+  assert.deepEqual(await classNames(`CSCI 1133: ${title}`), ["CSCI 1133"]);
+  assert.deepEqual(await classNames(`CSCI 1133 - ${title}`), ["CSCI 1133"]);
+  assert.deepEqual(await classNames(`csci 1133 ${title}`), ["CSCI 1133"]);
+  assert.deepEqual(await classNames("CSCI 1133 Introduction"), ["CSCI 1133"]);
+  assert.deepEqual(await classNames("csci1133 intro"), ["CSCI 1133"]);
+  assert.deepEqual(await classNames("CSCI 1133:"), ["CSCI 1133"]);
+});
+
+test("a class is found by a code typed with a hyphen", async () => {
+  const classes = await classNames("csci 1133");
+  assert.deepEqual(classes, ["CSCI 1133", "CSCI 1133H"]);
+  assert.deepEqual(await classNames("csci-1133"), classes);
+  assert.deepEqual(await classNames("CSCI-1133: Introduction"), ["CSCI 1133"]);
+});
+
+test("a class with an accented title is found by its code and plain title", async () => {
+  const [{ code, title }] = await query(
+    `SELECT dept_abbr || ' ' || course_num AS code, class_desc AS title
+     FROM classdistribution
+     WHERE campus == "UMNTC" AND class_desc LIKE '%Picasso, Dalí%'
+     ORDER BY total_students DESC`
+  );
+  assert.deepEqual(await classNames(`${code}: ${toPlainText(title)}`), [code]);
+});
+
+test("a hyphen in a title still finds the classes it found before", async () => {
+  const classes = ["ECON 2020", "CSCL 1915"];
+  assert.deepEqual(await classNames("covid-19"), classes);
+  // "d-1" is in both titles, and without its hyphen in codes like PMED 1003.
+  const found = await classNames("d-1");
+  assert.deepEqual(found.slice(0, 2), classes);
+  assert.equal(found.length, 10);
+});
+
+test("a class with a hyphenated title is found by its code and title", async () => {
+  const title = "The Economics of COVID-19";
+  assert.deepEqual(await classNames(`ECON 2020: ${title}`), ["ECON 2020"]);
+  assert.deepEqual(await classNames(`ECON-2020 - ${title}`), ["ECON 2020"]);
+});
+
+test("a title is not joined to a code that was not typed in full", async () => {
+  assert.deepEqual(await classNames("1133 Introduction"), []);
+  assert.deepEqual(await classNames("::"), []);
 });
 
 test("every stored name with accents or curly quotes has a plain form", async () => {
