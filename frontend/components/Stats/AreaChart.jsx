@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { GRADE_ORDER, letterToGpa } from "../../lib/letterTo";
+import { gradeHoverText } from "../../lib/gradeHoverText.mjs";
 
 export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
   const { isSummary } = distribution;
@@ -204,14 +205,7 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
               fill: "#1B202B",
             }}
           >
-            {hoveredGrade.gradeCount} student
-            {hoveredGrade.gradeCount > 1 && "s"} got a
-            {hoveredGrade.grade.startsWith("A") ||
-            hoveredGrade.grade.startsWith("F")
-              ? "n"
-              : ""}{" "}
-            {hoveredGrade.grade} (
-            {Math.round((hoveredGrade.gradeCount * 100) / totalStudents)}%)
+            {gradeHoverText({ ...hoveredGrade, totalStudents })}
           </text>
         </g>
       )}

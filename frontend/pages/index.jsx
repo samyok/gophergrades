@@ -123,6 +123,7 @@ const Home = () => {
       <SearchResults
         search={search}
         searchResults={searchResults}
+        onRetry={() => handleChange(search)}
         pageShown={[showPage, setShowPage]}
       />
       <Box pb={[200, 250, 100]} />
