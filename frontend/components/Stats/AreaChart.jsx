@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { areaChartScale } from "../../lib/areaChartScale.mjs";
+import { chartLabel } from "../../lib/chartLabel.mjs";
 import { letterToGpa } from "../../lib/letterTo";
 import { gradeHoverText } from "../../lib/gradeHoverText.mjs";
 import { SHRINK_TO_FIT } from "./shrinkToFit";
@@ -101,6 +102,12 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
 
   return (
     <svg
+      role={"img"}
+      aria-label={chartLabel({
+        title: "Students by letter grade",
+        grades,
+        shown: [...letterGrades].reverse(),
+      })}
       height={AREA_GRAPH_HEIGHT + BOTTOM_MARGIN}
       width={AREA_GRAPH_WIDTH}
       viewBox={`0 0 ${AREA_GRAPH_WIDTH} ${AREA_GRAPH_HEIGHT + BOTTOM_MARGIN}`}
@@ -131,6 +138,7 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
       {labelPoints.map(([x, y, grade]) => (
         <text
           key={`label-${grade}`}
+          aria-hidden
           x={Math.max(3, Math.min(AREA_GRAPH_WIDTH - 5, x))}
           // if the text is off the top of the graph, move it down
           y={Math.max(y, 10)}
@@ -146,7 +154,7 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
         </text>
       ))}
       {hovered && hoveredGrade && (
-        <g>
+        <g aria-hidden>
           <line
             x1={0}
             y1={hoverCoordinates.closestGrade.y}

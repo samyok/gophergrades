@@ -19,9 +19,12 @@ import {
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  toClassSearchText,
+  toDistinctWords,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
 // get the database from the root of the repo
@@ -276,6 +279,7 @@ export const getSearch = async (search) => {
   const plainSearch = toPlainText(search);
   const typed = withoutSpaces(plainSearch);
   const typedName = withSingleSpaces(plainSearch);
+  const classTyped = toClassSearchText(typed);
 
   const params = {
     $search: toContainsPattern(typed),
@@ -283,7 +287,9 @@ export const getSearch = async (search) => {
   };
   const nameParams = {
     ...params,
-    $typed_search: toContainsPattern(withoutSpaces(search)),
+    $typed_search: toContainsPattern(
+      withoutSpaces(withoutInvisibleCharacters(search))
+    ),
   };
 
   const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
@@ -294,6 +300,8 @@ export const getSearch = async (search) => {
   });
   const classes = await promisedQuery(CLASS_SEARCH_SQL, {
     ...nameParams,
+    $class_typed: classTyped,
+    $class_search: toContainsPattern(classTyped),
     $plain_names: plainClassNames,
   });
   const professors = await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
@@ -301,6 +309,9 @@ export const getSearch = async (search) => {
     $plain_names: plainInstructorNames,
     $typed: typed,
     $typed_name: typedName,
+    $word_searches: JSON.stringify(
+      toDistinctWords(typedName).map(toContainsPattern)
+    ),
   });
 
   return {

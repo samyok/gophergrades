@@ -2,13 +2,20 @@ import { DEPARTMENT_HAS_CLASSES_SQL } from "./departmentQueries.mjs";
 
 const COMBINING_MARKS = /\p{M}/gu;
 
+// Text pasted from a web page or a document can carry characters that cannot be
+// seen: zero-width spaces, soft hyphens, direction marks, control characters.
+// No stored name has one. Tabs, line breaks and the byte order mark are among
+// them too, but count as spaces (see withoutSpaces).
+export const withoutInvisibleCharacters = (text) =>
+  text.replace(/(?!\s)[\p{Cc}\p{Cf}]/gu, "");
+
 /**
  * Text as it is searched: letters without their accents and typographic
  * quotes as straight ones, so that "O’Loughlin" finds O'Loughlin and
  * "sepulveda" finds Sepúlveda.
  */
 export const toPlainText = (text) =>
-  text
+  withoutInvisibleCharacters(text)
     .normalize("NFD")
     .replace(COMBINING_MARKS, "")
     .normalize("NFC")
@@ -60,7 +67,6 @@ const matchesAsTyped = (name) => `(
 // A department's name is matched with the spaces as typed, so that
 // "computer science" finds Computer Science. Its code is matched with them
 // removed, like the class and instructor searches.
-// Both sides use single spaces: "English:  Literature" is stored with two.
 // Only 10 are shown, so exact matches come first, then those that start with
 // the search.
 export const DEPARTMENT_SEARCH_SQL = `
@@ -69,31 +75,70 @@ export const DEPARTMENT_SEARCH_SQL = `
       WHERE 
         ${DEPARTMENT_HAS_CLASSES_SQL} AND
         (
-          REPLACE(dept_name, '  ', ' ') LIKE $name_search ESCAPE $escape
+          dept_name LIKE $name_search ESCAPE $escape
           OR dept_abbr LIKE $search ESCAPE $escape
         ) AND
         campus == "UMNTC"
       ORDER BY
         (
           dept_abbr = $typed COLLATE NOCASE
-          OR REPLACE(dept_name, '  ', ' ') = $typed_name COLLATE NOCASE
+          OR dept_name = $typed_name COLLATE NOCASE
         ) DESC,
         (
           INSTR(UPPER(dept_abbr), UPPER($typed)) = 1
-          OR INSTR(UPPER(REPLACE(dept_name, '  ', ' ')), UPPER($typed_name)) = 1
+          OR INSTR(UPPER(dept_name), UPPER($typed_name)) = 1
         ) DESC,
         dept_abbr
       LIMIT 10`;
 
+// A hyphen typed inside the class code a search starts with is ignored, so that
+// "csci-1133" finds CSCI 1133. One later on, as in "COVID-19", is part of a title.
+export const toClassSearchText = (text) =>
+  text.replace(/^([a-z]+)-(?=\d)/i, "$1");
+
+const CLASS_CODE = "dept_abbr || course_num";
+
+const CLASS_PLAIN_NAME =
+  "COALESCE((SELECT name FROM plain_names WHERE id = classdistribution.id), class_desc)";
+
+const CLASS_MATCHES_CODE_OR_TITLE = `(
+          ${CLASS_CODE} LIKE $search ESCAPE $escape
+          OR ${nameMatchesSearch("class_desc")}
+        )`;
+
+// A class is printed as "CSCI 1133: Title" on its page and as
+// "CSCI 1133 - Title" in the results. Text copied from either holds the whole
+// code, followed by some of the title. A search longer than the two together
+// (a plain title is never longer than the stored one) cannot be either, and is
+// not scanned for the code.
+const CLASS_MATCHES_CODE_WITH_TITLE = `(
+          LENGTH($class_typed) <= LENGTH(${CLASS_CODE} || ':' || class_desc)
+          AND INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
+          AND (${["", ":", "-"]
+            .map(
+              (separator) => `
+            ${CLASS_CODE} || '${separator}' || REPLACE(${CLASS_PLAIN_NAME}, ' ', '')
+              LIKE $class_search ESCAPE $escape`
+            )
+            .join(" OR ")}
+          )
+        )`;
+
+// Classes found by their code or their title as typed come first, as they did
+// before a hyphen in a code was ignored and a search could hold both.
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
         (
-          dept_abbr || course_num LIKE $search ESCAPE $escape
-          OR ${nameMatchesSearch("class_desc")}
+          ${CLASS_MATCHES_CODE_OR_TITLE}
+          OR ${CLASS_CODE} LIKE $class_search ESCAPE $escape
+          OR ${CLASS_MATCHES_CODE_WITH_TITLE}
         )
-      ORDER BY ${matchesAsTyped("class_desc")} DESC, total_students DESC
+      ORDER BY
+        ${matchesAsTyped("class_desc")} DESC,
+        ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
+        total_students DESC
       LIMIT 10`;
 
 // Exact matches come first here too, then names with any word that starts with
@@ -117,17 +162,65 @@ const INSTRUCTOR_STUDENTS_SQL = `(
             t.dist_id = d.id
         )`;
 
-export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}
+// A name is often typed without the middle name it is stored with, or last
+// name first, so a search of several words also finds the names in which every
+// one of them starts a word: "Sarah Smith" finds Sarah Wojnicki Smith. A single
+// word that starts a word of a name is found in it as typed.
+// $word_searches holds a "contains" pattern for each word, and the pattern
+// for a word at the start of one is made by putting a space before the word.
+// A hyphen counts as a space in the typed words and in the names, so a typed
+// one stands for any character where a word is looked for anywhere.
+const TYPED_WORDS_SQL = `,
+      typed_words(anywhere, at_start) AS MATERIALIZED (
+        SELECT
+          REPLACE(value, '-', '_'),
+          '% ' || REPLACE(SUBSTR(value, 2), '-', ' ')
+        FROM json_each($word_searches)
+      )`;
+
+const hasEveryTypedWord = (name) => `NOT EXISTS (
+            SELECT 1
+            FROM typed_words
+            WHERE
+              ' ' || REPLACE(${name}, '-', ' ')
+                NOT LIKE at_start ESCAPE $escape
+          )`;
+
+// Few names hold any one typed word, so one is looked for before the rest: a
+// subquery for every name would double the time a search takes. Like
+// nameMatchesSearch, the names in plain_names get a second look.
+const INSTRUCTOR_HAS_EVERY_WORD = `(
+          json_array_length($word_searches) > 1
+          AND (
+            (
+              name LIKE (SELECT anywhere FROM typed_words LIMIT 1) ESCAPE $escape
+              AND ${hasEveryTypedWord("name")}
+            )
+            OR id IN (
+              SELECT id
+              FROM plain_names
+              WHERE ${hasEveryTypedWord("name")}
+            )
+          )
+        )`;
+
+// Names that hold the search as it was typed come first, in the order they had
+// before its words were looked for one by one.
+export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}
       SELECT *
       FROM professor
       WHERE
-        ${nameMatchesSearch("name")} AND
+        (
+          ${nameMatchesSearch("name")}
+          OR ${INSTRUCTOR_HAS_EVERY_WORD}
+        ) AND
         EXISTS (
           SELECT 1
           FROM distribution d, classdistribution c
           WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
         )
       ORDER BY
+        ${nameMatchesSearch("name")} DESC,
         ${matchesAsTyped("name")} DESC,
         REPLACE(${INSTRUCTOR_PLAIN_NAME}, ' ', '') = $typed COLLATE NOCASE DESC,
         INSTR(
@@ -143,3 +236,9 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}
 export const withoutSpaces = (text) => text.replace(/\s/g, "");
 
 export const withSingleSpaces = (text) => text.trim().replace(/\s+/g, " ");
+
+// The words of a search that withSingleSpaces has been through, each one once
+// whatever its case: a word typed again finds nothing more.
+export const toDistinctWords = (text) => [
+  ...new Set(text.toLowerCase().split(" ")),
+];
