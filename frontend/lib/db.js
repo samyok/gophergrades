@@ -2,6 +2,10 @@ import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
 import { CLASS_CODE_MATCHES_SQL, toClassCode } from "./classQueries.mjs";
 import {
+  DEPARTMENT_INFO_SQL,
+  EVERY_DEPARTMENT_SQL,
+} from "./departmentQueries.mjs";
+import {
   EVERY_INSTRUCTOR_SQL,
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
@@ -155,29 +159,17 @@ export const getEveryProfessorCode = async () => {
 };
 
 export const getEveryDepartmentCode = async () => {
-  const sql = `
-      SELECT dept_abbr, dept_name
-      FROM departmentdistribution
-      WHERE campus == "UMNTC"`;
-
-  const rows = await promisedQuery(sql);
+  const rows = await promisedQuery(EVERY_DEPARTMENT_SQL);
 
   return rows.map(parseJSONFromRow);
 };
 
 export const getDeptInfo = async (deptCode) => {
-  const sql = `
-      SELECT *
-      FROM departmentdistribution
-      WHERE dept_abbr = $dept_code
-      AND campus == "UMNTC"
-      `;
-
   const params = {
     $dept_code: deptCode.toUpperCase(),
   };
 
-  const rows = await promisedQuery(sql, params);
+  const rows = await promisedQuery(DEPARTMENT_INFO_SQL, params);
 
   return rows.map(parseJSONFromRow);
 };
