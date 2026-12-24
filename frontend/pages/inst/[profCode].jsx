@@ -12,7 +12,7 @@ import PageLayout from "../../components/Layout/PageLayout";
 import { profUrl } from "../../lib/sitemapUrls.mjs";
 import { instructorDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
-import { getInstructorClasses, getInstructorInfo } from "../../lib/db";
+import { getInstructorClassCards, getInstructorInfo } from "../../lib/db";
 import { isInstructorId } from "../../lib/instructorId.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
@@ -180,7 +180,7 @@ export async function getServerSideProps({ res, params }) {
     };
   }
 
-  const distributions = await getInstructorClasses(profCode);
+  const distributions = await getInstructorClassCards(profCode);
 
   return {
     props: {

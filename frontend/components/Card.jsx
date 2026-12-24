@@ -43,11 +43,29 @@ export default function Card({
         boxShadow: "none",
       }
     : {};
-  const card = (
+  const isLink = Boolean(href) && !isStatic;
+  let elementProps = { as: "div" };
+  if (isLink) {
+    // The card itself is the link: one control, one Tab stop.
+    elementProps = {
+      as: Link,
+      href,
+      display: "block",
+      target: isExternal ? "_blank" : undefined,
+      onNavigate: () => {
+        setClicked(true);
+        onNavigate();
+      },
+    };
+  } else if (href) {
+    elementProps = { as: "button" };
+  }
+
+  return (
     <Box
       background={"rgba(255,255,255,0.35)"}
       boxShadow={"0px 0px 4px rgba(111, 19, 29, 0.1)"}
-      as={href ? "button" : "div"}
+      {...elementProps}
       style={{
         borderRadius: 8,
         width: "100%",
@@ -78,24 +96,4 @@ export default function Card({
       )}
     </Box>
   );
-
-  if (href && !isStatic) {
-    const extraProps = isExternal ? { target: "_blank" } : {};
-    return (
-      <Link
-        href={href}
-        style={{
-          width: "100%",
-        }}
-        onNavigate={() => {
-          setClicked(true);
-          onNavigate();
-        }}
-        {...extraProps}
-      >
-        {card}
-      </Link>
-    );
-  }
-  return card;
 }
