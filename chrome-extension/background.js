@@ -39,10 +39,6 @@ chrome.omnibox.onInputEntered.addListener((text) => {
   chrome.tabs.update({ url: newURL });
 });
 
-chrome.action.onClicked.addListener((tab) => {
-  chrome.tabs.create({ url: "https://schedulebuilder.umn.edu/" });
-});
-
 const RuntimeMessages = {
   openCalendarTab: async (request) => {
     await chrome.storage.local.set({ cal: request.data });
