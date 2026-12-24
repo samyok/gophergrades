@@ -60,7 +60,6 @@ const matchesAsTyped = (name) => `(
 // A department's name is matched with the spaces as typed, so that
 // "computer science" finds Computer Science. Its code is matched with them
 // removed, like the class and instructor searches.
-// Both sides use single spaces: "English:  Literature" is stored with two.
 // Only 10 are shown, so exact matches come first, then those that start with
 // the search.
 export const DEPARTMENT_SEARCH_SQL = `
@@ -69,31 +68,70 @@ export const DEPARTMENT_SEARCH_SQL = `
       WHERE 
         ${DEPARTMENT_HAS_CLASSES_SQL} AND
         (
-          REPLACE(dept_name, '  ', ' ') LIKE $name_search ESCAPE $escape
+          dept_name LIKE $name_search ESCAPE $escape
           OR dept_abbr LIKE $search ESCAPE $escape
         ) AND
         campus == "UMNTC"
       ORDER BY
         (
           dept_abbr = $typed COLLATE NOCASE
-          OR REPLACE(dept_name, '  ', ' ') = $typed_name COLLATE NOCASE
+          OR dept_name = $typed_name COLLATE NOCASE
         ) DESC,
         (
           INSTR(UPPER(dept_abbr), UPPER($typed)) = 1
-          OR INSTR(UPPER(REPLACE(dept_name, '  ', ' ')), UPPER($typed_name)) = 1
+          OR INSTR(UPPER(dept_name), UPPER($typed_name)) = 1
         ) DESC,
         dept_abbr
       LIMIT 10`;
 
+// A hyphen typed inside the class code a search starts with is ignored, so that
+// "csci-1133" finds CSCI 1133. One later on, as in "COVID-19", is part of a title.
+export const toClassSearchText = (text) =>
+  text.replace(/^([a-z]+)-(?=\d)/i, "$1");
+
+const CLASS_CODE = "dept_abbr || course_num";
+
+const CLASS_PLAIN_NAME =
+  "COALESCE((SELECT name FROM plain_names WHERE id = classdistribution.id), class_desc)";
+
+const CLASS_MATCHES_CODE_OR_TITLE = `(
+          ${CLASS_CODE} LIKE $search ESCAPE $escape
+          OR ${nameMatchesSearch("class_desc")}
+        )`;
+
+// A class is printed as "CSCI 1133: Title" on its page and as
+// "CSCI 1133 - Title" in the results. Text copied from either holds the whole
+// code, followed by some of the title. A search longer than the two together
+// (a plain title is never longer than the stored one) cannot be either, and is
+// not scanned for the code.
+const CLASS_MATCHES_CODE_WITH_TITLE = `(
+          LENGTH($class_typed) <= LENGTH(${CLASS_CODE} || ':' || class_desc)
+          AND INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
+          AND (${["", ":", "-"]
+            .map(
+              (separator) => `
+            ${CLASS_CODE} || '${separator}' || REPLACE(${CLASS_PLAIN_NAME}, ' ', '')
+              LIKE $class_search ESCAPE $escape`
+            )
+            .join(" OR ")}
+          )
+        )`;
+
+// Classes found by their code or their title as typed come first, as they did
+// before a hyphen in a code was ignored and a search could hold both.
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
         (
-          dept_abbr || course_num LIKE $search ESCAPE $escape
-          OR ${nameMatchesSearch("class_desc")}
+          ${CLASS_MATCHES_CODE_OR_TITLE}
+          OR ${CLASS_CODE} LIKE $class_search ESCAPE $escape
+          OR ${CLASS_MATCHES_CODE_WITH_TITLE}
         )
-      ORDER BY ${matchesAsTyped("class_desc")} DESC, total_students DESC
+      ORDER BY
+        ${matchesAsTyped("class_desc")} DESC,
+        ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
+        total_students DESC
       LIMIT 10`;
 
 // Exact matches come first here too, then names with any word that starts with

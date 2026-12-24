@@ -237,5 +237,44 @@ class StripProfessorNamePunctuationTest(unittest.TestCase):
         self.assertEqual(stored, {**names, 1: "Meixi"})
 
 
+class CorrectDepartmentNamesTest(unittest.TestCase):
+    def test_misspelled_names_are_corrected_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNTC", "ENGL"): "English:  Literature",
+            ("UMNRO", "ENGL"): "English:  Literature",
+            ("UMNTC", "GSD"): "German,Scandinavian, and Dutch",
+            ("UMNTC", "ID"): "Interdepartamental Study",
+            ("UMNTC", "IMBA"): "Industry Master of Buisness Administration",
+            ("UMNDL", "EES"): "Earth &amp; Environmental Sciences",
+            ("UMNMO", "ESCI"): "Earth & Environmental Sciences",
+            ("UMNDL", "ENGL"): "English",
+            ("UMNTC", "ENGW"): "English: Creative Writing",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                [DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=name) for (campus, dept_abbr), name in names.items()]
+            )
+            session.commit()
+
+        upgrade(engine, "b6e4d10c7a29_correct_department_names.py")
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **names,
+                ("UMNTC", "ENGL"): "English: Literature",
+                ("UMNRO", "ENGL"): "English: Literature",
+                ("UMNTC", "GSD"): "German, Scandinavian, and Dutch",
+                ("UMNTC", "ID"): "Interdepartmental Study",
+                ("UMNTC", "IMBA"): "Industry Master of Business Administration",
+                ("UMNDL", "EES"): "Earth & Environmental Sciences",
+            },
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
