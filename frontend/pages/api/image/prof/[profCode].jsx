@@ -21,7 +21,7 @@ export default async function handler(req) {
   if (!profCode) return null;
 
   const profData = await fetchPreviewData(
-    `https://umn.lol/api/prof/${profCode}`
+    new URL(`/api/prof/${profCode}`, req.url)
   );
 
   if (!profData) return new Response("Professor not found", { status: 404 });

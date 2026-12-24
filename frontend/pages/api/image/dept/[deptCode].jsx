@@ -21,7 +21,7 @@ export default async function handler(req) {
   if (!deptCode) return null;
 
   const deptData = await fetchPreviewData(
-    `https://umn.lol/api/dept/${deptCode}`
+    new URL(`/api/dept/${deptCode}`, req.url)
   );
 
   if (!deptData) return new Response("Department not found", { status: 404 });

@@ -22,7 +22,7 @@ export default async function handler(req) {
   if (!classCode) return null;
 
   const classData = await fetchPreviewData(
-    `https://umn.lol/api/class/${classCode}`
+    new URL(`/api/class/${classCode}`, req.url)
   );
 
   if (!classData) return new Response("Class not found", { status: 404 });
