@@ -1,4 +1,5 @@
 import { areaChartScale } from "../../lib/areaChartScale.mjs";
+import { TRAFFIC_LIGHT_ID, trafficLightGradient } from "./TrafficLightGradient";
 import { LABEL_HEIGHT, LABEL_WIDTH, labelStyle } from "./staticChartLabel";
 
 export const StaticAreaChart = ({
@@ -32,29 +33,11 @@ export const StaticAreaChart = ({
         width={AREA_GRAPH_WIDTH}
         viewBox={`0 0 ${AREA_GRAPH_WIDTH} ${AREA_GRAPH_HEIGHT}`}
       >
-        <defs>
-          <linearGradient
-            id={"trafficLight"}
-            x1={"0"}
-            y1={"0.5"}
-            x2={"1"}
-            y2={"0.5"}
-          >
-            <stop offset={"0%"} stopColor={"#ff0000"} />
-            <stop offset={"40.5%"} stopColor={"#ec6c17"} />
-            <stop offset={"50%"} stopColor={"#e89029"} />
-            <stop offset={"65%"} stopColor={"#ecc94b"} />
-            <stop offset={"80%"} stopColor={"#ecc94b"} />
-            <stop offset={"85%"} stopColor={"#c0c246"} />
-            <stop offset={"90%"} stopColor={"#93ba41"} />
-            <stop offset={"95%"} stopColor={"#38a169"} />
-            <stop offset={"100%"} stopColor={"#38a169"} />
-          </linearGradient>
-        </defs>
+        <defs>{trafficLightGradient}</defs>
         {/* satori drops a quoted url() set through style, so fill is an attribute */}
         <polygon
           points={points}
-          fill={"url(#trafficLight)"}
+          fill={`url(#${TRAFFIC_LIGHT_ID})`}
           fillOpacity={0.8}
         />
         <line
