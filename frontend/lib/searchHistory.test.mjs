@@ -4,12 +4,12 @@ import { withSearchQuery } from "./searchHistory.mjs";
 
 const HOME = "https://umn.lol/";
 
-const restoredSearch = (href, search) =>
+const searchInAddress = (href, search) =>
   new URL(withSearchQuery(href, search), HOME).searchParams.get("q");
 
 ["csci 4061", "C++", "R&B", "C#", "100%", "A%2B"].forEach((search) => {
-  test(`going Back to the page restores the search "${search}"`, () => {
-    assert.equal(restoredSearch(HOME, search), search);
+  test(`the address carries the search "${search}" unchanged`, () => {
+    assert.equal(searchInAddress(HOME, search), search);
   });
 });
 
