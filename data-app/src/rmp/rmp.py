@@ -1,19 +1,32 @@
 from .abstract import AbstractRMP
 from db.Models import Professor, Session
+from mapping.mappings import professor_name_variants
 
 class RMP(AbstractRMP):
     """Concrete implementation of the AbstractRMP interface."""
 
-    def update_prof_by_name(self, prof: Professor) -> None:
-        profMatches = []
+    def exact_matches(self, name: str) -> list[dict] | None:
+        """Returns the RMP profiles under exactly this name at any school, or None when a search failed."""
+        matches = []
         for school in self.SCHOOLS:
-            schoolMatches = self.get_prof_by_school_and_name(school, prof.name)
+            schoolMatches = self.get_prof_by_school_and_name(school, name)
             if schoolMatches is None:
+                return None
+            matches.extend(schoolMatches)
+        return list(filter(lambda x: str.strip(x["node"]["firstName"] + " " + x["node"]["lastName"]) == name, matches))
+
+    def update_prof_by_name(self, prof: Professor) -> None:
+        # RMP may have the professor under a name the source files also use for them, so those are
+        # searched when the stored name finds nobody.
+        names = [prof.name, *(variant for variant, kept_name in professor_name_variants.items() if kept_name == prof.name)]
+        for name in names:
+            profMatches = self.exact_matches(name)
+            if profMatches is None:
                 print(f"[RMP Fail] Search failed for {prof.name}, keeping their stored RMP values")
                 return
-            profMatches.extend(schoolMatches)
+            if profMatches:
+                break
 
-        profMatches = list(filter(lambda x: str.strip(x["node"]["firstName"] + " " + x["node"]["lastName"]) == prof.name, profMatches))
         if len(profMatches) == 1:
             RMP_Prof = profMatches[0]["node"]
             rmpValues = {
