@@ -19,3 +19,12 @@ export const DEPARTMENT_INFO_SQL = `
       WHERE dept_abbr = $dept_code
         AND campus == "UMNTC"
         AND ${DEPARTMENT_HAS_CLASSES_SQL}`;
+
+// The department page draws one card per class from these columns alone, so
+// the descriptions and ratings that only class pages show are left out.
+export const DEPARTMENT_CLASS_CARDS_SQL = `
+      SELECT id, dept_abbr, course_num, class_desc, total_students, total_grades
+      FROM classdistribution
+      WHERE dept_abbr = $dept_code
+        AND campus == "UMNTC"
+      ORDER BY course_num ASC`;
