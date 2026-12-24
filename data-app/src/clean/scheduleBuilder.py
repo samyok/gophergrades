@@ -1,11 +1,11 @@
 import pandas as pd
-from courseInfo import CourseInfoCleaner
+from abstract import CleanBase
 import requests
 import warnings
 
 warnings.filterwarnings("ignore")
 
-class ScheduleBuilderCleaner(CourseInfoCleaner):
+class ScheduleBuilderCleaner(CleanBase):
     def fetch_unknown_prof(self, x: pd.DataFrame) -> pd.DataFrame:
         dept = x["SUBJECT"].iloc[0]
         catalog_nbr = x["CATALOG_NBR"].iloc[0]
@@ -38,13 +38,8 @@ class ScheduleBuilderCleaner(CourseInfoCleaner):
         sections = data.get("sections", [])
 
         if len(sections) == 0:
-            # No data to work with, fall back to old method.
-            # print(f"Failed to fetch overall data for {dept} {catalog_nbr}: {course_resp.url}")
-            retVal =  x.groupby(["CLASS_SECTION"], group_keys=False).apply(
-                super().fetch_unknown_prof
-            )
-            retVal["NAME"].fillna("Unknown Instructor", inplace=True)
-            return retVal
+            # No data to work with.
+            return x.fillna({"NAME": "Unknown Instructor"})
 
         sections_resp = requests.get(
             "https://schedulebuilder.umn.edu/api.php",
