@@ -8,7 +8,15 @@ const source = readFileSync(
   "utf8"
 );
 
-const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const days = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+];
 
 // main.js is a plain content script, so load it the way the browser does,
 // with only the parts of the page that the day buttons touch.
@@ -20,7 +28,7 @@ const loadPlotter = () => {
       runtime: { getURL: (path) => path },
     },
     MutationObserver: class {
-      observe() {}
+      observe = () => {};
     },
     htmlToElement: () => ({ style: {} }),
     debug: () => {},
@@ -38,13 +46,18 @@ const loadPlotter = () => {
   // so every createUI() call starts from freshly built buttons.
   const createUI = () => {
     buttons = Object.fromEntries(
-      days.map((day) => [`#gg-plotter-${day}-btn`, { className: "btn btn-default" }])
+      days.map((day) => [
+        `#gg-plotter-${day}-btn`,
+        { className: "btn btn-default" },
+      ])
     );
     vm.runInContext("createUI()", context);
     return buttons;
   };
   const activeDays = () =>
-    days.filter((day) => buttons[`#gg-plotter-${day}-btn`].className.includes("active"));
+    days.filter((day) =>
+      buttons[`#gg-plotter-${day}-btn`].className.includes("active")
+    );
   // declared with let, so it is not a property of the context
   const daySelected = () => vm.runInContext("daySelected", context);
 
