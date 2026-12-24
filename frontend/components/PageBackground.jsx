@@ -14,7 +14,7 @@ const PageBackground = () => {
         top: 0,
         left: 0,
         background:
-          "url(/images/background-sm.png) no-repeat left center fixed",
+          "url(/images/background-sm.webp) no-repeat left center fixed",
         backgroundSize: "cover",
       }}
     >

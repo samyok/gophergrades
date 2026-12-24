@@ -18,6 +18,7 @@ import { classUrl } from "../../lib/sitemapUrls.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
+import { filterByInstructor } from "../../lib/instructorFilter.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -105,8 +106,10 @@ export default function Class({ classData, staticFilter }) {
       </PageLayout>
     );
   if (staticFilter) {
-    const filtered = formattedDistributions.filter((dist) =>
-      dist.title.toLowerCase().includes(staticFilter.toLowerCase())
+    const filtered = filterByInstructor(
+      formattedDistributions,
+      (dist) => dist.title,
+      staticFilter
     );
 
     return (
@@ -142,7 +145,7 @@ export default function Class({ classData, staticFilter }) {
   return (
     <PageLayout {...pageLayoutProps}>
       <Box py={8} align={"start"} width={"100%"}>
-        <SearchBar placeholder={search || undefined} onChange={handleChange} />
+        <SearchBar value={search} onChange={handleChange} />
         <SearchResults
           searchResults={searchResults}
           search={search}
@@ -246,8 +249,10 @@ export async function getServerSideProps({ res, params, query }) {
   const distributions = await getDistribution(classCode);
 
   if (staticFilter && staticFilter !== "all") {
-    const filtered = distributions.filter((dist) =>
-      dist.professor_name.toLowerCase().includes(staticFilter.toLowerCase())
+    const filtered = filterByInstructor(
+      distributions,
+      (dist) => dist.professor_name,
+      staticFilter
     );
     if (filtered.length === 0) {
       return {
