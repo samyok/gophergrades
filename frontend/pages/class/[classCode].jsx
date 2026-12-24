@@ -22,6 +22,7 @@ import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { filterByInstructor } from "../../lib/instructorFilter.mjs";
+import { hasUnknownInstructor } from "../../lib/unknownInstructor.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
@@ -78,7 +79,9 @@ export default function Class({ classData, staticFilter }) {
         title: "All Instructors",
         distribution_id: classData.id,
         isSummary: true,
-        info: "This total also includes data from semesters with unknown instructors.",
+        info: hasUnknownInstructor(distributions)
+          ? "This total also includes data from semesters with unknown instructors."
+          : undefined,
       },
     ],
     isMobile,
