@@ -22,6 +22,7 @@ import {
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withoutSpaces,
 } from "./searchQueries.mjs";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
@@ -273,7 +274,7 @@ export const getSearch = async (search) => {
   const [plainClassNames, plainInstructorNames] = await getPlainNames();
 
   const plainSearch = toPlainText(search);
-  const typed = plainSearch.replace(/ /g, "");
+  const typed = withoutSpaces(plainSearch);
   const typedName = withSingleSpaces(plainSearch);
 
   const params = {
@@ -282,7 +283,7 @@ export const getSearch = async (search) => {
   };
   const nameParams = {
     ...params,
-    $typed_search: toContainsPattern(search.replace(/ /g, "")),
+    $typed_search: toContainsPattern(withoutSpaces(search)),
   };
 
   const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
