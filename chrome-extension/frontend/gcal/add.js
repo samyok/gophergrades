@@ -74,17 +74,15 @@ chrome.storage.local.get(["cal"], (result) => {
   });
 });
 
-const colorPicker = (selectedId) =>
+const colorPicker = (name, selectedId) =>
   colors.event
     .map(
       (color, index) =>
-        `<button class="color" role="radio" aria-checked="${
-          index === selectedId
-        }" tabindex="${
-          index === selectedId ? 0 : -1
-        }" data-color-id="${index}" aria-label="${
+        `<input type="radio" class="color" name="${name}" value="${index}" aria-label="${
           color.name
-        }" style="background-color: ${color.background}"></button>`
+        }" style="background-color: ${color.background}"${
+          index === selectedId ? " checked" : ""
+        }>`
     )
     .join("");
 
@@ -133,7 +131,7 @@ const createCardElement = (bundle, courseNum) => {
                     <div class="arrow down"></div>
                 </button>
                 <div class="color-picker" role="radiogroup" aria-label="Color for ${courseName}">
-                    ${colorPicker(colorId)}
+                    ${colorPicker(`${cardId}-color`, colorId)}
                 </div>
             </div>
         </div>
@@ -141,30 +139,10 @@ const createCardElement = (bundle, courseNum) => {
     </div>`;
   const el = htmlToElement(htmlText);
   // add event listeners to the color picker
-  const colorEls = [...el.querySelectorAll(".color-picker .color")];
-  const selectColor = (selectedEl) => {
-    const colorId = selectedEl.getAttribute("data-color-id") || "0"; // default to "0"
-    el.style.setProperty("--event-color", colors.event[colorId].background);
-    bundleColors[courseNum] = parseInt(colorId);
-    colorEls.forEach((colorEl) => {
-      colorEl.setAttribute("aria-checked", colorEl === selectedEl);
-      colorEl.tabIndex = colorEl === selectedEl ? 0 : -1;
-    });
-  };
-  colorEls.forEach((colorEl, index) => {
-    colorEl.addEventListener("click", () => selectColor(colorEl));
-    // one tab stop per picker: arrow keys move through the colors, like radio buttons
-    colorEl.addEventListener("keydown", (e) => {
-      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[
-        e.key
-      ];
-      if (!step) return;
-      e.preventDefault();
-      const next =
-        colorEls[(index + step + colorEls.length) % colorEls.length];
-      next.focus();
-      selectColor(next);
-    });
+  el.querySelector(".color-picker").addEventListener("change", (e) => {
+    const selectedId = parseInt(e.target.value);
+    el.style.setProperty("--event-color", colors.event[selectedId].background);
+    bundleColors[courseNum] = selectedId;
   });
   return el;
 };

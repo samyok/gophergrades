@@ -121,6 +121,7 @@
 }
 
 .color-picker .color {
+  appearance: none;
   margin: 5px;
   cursor: pointer;
 }
