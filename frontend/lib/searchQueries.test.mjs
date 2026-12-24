@@ -41,6 +41,11 @@ test("a department is still found by its code", async () => {
   assert.deepEqual(await departmentCodes("csci"), ["CSCI"]);
 });
 
+test("a department without classes is not found", async () => {
+  assert.deepEqual(await departmentCodes("anesthesiology"), []);
+  assert.deepEqual(await departmentCodes("anes"), ["JPN"]);
+});
+
 test("spaces around and between the words do not matter", async () => {
   assert.deepEqual(await departmentCodes(" computer  science "), ["CSCI"]);
 });
@@ -52,9 +57,4 @@ test("a code typed with spaces still finds its department", async () => {
 test("a name stored with a doubled space is found", async () => {
   assert.deepEqual(await departmentCodes("English: Literature"), ["ENGL"]);
   assert.deepEqual(await departmentCodes("English:  Literature"), ["ENGL"]);
-});
-
-test("a department without classes is not found", async () => {
-  assert.deepEqual(await departmentCodes("anesthesiology"), []);
-  assert.deepEqual(await departmentCodes("anes"), ["JPN"]);
 });
