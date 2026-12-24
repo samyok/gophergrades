@@ -10,6 +10,7 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toDistinctWords,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
@@ -52,6 +53,11 @@ const instructorNames = async (text) => {
     $escape: "\\",
     $typed: typed,
     $typed_name: withSingleSpaces(toPlainText(text)),
+    $word_searches: JSON.stringify(
+      toDistinctWords(withSingleSpaces(toPlainText(text))).map(
+        (word) => `%${word}%`
+      )
+    ),
     $plain_names: await plainNames(ACCENTED_INSTRUCTOR_NAMES_SQL),
   });
   return rows.map((row) => row.name);
@@ -265,6 +271,67 @@ test("an exact name stays ahead of instructors who taught more", async () => {
 test("either half of a hyphenated last name counts as its start", async () => {
   assert.ok((await instructorNames("yang")).includes("May Lee-Yang"));
   assert.equal((await instructorNames("lee-yang"))[0], "May Lee-Yang");
+});
+
+test("an instructor is found by a name typed without the middle name", async () => {
+  assert.deepEqual(await instructorNames("Sarah Smith"), [
+    "Sarah Wojnicki Smith",
+  ]);
+  assert.deepEqual(await instructorNames("Curtis Chamblee"), [
+    "Curtis Chamblee",
+    "Curtis Ladrillo Chamblee",
+  ]);
+});
+
+test("an instructor is found by the words of a name in any order", async () => {
+  assert.deepEqual(await instructorNames("smith sarah"), [
+    "Sarah Wojnicki Smith",
+  ]);
+  assert.deepEqual(await instructorNames("Soto Daniela"), [
+    "Daniela Sepúlveda Soto",
+  ]);
+  assert.deepEqual(await instructorNames("daniela sepulveda"), [
+    "Daniela Sepúlveda Soto",
+  ]);
+});
+
+test("every typed word has to start a word of an instructor's name", async () => {
+  assert.deepEqual(await instructorNames("Curt Cham"), [
+    "Curtis Chamblee",
+    "Curtis Ladrillo Chamblee",
+  ]);
+  assert.deepEqual(await instructorNames("may yang"), ["May Lee-Yang"]);
+  assert.deepEqual(await instructorNames("Sarah Wojnicki Smithson"), []);
+  assert.deepEqual(await instructorNames("Sarah Mith"), []);
+  // Adam Bledsoe and Charles Adams hold both words, inside other words.
+  assert.deepEqual(await instructorNames("adam le"), ["Adam Lê", "Adam Lewis"]);
+});
+
+test("a hyphen in a typed word matches a space in an instructor's name", async () => {
+  assert.deepEqual(await instructorNames("Sarah-Wojnicki Smith"), [
+    "Sarah Wojnicki Smith",
+  ]);
+  assert.deepEqual(await instructorNames("lee yang may"), ["May Lee-Yang"]);
+});
+
+test("a word typed again in an instructor search is looked for once", () => {
+  assert.deepEqual(toDistinctWords("a A sarah a"), ["a", "sarah"]);
+});
+
+test("names holding the search as typed stay ahead of those with its words", async () => {
+  const names = await instructorNames("li y");
+  assert.deepEqual(names, [
+    "Liliya Williams",
+    "Liyan Xie",
+    "Lili Yan",
+    "Ali Yildirim",
+    "Kaliya Jones",
+    "Xiaoli Yang",
+    "Liya Ouyang",
+    "Daliya Jokondo",
+    "Yuchen Liu",
+    "Yan Liu",
+  ]);
 });
 
 test("a curly apostrophe finds the same instructors as a straight one", async () => {
