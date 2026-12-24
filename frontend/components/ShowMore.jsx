@@ -1,13 +1,35 @@
 import { Button, HStack, Text, VStack } from "@chakra-ui/react";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useSyncExternalStore } from "react";
 
 const PAGE_SIZE = 25;
+
+// How many items are showing is kept per browser history entry, so going back
+// to a page restores its list (and scroll position), while a fresh visit
+// starts at the first page.
+const listeners = new Set();
+const storageKey = () => `showMore:${window.history.state?.key}`;
+const shownStore = {
+  subscribe: (listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+  get: () => Number(window.sessionStorage.getItem(storageKey())) || PAGE_SIZE,
+  getOnServer: () => PAGE_SIZE,
+  set: (count) => {
+    window.sessionStorage.setItem(storageKey(), count);
+    listeners.forEach((listener) => listener());
+  },
+};
 
 // Renders a long list a page at a time, so a page with hundreds of cards
 // doesn't have to render them all up front.
 export default function ShowMore({ children, itemName = "results" }) {
   const items = React.Children.toArray(children);
-  const [shown, setShown] = useState(PAGE_SIZE);
+  const shown = useSyncExternalStore(
+    shownStore.subscribe,
+    shownStore.get,
+    shownStore.getOnServer
+  );
   const remaining = items.length - shown;
   const controlRef = useRef(null);
   const lastShownRef = useRef(null);
@@ -22,7 +44,7 @@ export default function ShowMore({ children, itemName = "results" }) {
 
   const show = (count) => {
     lastShownRef.current = controlRef.current.previousElementSibling;
-    setShown(count);
+    shownStore.set(count);
   };
 
   return (
