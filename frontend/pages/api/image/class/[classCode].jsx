@@ -1,4 +1,5 @@
 import { ImageResponse } from "@vercel/og";
+import { classImageTitle } from "../../../../lib/classImageTitle";
 import { GPA_MAP } from "../../../../lib/letterTo";
 import Stats from "../../../../components/Stats";
 
@@ -62,6 +63,9 @@ export default async function handler(req) {
   const stats = Stats({ distribution: dist, isMobile: false, isStatic: true });
   const hasGrades = !Number.isNaN(averageGPA) && averageGPA > 0;
 
+  // long descriptions would wrap onto a third line and crowd the chart
+  const titleFontSize = classData.class_desc.length > 45 ? 48 : 65;
+
   const space = <span style={{ color: "transparent" }}>i</span>;
   return new ImageResponse(
     (
@@ -77,19 +81,20 @@ export default async function handler(req) {
           justifyContent: "center",
           flexDirection: "column",
           backgroundColor: "#FCF9F9",
+          paddingBottom: 50,
         }}
       >
         <h1
           style={{
             fontWeight: "bold",
             color: "#5B0013",
-            fontSize: 65,
-            marginTop: -50,
+            fontSize: titleFontSize,
+            marginTop: 0,
             marginRight: 20,
             marginLeft: 20,
           }}
         >
-          {data.data.class_name.replace(/ /g, "")}: {data.data.class_desc}
+          {classImageTitle(classData)}
         </h1>
         {hasGrades && (
           <p
@@ -101,6 +106,7 @@ export default async function handler(req) {
               // left: "50%",
               // transform: "translate(-50%, 0)",
               fontSize: "24px",
+              margin: "0 0 20px",
               padding: "5px 10px 12.5px 10px",
               // border: "1px solid #5B0013",
               borderRadius: "8px",
@@ -116,28 +122,12 @@ export default async function handler(req) {
           style={{
             display: "flex",
             justifyContent: "center",
-            alignItems: "center",
+            alignItems: "flex-end",
+            gap: 48,
           }}
         >
-          <div
-            style={{
-              // border: "1px solid red",
-              display: "flex",
-              opacity: 0.2,
-              marginRight: 16,
-            }}
-          >
-            {stats.BarChart}
-          </div>
-          <div
-            style={{
-              // border: "1px solid red",
-              display: "flex",
-              opacity: 0.55,
-            }}
-          >
-            {stats.Component}
-          </div>
+          {stats.BarChart}
+          {stats.Component}
         </div>
 
         <p

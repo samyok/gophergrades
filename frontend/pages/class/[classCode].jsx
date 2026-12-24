@@ -14,8 +14,10 @@ import {
 import NextLink from "next/link";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 import PageLayout from "../../components/Layout/PageLayout";
+import { classUrl } from "../../lib/sitemapUrls.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
+import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -40,7 +42,7 @@ const DepartmentButton = ({ deptAbbr }) => (
   </ChakraLink>
 );
 
-export default function Class({ classData, query }) {
+export default function Class({ classData, staticFilter }) {
   const {
     class_desc: classDesc,
     onestop_desc: onestopDesc,
@@ -77,11 +79,12 @@ export default function Class({ classData, query }) {
     ],
     isMobile,
     "NONE",
-    !!query.static
+    !!staticFilter
   );
 
   const pageLayoutProps = {
     title: `${classDesc} (${className}) | GopherGrades`,
+    url: classUrl(classData),
     imageURL: `${
       process.env.NEXT_PUBLIC_VERCEL_URL
         ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
@@ -96,15 +99,15 @@ export default function Class({ classData, query }) {
     rating: dist.professor_RMP_score,
   }));
 
-  if (query.static === "all")
+  if (staticFilter === "all")
     return (
       <PageLayout {...pageLayoutProps} scriptOnly>
         {totalDistributions}
       </PageLayout>
     );
-  if (query.static) {
+  if (staticFilter) {
     const filtered = formattedDistributions.filter((dist) =>
-      dist.title.toLowerCase().includes(query.static.toLowerCase())
+      dist.title.toLowerCase().includes(staticFilter.toLowerCase())
     );
 
     return (
@@ -143,6 +146,7 @@ export default function Class({ classData, query }) {
         <SearchResults
           searchResults={searchResults}
           search={search}
+          onRetry={() => handleChange(search)}
           pageShown={[showPage, setShowPage]}
         />
         <Collapse
@@ -223,10 +227,11 @@ export async function getServerSideProps({ res, params, query }) {
   }
 
   const { classCode } = params;
+  const staticFilter = firstQueryValue(query.static);
 
   const info = await getClassInfo(classCode);
 
-  if (info.length === 0 && !query.static) {
+  if (info.length === 0 && !staticFilter) {
     return {
       redirect: {
         destination: `/?q=${classCode}`,
@@ -234,7 +239,7 @@ export async function getServerSideProps({ res, params, query }) {
       },
     };
   }
-  if (info.length === 0 && query.static) {
+  if (info.length === 0 && staticFilter) {
     return {
       notFound: true,
     };
@@ -242,9 +247,9 @@ export async function getServerSideProps({ res, params, query }) {
 
   const distributions = await getDistribution(classCode);
 
-  if (query.static && query.static !== "all") {
+  if (staticFilter && staticFilter !== "all") {
     const filtered = distributions.filter((dist) =>
-      dist.professor_name.toLowerCase().includes(query.static.toLowerCase())
+      dist.professor_name.toLowerCase().includes(staticFilter.toLowerCase())
     );
     if (filtered.length === 0) {
       return {
@@ -259,7 +264,7 @@ export async function getServerSideProps({ res, params, query }) {
         ...info[0],
         distributions,
       },
-      query,
+      staticFilter: staticFilter ?? null,
     },
   };
 }

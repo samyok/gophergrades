@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import debounce from "lodash/debounce";
 import { useRouter } from "next/router";
+import { getSearchUrl } from "../../lib/searchUrl";
+
+import { createLatestSearch } from "../../lib/latestSearch";
+import { firstQueryValue } from "../../lib/queryParam.mjs";
 
 export const useSearch = () => {
   const router = useRouter();
-  const query = router.query?.q ?? "";
+  const query = firstQueryValue(router.query?.q) ?? "";
   const [search, setSearch] = useState(query ?? "");
   const [searchResults, setSearchResults] = useState(null);
   const [showPage, setShowPage] = useState(!query);
+  const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
 
   const debouncedShowPage = useRef(
     debounce(() => {
@@ -17,13 +22,15 @@ export const useSearch = () => {
 
   const debouncedSearch = useRef(
     debounce((text) => {
-      fetch(`/api/search?q=${text}`)
+      fetch(getSearchUrl(text))
         .then((r) => r.json())
-        .then((data) => setSearchResults(data));
+        .catch(() => null)
+        .then(latestSearch.start());
     }, 500)
   ).current;
 
   const handleChange = (value) => {
+    latestSearch.cancel();
     setSearch(value);
     setShowPage(false);
     if (value === "") {
@@ -44,6 +51,7 @@ export const useSearch = () => {
     if (query) {
       setSearch(query);
       setShowPage(false);
+      latestSearch.cancel();
       debouncedSearch(query);
     }
   }, [query]);
