@@ -1,5 +1,6 @@
 import { isBlankSearch } from "../../lib/blankSearch";
 import { getSearch } from "../../lib/db";
+import { toPlainText } from "../../lib/searchQueries.mjs";
 
 export default async function handler(req, res) {
   // Next.js parses a repeated parameter (?q=a&q=b) into an array
@@ -12,7 +13,8 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (isBlankSearch(q)) {
+  // A lone accent is nothing to search for once accents are ignored
+  if (isBlankSearch(toPlainText(q))) {
     res.json({
       success: true,
       data: { departments: [], classes: [], professors: [] },

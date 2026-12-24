@@ -161,23 +161,33 @@ const getCalendarToken = () => {
   return new Promise((resolve, reject) => {
     chrome.identity.getAuthToken({ interactive: true }, (token) => {
       if (token) resolve(token);
-      else reject();
+      else
+        reject(
+          new Error(
+            chrome.runtime.lastError?.message || "Google sign-in was cancelled."
+          )
+        );
     });
   });
 };
 
 const googleApi = async (url, token, body, method = "POST") => {
   // return {};
-  const res = await fetch(url, {
+  const response = await fetch(url, {
     method: method,
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
-  }).then((r) => r.json());
-  if (res.error) console.error(res.error);
-  return res;
+  });
+  if (!response.ok) {
+    const { error } = await response.json().catch(() => ({}));
+    throw new Error(
+      error?.message || `Google Calendar returned error ${response.status}.`
+    );
+  }
+  return response.json();
 };
 
 const trackEvent = (name, data = {}) => {
@@ -204,10 +214,7 @@ const trackEvent = (name, data = {}) => {
     .then(console.log);
 };
 
-document.querySelector("#add").addEventListener("click", async (e) => {
-  trackEvent("ext:adding_to_calendar", {
-    bundles: bundles,
-  });
+const addToGoogleCalendar = async () => {
   const token = await getCalendarToken();
   console.log(bundles, bundleColors);
   document.querySelector("#initial-screen").classList.add("hidden");
@@ -232,7 +239,8 @@ document.querySelector("#add").addEventListener("click", async (e) => {
     setLoadingMessage("Adding calendar to calendar list...");
     console.log(createdCalendar);
 
-    // add calendar to calendarList
+    // Google already lists a calendar for the account that created it. This
+    // only sets its color, so a failure here does not stop the import.
     await googleApi(
       `https://www.googleapis.com/calendar/v3/users/me/calendarList`,
       token,
@@ -241,8 +249,7 @@ document.querySelector("#add").addEventListener("click", async (e) => {
         colorId: "6", // color id of the calendar, it is 6 for now -- we could let them pick from colors.calendar.
         selected: true,
       }
-    );
-    console.log("added calendar to calendar list");
+    ).then(() => console.log("added calendar to calendar list"), console.error);
     calendarId = createdCalendar.id;
   } else {
     setLoadingMessage("Getting primary calendar...");
@@ -322,6 +329,23 @@ document.querySelector("#add").addEventListener("click", async (e) => {
   }
   setLoadingMessage("Done!");
   location.href = "https://calendar.google.com/calendar/";
+};
+
+document.querySelector("#add").addEventListener("click", async (e) => {
+  trackEvent("ext:adding_to_calendar", {
+    bundles: bundles,
+  });
+  const errorMessage = document.querySelector("#add-error");
+  errorMessage.classList.add("hidden");
+  try {
+    await addToGoogleCalendar();
+  } catch (error) {
+    console.error(error);
+    document.querySelector("#loading-screen").classList.add("hidden");
+    document.querySelector("#initial-screen").classList.remove("hidden");
+    errorMessage.textContent = `Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (${error.message})`;
+    errorMessage.classList.remove("hidden");
+  }
 });
 
 document.querySelector("#ics").addEventListener("click", async (e) => {
