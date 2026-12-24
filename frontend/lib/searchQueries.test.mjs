@@ -11,6 +11,7 @@ import {
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withoutSpaces,
 } from "./searchQueries.mjs";
 
 const db = new sqlite3.Database(
@@ -28,7 +29,7 @@ const plainNames = async (sql) => toPlainNames(await query(sql));
 
 // The parameters getSearch builds, for text without LIKE wildcards.
 const departmentCodes = async (text) => {
-  const typed = toPlainText(text).replace(/ /g, "");
+  const typed = withoutSpaces(toPlainText(text));
   const typedName = withSingleSpaces(toPlainText(text));
   const rows = await query(DEPARTMENT_SEARCH_SQL, {
     $search: `%${typed}%`,
@@ -41,10 +42,10 @@ const departmentCodes = async (text) => {
 };
 
 const instructorNames = async (text) => {
-  const typed = toPlainText(text).replace(/ /g, "");
+  const typed = withoutSpaces(toPlainText(text));
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
-    $typed_search: `%${text.replace(/ /g, "")}%`,
+    $typed_search: `%${withoutSpaces(text)}%`,
     $escape: "\\",
     $typed: typed,
     $typed_name: withSingleSpaces(toPlainText(text)),
@@ -55,8 +56,8 @@ const instructorNames = async (text) => {
 
 const classNames = async (text) => {
   const rows = await query(CLASS_SEARCH_SQL, {
-    $search: `%${toPlainText(text).replace(/ /g, "")}%`,
-    $typed_search: `%${text.replace(/ /g, "")}%`,
+    $search: `%${withoutSpaces(toPlainText(text))}%`,
+    $typed_search: `%${withoutSpaces(text)}%`,
     $escape: "\\",
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
   });
@@ -90,6 +91,41 @@ test("spaces around and between the words do not matter", async () => {
 
 test("a code typed with spaces still finds its department", async () => {
   assert.deepEqual(await departmentCodes("cs ci"), ["CSCI"]);
+});
+
+const OTHER_SPACES = {
+  "a non-breaking space": "\u00a0",
+  "a tab": "\t",
+  "a line break": "\n",
+  "a narrow non-breaking space": "\u202f",
+  "an ideographic space": "\u3000",
+};
+
+Object.entries(OTHER_SPACES).forEach(([name, space]) => {
+  test(`${name} in a search works like a plain space`, async () => {
+    const withSpace = (text) => text.replaceAll(" ", space);
+
+    assert.deepEqual(await classNames(withSpace("csci 1133")), [
+      "CSCI 1133",
+      "CSCI 1133H",
+    ]);
+    assert.deepEqual(
+      await classNames(withSpace("intro to psychology")),
+      await classNames("intro to psychology")
+    );
+    assert.deepEqual(await departmentCodes(withSpace(" computer  science ")), [
+      "CSCI",
+    ]);
+    assert.deepEqual(await departmentCodes(withSpace("cs ci")), ["CSCI"]);
+    assert.deepEqual(
+      await instructorNames(withSpace("Minjung Kim")),
+      await instructorNames("Minjung Kim")
+    );
+    assert.deepEqual(
+      await instructorNames(withSpace("Adam Lê")),
+      await instructorNames("Adam Lê")
+    );
+  });
 });
 
 test("a name stored with a doubled space is found", async () => {
