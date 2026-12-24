@@ -11,6 +11,7 @@ import {
 import PageLayout from "../../components/Layout/PageLayout";
 import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { profUrl } from "../../lib/sitemapUrls.mjs";
+import { sumGrades } from "../../lib/gpa.mjs";
 import { instructorDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getInstructorClassCards, getInstructorInfo } from "../../lib/db";
@@ -51,19 +52,7 @@ export default function Prof({ profData }) {
     .sort((a, b) => b.students - a.students);
 
   const totalDistribution = {
-    // take every distribution's grades map and sum up each key
-    grades: formattedDistributions.reduce(
-      (acc, curr) => ({
-        ...acc,
-        ...Object.fromEntries(
-          Object.entries(curr.grades).map(([key, val]) => [
-            key,
-            (acc[key] || 0) + val,
-          ])
-        ),
-      }),
-      {}
-    ),
+    grades: sumGrades(formattedDistributions.map((dist) => dist.grades)),
     students: formattedDistributions.reduce(
       (acc, curr) => acc + (curr.students || 0),
       0
