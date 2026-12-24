@@ -1,5 +1,11 @@
 import { LABEL_HEIGHT, labelStyle } from "./staticChartLabel";
 
+// a grade some students received never reads as 0%
+const shareLabel = (count, total) => {
+  const percent = Math.round((100 * count) / total);
+  return count > 0 && percent === 0 ? "<1%" : `${percent}%`;
+};
+
 export const StaticBarChart = ({ distribution, hasLetterGrades }) => {
   const BAR_GRAPH_HEIGHT = 144;
   // without an area chart beside them, the bars are the whole chart
@@ -32,15 +38,16 @@ export const StaticBarChart = ({ distribution, hasLetterGrades }) => {
   // the color should be red if the grade is "W" and the number of Ws is greater than 7.5% of the total number of grades
   const bars = filteredGrades.map(([grade, count]) => ({
     grade,
-    percent: Math.round((100 * count) / totalStudents),
-    height: (count / maxValue) * BAR_GRAPH_HEIGHT,
+    share: shareLabel(count, totalStudents),
+    // keep a sliver for grades too rare to reach a pixel
+    height: count > 0 ? Math.max(2, (count / maxValue) * BAR_GRAPH_HEIGHT) : 0,
     color:
       grade === "W" && count > 0.075 * totalStudents ? "#ff0d14" : "#1B202B",
   }));
 
   return (
     <div style={{ display: "flex", alignItems: "flex-end", gap: BAR_GAP }}>
-      {bars.map(({ grade, percent, height, color }) => (
+      {bars.map(({ grade, share, height, color }) => (
         <div
           key={grade}
           style={{
@@ -52,7 +59,7 @@ export const StaticBarChart = ({ distribution, hasLetterGrades }) => {
         >
           {!hasLetterGrades && (
             <span style={{ ...labelStyle, width: BAR_WIDTH, marginBottom: 6 }}>
-              {percent}%
+              {share}
             </span>
           )}
           <div
