@@ -8,6 +8,7 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import PageLayout from "../../components/Layout/PageLayout";
+import { deptUrl } from "../../lib/sitemapUrls.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassDistribtionsInDept, getDeptInfo } from "../../lib/db";
 import { distributionsToCards } from "../../components/distributionsToCards";
@@ -72,6 +73,7 @@ export default function Dept({ deptData }) {
   return (
     <PageLayout
       title={`${deptAbbr}: ${deptName} | GopherGrades`}
+      url={deptUrl(deptData)}
       imageURL={`${
         process.env.NEXT_PUBLIC_VERCEL_URL
           ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
