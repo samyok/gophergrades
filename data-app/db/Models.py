@@ -35,7 +35,7 @@ class Libed(Base):
 class TermDistribution(Base):
     __tablename__ = "termdistribution"
     id = Column(Integer,primary_key=True)
-    dist_id = Column(Integer,ForeignKey('distribution.id',ondelete='CASCADE'),nullable=False)
+    dist_id = Column(Integer,ForeignKey('distribution.id',ondelete='CASCADE'),nullable=False,index=True)
     students = Column(Integer,nullable=False)
     term = Column(SmallInteger,nullable=False)
     grades = Column(JSON,nullable=False)
@@ -49,8 +49,8 @@ class TermDistribution(Base):
 class Distribution(Base):
     __tablename__ = "distribution"
     id = Column(Integer,primary_key=True)
-    class_id = Column(Integer,ForeignKey('classdistribution.id',ondelete='CASCADE'),nullable=False)
-    professor_id = Column(Integer,ForeignKey('professor.id',ondelete='CASCADE'),nullable=True)
+    class_id = Column(Integer,ForeignKey('classdistribution.id',ondelete='CASCADE'),nullable=False,index=True)
+    professor_id = Column(Integer,ForeignKey('professor.id',ondelete='CASCADE'),nullable=True,index=True)
     # There are ocassionally classes that do not have a professor listed, hence why this is nullable
     # It will be displayed as unlisted professor in class distributions.
     term_dists = relationship('TermDistribution',backref="dist")
