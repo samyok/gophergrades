@@ -25,6 +25,10 @@ const scheduleBuilderNames = [
   "Shevlin Hall",
   "Health Sciences Education Cent",
   "Kenneth H Keller Hall",
+  "Walter F. Mondale Hall",
+  "Densford Hall",
+  "Walter W Heller Hall",
+  "Physics and Nanotechnology",
 ];
 
 scheduleBuilderNames.forEach((name) => {

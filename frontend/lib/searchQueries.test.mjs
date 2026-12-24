@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
+import { isBlankSearch } from "./blankSearch.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
@@ -9,9 +10,11 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toDistinctWords,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
 
@@ -46,10 +49,15 @@ const instructorNames = async (text) => {
   const typed = withoutSpaces(toPlainText(text));
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
-    $typed_search: `%${withoutSpaces(text)}%`,
+    $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
     $typed: typed,
     $typed_name: withSingleSpaces(toPlainText(text)),
+    $word_searches: JSON.stringify(
+      toDistinctWords(withSingleSpaces(toPlainText(text))).map(
+        (word) => `%${word}%`
+      )
+    ),
     $plain_names: await plainNames(ACCENTED_INSTRUCTOR_NAMES_SQL),
   });
   return rows.map((row) => row.name);
@@ -61,7 +69,7 @@ const classNames = async (text) => {
     $search: `%${typed}%`,
     $class_typed: toClassSearchText(typed),
     $class_search: `%${toClassSearchText(typed)}%`,
-    $typed_search: `%${withoutSpaces(text)}%`,
+    $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
   });
@@ -103,6 +111,7 @@ const OTHER_SPACES = {
   "a line break": "\n",
   "a narrow non-breaking space": "\u202f",
   "an ideographic space": "\u3000",
+  "a byte order mark": "\ufeff",
 };
 
 Object.entries(OTHER_SPACES).forEach(([name, space]) => {
@@ -129,6 +138,46 @@ Object.entries(OTHER_SPACES).forEach(([name, space]) => {
       await instructorNames(withSpace("Adam Lê")),
       await instructorNames("Adam Lê")
     );
+  });
+});
+
+const INVISIBLE_CHARACTERS = {
+  "a zero-width space": "\u200b",
+  "a zero-width joiner": "\u200d",
+  "a left-to-right mark": "\u200e",
+  "a soft hyphen": "\u00ad",
+  "a word joiner": "\u2060",
+  "a null character": "\0",
+  "a control character": "\u001f",
+};
+
+Object.entries(INVISIBLE_CHARACTERS).forEach(([name, invisible]) => {
+  test(`${name} in a search is ignored`, async () => {
+    const pasted = (text) =>
+      `${invisible}${text.replace(/\B/, invisible)}${invisible}`;
+
+    assert.deepEqual(await classNames(pasted("csci 2041")), ["CSCI 2041"]);
+    assert.deepEqual(await classNames(`csci${invisible}2041`), ["CSCI 2041"]);
+    assert.deepEqual(
+      await classNames(pasted("intro to psychology")),
+      await classNames("intro to psychology")
+    );
+    assert.deepEqual(await departmentCodes(pasted("computer science")), [
+      "CSCI",
+    ]);
+    assert.deepEqual(await departmentCodes(pasted("csci")), ["CSCI"]);
+    assert.deepEqual(
+      await instructorNames(pasted("Minjung Kim")),
+      await instructorNames("Minjung Kim")
+    );
+    assert.deepEqual(
+      await instructorNames(pasted("Lê")),
+      await instructorNames("Lê")
+    );
+  });
+
+  test(`a search of only ${name} is blank`, () => {
+    assert.ok(isBlankSearch(toPlainText(invisible)));
   });
 });
 
@@ -222,6 +271,67 @@ test("an exact name stays ahead of instructors who taught more", async () => {
 test("either half of a hyphenated last name counts as its start", async () => {
   assert.ok((await instructorNames("yang")).includes("May Lee-Yang"));
   assert.equal((await instructorNames("lee-yang"))[0], "May Lee-Yang");
+});
+
+test("an instructor is found by a name typed without the middle name", async () => {
+  assert.deepEqual(await instructorNames("Sarah Smith"), [
+    "Sarah Wojnicki Smith",
+  ]);
+  assert.deepEqual(await instructorNames("Curtis Chamblee"), [
+    "Curtis Chamblee",
+    "Curtis Ladrillo Chamblee",
+  ]);
+});
+
+test("an instructor is found by the words of a name in any order", async () => {
+  assert.deepEqual(await instructorNames("smith sarah"), [
+    "Sarah Wojnicki Smith",
+  ]);
+  assert.deepEqual(await instructorNames("Soto Daniela"), [
+    "Daniela Sepúlveda Soto",
+  ]);
+  assert.deepEqual(await instructorNames("daniela sepulveda"), [
+    "Daniela Sepúlveda Soto",
+  ]);
+});
+
+test("every typed word has to start a word of an instructor's name", async () => {
+  assert.deepEqual(await instructorNames("Curt Cham"), [
+    "Curtis Chamblee",
+    "Curtis Ladrillo Chamblee",
+  ]);
+  assert.deepEqual(await instructorNames("may yang"), ["May Lee-Yang"]);
+  assert.deepEqual(await instructorNames("Sarah Wojnicki Smithson"), []);
+  assert.deepEqual(await instructorNames("Sarah Mith"), []);
+  // Adam Bledsoe and Charles Adams hold both words, inside other words.
+  assert.deepEqual(await instructorNames("adam le"), ["Adam Lê", "Adam Lewis"]);
+});
+
+test("a hyphen in a typed word matches a space in an instructor's name", async () => {
+  assert.deepEqual(await instructorNames("Sarah-Wojnicki Smith"), [
+    "Sarah Wojnicki Smith",
+  ]);
+  assert.deepEqual(await instructorNames("lee yang may"), ["May Lee-Yang"]);
+});
+
+test("a word typed again in an instructor search is looked for once", () => {
+  assert.deepEqual(toDistinctWords("a A sarah a"), ["a", "sarah"]);
+});
+
+test("names holding the search as typed stay ahead of those with its words", async () => {
+  const names = await instructorNames("li y");
+  assert.deepEqual(names, [
+    "Liliya Williams",
+    "Liyan Xie",
+    "Lili Yan",
+    "Ali Yildirim",
+    "Kaliya Jones",
+    "Xiaoli Yang",
+    "Liya Ouyang",
+    "Daliya Jokondo",
+    "Yuchen Liu",
+    "Yan Liu",
+  ]);
 });
 
 test("a curly apostrophe finds the same instructors as a straight one", async () => {
