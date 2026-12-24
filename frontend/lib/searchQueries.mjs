@@ -1,16 +1,9 @@
-// Results are capped at 10, so the closest matches have to come first: text
-// that is exactly what was typed, then text that starts with it, then the rest.
-const matchRank = (column, typed) => `
-        CASE
-          WHEN ${column} = ${typed} COLLATE NOCASE THEN 0
-          WHEN INSTR(UPPER(${column}), UPPER(${typed})) = 1 THEN 1
-          ELSE 2
-        END`;
-
 // A department's name is matched with the spaces as typed, so that
 // "computer science" finds Computer Science. Its code is matched with them
 // removed, like the class and instructor searches.
 // Both sides use single spaces: "English:  Literature" is stored with two.
+// Only 10 are shown, so exact matches come first, then those that start with
+// the search.
 export const DEPARTMENT_SEARCH_SQL = `
       SELECT *
       FROM departmentdistribution
@@ -20,13 +13,21 @@ export const DEPARTMENT_SEARCH_SQL = `
           OR dept_abbr LIKE $search ESCAPE $escape
         ) AND
         campus == "UMNTC"
-      ORDER BY MIN(${matchRank("dept_abbr", "$typed")},${matchRank(
-  "REPLACE(dept_name, '  ', ' ')",
-  "$typed_name"
-)}
-      ), dept_abbr
+      ORDER BY
+        (
+          dept_abbr = $typed COLLATE NOCASE
+          OR REPLACE(dept_name, '  ', ' ') = $typed_name COLLATE NOCASE
+        ) DESC,
+        (
+          INSTR(UPPER(dept_abbr), UPPER($typed)) = 1
+          OR INSTR(UPPER(REPLACE(dept_name, '  ', ' ')), UPPER($typed_name)) = 1
+        ) DESC,
+        dept_abbr
       LIMIT 10`;
 
+// Exact matches come first here too, then names with any word that starts with
+// the search, so that "kim" finds Suyon Kim as well as Kimberly Byrd. Each half
+// of a hyphenated name is a word.
 export const INSTRUCTOR_SEARCH_SQL = `
       SELECT *
       FROM professor
@@ -37,7 +38,13 @@ export const INSTRUCTOR_SEARCH_SQL = `
           FROM distribution d, classdistribution c
           WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
         )
-      ORDER BY ${matchRank("REPLACE(name, ' ', '')", "$typed")}, RMP_score DESC
+      ORDER BY
+        name = $typed_name COLLATE NOCASE DESC,
+        INSTR(
+          ' ' || REPLACE(UPPER(name), '-', ' '),
+          ' ' || REPLACE(UPPER($typed_name), '-', ' ')
+        ) > 0 DESC,
+        RMP_score DESC
       LIMIT 10`;
 
 export const withSingleSpaces = (text) => text.trim().replace(/ +/g, " ");

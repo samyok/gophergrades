@@ -34,11 +34,10 @@ const departmentCodes = async (text) => {
 };
 
 const instructorNames = async (text) => {
-  const typed = text.replace(/ /g, "");
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
-    $search: `%${typed}%`,
+    $search: `%${text.replace(/ /g, "")}%`,
     $escape: "\\",
-    $typed: typed,
+    $typed_name: withSingleSpaces(text),
   });
   return rows.map((row) => row.name);
 };
@@ -97,8 +96,20 @@ test("departments go exact name first, then names starting with it", async () =>
   });
 });
 
-test("instructors whose name starts with the text come before the rest", async () => {
-  const names = await instructorNames("grant");
-  const firstOther = names.findIndex((name) => !name.startsWith("Grant"));
-  assert.deepEqual(names.slice(firstOther), ["Leslie Grant", "Ken Grant"]);
+test("last names starting with the text rank with first names", async () => {
+  const names = await instructorNames("kim");
+  assert.ok(names.includes("Kimberly Byrd"));
+  assert.ok(names.includes("Suyon Kim"));
+});
+
+test("text in the middle of a name comes after names starting with it", async () => {
+  // Angaluki Muaka is rated higher than Kim Todd
+  const names = await instructorNames("kim");
+  assert.ok(names.includes("Kim Todd"));
+  assert.ok(!names.includes("Angaluki Muaka"));
+});
+
+test("either half of a hyphenated last name counts as its start", async () => {
+  assert.ok((await instructorNames("yang")).includes("May Lee-Yang"));
+  assert.equal((await instructorNames("lee-yang"))[0], "May Lee-Yang");
 });
