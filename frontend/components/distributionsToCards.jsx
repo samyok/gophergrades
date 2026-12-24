@@ -51,6 +51,11 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
     showCOVIDTag = dist.term > 1200 && dist.term <= 1215;
   }
 
+  // The summary heading is too large to share a phone-width row with a chart,
+  // so there the text takes the whole row and the charts wrap underneath.
+  // Static (embedded) summaries show no heading.
+  const hasWideHeading = dist.isSummary && isMobile && !isStatic;
+
   return (
     <Box pos={"relative"} width={"full"}>
       <Card
@@ -69,7 +74,7 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
             align={"start"}
             flexGrow={1}
             pb={2}
-            width={"50%"}
+            width={hasWideHeading ? "100%" : "50%"}
             justifyContent={"center"}
             height={"100%"}
             spacing={0}
