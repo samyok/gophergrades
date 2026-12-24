@@ -131,6 +131,7 @@ export default function Class({ classData, staticFilter }) {
         colorScheme={SPECIAL_TAGS.includes(libEd.name) ? "yellow" : "blue"}
         variant={"solid"}
         size={"sm"}
+        minH={6}
       >
         {libEd.name}
       </Tag>
