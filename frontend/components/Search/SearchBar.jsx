@@ -1,12 +1,22 @@
 import React, { useState } from "react";
-import { Input, InputGroup, InputLeftElement } from "@chakra-ui/react";
+import {
+  Input,
+  InputGroup,
+  InputLeftElement,
+  useMediaQuery,
+} from "@chakra-ui/react";
 import { Search2Icon } from "@chakra-ui/icons";
 
-const SearchBar = ({
-  onChange,
-  placeholder = "Search by Class, Instructor, or Department",
-}) => {
+const DEFAULT_PLACEHOLDER = "Search by Class, Instructor, or Department";
+// Short enough to fit the search box on a 320px wide screen.
+const MOBILE_PLACEHOLDER = "Class, Instructor, or Dept";
+
+const SearchBar = ({ onChange, placeholder }) => {
   const [search, setSearch] = useState("");
+  const [isMobile] = useMediaQuery("(max-width: 550px)");
+  const defaultPlaceholder = isMobile
+    ? MOBILE_PLACEHOLDER
+    : DEFAULT_PLACEHOLDER;
 
   const handleChange = (e) => {
     setSearch(e.target.value);
@@ -28,7 +38,7 @@ const SearchBar = ({
             onChange(e.currentTarget.value);
           }
         }}
-        placeholder={placeholder}
+        placeholder={placeholder ?? defaultPlaceholder}
         background={"rgba(255,255,255,0.3)"}
         boxShadow={"0px 0px 20px rgba(111, 19, 29, 0.1)"}
         style={{
