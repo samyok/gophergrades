@@ -13,6 +13,7 @@ import { profUrl } from "../../lib/sitemapUrls.mjs";
 import { instructorDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getInstructorClasses, getInstructorInfo } from "../../lib/db";
+import { isInstructorId } from "../../lib/instructorId.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
@@ -164,7 +165,9 @@ export async function getServerSideProps({ res, params }) {
 
   const { profCode } = params;
 
-  const info = await getInstructorInfo(profCode);
+  const info = isInstructorId(profCode)
+    ? await getInstructorInfo(profCode)
+    : [];
 
   if (info.length === 0) {
     return {
