@@ -23,6 +23,7 @@ import {
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
 // get the database from the root of the repo
@@ -285,7 +286,9 @@ export const getSearch = async (search) => {
   };
   const nameParams = {
     ...params,
-    $typed_search: toContainsPattern(withoutSpaces(search)),
+    $typed_search: toContainsPattern(
+      withoutSpaces(withoutInvisibleCharacters(search))
+    ),
   };
 
   const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {

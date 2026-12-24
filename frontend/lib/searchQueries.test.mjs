@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
+import { isBlankSearch } from "./blankSearch.js";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
@@ -12,6 +13,7 @@ import {
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
 
@@ -46,7 +48,7 @@ const instructorNames = async (text) => {
   const typed = withoutSpaces(toPlainText(text));
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
-    $typed_search: `%${withoutSpaces(text)}%`,
+    $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
     $typed: typed,
     $typed_name: withSingleSpaces(toPlainText(text)),
@@ -61,7 +63,7 @@ const classNames = async (text) => {
     $search: `%${typed}%`,
     $class_typed: toClassSearchText(typed),
     $class_search: `%${toClassSearchText(typed)}%`,
-    $typed_search: `%${withoutSpaces(text)}%`,
+    $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
   });
@@ -129,6 +131,47 @@ Object.entries(OTHER_SPACES).forEach(([name, space]) => {
       await instructorNames(withSpace("Adam Lê")),
       await instructorNames("Adam Lê")
     );
+  });
+});
+
+const INVISIBLE_CHARACTERS = {
+  "a zero-width space": "\u200b",
+  "a zero-width joiner": "\u200d",
+  "a left-to-right mark": "\u200e",
+  "a soft hyphen": "\u00ad",
+  "a word joiner": "\u2060",
+  "a byte order mark": "\ufeff",
+  "a null character": "\0",
+  "a control character": "\u001f",
+};
+
+Object.entries(INVISIBLE_CHARACTERS).forEach(([name, invisible]) => {
+  test(`${name} in a search is ignored`, async () => {
+    const pasted = (text) =>
+      `${invisible}${text.replace(/\B/, invisible)}${invisible}`;
+
+    assert.deepEqual(await classNames(pasted("csci 2041")), ["CSCI 2041"]);
+    assert.deepEqual(await classNames(`csci${invisible}2041`), ["CSCI 2041"]);
+    assert.deepEqual(
+      await classNames(pasted("intro to psychology")),
+      await classNames("intro to psychology")
+    );
+    assert.deepEqual(await departmentCodes(pasted("computer science")), [
+      "CSCI",
+    ]);
+    assert.deepEqual(await departmentCodes(pasted("csci")), ["CSCI"]);
+    assert.deepEqual(
+      await instructorNames(pasted("Minjung Kim")),
+      await instructorNames("Minjung Kim")
+    );
+    assert.deepEqual(
+      await instructorNames(pasted("Lê")),
+      await instructorNames("Lê")
+    );
+  });
+
+  test(`a search of only ${name} is blank`, () => {
+    assert.ok(isBlankSearch(toPlainText(invisible)));
   });
 });
 
