@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   Input,
   InputGroup,
@@ -11,17 +11,11 @@ const DEFAULT_PLACEHOLDER = "Search by Class, Instructor, or Department";
 // Short enough to fit the search box on a 320px wide screen.
 const MOBILE_PLACEHOLDER = "Class, Instructor, or Dept";
 
-const SearchBar = ({ onChange, placeholder }) => {
-  const [search, setSearch] = useState("");
+const SearchBar = ({ value, onChange, placeholder }) => {
   const [isMobile] = useMediaQuery("(max-width: 550px)");
   const defaultPlaceholder = isMobile
     ? MOBILE_PLACEHOLDER
     : DEFAULT_PLACEHOLDER;
-
-  const handleChange = (e) => {
-    setSearch(e.target.value);
-    onChange?.(e.target.value);
-  };
 
   return (
     <InputGroup>
@@ -30,8 +24,8 @@ const SearchBar = ({ onChange, placeholder }) => {
       </InputLeftElement>
       <Input
         type={"text"}
-        value={search}
-        onChange={handleChange}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();

@@ -60,33 +60,37 @@ function formatDatetime(datetime) {
 }
 
 /**
+ * Formats an event's start and end, putting an end at or past midnight on the next day
+ * @param {Object} start {"hour" : number, "min" : number}
+ * @param {Object} end {"hour" : number, "min" : number}
+ * @param {Date} date day the event starts on
+ * @returns {Array<string>}
+ */
+function formatTimeRange(start, end, date) {
+  const endDate = new Date(date);
+  if (!isEarlier(start, end)) endDate.setUTCDate(endDate.getUTCDate() + 1);
+  return [
+    formatDateWithTime(start.hour, start.min, date),
+    formatDateWithTime(end.hour, end.min, endDate),
+  ];
+}
+
+/**
  * Gets start and end times for event (array of formatted strings)
- * Does a little bit of inference of the am/pm status of the first event
- * @param {string} timeRange // format: "hh:mm - hh:mm pm"
+ * Only the end time carries AM/PM, so the start is the latest matching clock time before the end
+ * @param {string} timeRange // format: "hh:mm - hh:mm PM"
  * @param {Date} date
  * @returns {Array<string>}
  */
 function getTimes(timeRange, date) {
-  let [t1, _, t2, end] = timeRange.split(" ");
-  let [t1H, t1M] = t1.split(":");
-  let [t2H, t2M] = t2.split(":");
-  t1H = Number(t1H);
-  t1M = Number(t1M);
-  t2H = Number(t2H);
-  t2M = Number(t2M);
-  if (end == "PM") {
-    if (t2H != 12) {
-      t2H += 12;
-    }
-    if (t1H < 8) {
-      //only AM/PM for end time is given
-      t1H += 12; //guess if start should be AM or PM bases on start
-    }
-  }
-  return [
-    formatDateWithTime(t1H, t1M, date),
-    formatDateWithTime(t2H, t2M, date),
-  ];
+  const [startStr, endStr] = timeRange.split(" - ");
+  const end = parseTime(endStr);
+  const morning = parseTime(`${startStr} AM`);
+  const evening = parseTime(`${startStr} PM`);
+  // a morning start is right only when the evening one would be after the end
+  const start =
+    isEarlier(morning, end) && !isEarlier(evening, end) ? morning : evening;
+  return formatTimeRange(start, end, date);
 }
 
 /**
@@ -255,16 +259,17 @@ const parseTime = (timeString) => {
  * @returns {Array<string>} contains ICS-formatted string of the time and date
  */
 const recurringGetTimes = (timeRange, day) => {
-  // timeRange = timeRange.replace(/^ | $/g,"") // again, we need to remove leading/trailing whitespace. ew!
-  let [startStr, endStr] = timeRange.split(" - ");
-
-  result = [startStr, endStr].map((timeString) => {
-    time = parseTime(timeString);
-    return formatDateWithTime(time.hour, time.min, day);
-  });
-
-  return result;
+  const [start, end] = timeRange.split(" - ").map(parseTime);
+  return formatTimeRange(start, end, day);
 };
+
+/**
+ * @param {Object} time {"hour" : number, "min" : number}
+ * @param {Object} other {"hour" : number, "min" : number}
+ * @returns {boolean} whether `time` is earlier in the day than `other`
+ */
+const isEarlier = (time, other) =>
+  time.hour * 60 + time.min < other.hour * 60 + other.min;
 
 const icsHeader = `BEGIN:VCALENDAR
 PRODID:-//GopherGrades//Classes//EN
