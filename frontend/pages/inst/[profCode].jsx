@@ -12,6 +12,7 @@ import PageLayout from "../../components/Layout/PageLayout";
 import { profUrl } from "../../lib/sitemapUrls.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getInstructorClasses, getInstructorInfo } from "../../lib/db";
+import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -144,12 +145,7 @@ export default function Prof({ profData }) {
 }
 
 export async function getServerSideProps({ res, params }) {
-  res.setHeader(
-    "Cache-Control",
-    `public, s-maxage=${60 * 60 * 24 * 7}, stale-while-revalidate=${
-      60 * 60 * 24 * 30 // if loaded within a month, use the stale cache, but re-render in the background
-    }`
-  );
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   if (!params.profCode) {
     return {
       redirect: {
