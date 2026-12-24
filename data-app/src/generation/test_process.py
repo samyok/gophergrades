@@ -6,7 +6,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from db.Models import Base, DepartmentDistribution, Distribution, Professor
+from db.Models import Base, DepartmentDistribution, Distribution, Libed, Professor
+from mapping.mappings import libed_mapping
 from src.generation.process import Process
 
 
@@ -102,6 +103,29 @@ class ProfessorLetterCaseTest(unittest.TestCase):
             self.assertEqual(dist.prof.name, "Neil McKay")
             self.assertEqual([(term_dist.term, term_dist.students) for term_dist in dist.term_dists], [(1239, 24)])
             self.assertEqual(dist.term_dists[0].grades, {"A": 16, "B": 8})
+
+
+class LibedNamesTest(unittest.TestCase):
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine, autoflush=False)
+        patcher = patch("src.generation.process.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_a_name_added_to_the_mapping_reaches_a_database_that_already_has_libeds(self):
+        with self.Session() as session:
+            session.add_all([Libed(name="Honors"), Libed(name="Topics Course")])
+            session.commit()
+
+        Process.process_libeds()
+        Process.process_libeds()
+
+        with self.Session() as session:
+            names = [libed.name for libed in session.query(Libed)]
+        self.assertEqual(names[:2], ["Honors", "Topics Course"])
+        self.assertCountEqual(names, set(libed_mapping.values()))
 
 
 if __name__ == "__main__":
