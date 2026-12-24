@@ -19,6 +19,7 @@ import {
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  toClassSearchText,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
@@ -275,6 +276,7 @@ export const getSearch = async (search) => {
   const plainSearch = toPlainText(search);
   const typed = plainSearch.replace(/ /g, "");
   const typedName = withSingleSpaces(plainSearch);
+  const classTyped = toClassSearchText(typed);
 
   const params = {
     $search: toContainsPattern(typed),
@@ -293,6 +295,8 @@ export const getSearch = async (search) => {
   });
   const classes = await promisedQuery(CLASS_SEARCH_SQL, {
     ...nameParams,
+    $class_typed: classTyped,
+    $class_search: toContainsPattern(classTyped),
     $plain_names: plainClassNames,
   });
   const professors = await promisedQuery(INSTRUCTOR_SEARCH_SQL, {

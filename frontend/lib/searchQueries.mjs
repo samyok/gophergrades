@@ -85,15 +85,51 @@ export const DEPARTMENT_SEARCH_SQL = `
         dept_abbr
       LIMIT 10`;
 
+// A hyphen typed inside a class's code is ignored, so that "csci-1133" finds
+// CSCI 1133.
+export const toClassSearchText = (text) =>
+  text.replace(/(?<=[a-z])-(?=\d)/gi, "");
+
+const CLASS_CODE = "dept_abbr || course_num";
+
+const CLASS_PLAIN_NAME =
+  "COALESCE((SELECT name FROM plain_names WHERE id = classdistribution.id), class_desc)";
+
+const CLASS_MATCHES_CODE_OR_TITLE = `(
+          ${CLASS_CODE} LIKE $search ESCAPE $escape
+          OR ${nameMatchesSearch("class_desc")}
+        )`;
+
+// A class is printed as "CSCI 1133: Title" on its page and as
+// "CSCI 1133 - Title" in the results. Text copied from either holds the whole
+// code, followed by some of the title.
+const CLASS_MATCHES_CODE_WITH_TITLE = `(
+          INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
+          AND (${["", ":", "-"]
+            .map(
+              (separator) => `
+            ${CLASS_CODE} || '${separator}' || REPLACE(${CLASS_PLAIN_NAME}, ' ', '')
+              LIKE $class_search ESCAPE $escape`
+            )
+            .join(" OR ")}
+          )
+        )`;
+
+// Classes found by their code or their title as typed come first, as they did
+// before a hyphen in a code was ignored and a search could hold both.
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
         (
-          dept_abbr || course_num LIKE $search ESCAPE $escape
-          OR ${nameMatchesSearch("class_desc")}
+          ${CLASS_MATCHES_CODE_OR_TITLE}
+          OR ${CLASS_CODE} LIKE $class_search ESCAPE $escape
+          OR ${CLASS_MATCHES_CODE_WITH_TITLE}
         )
-      ORDER BY ${matchesAsTyped("class_desc")} DESC, total_students DESC
+      ORDER BY
+        ${matchesAsTyped("class_desc")} DESC,
+        ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
+        total_students DESC
       LIMIT 10`;
 
 // Exact matches come first here too, then names with any word that starts with
