@@ -313,12 +313,11 @@ document.querySelector("#add").addEventListener("click", async (e) => {
 
       console.log(event);
       // add event to calendar
-      const res = await googleApi(
+      await googleApi(
         `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events`,
         token,
         event
       );
-      console.log(res);
     }
   }
   setLoadingMessage("Done!");

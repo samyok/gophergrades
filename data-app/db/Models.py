@@ -1,6 +1,6 @@
 from sqlalchemy import Column, ForeignKeyConstraint, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import relationship, sessionmaker
+from sqlalchemy.orm import relationship, sessionmaker, validates
 from mapping.mappings import term_to_name
 
 """
@@ -103,6 +103,11 @@ class ClassDistribution(Base):
     __table_args__ = (
         ForeignKeyConstraint(['campus','dept_abbr'], ['departmentdistribution.campus','departmentdistribution.dept_abbr']),
     )
+
+    @validates("class_desc")
+    def normalize_class_desc(self, key: str, class_desc: str) -> str:
+        # Source titles arrive with line breaks, tabs and padding, which search cannot match.
+        return " ".join(class_desc.split())
 
     def __str__(self) -> str:
         return f"{self.dept_abbr} {self.course_num}: {self.total_grades}"
