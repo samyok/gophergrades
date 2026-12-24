@@ -1,18 +1,12 @@
-import React, { useState } from "react";
+import React from "react";
 import { Input, InputGroup, InputLeftElement } from "@chakra-ui/react";
 import { Search2Icon } from "@chakra-ui/icons";
 
 const SearchBar = ({
+  value,
   onChange,
   placeholder = "Search by Class, Instructor, or Department",
 }) => {
-  const [search, setSearch] = useState("");
-
-  const handleChange = (e) => {
-    setSearch(e.target.value);
-    onChange?.(e.target.value);
-  };
-
   return (
     <InputGroup>
       <InputLeftElement pointerEvents={"none"}>
@@ -20,8 +14,8 @@ const SearchBar = ({
       </InputLeftElement>
       <Input
         type={"text"}
-        value={search}
-        onChange={handleChange}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();

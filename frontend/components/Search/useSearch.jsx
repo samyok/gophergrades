@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import debounce from "lodash/debounce";
 import { useRouter } from "next/router";
+import { withSearchQuery } from "../../lib/searchHistory.mjs";
 
 export const useSearch = () => {
   const router = useRouter();
@@ -23,8 +24,26 @@ export const useSearch = () => {
     }, 500)
   ).current;
 
+  // the search this hook last put in the address, so that only a search
+  // arriving from the address (a link, Back or Forward) is run from there
+  const addressSearch = useRef(null);
+
+  const debouncedUpdateAddress = useRef(
+    debounce((text) => {
+      addressSearch.current = text.trim() === "" ? "" : text;
+      router.replace(
+        withSearchQuery(window.location.href, addressSearch.current),
+        undefined,
+        { shallow: true, scroll: false }
+      );
+    }, 500)
+  ).current;
+
+  useEffect(() => () => debouncedUpdateAddress.cancel(), []);
+
   const handleChange = (value) => {
     setSearch(value);
+    debouncedUpdateAddress(value);
     setShowPage(false);
     if (value === "") {
       debouncedShowPage();
@@ -41,6 +60,9 @@ export const useSearch = () => {
   };
 
   useEffect(() => {
+    if (query === addressSearch.current) return;
+    addressSearch.current = query;
+
     if (query) {
       setSearch(query);
       setShowPage(false);

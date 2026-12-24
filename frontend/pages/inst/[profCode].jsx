@@ -89,7 +89,7 @@ export default function Prof({ profData }) {
       }/api/image/prof/${id}`}
     >
       <Box py={8} align={"start"} width={"100%"}>
-        <SearchBar placeholder={search || undefined} onChange={handleChange} />
+        <SearchBar value={search} onChange={handleChange} />
         <SearchResults
           searchResults={searchResults}
           search={search}

@@ -138,7 +138,7 @@ export default function Class({ classData, query }) {
   return (
     <PageLayout {...pageLayoutProps}>
       <Box py={8} align={"start"} width={"100%"}>
-        <SearchBar placeholder={search || undefined} onChange={handleChange} />
+        <SearchBar value={search} onChange={handleChange} />
         <SearchResults
           searchResults={searchResults}
           search={search}
