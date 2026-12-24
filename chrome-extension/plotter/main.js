@@ -234,13 +234,6 @@ async function updateMap() {
   const section_nbrs = schedule.sections.map(s => s.id)
   const term = Number(getTermStrm())
 
-  // classes not loaded yet
-  // there shouldn't be a case where the scheduler is loaded without sections
-  if (schedule.sections.length === 0) {
-    log("no classes have assigned classrooms yet")
-    return
-  }
-
   //fetch data from api
   //this await is necessary despite saying it's not idk it's async bro
   const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term)
@@ -298,11 +291,10 @@ async function updateMap() {
 
   //report if there are any sections that do not have a location
   const reportNode = document.querySelector("#gg-plotter-report")
-  log(invalidSections.length)
-  if (invalidSections.length > 0) {
-    log("sections without locations: " + invalidSections.length)
-    reportNode.textContent = `Warning: ${invalidSections.length} sections do not have a location`
-  }
+  const missing = invalidSections.length
+  log("sections without locations: " + missing)
+  reportNode.textContent = missing === 0 ? "" :
+      `Warning: ${missing} ${missing === 1 ? "section does" : "sections do"} not have a location`
 }
 
 /**
