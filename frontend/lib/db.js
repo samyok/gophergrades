@@ -32,6 +32,7 @@ const parseJSONFromRow = (row) => {
   if (row.grades) newRow.grades = tryJSONParse(row.grades);
   if (row.total_grades) newRow.total_grades = tryJSONParse(row.total_grades);
   if (row.libEds !== undefined) newRow.libEds = tryJSONParse(row.libEds, []);
+  if (row.onestop) newRow.onestop = catalogLink(row.onestop);
   return newRow;
 };
 
@@ -135,10 +136,7 @@ export const getClassInfo = async (classCode) => {
 
   const rows = await promisedQuery(sql, params);
 
-  return rows.map(parseJSONFromRow).map((row) => ({
-    ...row,
-    onestop: catalogLink(row.onestop),
-  }));
+  return rows.map(parseJSONFromRow);
 };
 
 export const getEveryClassCode = async () => {
