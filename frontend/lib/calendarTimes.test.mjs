@@ -18,6 +18,8 @@ vm.runInContext(
 
 const TUESDAY = new Date(Date.UTC(2027, 0, 19));
 const getTimes = (timeRange) => [...context.getTimes(timeRange, TUESDAY)];
+// declared with const, so it is not a property of the context
+const recurringGetTimes = vm.runInContext("recurringGetTimes", context);
 
 const cases = [
   ["morning", "09:05 - 09:55 AM", "20270119T090500", "20270119T095500"],
@@ -67,14 +69,14 @@ for (const [name, timeRange, start, end] of cases) {
 
 test("a weekly class across midnight ends on the next day", () => {
   assert.deepEqual(
-    [...context.recurringGetTimes("11:00 PM - 12:30 AM", TUESDAY)],
+    [...recurringGetTimes("11:00 PM - 12:30 AM", TUESDAY)],
     ["20270119T230000", "20270120T003000"]
   );
 });
 
 test("a weekly evening class starts and ends on the same day", () => {
   assert.deepEqual(
-    [...context.recurringGetTimes("08:00 PM - 09:15 PM", TUESDAY)],
+    [...recurringGetTimes("08:00 PM - 09:15 PM", TUESDAY)],
     ["20270119T200000", "20270119T211500"]
   );
 });
