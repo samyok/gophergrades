@@ -32,11 +32,9 @@ const classRows = ([nbr, building]) => [
 
 // Runs the plotter content scripts on a stub Schedule Builder page. `show`
 // switches to a schedule and reports what the map says; `network` delays or
-// fails the next Schedule Builder API response. `meetingsOf` gives the API's
-// meetings for the i-th section of a schedule.
-const openMap = (
-  meetingsOf = (i) => [{ ...meeting, start_time: i, end_time: i + 1 }]
-) => {
+// fails the next Schedule Builder API response, which otherwise has each
+// section meet on Mondays in its building on the page.
+const openMap = () => {
   const drawn = { circles: 0, text: [] };
   const canvasContext = new Proxy(
     { canvas: {} },
@@ -66,6 +64,7 @@ const openMap = (
     "#app-header > div > div.row.app-crumbs.hidden-print > div > ol > li:nth-child(2) > a":
       { textContent: "Spring 2027" },
   };
+  let buildings = [];
   let nextResponse = Promise.resolve();
   const network = {
     hold: () => {
@@ -92,7 +91,14 @@ const openMap = (
             .split(",")
             .map((id, i) => ({
               id: Number(id),
-              meetings: meetingsOf(i),
+              meetings: [
+                {
+                  ...meeting,
+                  start_time: i,
+                  end_time: i + 1,
+                  room: { building: buildings[i] },
+                },
+              ],
             })),
       };
     },
@@ -106,6 +112,7 @@ const openMap = (
     text: drawn.text,
   });
   const show = async (sections) => {
+    buildings = sections.map(([, building]) => building);
     sectionList.children = sections.flatMap(classRows);
     drawn.circles = 0;
     drawn.text = [];
@@ -183,14 +190,4 @@ test("a failed sections request leaves nothing of the previous schedule", async 
   assert.deepEqual(map.text, ["No Classes"]);
   assert.equal(map.distance, "Distance: >0 miles");
   assert.equal(map.link, "https://www.google.com/maps/dir/");
-});
-
-test("a class whose first meeting has no room is drawn on the day it meets in one", async () => {
-  const { show } = openMap(() => [
-    { ...meeting, monday: false, tuesday: true },
-    { ...meeting, room: { building: "Walter Library" } },
-  ]);
-
-  const map = await show([[401, "No room listed."]]);
-  assert.equal(map.circles, 1);
 });

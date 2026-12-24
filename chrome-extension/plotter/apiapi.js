@@ -120,7 +120,7 @@ class SBSection {
    * @param day{int} weekday index, from Monday
    * @returns {?SBMeeting} the section's meeting on that day, if it has one
    */
-  meetingOn(day) {
-    return this.meetings.find(meeting => meeting.days[day])
+  meetingsOn(day) {
+    return this.meetings.filter(meeting => meeting.days[day])
   }
 }

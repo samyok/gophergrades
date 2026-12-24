@@ -95,30 +95,19 @@ const loadPage = (sections) =>
 const loadApi = (sections) => vm.runInContext("SBAPI", loadPage(sections));
 
 // the stops the map draws for a day, for a schedule of these API sections
-// whose page rows each list the section's first building
 const stopsOn = async (day, sections) => {
   const context = loadPage(sections);
-  Object.assign(context, {
-    ids: sections.map((section) => section.id),
-    firstBuildings: sections.map(
-      (section) => section.meetings[0].room.building
-    ),
-    day,
-  });
-  const stops = await vm.runInContext(
-    `SBAPI.fetchSectionInformation(ids, 1269).then((sectionData) =>
-      getDaySections(
-        ids.map((id, i) => new PlotterSection(
-          id,
-          locations.find((loc) => loc.location === firstBuildings[i]),
-          "red"
-        )),
-        sectionData,
-        day
-      ))`,
-    context
-  );
-  return stops.map((stop) => [stop.id, stop.location.location]);
+  const ids = sections.map((section) => section.id);
+  const sectionData = await vm
+    .runInContext("SBAPI", context)
+    .fetchSectionInformation(ids, 1269);
+  return context
+    .getDaySections(
+      ids.map((id) => ({ id, color: "red" })),
+      sectionData,
+      day
+    )
+    .map((stop) => [stop.id, stop.location.location]);
 };
 
 test("a section's meeting gives its days and times", async () => {
@@ -144,9 +133,9 @@ test("a section with no meeting time does not break the others", async () => {
     1273
   );
 
-  assert.equal(withMeeting.meetingOn(0).startTime, 32700);
+  assert.equal(withMeeting.meetingsOn(0)[0].startTime, 32700);
   assert.equal(withoutMeeting.id, 103);
-  assert.equal(withoutMeeting.meetingOn(0), undefined);
+  assert.deepEqual([...withoutMeeting.meetingsOn(0)], []);
 });
 
 test("a class is on the map on its second weekly day, where it meets that day", async () => {
@@ -168,7 +157,7 @@ test("a one-off exam is not drawn as a weekly class", async () => {
   ]);
 });
 
-test("a second weekly day in a building off the map is not drawn at the first building", async () => {
+test("a meeting in a building off the map is left off, not drawn elsewhere", async () => {
   const [lecture, elsewhere] = lectureWithSecondDay.meetings;
   const offTheMap = {
     id: 23232,
@@ -178,5 +167,20 @@ test("a second weekly day in a building off the map is not drawn at the first bu
   assert.deepEqual(await stopsOn("Thursday", [offTheMap]), []);
   assert.deepEqual(await stopsOn("Monday", [offTheMap]), [
     [23232, "John T. Tate Hall"],
+  ]);
+});
+
+test("two meetings of a class on one day are both drawn, in time order", async () => {
+  const twice = {
+    id: 101,
+    meetings: [
+      { ...meeting, start_time: 50000, room: { building: "Ford Hall" } },
+      { ...meeting, start_time: 40000, room: { building: "Rarig Center" } },
+    ],
+  };
+
+  assert.deepEqual(await stopsOn("Monday", [twice]), [
+    [101, "Rarig Center"],
+    [101, "Ford Hall"],
   ]);
 });

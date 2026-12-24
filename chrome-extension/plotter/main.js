@@ -294,12 +294,12 @@ async function updateMap() {
 }
 
 /**
- * picks out the sections that meet on a day, in the order they are attended
+ * picks out the meetings held on a day, in the order they are attended
  *
  * @param plotterSections{PlotterSection[]} sections scraped from the page
  * @param sectionData{SBSection[]} the same sections' meetings from the API
  * @param day{string} name of the day
- * @returns {PlotterSection[]} the day's sections, each where it meets that day
+ * @returns {PlotterSection[]} a stop for each of the day's meetings, where it is held
  */
 function getDaySections(plotterSections, sectionData, day) {
   //the API's week starts on Monday, unlike the day buttons
@@ -307,17 +307,14 @@ function getDaySections(plotterSections, sectionData, day) {
   const dayIndex = days.indexOf(day)
 
   return sectionData
-      .map(section => ({section, meeting: section.meetingOn(dayIndex)}))
-      .filter(({meeting}) => meeting)
+      .flatMap(section => section.meetingsOn(dayIndex).map(meeting => ({id: section.id, meeting})))
       //sort by start time to plot schedule in order
       .sort((a, b) => a.meeting.startTime - b.meeting.startTime)
-      .map(({section, meeting}) => {
-        const {id, location, color} = plotterSections.find(ps => ps.id === section.id)
-        //the page lists the building of a section's first meeting; a later
-        // meeting can be in another building, known only from the api
-        const dayLocation = meeting === section.meetings[0] ? location :
-            locations.find(loc => loc.location === meeting.building)
-        return new PlotterSection(id, dayLocation, color)
+      .map(({id, meeting}) => {
+        const {color} = plotterSections.find(ps => ps.id === id)
+        //the page lists one building per section; each meeting has its own
+        const location = locations.find(loc => loc.location === meeting.building)
+        return new PlotterSection(id, location, color)
       })
       //a building that is not on the map cannot be drawn
       .filter(section => section.location)
