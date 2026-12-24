@@ -4,58 +4,26 @@ import {
   getEveryDepartmentCode,
   getEveryProfessorCode,
 } from "../lib/db";
-
-const cleanPrimaryID = (id: { toString: () => string }) => {
-  return id?.toString().replaceAll(" ", "") ?? "undefined!";
-};
-
-const cleanDescription = (desc: string) => {
-  return (
-    desc?.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase() ?? "undefined part two!"
-  );
-};
+import { classUrl, deptUrl, profUrl } from "../lib/sitemapUrls.mjs";
 
 const getAllRoutes = async () => {
   const courses = await getEveryClassCode();
-
-  const courseXML = courses.map(
-    (course: {
-      dept_abbr: { toString: () => string };
-      course_num: { toString: () => string };
-      class_desc: string;
-    }) => ({
-      url: `https://umn.lol/class/${course.dept_abbr}
-      ${course.course_num}/${cleanDescription(course.class_desc)}`,
-      // image: `https://umn.lol/api/image/class/${cleanPrimaryID(
-      //   course.class_name
-      // )}`,
-      changeFrequency: "yearly",
-    })
-  );
+  const courseXML = courses.map((course: Parameters<typeof classUrl>[0]) => ({
+    url: classUrl(course),
+    changeFrequency: "yearly",
+  }));
 
   const profs = await getEveryProfessorCode();
-
-  const profXML = profs.map(
-    (prof: { id: { toString: () => string }; name: string }) => ({
-      url: `https://umn.lol/inst/${cleanPrimaryID(prof.id)}/${cleanDescription(
-        prof.name
-      )}`,
-      // image: `https://umn.lol/api/image/prof/${cleanPrimaryID(prof.prof_name)}`,
-      changeFrequency: "yearly",
-    })
-  );
+  const profXML = profs.map((prof: Parameters<typeof profUrl>[0]) => ({
+    url: profUrl(prof),
+    changeFrequency: "yearly",
+  }));
 
   const depts = await getEveryDepartmentCode();
-
-  const deptXML = depts.map(
-    (dept: { dept_abbr: { toString: () => string }; dept_name: string }) => ({
-      url: `https://umn.lol/dept/${cleanPrimaryID(
-        dept.dept_abbr
-      )}/${cleanDescription(dept.dept_name)}`,
-      // image: `https://umn.lol/api/image/dept/${cleanPrimaryID(dept.dept_name)}`,
-      changeFrequency: "yearly",
-    })
-  );
+  const deptXML = depts.map((dept: Parameters<typeof deptUrl>[0]) => ({
+    url: deptUrl(dept),
+    changeFrequency: "yearly",
+  }));
 
   const indexPage = {
     url: "https://umn.lol/",
