@@ -102,9 +102,12 @@ const CLASS_MATCHES_CODE_OR_TITLE = `(
 
 // A class is printed as "CSCI 1133: Title" on its page and as
 // "CSCI 1133 - Title" in the results. Text copied from either holds the whole
-// code, followed by some of the title.
+// code, followed by some of the title. A search longer than the two together
+// (a plain title is never longer than the stored one) cannot be either, and is
+// not scanned for the code.
 const CLASS_MATCHES_CODE_WITH_TITLE = `(
-          INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
+          LENGTH($class_typed) <= LENGTH(${CLASS_CODE} || ':' || class_desc)
+          AND INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
           AND (${["", ":", "-"]
             .map(
               (separator) => `
