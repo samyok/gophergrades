@@ -16,12 +16,6 @@ export const useSearch = () => {
   const [showPage, setShowPage] = useState(!query);
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
 
-  const debouncedShowPage = useRef(
-    debounce(() => {
-      setShowPage(true);
-    }, 750)
-  ).current;
-
   const debouncedSearch = useRef(
     debounce((text) => {
       fetch(`/api/search?q=${text}`)
@@ -35,14 +29,13 @@ export const useSearch = () => {
     latestSearch.cancel();
     if (isBlankSearch(value)) {
       setSearch("");
-      debouncedShowPage();
+      setShowPage(true);
       debouncedSearch.cancel();
       return;
     }
     setSearch(value);
     setShowPage(false);
     setSearchResults(null);
-    debouncedShowPage.cancel();
     debouncedSearch(value);
   };
 
