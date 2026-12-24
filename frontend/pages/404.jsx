@@ -19,16 +19,13 @@ export default function NotFound() {
   const [email, setEmail] = useState("");
 
   useEffect(() => {
-    const onMessage = (event) => {
+    window.addEventListener("message", (event) => {
       setEmail(event.data?.email ?? "unknown");
-    };
-    window.addEventListener("message", onMessage);
+    });
 
     const query = new URLSearchParams(window.location.search);
     const r = REASONS[query.get("static") ?? "default"];
     if (r) setReason(r);
-
-    return () => window.removeEventListener("message", onMessage);
   }, []);
 
   const onClick = async () => {
