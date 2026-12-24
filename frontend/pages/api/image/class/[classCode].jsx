@@ -1,4 +1,5 @@
 import { ImageResponse } from "@vercel/og";
+import { classImageTitle } from "../../../../lib/classImageTitle";
 import { GPA_MAP } from "../../../../lib/letterTo";
 import Stats from "../../../../components/Stats";
 
@@ -93,7 +94,7 @@ export default async function handler(req) {
             marginLeft: 20,
           }}
         >
-          {data.data.class_name.replace(/ /g, "")}: {data.data.class_desc}
+          {classImageTitle(classData)}
         </h1>
         {hasGrades && (
           <p
