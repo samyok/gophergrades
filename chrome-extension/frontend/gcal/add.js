@@ -161,22 +161,32 @@ const getCalendarToken = () => {
   return new Promise((resolve, reject) => {
     chrome.identity.getAuthToken({ interactive: true }, (token) => {
       if (token) resolve(token);
-      else reject();
+      else
+        reject(
+          new Error(
+            chrome.runtime.lastError?.message || "Google sign-in was cancelled."
+          )
+        );
     });
   });
 };
 
 const googleApi = async (url, token, body, method = "POST") => {
   // return {};
-  const res = await fetch(url, {
+  const response = await fetch(url, {
     method: method,
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
-  }).then((r) => r.json());
-  if (res.error) console.error(res.error);
+  });
+  const res = await response.json().catch(() => ({}));
+  if (!response.ok || res.error) {
+    throw new Error(
+      res.error?.message || `Google Calendar returned error ${response.status}.`
+    );
+  }
   return res;
 };
 
@@ -204,10 +214,7 @@ const trackEvent = (name, data = {}) => {
     .then(console.log);
 };
 
-document.querySelector("#add").addEventListener("click", async (e) => {
-  trackEvent("ext:adding_to_calendar", {
-    bundles: bundles,
-  });
+const addToGoogleCalendar = async () => {
   const token = await getCalendarToken();
   console.log(bundles, bundleColors);
   document.querySelector("#initial-screen").classList.add("hidden");
@@ -322,6 +329,23 @@ document.querySelector("#add").addEventListener("click", async (e) => {
   }
   setLoadingMessage("Done!");
   location.href = "https://calendar.google.com/calendar/";
+};
+
+document.querySelector("#add").addEventListener("click", async (e) => {
+  trackEvent("ext:adding_to_calendar", {
+    bundles: bundles,
+  });
+  const errorMessage = document.querySelector("#add-error");
+  errorMessage.classList.add("hidden");
+  try {
+    await addToGoogleCalendar();
+  } catch (error) {
+    console.error(error);
+    document.querySelector("#loading-screen").classList.add("hidden");
+    document.querySelector("#initial-screen").classList.remove("hidden");
+    errorMessage.textContent = `Couldn't add your classes to Google Calendar. Try again, or download the .ics file below. (${error.message})`;
+    errorMessage.classList.remove("hidden");
+  }
 });
 
 document.querySelector("#ics").addEventListener("click", async (e) => {

@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+
+const extensionScript = (path) =>
+  readFileSync(
+    new URL(`../../chrome-extension/${path}`, import.meta.url),
+    "utf8"
+  );
+
+const SCRIPTS = [
+  "calendar/utils/date.js",
+  "frontend/gcal/colors.js",
+  "frontend/gcal/add.js",
+].map(extensionScript);
+
+const COURSE = {
+  courseName: "CSCI 2041",
+  prettyName: "Advanced Programming Principles",
+  meetingType: "Lecture",
+  timeRange: "1:25 PM - 2:15 PM",
+  room: "Keller Hall 3-210",
+  calendarStrings: {
+    rRule: "FREQ=WEEKLY;WKST=SU;UNTIL=20270507T235900;BYDAY=MO,WE,FR",
+    exDates: [],
+    dtStart: "20270119T132500",
+    dtEnd: "20270119T141500",
+  },
+};
+
+const jsonResponse = (status, body) => ({
+  ok: status < 400,
+  status,
+  json: async () => body,
+});
+
+const FORBIDDEN = jsonResponse(403, {
+  error: { code: 403, message: "Insufficient authentication scopes." },
+});
+
+// Loads the "Add to Calendar" page script on a stub page holding one class,
+// clicks "Continue with Google" and returns what the page shows afterwards.
+// `token` is what Google sign-in hands back; `google` answers each API call.
+const importClasses = async ({ token, google }) => {
+  const elements = {};
+  const element = (selector) => {
+    elements[selector] ??= {
+      hidden: selector === "#loading-screen" || selector === "#add-error",
+      checked: true,
+      textContent: "",
+      listeners: {},
+      classList: {
+        add: () => {
+          elements[selector].hidden = true;
+        },
+        remove: () => {
+          elements[selector].hidden = false;
+        },
+      },
+      addEventListener: (type, listener) => {
+        elements[selector].listeners[type] = listener;
+      },
+      appendChild: () => {},
+    };
+    return elements[selector];
+  };
+  const requests = [];
+  const location = { hostname: "extension", pathname: "/add.html", href: "" };
+
+  const context = vm.createContext({
+    console: { log: () => {}, error: () => {} },
+    location,
+    window: { location, screen: { width: 1280, height: 720 } },
+    navigator: { language: "en-US" },
+    document: {
+      referrer: "",
+      title: "Add to Calendar",
+      querySelector: element,
+      createElement: () => ({
+        content: { firstChild: { querySelectorAll: () => [] } },
+      }),
+    },
+    rrule: {
+      RRule: class {
+        static parseString() {}
+
+        toText() {
+          return "every week";
+        }
+      },
+    },
+    chrome: {
+      runtime: {},
+      storage: {
+        local: {
+          get: (keys, callback) =>
+            setImmediate(() => callback({ cal: { courses: [COURSE] } })),
+        },
+      },
+      identity: { getAuthToken: (options, callback) => callback(token) },
+    },
+    fetch: async (url, { method }) => {
+      if (!url.startsWith("https://www.googleapis.com/")) {
+        return jsonResponse(200, {});
+      }
+      requests.push(`${method} ${new URL(url).pathname}`);
+      return google(url);
+    },
+  });
+  SCRIPTS.forEach((script) => vm.runInContext(script, context));
+  await new Promise(setImmediate);
+
+  await element("#add").listeners.click({});
+
+  return {
+    requests,
+    openedUrl: location.href,
+    reviewScreenShown: !element("#initial-screen").hidden,
+    loadingScreenShown: !element("#loading-screen").hidden,
+    error: element("#add-error").hidden
+      ? null
+      : element("#add-error").textContent,
+  };
+};
+
+test("a successful import shows Done! and opens Google Calendar", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: () => jsonResponse(200, { id: "new-calendar" }),
+  });
+
+  assert.deepEqual(result, {
+    requests: [
+      "POST /calendar/v3/calendars",
+      "POST /calendar/v3/users/me/calendarList",
+      "POST /calendar/v3/calendars/new-calendar/events",
+    ],
+    openedUrl: "https://calendar.google.com/calendar/",
+    reviewScreenShown: false,
+    loadingScreenShown: true,
+    error: null,
+  });
+});
+
+test("a failed Google request returns to the review screen with an error", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: () => FORBIDDEN,
+  });
+
+  assert.deepEqual(result, {
+    requests: ["POST /calendar/v3/calendars"],
+    openedUrl: "",
+    reviewScreenShown: true,
+    loadingScreenShown: false,
+    error:
+      "Couldn't add your classes to Google Calendar. Try again, or download the .ics file below. (Insufficient authentication scopes.)",
+  });
+});
+
+test("a failure part way through stops the import and does not open Google Calendar", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: (url) =>
+      url.endsWith("/events")
+        ? FORBIDDEN
+        : jsonResponse(200, { id: "new-calendar" }),
+  });
+
+  assert.equal(result.openedUrl, "");
+  assert.equal(result.reviewScreenShown, true);
+  assert.match(result.error, /^Couldn't add your classes to Google Calendar\./);
+});
+
+test("a response that is not JSON is reported with its status", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: () => ({
+      ok: false,
+      status: 502,
+      json: async () => {
+        throw new SyntaxError("Unexpected token <");
+      },
+    }),
+  });
+
+  assert.equal(result.openedUrl, "");
+  assert.match(result.error, /\(Google Calendar returned error 502\.\)$/);
+});
+
+test("a cancelled sign-in stays on the review screen with an error", async () => {
+  const result = await importClasses({
+    token: undefined,
+    google: () => FORBIDDEN,
+  });
+
+  assert.deepEqual(result, {
+    requests: [],
+    openedUrl: "",
+    reviewScreenShown: true,
+    loadingScreenShown: false,
+    error:
+      "Couldn't add your classes to Google Calendar. Try again, or download the .ics file below. (Google sign-in was cancelled.)",
+  });
+});
