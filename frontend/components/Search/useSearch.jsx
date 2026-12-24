@@ -39,7 +39,18 @@ export const useSearch = () => {
     }, 500)
   ).current;
 
-  useEffect(() => () => debouncedUpdateAddress.cancel(), []);
+  // a search still waiting to be written belongs to the page being left, also
+  // when the next page is on the same route and this hook stays mounted
+  useEffect(() => {
+    const cancelOnLeave = (url, { shallow }) => {
+      if (!shallow) debouncedUpdateAddress.cancel();
+    };
+    router.events.on("routeChangeStart", cancelOnLeave);
+    return () => {
+      router.events.off("routeChangeStart", cancelOnLeave);
+      debouncedUpdateAddress.cancel();
+    };
+  }, []);
 
   const handleChange = (value) => {
     setSearch(value);
