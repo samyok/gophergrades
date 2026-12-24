@@ -92,10 +92,9 @@ const Professors = ({ searchResults, onClick }) => {
 const SearchError = ({ onRetry }) => (
   <VStack role={"alert"} spacing={3} pt={4} align={"start"}>
     <Heading size={"md"}>We couldn&rsquo;t load your results.</Heading>
-    <Text>Something went wrong. Your search is still here.</Text>
+    <Text>Something went wrong. Please try again.</Text>
     <Button
       onClick={onRetry}
-      size={"sm"}
       variant={"outline"}
       colorScheme={"blackAlpha"}
       color={"rgb(91, 0, 19)"}
