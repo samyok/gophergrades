@@ -54,7 +54,11 @@ export default function NotFound() {
   };
 
   return (
-    <PageLayout footer={false}>
+    <PageLayout
+      footer={false}
+      title={"Page not found | Gopher Grades"}
+      description={"Gopher Grades has no grade data at this address."}
+    >
       <Flex
         position={"fixed"}
         inset={0}

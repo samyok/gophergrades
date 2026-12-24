@@ -9,6 +9,7 @@ import {
 } from "@chakra-ui/react";
 import PageLayout from "../../components/Layout/PageLayout";
 import { deptUrl } from "../../lib/sitemapUrls.mjs";
+import { departmentDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassDistribtionsInDept, getDeptInfo } from "../../lib/db";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
@@ -75,6 +76,10 @@ export default function Dept({ deptData }) {
   return (
     <PageLayout
       title={`${deptAbbr}: ${deptName} | GopherGrades`}
+      description={departmentDescription({
+        ...deptData,
+        classes: distributions.length,
+      })}
       url={deptUrl(deptData)}
       imageURL={`${
         process.env.NEXT_PUBLIC_VERCEL_URL
