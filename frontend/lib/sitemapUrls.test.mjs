@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-// Node runs this file directly and needs the explicit extension.
-// eslint-disable-next-line import/extensions
-import { classUrl, deptUrl, profUrl } from "./sitemapUrls.ts";
+import { classUrl, deptUrl, profUrl } from "./sitemapUrls.mjs";
 
 test("classUrl joins department and course number without whitespace", () => {
   assert.equal(

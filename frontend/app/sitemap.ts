@@ -4,7 +4,7 @@ import {
   getEveryDepartmentCode,
   getEveryProfessorCode,
 } from "../lib/db";
-import { classUrl, deptUrl, profUrl } from "../lib/sitemapUrls";
+import { classUrl, deptUrl, profUrl } from "../lib/sitemapUrls.mjs";
 
 const getAllRoutes = async () => {
   const courses = await getEveryClassCode();
