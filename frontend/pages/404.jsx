@@ -2,7 +2,13 @@ import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import PageLayout from "../components/Layout/PageLayout";
+import { sendReport } from "../lib/sendReport.mjs";
 import trackEvent from "../lib/track";
+
+const BUTTON_LABELS = {
+  sent: "Reported",
+  failed: "Try again",
+};
 
 const REASONS = {
   "listed.":
@@ -13,40 +19,40 @@ const REASONS = {
 
 export default function NotFound() {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState("idle");
   const [reason, setReason] = useState(REASONS.default);
   const [email, setEmail] = useState("");
 
   useEffect(() => {
-    window.addEventListener("message", (event) => {
+    const onMessage = (event) => {
       setEmail(event.data?.email ?? "unknown");
-    });
+    };
+    window.addEventListener("message", onMessage);
+    // embedded by the extension: ask it who is reporting
+    if (window.parent !== window) {
+      window.parent.postMessage({ requestEmail: true }, "*");
+    }
 
     const query = new URLSearchParams(window.location.search);
     const r = REASONS[query.get("static") ?? "default"];
     if (r) setReason(r);
+
+    return () => window.removeEventListener("message", onMessage);
   }, []);
 
   const onClick = async () => {
-    setLoading(true);
+    setStatus("sending");
     trackEvent(router.asPath.replaceAll("/", "_"), {
       type: "report-broken-link",
     });
-    await fetch("/api/report", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        url: router.asPath,
-        email,
-        source: window.self === window.top ? "website" : "extension",
-      }),
+    const sent = await sendReport({
+      url: router.asPath,
+      email,
+      source: window.self === window.top ? "website" : "extension",
     });
-    setLoading(false);
-    setSubmitted(true);
+    setStatus(sent ? "sent" : "failed");
   };
+
   return (
     <PageLayout footer={false}>
       <Flex
@@ -68,21 +74,27 @@ export default function NotFound() {
             <Heading mb={1} fontSize={"lg"}>
               {reason}
             </Heading>
-            <Text fontSize={"sm"}>
-              Please click the report button if this is a mistake, and
-              we&apos;ll be pinged on Discord.
-            </Text>
+            {status === "failed" ? (
+              <Text fontSize={"sm"} color={"red.600"} role={"alert"}>
+                We couldn&apos;t send your report. Please try again.
+              </Text>
+            ) : (
+              <Text fontSize={"sm"}>
+                Please click the report button if this is a mistake, and
+                we&apos;ll be pinged on Discord.
+              </Text>
+            )}
           </Box>
           <Button
             width={["100%", "150px"]}
             flexShrink={0}
-            isLoading={loading}
-            variant={submitted ? "solid" : "outline"}
+            isLoading={status === "sending"}
+            variant={status === "sent" ? "solid" : "outline"}
             colorScheme={"red"}
-            disabled={submitted}
+            disabled={status === "sent"}
             onClick={onClick}
           >
-            {submitted ? "Reported" : "Report"}
+            {BUTTON_LABELS[status] ?? "Report"}
           </Button>
         </Flex>
       </Flex>
