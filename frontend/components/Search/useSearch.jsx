@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import debounce from "lodash/debounce";
 import { useRouter } from "next/router";
+import { isBlankSearch } from "../../lib/blankSearch";
 
 export const useSearch = () => {
   const router = useRouter();
-  const query = router.query?.q ?? "";
+  const urlQuery = router.query?.q ?? "";
+  const query = isBlankSearch(urlQuery) ? "" : urlQuery;
   const [search, setSearch] = useState(query ?? "");
   const [searchResults, setSearchResults] = useState(null);
   const [showPage, setShowPage] = useState(!query);
@@ -24,20 +26,17 @@ export const useSearch = () => {
   ).current;
 
   const handleChange = (value) => {
-    setSearch(value);
-    setShowPage(false);
-    if (value === "") {
+    if (isBlankSearch(value)) {
+      setSearch("");
       debouncedShowPage();
       debouncedSearch.cancel();
-    } else if (value.trim() === "") {
-      setSearchResults(null);
-      debouncedShowPage.cancel();
-      debouncedSearch.cancel();
-    } else {
-      setSearchResults(null);
-      debouncedShowPage.cancel();
-      debouncedSearch(value);
+      return;
     }
+    setSearch(value);
+    setShowPage(false);
+    setSearchResults(null);
+    debouncedShowPage.cancel();
+    debouncedSearch(value);
   };
 
   useEffect(() => {
