@@ -27,11 +27,11 @@ const scheduleBuilderNames = [
   "Kenneth H Keller Hall",
 ];
 
-for (const name of scheduleBuilderNames) {
+scheduleBuilderNames.forEach((name) => {
   test(`the map has a location for "${name}"`, () => {
     assert.ok(findLocation(name));
   });
-}
+});
 
 test("renamed buildings keep their place on the map", () => {
   const { x, y } = findLocation("Marilyn Carlson Nelson Hall");
