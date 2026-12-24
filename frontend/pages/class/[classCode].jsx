@@ -15,6 +15,7 @@ import NextLink from "next/link";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 import PageLayout from "../../components/Layout/PageLayout";
 import { classUrl } from "../../lib/sitemapUrls.mjs";
+import { creditLabel } from "../../lib/creditLabel.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
@@ -168,10 +169,7 @@ export default function Class({ classData, staticFilter }) {
           </Heading>
           <Flex mt={1} gap={2} wrap={"wrap"}>
             {creditMin !== null && (
-              <Tag size={"md"}>
-                {creditMin + (creditMax > creditMin ? `-${creditMax}` : "")}{" "}
-                Credit{creditMax > 1 ? "s" : ""}
-              </Tag>
+              <Tag size={"md"}>{creditLabel(creditMin, creditMax)}</Tag>
             )}
             {libEdTags}
           </Flex>

@@ -2,7 +2,7 @@
     width: 100%;
     border: none;
     height: 110px;
-    background: url(https://umn.lol/images/icon.png) 0px 0px no-repeat;
+    background: url(../static/icons/icon-128.png) 0px 0px no-repeat;
     background-size: 100px 100px;
     animation: breathe 2s ease-in-out infinite alternate;
 }
