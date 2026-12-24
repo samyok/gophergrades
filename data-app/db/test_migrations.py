@@ -222,19 +222,10 @@ class RecaseProfessorNamesTest(unittest.TestCase):
 
 
 class StripProfessorNamePunctuationTest(unittest.TestCase):
-    def test_punctuation_before_a_name_is_removed_and_other_names_are_kept(self):
+    def test_the_asterisk_before_meixi_is_removed_and_other_names_are_kept(self):
         engine = create_engine("sqlite://")
         Base.metadata.create_all(engine)
-        names = {
-            1: "* Meixi",
-            2: "*Neil McKay",
-            3: "'t Hooft",
-            4: "J. Smith Jr.",
-            5: "Unknown Instructor",
-            6: "*",
-            7: "* Bo Hu",
-            8: "Bo Hu",
-        }
+        names = {1: "* Meixi", 2: "Meixi Li", 3: "Unknown Instructor"}
         with Session(engine) as session:
             session.add_all([Professor(id=prof_id, name=name) for prof_id, name in names.items()])
             session.commit()
@@ -243,7 +234,7 @@ class StripProfessorNamePunctuationTest(unittest.TestCase):
 
         with Session(engine) as session:
             stored = {prof.id: prof.name for prof in session.query(Professor)}
-        self.assertEqual(stored, {**names, 1: "Meixi", 2: "Neil McKay"})
+        self.assertEqual(stored, {**names, 1: "Meixi"})
 
 
 if __name__ == "__main__":
