@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+
+const calendarDir = new URL(
+  "../../chrome-extension/calendar/",
+  import.meta.url
+);
+
+// Runs the MyU content scripts, in manifest order, against a stubbed page.
+const loadCalendarScripts = ({ alert, sendMessage, document } = {}) => {
+  const context = vm.createContext({
+    console: { log() {}, error() {} },
+    MutationObserver: function MutationObserver() {
+      this.observe = () => {};
+    },
+    chrome: { runtime: { getURL: (path) => path, sendMessage } },
+    document: { body: {}, ...document },
+    fetch: async () => ({ text: async () => "" }),
+    alert,
+  });
+  [
+    "utils/date.js",
+    "utils/icsFile.js",
+    "utils/scraper.js",
+    "calendar.js",
+  ].forEach((file) =>
+    vm.runInContext(readFileSync(new URL(file, calendarDir), "utf8"), context)
+  );
+  return context;
+};
+
+// The parts of a MyU `.myu_calendar-class` element that the scraper reads.
+const meetingElement = (detailLines) => {
+  const children = {
+    ".myu_calendar-class-details": { innerHTML: detailLines.join("<br>") },
+    ".myu_calendar-class-name": { innerText: "CSCI 8970 (001) Colloquium" },
+    ".myu_calendar-class-name-color-referencer": { innerText: "CSCI 8970" },
+  };
+  const attributes = {
+    "data-strm": "1259",
+    "data-class-nbr": "12345",
+    "data-fulldate": "20250908",
+  };
+  return {
+    classList: { contains: () => false },
+    dataset: { institution: "UMNTC" },
+    getAttribute: (name) => attributes[name],
+    querySelector: (selector) => children[selector],
+  };
+};
+
+const scrapedMeetingType = async (detailLines) => {
+  const week = {
+    querySelector: () => ({
+      querySelectorAll: () => [meetingElement(detailLines)],
+    }),
+  };
+  const weekToJSON = vm.runInContext(
+    "weekToJSON",
+    loadCalendarScripts({ document: { createElement: () => week } })
+  );
+  const { meetingObjects } = await weekToJSON("2025-09-08");
+  return meetingObjects[0].meetingType;
+};
+
+const detailLinesFor = (type) => [
+  type,
+  "09:05 AM - 09:55 AM",
+  " Keller Hall 3-210 ",
+];
+
+const assertTypesRead = (types) =>
+  Promise.all(
+    types.map(async (type) =>
+      assert.equal(await scrapedMeetingType(detailLinesFor(type)), type)
+    )
+  );
+
+test("the three known meeting types read as before", () =>
+  assertTypesRead(["Lecture", "Discussion", "Laboratory"]));
+
+test("any other meeting type is read instead of throwing", () =>
+  assertTypesRead(["Seminar", "Studio", "Field Work", "Independent Study"]));
+
+test("a meeting with no type line still exports, without a type", async () => {
+  assert.equal(await scrapedMeetingType(detailLinesFor("").slice(1)), "");
+});
+
+test("a failed scrape stops the export after the alert", async () => {
+  const alerts = [];
+  const sentMessages = [];
+  const loadingPage = { remove() {} };
+  const context = loadCalendarScripts({
+    alert: (message) => alerts.push(message),
+    sendMessage: (message) => sentMessages.push(message),
+    document: {
+      createElement: () => ({ content: { firstChild: loadingPage } }),
+      getElementsByClassName: () =>
+        Array.from({ length: 5 }, () => ({ insertBefore() {} })),
+      querySelector: () => null, // no week heading, so the scrape throws
+    },
+  });
+
+  await vm.runInContext("buttonBody", context)();
+
+  assert.equal(alerts.length, 1);
+  assert.deepEqual(sentMessages, []);
+});
