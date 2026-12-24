@@ -3,8 +3,13 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
 import {
+  ACCENTED_CLASS_NAMES_SQL,
+  ACCENTED_INSTRUCTOR_NAMES_SQL,
+  CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  toPlainNames,
+  toPlainText,
   withSingleSpaces,
 } from "./searchQueries.mjs";
 
@@ -14,15 +19,17 @@ const db = new sqlite3.Database(
 );
 after(() => db.close());
 
-const query = (sql, params) =>
+const query = (sql, params = {}) =>
   new Promise((resolve, reject) => {
     db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)));
   });
 
+const plainNames = async (sql) => toPlainNames(await query(sql));
+
 // The parameters getSearch builds, for text without LIKE wildcards.
 const departmentCodes = async (text) => {
-  const typed = text.replace(/ /g, "");
-  const typedName = withSingleSpaces(text);
+  const typed = toPlainText(text).replace(/ /g, "");
+  const typedName = withSingleSpaces(toPlainText(text));
   const rows = await query(DEPARTMENT_SEARCH_SQL, {
     $search: `%${typed}%`,
     $name_search: `%${typedName}%`,
@@ -34,14 +41,24 @@ const departmentCodes = async (text) => {
 };
 
 const instructorNames = async (text) => {
-  const typed = text.replace(/ /g, "");
+  const typed = toPlainText(text).replace(/ /g, "");
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
     $escape: "\\",
     $typed: typed,
-    $typed_name: withSingleSpaces(text),
+    $typed_name: withSingleSpaces(toPlainText(text)),
+    $plain_names: await plainNames(ACCENTED_INSTRUCTOR_NAMES_SQL),
   });
   return rows.map((row) => row.name);
+};
+
+const classNames = async (text) => {
+  const rows = await query(CLASS_SEARCH_SQL, {
+    $search: `%${toPlainText(text).replace(/ /g, "")}%`,
+    $escape: "\\",
+    $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
+  });
+  return rows.map((row) => row.class_name);
 };
 
 test("a department is found by a name of several words", async () => {
@@ -125,4 +142,63 @@ test("text in the middle of a name comes after names starting with it", async ()
 test("either half of a hyphenated last name counts as its start", async () => {
   assert.ok((await instructorNames("yang")).includes("May Lee-Yang"));
   assert.equal((await instructorNames("lee-yang"))[0], "May Lee-Yang");
+});
+
+test("a curly apostrophe finds the same instructors as a straight one", async () => {
+  const names = await instructorNames("O'Loughlin");
+  assert.ok(names.includes("Aila O'Loughlin"));
+  assert.deepEqual(await instructorNames("O’Loughlin"), names);
+  assert.deepEqual(await instructorNames("O‘Loughlin"), names);
+});
+
+test("a curly apostrophe finds the same classes as a straight one", async () => {
+  const classes = ["CI 3401W", "ENGL 3023", "SCAN 3613"];
+  assert.deepEqual(await classNames("Children's Literature"), classes);
+  assert.deepEqual(await classNames("Children’s Literature"), classes);
+});
+
+test("a class stored with curly quotes is found with either kind", async () => {
+  const [money] = await classNames("What’s Money");
+  assert.ok(money);
+  assert.deepEqual(await classNames("What's Money"), [money]);
+  const seeing = await classNames("“Seeing is Believing.”");
+  assert.equal(seeing.length, 1);
+  assert.deepEqual(await classNames('"Seeing is Believing."'), seeing);
+});
+
+test("an accented name is found with or without its accents, in any case", async () => {
+  const found = ["Daniela Sepúlveda Soto"];
+  assert.deepEqual(await instructorNames("Sepúlveda"), found);
+  assert.deepEqual(await instructorNames("sepulveda"), found);
+  assert.deepEqual(await instructorNames("SEPÚLVEDA"), found);
+  assert.deepEqual(await instructorNames("Sepu\u0301lveda"), found);
+});
+
+test("an accented name ranks like a plain one", async () => {
+  assert.equal((await instructorNames("adam le"))[0], "Adam Lê");
+  assert.equal((await instructorNames("adam lê"))[0], "Adam Lê");
+});
+
+test("an accented class name is found without its accents", async () => {
+  const classes = await classNames("Picasso, Dalí");
+  assert.equal(classes.length, 2);
+  assert.deepEqual(await classNames("picasso, dali"), classes);
+});
+
+test("every stored name with accents or curly quotes has a plain form", async () => {
+  const accented = [
+    ...(await query(ACCENTED_CLASS_NAMES_SQL)),
+    ...(await query(ACCENTED_INSTRUCTOR_NAMES_SQL)),
+  ];
+  assert.notEqual(accented.length, 0);
+  const others = await query(
+    `SELECT name FROM professor UNION ALL SELECT class_desc FROM classdistribution`
+  );
+  const missed = others.filter(
+    ({ name }) =>
+      name !== null &&
+      toPlainText(name) !== name &&
+      !accented.some((row) => row.name === name)
+  );
+  assert.deepEqual(missed, []);
 });
