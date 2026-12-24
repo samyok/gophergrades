@@ -1,6 +1,7 @@
 import { ImageResponse } from "@vercel/og";
 import { GPA_MAP } from "../../../../lib/letterTo";
 import Stats from "../../../../components/Stats";
+import { fetchPreviewData } from "../../../../lib/previewData.mjs";
 
 export const config = {
   runtime: "experimental-edge",
@@ -18,11 +19,11 @@ export default async function handler(req) {
 
   if (!deptCode) return null;
 
-  const data = await fetch(`https://umn.lol/api/dept/${deptCode}`).then((r) =>
-    r.json()
+  const deptData = await fetchPreviewData(
+    `https://umn.lol/api/dept/${deptCode}`
   );
 
-  const deptData = data.data;
+  if (!deptData) return new Response("Department not found", { status: 404 });
 
   // calculate the average GPA:
 
