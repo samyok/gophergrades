@@ -99,7 +99,7 @@ export default function Dept({ deptData }) {
             paddingLeft: 10,
           }}
         >
-          <Heading my={4}>
+          <Heading as={"h1"} my={4}>
             {deptAbbr}: {deptName}
           </Heading>
           <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>

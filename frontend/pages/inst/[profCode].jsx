@@ -109,7 +109,9 @@ export default function Prof({ profData }) {
             paddingLeft: 10,
           }}
         >
-          <Heading my={4}>{name}</Heading>
+          <Heading as={"h1"} my={4}>
+            {name}
+          </Heading>
           <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>
             {totalDistributions}
 

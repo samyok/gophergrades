@@ -49,6 +49,7 @@ const Home = () => {
             }}
           >
             <Heading
+              as={"h1"}
               fontSize={["50px", "55px", "90px"]}
               paddingTop={[0, 10, "calc(50vh - 185px)"]}
               textAlign={["center", "left", "left"]}

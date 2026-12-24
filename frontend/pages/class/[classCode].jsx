@@ -164,7 +164,7 @@ export default function Class({ classData, staticFilter }) {
             paddingLeft: 10,
           }}
         >
-          <Heading mt={4}>
+          <Heading as={"h1"} mt={4}>
             <DepartmentButton deptAbbr={deptAbbr} />
             {classNumber}: {classDesc}
           </Heading>

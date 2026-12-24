@@ -11,6 +11,7 @@ export function useMDXComponents(components) {
   const chakraComponents = {
     h1: (params) => (
       <Heading
+        as={"h1"}
         fontSize={["50px", "55px", "90px"]}
         pt={20}
         pb={10}

@@ -24,7 +24,7 @@ const PageLayout = ({
       <PageBackground />
       <Flex direction={"row"} justifyContent={"center"}>
         <Box px={[2, 5, 10]} maxW={"1300px"} width={"100%"}>
-          {children}
+          <Box as={"main"}>{children}</Box>
 
           {footer && <Footer />}
         </Box>
