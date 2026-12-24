@@ -39,9 +39,8 @@ def main():
     df = add_columns(df)
 
     cleaner = ScheduleBuilderCleaner()
-    df = pd.concat(
-        cleaner.fetch_unknown_prof(course_rows)
-        for _, course_rows in df.groupby(["TERM", "FULL_NAME", "CAMPUS"])
+    df = df.groupby(["TERM", "FULL_NAME", "CAMPUS"])[df.columns].apply(
+        cleaner.fetch_unknown_prof
     )
 
     df["NAME"] = df["NAME"].apply(cleaner.format_name)
