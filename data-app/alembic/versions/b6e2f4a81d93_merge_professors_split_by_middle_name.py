@@ -10,14 +10,42 @@ from collections import Counter
 from alembic import op
 import sqlalchemy as sa
 
-from mapping.mappings import professor_name_variants
-
 
 # revision identifiers, used by Alembic.
 revision = 'b6e2f4a81d93'
 down_revision = 'a7d3c58e0b14'
 branch_labels = None
 depends_on = None
+
+# The pairs in mapping.mappings.professor_name_variants when this migration was written, kept here so
+# that a pair added there later does not change what this migration does.
+NAME_VARIANTS = {
+    "Ariel Pino": "Ariel Ibarra Pino",
+    "Ayca Atabay": "Ayca Ozdogan Atabay",
+    "Carlos Rodas": "Carlos Villanueva Rodas",
+    "Carolina De Vasconcellos Serell": "Carolina Cassese De Vasconcellos Serell",
+    "Curtis Chamblee": "Curtis Ladrillo Chamblee",
+    "David Martínez": "David Rodríguez Martínez",
+    "Demoz Egziabher": "Demoz Gebre Egziabher",
+    "Denisse Jaimes": "Denisse Mendoza Jaimes",
+    "Erica Olson": "Erica Timko Olson",
+    "Eugenie Nya": "Eugenie Ngandjeu Nya",
+    "Eunha Wood": "Eunha Jeong Wood",
+    "Eva Zuniga": "Eva Palma Zuniga",
+    "Grace Olive": "Grace Geier Olive",
+    "Ioana Pribiag": "Ioana Vartolomei Pribiag",
+    "Laura de Oliveira": "Laura Batista de Oliveira",
+    "Marcy Eastley": "Marcy Bock Eastley",
+    "Margaret Kustritz": "Margaret Root Kustritz",
+    "Maria Colon": "Maria Nieves Colon",
+    "Marisol Estevez": "Marisol Galicia Estevez",
+    "Max Galbraith": "Max Cordes Galbraith",
+    "Michelle Bizri": "Michelle Mason Bizri",
+    "Natalia Otto": "Natalia Bittencourt Otto",
+    "Vanessa Gonzalez": "Vanessa R. Gonzalez",
+    "William Moreira": "William Cornejo Moreira",
+    "Yomary Tequia": "Yomary Carrillo Tequia",
+}
 
 professor = sa.table(
     'professor',
@@ -101,7 +129,7 @@ def upgrade() -> None:
     for professor_id, name in connection.execute(sa.select(professor.c.id, professor.c.name).order_by(professor.c.id)).fetchall():
         ids.setdefault(name.casefold(), professor_id)
 
-    for variant, kept_name in professor_name_variants.items():
+    for variant, kept_name in NAME_VARIANTS.items():
         duplicate_id, kept_id = ids.get(variant.casefold()), ids.get(kept_name.casefold())
         if duplicate_id is not None and kept_id is not None:
             merge_professor(connection, duplicate_id, kept_id)
