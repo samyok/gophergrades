@@ -52,7 +52,10 @@ export const useSearch = () => {
   // also when this hook stays mounted (same route, or Back to another search)
   useEffect(() => {
     const cancelOnLeave = () => {
-      if (!writingAddress.current) debouncedUpdateAddress.cancel();
+      if (writingAddress.current) return;
+      debouncedUpdateAddress.cancel();
+      // what is typed may not be in the address yet: read it again on arrival
+      addressSearch.current = null;
     };
     router.events.on("routeChangeStart", cancelOnLeave);
     return () => {
@@ -92,7 +95,7 @@ export const useSearch = () => {
       latestSearch.cancel();
       debouncedSearch.cancel();
     }
-  }, [query]);
+  }, [query, router.asPath]);
 
   return {
     search,
