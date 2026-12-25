@@ -31,6 +31,7 @@ import {
   isKeyboardFocus,
 } from "../lib/covidNote.mjs";
 import { disabledPages } from "../lib/config";
+import { hasTermRows } from "../lib/termRows.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
@@ -231,7 +232,7 @@ const SingleDistribution = ({
             </HStack>
           </VStack>
         </HStack>
-        {dist.terms && dist.terms.length > 1 && (
+        {hasTermRows(dist, isStatic) && (
           <Collapse
             in={isOpen}
             animateOpacity
@@ -265,7 +266,7 @@ const SingleDistribution = ({
           </Collapse>
         )}
       </Card>
-      {!isStatic && dist.terms && dist.terms.length > 1 && (
+      {hasTermRows(dist, isStatic) && (
         <IconButton
           pos={"absolute"}
           size={"xs"}
