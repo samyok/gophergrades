@@ -494,5 +494,35 @@ class UseFullDepartmentNamesTest(unittest.TestCase):
         )
 
 
+
+class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
+    def test_unrated_classes_get_their_ratings_and_rated_ones_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(campus, course_num, **rated):
+            return ClassDistribution(campus=campus, dept_abbr="MKTG", course_num=course_num, class_desc="", total_students=0, total_grades={}, **rated)
+
+        with Session(engine) as session:
+            session.add_all(DepartmentDistribution(campus=campus, dept_abbr="MKTG", dept_name="Marketing") for campus in ("UMNTC", "UMNDL"))
+            session.add_all(
+                [
+                    new_class("UMNTC", "4080W"),
+                    new_class("UMNDL", "4080W"),
+                    new_class("UMNTC", "4082W", srt_vals={"RECC": 5.5, "RESP": 271.0}),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "d8a52f6c1b37_add_ratings_filed_without_the_w.py")
+
+        with Session(engine) as session:
+            srt_vals = {(c.campus, c.course_num): c.srt_vals for c in session.query(ClassDistribution)}
+        self.assertEqual(srt_vals[("UMNTC", "4080W")]["RESP"], 1035.0)
+        self.assertEqual(srt_vals[("UMNTC", "4080W")]["RECC"], 5.408666666666666)
+        self.assertIsNone(srt_vals[("UMNDL", "4080W")])
+        self.assertEqual(srt_vals[("UMNTC", "4082W")], {"RECC": 5.5, "RESP": 271.0})
+
+
 if __name__ == "__main__":
     unittest.main()

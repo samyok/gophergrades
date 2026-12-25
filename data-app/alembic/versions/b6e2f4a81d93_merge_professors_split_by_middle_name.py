@@ -1,7 +1,7 @@
 """Merge professors split in two by a middle name
 
 Revision ID: b6e2f4a81d93
-Revises: a1f7c3e92d54
+Revises: d8a52f6c1b37
 Create Date: 2026-12-24 22:30:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'b6e2f4a81d93'
-down_revision = 'a1f7c3e92d54'
+down_revision = 'd8a52f6c1b37'
 branch_labels = None
 depends_on = None
 
