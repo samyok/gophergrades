@@ -87,7 +87,22 @@ test("a department is found by a name of several words", async () => {
 });
 
 test("a department is found by its full name with punctuation", async () => {
-  assert.deepEqual(await departmentCodes("Ag Educ, Comm & Mktg"), ["AECM"]);
+  assert.deepEqual(
+    await departmentCodes("Agricultural Education, Communication & Marketing"),
+    ["AECM"]
+  );
+});
+
+[
+  ["cultural studies", "CSCL"],
+  ["information and decision sciences", "IDSC"],
+  ["community engagement", "CESP"],
+  ["history of science and technology", "HSCI"],
+  ["civil, environmental, and geo-engineering", "CEGE"],
+].forEach(([name, code]) => {
+  test(`"${name}" finds ${code}`, async () => {
+    assert.deepEqual(await departmentCodes(name), [code]);
+  });
 });
 
 test("a department is still found by one word of its name", async () => {
@@ -206,6 +221,7 @@ test("departments go exact name first, then names starting with it", async () =>
     "HMED",
     "HSCI",
     "ARTH",
+    "HSPH",
   ]);
 });
 
