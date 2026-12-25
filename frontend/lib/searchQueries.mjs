@@ -9,18 +9,21 @@ const COMBINING_MARKS = /\p{M}/gu;
 export const withoutInvisibleCharacters = (text) =>
   text.replace(/(?!\s)[\p{Cc}\p{Cf}]/gu, "");
 
+// No instructor is stored with a typographic apostrophe.
+export const withStraightApostrophes = (text) => text.replace(/[‘’ʼ]/g, "'");
+
 /**
  * Text as it is searched: letters without their accents and typographic
  * quotes as straight ones, so that "O’Loughlin" finds O'Loughlin and
  * "sepulveda" finds Sepúlveda.
  */
 export const toPlainText = (text) =>
-  withoutInvisibleCharacters(text)
-    .normalize("NFD")
-    .replace(COMBINING_MARKS, "")
-    .normalize("NFC")
-    .replace(/[‘’ʼ]/g, "'")
-    .replace(/[“”]/g, '"');
+  withStraightApostrophes(
+    withoutInvisibleCharacters(text)
+      .normalize("NFD")
+      .replace(COMBINING_MARKS, "")
+      .normalize("NFC")
+  ).replace(/[“”]/g, '"');
 
 // SQLite cannot ignore accents and only ignores case for ASCII, so the few
 // stored names that are not plain ASCII are read once with these, and their

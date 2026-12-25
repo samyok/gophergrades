@@ -15,6 +15,7 @@ import {
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withStraightApostrophes,
   withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
@@ -52,7 +53,9 @@ const instructorNames = async (text) => {
   const typed = withoutSpaces(instructorText);
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
-    $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
+    $typed_search: `%${withoutSpaces(
+      withStraightApostrophes(withoutInvisibleCharacters(text))
+    )}%`,
     $escape: "\\",
     $typed: typed,
     $typed_name: withSingleSpaces(instructorText),
@@ -482,6 +485,12 @@ test("a name typed with its apostrophe still shows those names first", async () 
   const names = await instructorNames("o'brien");
   assert.ok(names.includes("Amy OBrien"));
   assert.equal(names.at(-1), "Amy OBrien");
+  assert.deepEqual(await instructorNames("o’brien"), names);
+  assert.deepEqual(await instructorNames("D’"), await instructorNames("D'"));
+  assert.deepEqual((await instructorNames("D’")).slice(0, 2), [
+    "Sara D'Ippolito Reichert",
+    "D'Angelo Christian",
+  ]);
 });
 
 test("a search of only punctuation finds no instructor", async () => {

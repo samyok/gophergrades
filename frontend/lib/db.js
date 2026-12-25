@@ -26,6 +26,7 @@ import {
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withStraightApostrophes,
   withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
@@ -316,6 +317,13 @@ export const getSearch = async (search) => {
     : await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
         ...nameParams,
         $search: toContainsPattern(instructorTyped),
+        // The apostrophe a name was typed with puts the names that have one
+        // first, whichever kind it is.
+        $typed_search: toContainsPattern(
+          withoutSpaces(
+            withStraightApostrophes(withoutInvisibleCharacters(search))
+          )
+        ),
         $plain_names: plainInstructorNames,
         $typed: instructorTyped,
         $typed_name: instructorTypedName,
