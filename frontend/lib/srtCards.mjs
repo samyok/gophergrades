@@ -1,3 +1,5 @@
+import { count } from "./count.mjs";
+
 const CARDS = [
   {
     key: "RECC",
@@ -31,7 +33,7 @@ export const srtCards = (ratings) =>
   CARDS.filter(({ key }) => ratings[key] > 0).map(
     ({ key, source, statement }) => ({
       source,
-      tooltip: `${statement} (${ratings.RESP} responses)`,
+      tooltip: `${statement} (${count(ratings.RESP, "response")})`,
       val: ratings[key].toFixed(2),
     })
   );

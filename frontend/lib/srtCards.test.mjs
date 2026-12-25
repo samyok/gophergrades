@@ -30,28 +30,28 @@ test("a fully rated class gets its five cards in order", () => {
   assert.deepEqual(srtCards(ratings), [
     {
       source: "Recommend",
-      tooltip: "I would recommend this class to a friend. (2243 responses)",
+      tooltip: "I would recommend this class to a friend. (2,243 responses)",
       val: "5.56",
     },
     {
       source: "Effort",
-      tooltip: "Effort needed to succeed is reasonable. (2243 responses)",
+      tooltip: "Effort needed to succeed is reasonable. (2,243 responses)",
       val: "4.20",
     },
     {
       source: "Understanding",
-      tooltip: "Deeper understanding of the subject matter. (2243 responses)",
+      tooltip: "Deeper understanding of the subject matter. (2,243 responses)",
       val: "5.57",
     },
     {
       source: "Interesting",
       tooltip:
-        "Interest in the subject matter was stimulated. (2243 responses)",
+        "Interest in the subject matter was stimulated. (2,243 responses)",
       val: "5.41",
     },
     {
       source: "Activities",
-      tooltip: "Activities supported learning. (2243 responses)",
+      tooltip: "Activities supported learning. (2,243 responses)",
       val: "5.49",
     },
   ]);
@@ -66,6 +66,13 @@ test("a rating of 0 gets no card and leaves nothing behind", () => {
     "Interesting",
     "Activities",
   ]);
+});
+
+test("the tooltip counts a single response in the singular", () => {
+  assert.equal(
+    srtCards({ ...ratings, RESP: 1 })[0].tooltip,
+    "I would recommend this class to a friend. (1 response)"
+  );
 });
 
 test("a missing rating gets no card", () => {
