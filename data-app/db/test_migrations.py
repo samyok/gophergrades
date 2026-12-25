@@ -409,9 +409,6 @@ class UseFullDepartmentNamesTest(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
     def test_unrated_classes_get_their_ratings_and_rated_ones_are_kept(self):
@@ -440,3 +437,7 @@ class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
         self.assertEqual(srt_vals[("UMNTC", "4080W")]["RECC"], 5.408666666666666)
         self.assertIsNone(srt_vals[("UMNDL", "4080W")])
         self.assertEqual(srt_vals[("UMNTC", "4082W")], {"RECC": 5.5, "RESP": 271.0})
+
+
+if __name__ == "__main__":
+    unittest.main()
