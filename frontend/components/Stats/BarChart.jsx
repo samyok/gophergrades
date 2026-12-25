@@ -84,7 +84,9 @@ export const BarChart = ({ distribution, isMobile = true }) => {
       height={BAR_GRAPH_HEIGHT + BOTTOM_MARGIN}
       width={BAR_GRAPH_WIDTH}
       viewBox={`0 0 ${BAR_GRAPH_WIDTH} ${BAR_GRAPH_HEIGHT + BOTTOM_MARGIN}`}
-      style={SHRINK_TO_FIT}
+      // the labels sit on the bottom edge of the chart, so a shrunk chart
+      // would cut off the part of a letter that dips below its baseline
+      style={{ ...SHRINK_TO_FIT, overflow: "visible" }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
