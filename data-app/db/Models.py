@@ -32,15 +32,21 @@ LOST_CHARACTERS = {
     "Na?ve": "Na\u00efve",  # ARTH 5576
     "na?ve": "na\u00efve",  # ESPM 3921 and others
     "nonpro?t": "nonprofit",  # BIOL 5701, a lost "fi" ligature
+    "Oceti ?akowi?": "Oceti \u0160akowi\u014b",  # AMIN 3312, not a quoted word
+    "?galit?": "\u00e9galit\u00e9",  # AHS 3003, not a quoted word
 }
 
-# The catalog serves "?" where it lost an apostrophe, a dash or a bullet. Only the forms a real question mark cannot take are rewritten.
+# The catalog serves "?" where it lost an apostrophe, a quotation mark, a dash or a bullet. Only the forms a real question mark cannot take are rewritten.
 LOST_PUNCTUATION = (
     (re.compile(r"(?<=[\w.])\?(?=s\b)|(?<=n)\?(?=t\b)", re.IGNORECASE), "\u2019"),  # Firm?s, isn?t
     (
         re.compile(r"\b(I|you|we|they|he|she|it|who|that|there|what)\?(?=(?:ll|ve|re|d|m)\b)", re.IGNORECASE),
         "\\1\u2019",
     ),  # they?ve, but not bi?re
+    (
+        re.compile(r"(?<![\w?!.])\?(?!(?:How|What|Why|Who|Whose|When|Where|Which|Is|Are|Do|Does|Did|Can|Should|Will)\b)(\w[^?\n]{0,60}[\w,.!])\?(?![\w?])"),
+        "\u201c\\1\u201d",
+    ),  # ?drug war?, ?tribalism,? as a pair on one line; a lone "?" or the one ending a quoted "?How does it work?" may be a real question
     (re.compile(r"(?<=\S) \?(?= +(?!of\b)\S)"), " \u2013"),  # between words on one line; "about ? of" lost a fraction
     (re.compile(r"^([ \t]*)\?(?=[ \t])", re.MULTILINE), "\\1\u2022"),  # at the start of a line
 )

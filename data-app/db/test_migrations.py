@@ -193,6 +193,51 @@ class RepairQuestionMarkPunctuationTest(unittest.TestCase):
         )
 
 
+class RepairPairedQuestionMarkQuotesTest(unittest.TestCase):
+    def test_paired_question_marks_become_quotation_marks_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("HIST", "1911"): ("Drugs in the Americas", "the effects of the ?drug war? on populations"),
+            ("HIST", "3436"): ("Africa", "famines, ?tribalism,? failed states in the ?Dark Continent.?  This course"),
+            ("KIN", "3131W"): ("Sport History", "What constitutes a ?level playing field? and is it possible?"),
+            ("AMIN", "3312"): ("American Indian Environmental Issues", "the Dakota peoples, Oceti ?akowi?, and Ojibwe"),
+            ("AHS", "3003"): ("Global Health", "The French believe in ?galit?, which means equality"),
+            ("HSEM", "3414H"): ("Merchants of Death?", "what might be called ?merchants of life"),
+            ("PUBH", "3202"): ("What is Public Health?", "Who is to blame?\nWhy? Can we fix it?"),
+            ("BIOL", "1012"): ("Human Biology", "Lastly, in ?How does an individual develop from a single cell?, we will examine"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "c9d27e5a4f18_repair_paired_question_mark_quotes.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("HIST", "1911"): ("Drugs in the Americas", "the effects of the \u201cdrug war\u201d on populations"),
+                ("HIST", "3436"): ("Africa", "famines, \u201ctribalism,\u201d failed states in the \u201cDark Continent.\u201d  This course"),
+                ("KIN", "3131W"): ("Sport History", "What constitutes a \u201clevel playing field\u201d and is it possible?"),
+                ("AMIN", "3312"): ("American Indian Environmental Issues", "the Dakota peoples, Oceti \u0160akowi\u014b, and Ojibwe"),
+                ("AHS", "3003"): ("Global Health", "The French believe in \u00e9galit\u00e9, which means equality"),
+                ("HSEM", "3414H"): classes[("HSEM", "3414H")],
+                ("PUBH", "3202"): classes[("PUBH", "3202")],
+                ("BIOL", "1012"): classes[("BIOL", "1012")],
+                ("STAT", "3011"): classes[("STAT", "3011")],
+            },
+        )
+
+
 class RecaseProfessorNamesTest(unittest.TestCase):
     def test_names_in_one_letter_case_get_name_case_and_others_are_kept(self):
         engine = create_engine("sqlite://")
