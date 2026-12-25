@@ -344,8 +344,23 @@ const locations = function () {
     {location: "Health Sciences Education Cent", x: 1190, y: 1010},
     {location: "Civil Engineering Building", x: 1130, y: 582},
     {location: "Phillips-Wangensteen Building", x: 1138, y: 976},
-    //leave out for testing purposes (gracefully handle missing locations)
-    // {location: "University Field House", x: 1166, y: 516}
+    {location: "University Field House", x: 1166, y: 516},
+    {location: "Malcolm Moos Health Sci Tower", x: 1143, y: 905},
+    {location: "Mayo Bldg/Additions", x: 1025, y: 1005},
+    {location: "Regis Center for Art", x: 348, y: 1244},
+    {location: "McNamara Alumni Center", x: 1400, y: 690},
+    {location: "Campbell Hall", x: 592, y: 372},
+    {location: "University Recreation Center", x: 1250, y: 680},
+    {location: "University Aquatic Center", x: 1310, y: 645},
+    {location: "West Bank Skyway", x: 258, y: 955},
+    {location: "Ben Pomeroy Student-Alumni Ctr", x: 1909, y: 999},
+    {location: "Education Sciences Building", x: 545, y: 372},
+    {location: "Nolte Ctr for Continuing Educ", x: 950, y: 485},
+    {location: "Soils", x: 1915, y: 432},
+    {location: "Ecology Building", x: 1932, y: 592},
+    {location: "Ridder Arena Baseline Tenn Fac", x: 1280, y: 310},
+    {location: "Mariucci Arena", x: 1400, y: 385},
+    {location: "1425 University Av", x: 850, y: 263},
   ];
 
   return locs.map(loc => new PlotterLocation(loc.location, loc.x, loc.y))
