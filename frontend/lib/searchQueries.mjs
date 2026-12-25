@@ -48,12 +48,14 @@ const PLAIN_NAMES_SQL = `
 
 // A plain search that matches a stored name also matches its plain form, so
 // only the names in plain_names need a second look.
-const nameMatchesSearch = (name) => `(
-          REPLACE(${name}, ' ', '') LIKE $search ESCAPE $escape
+// searchedText is the name as SQL, in the form the search is looked for in.
+const nameMatchesSearch = (name, searchedText = (text) => text) => `(
+          REPLACE(${searchedText(name)}, ' ', '') LIKE $search ESCAPE $escape
           OR id IN (
             SELECT id
             FROM plain_names
-            WHERE REPLACE(name, ' ', '') LIKE $search ESCAPE $escape
+            WHERE REPLACE(${searchedText("name")}, ' ', '')
+              LIKE $search ESCAPE $escape
           )
         )`;
 
@@ -145,8 +147,24 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}
 // the search, so that "kim" finds Minjung Kim as well as Kimberly Kosto. Each
 // half of a hyphenated name is a word. Within each of those, instructors who
 // taught the most students come first, like classes.
-const INSTRUCTOR_PLAIN_NAME =
-  "COALESCE((SELECT name FROM plain_names WHERE id = professor.id), name)";
+//
+// A name is often typed without its apostrophe or periods, so neither counts
+// in the typed text or in the names: "obrien" finds John O'Brien and "jb mayo"
+// finds J.B. Mayo. A comma counts as a space: "Smith, John" is John Smith.
+export const toInstructorSearchText = (text) =>
+  text.replace(/['.]/g, "").replace(/,/g, " ");
+
+const withoutNamePunctuation = (name) =>
+  `REPLACE(REPLACE(${name}, '''', ''), '.', '')`;
+
+const INSTRUCTOR_PLAIN_NAME = withoutNamePunctuation(
+  "COALESCE((SELECT name FROM plain_names WHERE id = professor.id), name)"
+);
+
+const INSTRUCTOR_MATCHES_SEARCH = nameMatchesSearch(
+  "name",
+  withoutNamePunctuation
+);
 
 // Sections without a named instructor are stored under this name. It has more
 // students than anyone, so it goes after the named instructors it ranks with.
@@ -182,7 +200,7 @@ const hasEveryTypedWord = (name) => `NOT EXISTS (
             SELECT 1
             FROM typed_words
             WHERE
-              ' ' || REPLACE(${name}, '-', ' ')
+              ' ' || REPLACE(${withoutNamePunctuation(name)}, '-', ' ')
                 NOT LIKE at_start ESCAPE $escape
           )`;
 
@@ -193,7 +211,8 @@ const INSTRUCTOR_HAS_EVERY_WORD = `(
           json_array_length($word_searches) > 1
           AND (
             (
-              name LIKE (SELECT anywhere FROM typed_words LIMIT 1) ESCAPE $escape
+              ${withoutNamePunctuation("name")}
+                LIKE (SELECT anywhere FROM typed_words LIMIT 1) ESCAPE $escape
               AND ${hasEveryTypedWord("name")}
             )
             OR id IN (
@@ -211,7 +230,7 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}
       FROM professor
       WHERE
         (
-          ${nameMatchesSearch("name")}
+          ${INSTRUCTOR_MATCHES_SEARCH}
           OR ${INSTRUCTOR_HAS_EVERY_WORD}
         ) AND
         EXISTS (
@@ -220,7 +239,7 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}
           WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
         )
       ORDER BY
-        ${nameMatchesSearch("name")} DESC,
+        ${INSTRUCTOR_MATCHES_SEARCH} DESC,
         ${matchesAsTyped("name")} DESC,
         REPLACE(${INSTRUCTOR_PLAIN_NAME}, ' ', '') = $typed COLLATE NOCASE DESC,
         INSTR(

@@ -11,6 +11,7 @@ import {
   INSTRUCTOR_CLASS_CARDS_SQL,
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
+import { isBlankSearch } from "./blankSearch.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 import { catalogLink } from "./catalogLink.mjs";
 import {
@@ -21,6 +22,7 @@ import {
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
   toDistinctWords,
+  toInstructorSearchText,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
@@ -280,6 +282,9 @@ export const getSearch = async (search) => {
   const typed = withoutSpaces(plainSearch);
   const typedName = withSingleSpaces(plainSearch);
   const classTyped = toClassSearchText(typed);
+  const instructorText = toInstructorSearchText(plainSearch);
+  const instructorTyped = withoutSpaces(instructorText);
+  const instructorTypedName = withSingleSpaces(instructorText);
 
   const params = {
     $search: toContainsPattern(typed),
@@ -304,15 +309,20 @@ export const getSearch = async (search) => {
     $class_search: toContainsPattern(classTyped),
     $plain_names: plainClassNames,
   });
-  const professors = await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
-    ...nameParams,
-    $plain_names: plainInstructorNames,
-    $typed: typed,
-    $typed_name: typedName,
-    $word_searches: JSON.stringify(
-      toDistinctWords(typedName).map(toContainsPattern)
-    ),
-  });
+  // A search of nothing but punctuation that names are found without would
+  // match every instructor.
+  const professors = isBlankSearch(instructorText)
+    ? []
+    : await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
+        ...nameParams,
+        $search: toContainsPattern(instructorTyped),
+        $plain_names: plainInstructorNames,
+        $typed: instructorTyped,
+        $typed_name: instructorTypedName,
+        $word_searches: JSON.stringify(
+          toDistinctWords(instructorTypedName).map(toContainsPattern)
+        ),
+      });
 
   return {
     departments: departments.map(parseJSONFromRow),

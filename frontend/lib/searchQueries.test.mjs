@@ -11,6 +11,7 @@ import {
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
   toDistinctWords,
+  toInstructorSearchText,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
@@ -46,15 +47,17 @@ const departmentCodes = async (text) => {
 };
 
 const instructorNames = async (text) => {
-  const typed = withoutSpaces(toPlainText(text));
+  const instructorText = toInstructorSearchText(toPlainText(text));
+  if (isBlankSearch(instructorText)) return [];
+  const typed = withoutSpaces(instructorText);
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
     $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
     $typed: typed,
-    $typed_name: withSingleSpaces(toPlainText(text)),
+    $typed_name: withSingleSpaces(instructorText),
     $word_searches: JSON.stringify(
-      toDistinctWords(withSingleSpaces(toPlainText(text))).map(
+      toDistinctWords(withSingleSpaces(instructorText)).map(
         (word) => `%${word}%`
       )
     ),
@@ -447,4 +450,41 @@ test("every stored name with accents or curly quotes has a plain form", async ()
       !accented.some((row) => row.name === name)
   );
   assert.deepEqual(missed, []);
+});
+
+test("an instructor is found by a name typed without its apostrophe", async () => {
+  const names = await instructorNames("o'brien");
+  assert.equal(names.length, 9);
+  assert.deepEqual((await instructorNames("obrien")).sort(), [...names].sort());
+  assert.deepEqual(await instructorNames("oconnor"), [
+    "Amy O'Connor",
+    "Michael O'Connor",
+    "Sean O'Connor",
+  ]);
+  assert.deepEqual(await instructorNames("dangelo"), ["D'Angelo Christian"]);
+  assert.deepEqual(await instructorNames("obrien john"), ["John O'Brien"]);
+});
+
+test("an instructor is found by a name typed without its periods", async () => {
+  assert.deepEqual(await instructorNames("jb mayo"), ["J.B. Mayo"]);
+  assert.deepEqual(await instructorNames("mayo jb"), ["J.B. Mayo"]);
+  assert.deepEqual(await instructorNames("J.B. Mayo"), ["J.B. Mayo"]);
+  assert.deepEqual(await instructorNames("st arnauld"), ["Chad St. Arnauld"]);
+});
+
+test("an instructor is found by a name typed last name first with a comma", async () => {
+  assert.deepEqual(await instructorNames("smith, john"), ["John Smith"]);
+  assert.deepEqual(await instructorNames("Smith,John"), ["John Smith"]);
+  assert.deepEqual(await instructorNames("O'Brien, John"), ["John O'Brien"]);
+});
+
+test("a name typed with its apostrophe still shows those names first", async () => {
+  const names = await instructorNames("o'brien");
+  assert.ok(names.includes("Amy OBrien"));
+  assert.equal(names.at(-1), "Amy OBrien");
+});
+
+test("a search of only punctuation finds no instructor", async () => {
+  assert.deepEqual(await instructorNames("."), []);
+  assert.deepEqual(await instructorNames("', ."), []);
 });
