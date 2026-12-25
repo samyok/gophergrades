@@ -69,13 +69,35 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         self.assertEqual(self.professor_names(), ["Neil McKay"])
 
     def test_a_new_name_in_one_letter_case_is_stored_in_name_case(self):
-        names = ["PATRICIA LORCIN", "liz thomson", "NEIL MCKAY", "MARÍA MUÑIZ", "Sasha CHOI", "Linda de Jong", "MT MT", "BO HU", "JÖRG BÖHM", "Unknown Instructor"]
+        names = ["PATRICIA LORCIN", "liz thomson", "NEIL MCKAY", "MARÍA MUÑIZ", "David LaPorte", "Linda de Jong", "MT MT", "BO HU", "JÖRG BÖHM", "Unknown Instructor"]
 
         spellings = Process.process_profs(names)
 
-        stored = ["Patricia Lorcin", "Liz Thomson", "Neil McKay", "María Muñiz", "Sasha CHOI", "Linda de Jong", "MT MT", "Bo Hu", "Jörg Böhm", "Unknown Instructor"]
+        stored = ["Patricia Lorcin", "Liz Thomson", "Neil McKay", "María Muñiz", "David LaPorte", "Linda de Jong", "MT MT", "Bo Hu", "Jörg Böhm", "Unknown Instructor"]
         self.assertEqual(self.professor_names(), stored)
         self.assertEqual(spellings, dict(zip(names, stored)))
+
+    def test_a_word_in_one_letter_case_is_stored_in_name_case(self):
+        recased = {
+            "Abdennour ABBAS": "Abdennour Abbas",
+            "Sasha CHOI": "Sasha Choi",
+            "Sheng-Fang FU": "Sheng-Fang Fu",
+            "RUBY Nancy": "Ruby Nancy",
+            "Alice kang": "Alice Kang",
+            "Jack O'connell": "Jack O'Connell",
+            "Kathryn O’donnell": "Kathryn O’Donnell",
+        }
+        kept = [
+            "Linda de Jong", "Jennifer van de Ligt", "Sandra van den Bosse", "Eva von Dassow", "Sarah da Silva Benevenute",
+            "MA Healy", "Larson DDS", "LICSW Presslein MSW", "Snow MD", "III Berini", "IV Thomas", "FNU Zeenat", "AIA Hilger",
+            "AK Wright", "EK Lu", "CJ Sinner", "J.B. Mayo", "MT MT", "PharmD Berkner", "Neil McKay", "Amanda Mccann",
+            "Robert delMas", "Chang'aa Mweti", "Frederick Bw'ombongi", "'t Hooft", "Ru-yu Lai", "Unknown Instructor",
+        ]
+
+        spellings = Process.process_profs([*recased, *kept])
+
+        self.assertEqual(spellings, {**recased, **dict(zip(kept, kept))})
+        self.assertEqual(self.professor_names(), [*recased.values(), *kept])
 
     def test_punctuation_before_a_name_is_not_stored(self):
         names = ["* Meixi", "Meixi", "*Neil McKay", "- . Linda de Jong", "'t Hooft", "J. Smith Jr.", "*"]
