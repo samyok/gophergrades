@@ -30,6 +30,23 @@ const scheduleBuilderNames = [
   "Walter W Heller Hall",
   "Physics and Nanotechnology",
   "216 Pillsbury Drive",
+  "University Field House",
+  "Malcolm Moos Health Sci Tower",
+  "Mayo Bldg/Additions",
+  "Regis Center for Art",
+  "McNamara Alumni Center",
+  "Campbell Hall",
+  "University Recreation Center",
+  "University Aquatic Center",
+  "West Bank Skyway",
+  "Ben Pomeroy Student-Alumni Ctr",
+  "Education Sciences Building",
+  "Nolte Ctr for Continuing Educ",
+  "Soils",
+  "Ecology Building",
+  "Ridder Arena Baseline Tenn Fac",
+  "Mariucci Arena",
+  "1425 University Av",
 ];
 
 scheduleBuilderNames.forEach((name) => {
