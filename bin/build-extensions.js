@@ -16,7 +16,7 @@ exec(
 // zip the chrome extension folder for distribution
 
 exec(
-  "zip -r web-ext-artifacts/chrome-extension.zip chrome-extension",
+  "zip -r -FS web-ext-artifacts/chrome-extension.zip chrome-extension",
   (err, stdout, stderr) => {
     if (err) {
       console.log(colors.FgRed, "Failed to zip chrome-extension");

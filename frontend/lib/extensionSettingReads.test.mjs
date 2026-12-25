@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+
+const readScript = (path) =>
+  readFileSync(
+    new URL(`../../chrome-extension/${path}`, import.meta.url),
+    "utf8"
+  );
+
+const calendarScript = readScript("calendar/calendar.js");
+const sidebarScript = readScript("sidebar/sidebar.js");
+
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+
+// Runs a content script on a stub page with the given stored settings and
+// elements, counting what each DOM change costs. The settings read answers
+// once `storageAnswers` resolves.
+const runContentScript = async (
+  script,
+  { settings, elements = {}, storageAnswers }
+) => {
+  const page = { storageReads: 0, logs: 0, queries: [], observers: [] };
+  let settingsChanged;
+  const template = {
+    content: { firstChild: { querySelectorAll: () => [] } },
+  };
+
+  vm.runInNewContext(script, {
+    window: { addEventListener: () => {} },
+    console: {
+      log: () => {
+        page.logs += 1;
+      },
+    },
+    setTimeout: () => {},
+    clearTimeout: () => {},
+    chrome: {
+      runtime: { getURL: (path) => path },
+      storage: {
+        sync: {
+          get: async () => {
+            page.storageReads += 1;
+            await storageAnswers;
+            return { settings };
+          },
+        },
+        onChanged: {
+          addListener: (listener) => {
+            settingsChanged = listener;
+          },
+        },
+      },
+    },
+    document: {
+      body: {},
+      createElement: () => template,
+      getElementsByClassName: (name) =>
+        name === "row"
+          ? [null, null, null, null, elements.buttonRow]
+          : [elements.buttons],
+      querySelector: (selector) => {
+        page.queries.push(selector);
+        return elements[selector];
+      },
+    },
+    MutationObserver: function MutationObserver(callback) {
+      this.observe = () => page.observers.push(callback);
+    },
+  });
+  await settled();
+
+  page.changeDom = async (times = 1) => {
+    for (let i = 0; i < times; i++) {
+      page.observers.forEach((callback) => callback([]));
+    }
+    await settled();
+  };
+  page.changeSettings = (newValue) =>
+    settingsChanged({ settings: { newValue } }, "sync");
+  return page;
+};
+
+const BUTTONS = "div[class='myu_btn-group col-lg-12']";
+
+// A MyU page whose schedule button row has three children, like the Academics
+// tab; `inserted` collects what the script adds after the buttons.
+const schedulePage = () => {
+  const inserted = [];
+  const buttonRow = {
+    children: [{}, {}, {}],
+    insertBefore: (element) => {
+      inserted.push(element);
+      buttonRow.children.push(element);
+    },
+  };
+  const buttons = { parentNode: buttonRow, nextSibling: null };
+  return { inserted, elements: { [BUTTONS]: buttons, buttonRow, buttons } };
+};
+
+test("MyU: the setting is read once, however often the page changes", async () => {
+  const page = await runContentScript(calendarScript, {
+    settings: { "myu:addToCalendarButton": true },
+  });
+  const logsAfterLoad = page.logs;
+
+  await page.changeDom(300);
+
+  assert.equal(page.storageReads, 1);
+  assert.equal(page.logs, logsAfterLoad);
+});
+
+test("MyU: the calendar button is added once to the schedule buttons", async () => {
+  const { inserted, elements } = schedulePage();
+  const page = await runContentScript(calendarScript, {
+    settings: { "myu:addToCalendarButton": true },
+    elements,
+  });
+
+  await page.changeDom(300);
+
+  assert.equal(inserted.length, 1);
+});
+
+test("MyU: the calendar button follows the setting", async () => {
+  const { inserted, elements } = schedulePage();
+  const page = await runContentScript(calendarScript, {
+    settings: { "myu:addToCalendarButton": false },
+    elements,
+  });
+
+  await page.changeDom();
+  assert.equal(inserted.length, 0);
+
+  page.changeSettings({ "myu:addToCalendarButton": true });
+  assert.equal(inserted.length, 1);
+  assert.equal(page.storageReads, 1);
+});
+
+test("Schedule Builder: the setting is read once, however often the page changes", async () => {
+  const page = await runContentScript(sidebarScript, {
+    settings: { "sb:displayGraphsInline": true },
+    elements: { "#app-container": {} },
+  });
+
+  await page.changeDom(300);
+
+  assert.equal(page.storageReads, 1);
+});
+
+test("Schedule Builder: graphs follow the setting", async () => {
+  const page = await runContentScript(sidebarScript, {
+    settings: { "sb:displayGraphsInline": false },
+    elements: { "#app-container": {} },
+  });
+
+  await page.changeDom();
+  assert.ok(!page.queries.includes(".course-list-results"));
+
+  page.changeSettings({ "sb:displayGraphsInline": true });
+  await page.changeDom();
+  assert.ok(page.queries.includes(".course-list-results"));
+  assert.equal(page.storageReads, 1);
+});
+
+test("a change made while the first read is pending is not overwritten by it", async () => {
+  let answer;
+  const storageAnswers = new Promise((resolve) => {
+    answer = resolve;
+  });
+  const { inserted, elements } = schedulePage();
+  const page = await runContentScript(calendarScript, {
+    settings: { "myu:addToCalendarButton": true },
+    elements,
+    storageAnswers,
+  });
+
+  page.changeSettings({ "myu:addToCalendarButton": false });
+  answer();
+  await page.changeDom();
+
+  assert.equal(inserted.length, 0);
+});

@@ -8,10 +8,12 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import PageLayout from "../../components/Layout/PageLayout";
+import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { deptUrl } from "../../lib/sitemapUrls.mjs";
+import { sumGrades } from "../../lib/gpa.mjs";
 import { departmentDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
-import { getClassDistribtionsInDept, getDeptInfo } from "../../lib/db";
+import { getClassCardsInDept, getDeptInfo } from "../../lib/db";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
@@ -39,19 +41,7 @@ export default function Dept({ deptData }) {
   }));
 
   const totalDistribution = {
-    // take every distributions grades map and sum up each key
-    grades: formattedDistributions.reduce(
-      (acc, curr) => ({
-        ...acc,
-        ...Object.fromEntries(
-          Object.entries(curr.grades).map(([key, val]) => [
-            key,
-            (acc[key] || 0) + val,
-          ])
-        ),
-      }),
-      {}
-    ),
+    grades: sumGrades(formattedDistributions.map((dist) => dist.grades)),
     students: distributions.reduce(
       (acc, curr) => acc + (curr.total_students || 0),
       0
@@ -81,11 +71,7 @@ export default function Dept({ deptData }) {
         classes: distributions.length,
       })}
       url={deptUrl(deptData)}
-      imageURL={`${
-        process.env.NEXT_PUBLIC_VERCEL_URL
-          ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
-          : ""
-      }/api/image/dept/${deptAbbr}`}
+      imageURL={shareImageUrl(`/api/image/dept/${deptAbbr}`)}
     >
       <Box py={8} align={"start"} width={"100%"}>
         <SearchBar value={search} onChange={handleChange} />
@@ -104,7 +90,7 @@ export default function Dept({ deptData }) {
             paddingLeft: 10,
           }}
         >
-          <Heading my={4}>
+          <Heading as={"h1"} my={4}>
             {deptAbbr}: {deptName}
           </Heading>
           <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>
@@ -126,7 +112,6 @@ export default function Dept({ deptData }) {
 }
 
 export async function getServerSideProps({ res, params }) {
-  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   if (!params.deptCode) {
     return {
       redirect: {
@@ -149,8 +134,9 @@ export async function getServerSideProps({ res, params }) {
     };
   }
 
-  const distributions = await getClassDistribtionsInDept(deptCode);
+  const distributions = await getClassCardsInDept(deptCode);
 
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       deptData: {

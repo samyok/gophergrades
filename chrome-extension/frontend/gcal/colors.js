@@ -99,46 +99,57 @@ const colors = {
   ],
   event: [
     {
+      name: "Lavender",
       background: "#a4bdfc",
       foreground: "#1d1d1d",
     },
     {
+      name: "Sage",
       background: "#7ae7bf",
       foreground: "#1d1d1d",
     },
     {
+      name: "Grape",
       background: "#dbadff",
       foreground: "#1d1d1d",
     },
     {
+      name: "Flamingo",
       background: "#ff887c",
       foreground: "#1d1d1d",
     },
     {
+      name: "Banana",
       background: "#fbd75b",
       foreground: "#1d1d1d",
     },
     {
+      name: "Tangerine",
       background: "#ffb878",
       foreground: "#1d1d1d",
     },
     {
+      name: "Peacock",
       background: "#46d6db",
       foreground: "#1d1d1d",
     },
     {
+      name: "Graphite",
       background: "#e1e1e1",
       foreground: "#1d1d1d",
     },
     {
+      name: "Blueberry",
       background: "#5484ed",
       foreground: "#1d1d1d",
     },
     {
+      name: "Basil",
       background: "#51b749",
       foreground: "#1d1d1d",
     },
     {
+      name: "Tomato",
       background: "#dc2127",
       foreground: "#1d1d1d",
     },

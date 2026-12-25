@@ -1,18 +1,15 @@
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { canonicalUrl } from "../../lib/canonicalUrl.mjs";
+import { canonicalUrl, shareImageUrl } from "../../lib/canonicalUrl.mjs";
 
 const DEFAULT_TITLE =
   "Gopher Grades - Updated University of Minnesota Grade Data";
 const DEFAULT_DESC = "View grades for past classes, professors, and more.";
 
-const publicURL = process.env.NEXT_PUBLIC_VERCEL_URL
-  ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
-  : "";
 const MyHeading = ({
   title,
   description = DEFAULT_DESC,
-  imageURL = `${publicURL}/images/advert-small.png`,
+  imageURL = shareImageUrl("/images/advert-small.png"),
   url,
 }) => {
   const { asPath } = useRouter();

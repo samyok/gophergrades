@@ -14,9 +14,11 @@ import {
 import NextLink from "next/link";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 import PageLayout from "../../components/Layout/PageLayout";
+import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { classUrl } from "../../lib/sitemapUrls.mjs";
 import { classDescription } from "../../lib/pageDescriptions.mjs";
 import { creditLabel } from "../../lib/creditLabel.mjs";
+import { catalogDescription } from "../../lib/catalogDescription.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
@@ -70,6 +72,11 @@ export default function Class({ classData, staticFilter }) {
     handleChange,
   } = useSearch();
 
+  // Sections with no named instructor are filed under this placeholder.
+  const hasUnknownInstructor = distributions.some(
+    (dist) => dist.professor_name === "Unknown Instructor"
+  );
+
   const totalDistributions = distributionsToCards(
     [
       {
@@ -78,7 +85,9 @@ export default function Class({ classData, staticFilter }) {
         title: "All Instructors",
         distribution_id: classData.id,
         isSummary: true,
-        info: "This total also includes data from semesters with unknown instructors.",
+        info: hasUnknownInstructor
+          ? "This total also includes data from semesters with unknown instructors."
+          : undefined,
       },
     ],
     isMobile,
@@ -90,11 +99,7 @@ export default function Class({ classData, staticFilter }) {
     title: `${classDesc} (${className}) | GopherGrades`,
     description: classDescription(classData),
     url: classUrl(classData),
-    imageURL: `${
-      process.env.NEXT_PUBLIC_VERCEL_URL
-        ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
-        : ""
-    }/api/image/class/${deptAbbr}${classNumber}`,
+    imageURL: shareImageUrl(`/api/image/class/${deptAbbr}${classNumber}`),
   };
 
   const formattedDistributions = distributions.map((dist) => ({
@@ -166,7 +171,7 @@ export default function Class({ classData, staticFilter }) {
             paddingLeft: 10,
           }}
         >
-          <Heading mt={4}>
+          <Heading as={"h1"} mt={4}>
             <DepartmentButton deptAbbr={deptAbbr} />
             {classNumber}: {classDesc}
           </Heading>
@@ -176,8 +181,8 @@ export default function Class({ classData, staticFilter }) {
             )}
             {libEdTags}
           </Flex>
-          <Text mt={4} mb={2} fontSize={"sm"}>
-            {onestopDesc}
+          <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
+            {catalogDescription(onestopDesc)}
           </Text>
           <Text mb={4} fontSize={"sm"}>
             {onestop && (
@@ -185,9 +190,7 @@ export default function Class({ classData, staticFilter }) {
                 as={NextLink}
                 href={onestop}
                 isExternal
-                style={{
-                  opacity: 0.5,
-                }}
+                color={"gray.600"}
               >
                 View on University Catalog
                 <ExternalLinkIcon mx={1} mb={1} />
@@ -214,7 +217,6 @@ export default function Class({ classData, staticFilter }) {
 }
 
 export async function getServerSideProps({ res, params, query }) {
-  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   if (!params.classCode) {
     return {
       redirect: {
@@ -258,6 +260,7 @@ export async function getServerSideProps({ res, params, query }) {
     }
   }
 
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       classData: {

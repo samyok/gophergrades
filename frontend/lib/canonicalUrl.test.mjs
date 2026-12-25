@@ -14,3 +14,42 @@ test("query strings and fragments are not part of the canonical URL", () => {
     "https://umn.lol/privacy"
   );
 });
+
+const shareImageUrlOn = async (env) => {
+  Object.assign(process.env, {
+    NEXT_PUBLIC_VERCEL_ENV: "",
+    NEXT_PUBLIC_VERCEL_URL: "",
+    ...env,
+  });
+  const { shareImageUrl } = await import(
+    `./canonicalUrl.mjs?env=${JSON.stringify(env)}`
+  );
+  return shareImageUrl("/api/image/class/CSCI2011");
+};
+
+test("production share images use the site's own address", async () => {
+  assert.equal(
+    await shareImageUrlOn({
+      NEXT_PUBLIC_VERCEL_ENV: "production",
+      NEXT_PUBLIC_VERCEL_URL: "gophergrades-abc123.vercel.app",
+    }),
+    "https://umn.lol/api/image/class/CSCI2011"
+  );
+});
+
+test("a preview deployment serves its own share images", async () => {
+  assert.equal(
+    await shareImageUrlOn({
+      NEXT_PUBLIC_VERCEL_ENV: "preview",
+      NEXT_PUBLIC_VERCEL_URL: "gophergrades-abc123.vercel.app",
+    }),
+    "https://gophergrades-abc123.vercel.app/api/image/class/CSCI2011"
+  );
+});
+
+test("outside Vercel share images use the site's own address", async () => {
+  assert.equal(
+    await shareImageUrlOn({}),
+    "https://umn.lol/api/image/class/CSCI2011"
+  );
+});

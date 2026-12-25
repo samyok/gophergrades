@@ -5,6 +5,9 @@ let plotterPresented = false
 
 let daySelected = "Monday"
 
+// counts map updates, so one that waited on the network can tell it is stale
+let latestMapUpdate = 0
+
 /**
  * updates the UI to match the current state of the page
  *
@@ -173,14 +176,14 @@ function createUI() {
   //add button functionality
   days.forEach(day => {
     const button = document.querySelector(`#gg-plotter-${day.toLowerCase()}-btn`)
-    if (day === "Monday")
-      button.className = "btn btn-default active";
     button.onclick = async function () {
       setDayButtonSelected(day)
       daySelected = day
       await updateMap()
     }
   })
+  //the UI is rebuilt on every view switch; keep the day the map still draws
+  setDayButtonSelected(daySelected)
   // const mapDiv = document.createElement("div")
   // mapDiv.id = "gg-plotter-slippy"
   // mapDiv.style.aspectRatio = "auto 2304/1296";
@@ -229,37 +232,30 @@ async function updateMap() {
 
   let schedule = getScheduleSections()
   const invalidSections = schedule.sections.filter(sec => sec.location === undefined)
-  //use only sections that have a valid location
-  schedule.sections = schedule.sections.filter(sec => sec.location)
   const section_nbrs = schedule.sections.map(s => s.id)
   const term = Number(getTermStrm())
 
-  // classes not loaded yet
-  // there shouldn't be a case where the scheduler is loaded without sections
-  if (schedule.sections.length === 0) {
-    log("no classes have assigned classrooms yet")
-    return
-  }
+  //report if there are any sections that do not have a location
+  // (known from the page alone, so it does not wait for the api)
+  const reportNode = document.querySelector("#gg-plotter-report")
+  const missing = invalidSections.length
+  log("sections without locations: " + missing)
+  reportNode.textContent = missing === 0 ? "" :
+      `Warning: ${missing} ${missing === 1 ? "section does" : "sections do"} not have a location`
 
   //fetch data from api
   //this await is necessary despite saying it's not idk it's async bro
+  const update = ++latestMapUpdate
+  // if the request fails the map is drawn empty rather than left on the previous schedule
   const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term)
+      .catch(error => {
+        log("could not load sections: " + error)
+        return []
+      })
+  // a newer update started while this one waited; the map is that one's to draw
+  if (update !== latestMapUpdate) return
 
-  // sift through returned sections to get sections needed for the day selected
-  const day_sections = []
-  //yeah the order is different on purpose oh god this is so awful
-  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  section_data.forEach(section => {
-    // i am disgusted by and ashamed of this
-    if (section.days[days.indexOf(daySelected)])
-      day_sections.push(section);
-  })
-  //sort by start time to plot schedule in order
-  day_sections.sort((a, b) => a.startTime - b.startTime)
-  //map back onto PlotterSections for the plotter to use
-  const sections = day_sections.map(s => {
-    return schedule.sections.find(ps => ps.id === s.id)
-  })
+  const sections = getDaySections(schedule.sections, section_data, daySelected)
   //maybe this object stuff is kinda gross, where should this parsing go
   schedule.sections = sections
 
@@ -289,20 +285,39 @@ async function updateMap() {
 
   const latLongs = pixelsToLatLong(sections);
   const link = "https://www.google.com/maps/dir/" +
-      latLongs.map(c => c[0]+","+c[1]).reverse().join("/")
+      latLongs.map(c => c[0]+","+c[1]).join("/")
   const gMapsNode = document.querySelector("#gg-plotter-gmaps")
   // i really wish i knew what i was doing
   if (gMapsNode.href !== link) {
     gMapsNode.href = link
   }
+}
 
-  //report if there are any sections that do not have a location
-  const reportNode = document.querySelector("#gg-plotter-report")
-  log(invalidSections.length)
-  if (invalidSections.length > 0) {
-    log("sections without locations: " + invalidSections.length)
-    reportNode.textContent = `Warning: ${invalidSections.length} sections do not have a location`
-  }
+/**
+ * picks out the meetings held on a day, in the order they are attended
+ *
+ * @param plotterSections{PlotterSection[]} sections scraped from the page
+ * @param sectionData{SBSection[]} the same sections' meetings from the API
+ * @param day{string} name of the day
+ * @returns {PlotterSection[]} a stop for each of the day's meetings, where it is held
+ */
+function getDaySections(plotterSections, sectionData, day) {
+  //the API's week starts on Monday, unlike the day buttons
+  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const dayIndex = days.indexOf(day)
+
+  return sectionData
+      .flatMap(section => section.meetingsOn(dayIndex).map(meeting => ({id: section.id, meeting})))
+      //sort by start time to plot schedule in order
+      .sort((a, b) => a.meeting.startTime - b.meeting.startTime)
+      .map(({id, meeting}) => {
+        const {color} = plotterSections.find(ps => ps.id === id)
+        //the page lists one building per section; each meeting has its own
+        const location = locations.find(loc => loc.location === meeting.building)
+        return new PlotterSection(id, location, color)
+      })
+      //a building that is not on the map cannot be drawn
+      .filter(section => section.location)
 }
 
 /**
@@ -384,7 +399,7 @@ function loadMapImage() {
   const imageTemplate = (imageURL, id) => `
   <img src="${imageURL}" id="${id}" style="display: none;">`
 
-  const mapURL = chrome.runtime.getURL('plotter/walking.png')
+  const mapURL = chrome.runtime.getURL('plotter/walking.webp')
   const mapTag = htmlToElement(imageTemplate(mapURL, "gg-map-image"))
   document.body.appendChild(mapTag)
 

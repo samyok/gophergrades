@@ -1,8 +1,14 @@
 import { useState } from "react";
 import { areaChartScale } from "../../lib/areaChartScale.mjs";
+import { chartLabel } from "../../lib/chartLabel.mjs";
 import { letterToGpa } from "../../lib/letterTo";
 import { gradeHoverText } from "../../lib/gradeHoverText.mjs";
 import { SHRINK_TO_FIT } from "./shrinkToFit";
+import { TRAFFIC_LIGHT_ID } from "./TrafficLightGradient";
+
+// Coordinates are printed for every chart on the page, so drop the float
+// noise: seven decimals is the shortest form that still draws the same pixels.
+const round = (value) => Math.round(value * 1e7) / 1e7;
 
 export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
   const { isSummary } = distribution;
@@ -24,15 +30,22 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
   });
 
   const points = `0,${AREA_GRAPH_HEIGHT} ${letterGrades
-    .map((grade) => `${gradeX(grade)},${countY(grades?.[grade] ?? 0)}`)
+    .map(
+      (grade) =>
+        `${round(gradeX(grade))},${round(countY(grades?.[grade] ?? 0))}`
+    )
     .join(" ")} ${AREA_GRAPH_WIDTH},${AREA_GRAPH_HEIGHT}`;
 
   // add text labels below every major grade (A, B, C, D, F)
   const labelPoints = letterGrades
     .filter((grade) => grade.length === 1)
-    .map((grade) => [gradeX(grade), AREA_GRAPH_HEIGHT + BOTTOM_MARGIN, grade]);
+    .map((grade) => [
+      round(gradeX(grade)),
+      AREA_GRAPH_HEIGHT + BOTTOM_MARGIN,
+      grade,
+    ]);
 
-  const averageX = gpaX(Number(averageGPA));
+  const averageX = round(gpaX(Number(averageGPA)));
 
   // get mouse coordinates relative to the graph, in its own units: the graph
   // is drawn smaller than AREA_GRAPH_WIDTH when its card is narrower
@@ -89,6 +102,12 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
 
   return (
     <svg
+      role={"img"}
+      aria-label={chartLabel({
+        title: "Students by letter grade",
+        grades,
+        shown: [...letterGrades].reverse(),
+      })}
       height={AREA_GRAPH_HEIGHT + BOTTOM_MARGIN}
       width={AREA_GRAPH_WIDTH}
       viewBox={`0 0 ${AREA_GRAPH_WIDTH} ${AREA_GRAPH_HEIGHT + BOTTOM_MARGIN}`}
@@ -99,25 +118,6 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
     >
-      <defs>
-        <linearGradient
-          id={"trafficLight"}
-          x1={"0"}
-          y1={"0.5"}
-          x2={"1"}
-          y2={"0.5"}
-        >
-          <stop offset={"0%"} stopColor={"#ff0000"} />
-          <stop offset={"40.5%"} stopColor={"#ec6c17"} />
-          <stop offset={"50%"} stopColor={"#e89029"} />
-          <stop offset={"65%"} stopColor={"#ecc94b"} />
-          <stop offset={"80%"} stopColor={"#ecc94b"} />
-          <stop offset={"85%"} stopColor={"#c0c246"} />
-          <stop offset={"90%"} stopColor={"#93ba41"} />
-          <stop offset={"95%"} stopColor={"#38a169"} />
-          <stop offset={"100%"} stopColor={"#38a169"} />
-        </linearGradient>
-      </defs>
       <line
         x1={averageX}
         y1={0}
@@ -132,12 +132,13 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
         points={points}
         style={{
           opacity: 0.7,
-          fill: 'url("#trafficLight")',
+          fill: `url("#${TRAFFIC_LIGHT_ID}")`,
         }}
       />
       {labelPoints.map(([x, y, grade]) => (
         <text
           key={`label-${grade}`}
+          aria-hidden
           x={Math.max(3, Math.min(AREA_GRAPH_WIDTH - 5, x))}
           // if the text is off the top of the graph, move it down
           y={Math.max(y, 10)}
@@ -153,7 +154,7 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
         </text>
       ))}
       {hovered && hoveredGrade && (
-        <g>
+        <g aria-hidden>
           <line
             x1={0}
             y1={hoverCoordinates.closestGrade.y}

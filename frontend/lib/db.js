@@ -2,13 +2,16 @@ import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
 import { CLASS_CODE_MATCHES_SQL, toClassCode } from "./classQueries.mjs";
 import {
+  DEPARTMENT_CLASS_CARDS_SQL,
   DEPARTMENT_INFO_SQL,
   EVERY_DEPARTMENT_SQL,
 } from "./departmentQueries.mjs";
 import {
   EVERY_INSTRUCTOR_SQL,
+  INSTRUCTOR_CLASS_CARDS_SQL,
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
+import { isBlankSearch } from "./blankSearch.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 import { catalogLink } from "./catalogLink.mjs";
 import {
@@ -17,9 +20,15 @@ import {
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  toClassSearchText,
+  toDistinctWords,
+  toInstructorSearchText,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withStraightApostrophes,
+  withoutInvisibleCharacters,
+  withoutSpaces,
 } from "./searchQueries.mjs";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
@@ -202,6 +211,16 @@ export const getClassDistribtionsInDept = async (deptCode) => {
   return rows.map(parseJSONFromRow);
 };
 
+export const getClassCardsInDept = async (deptCode) => {
+  const params = {
+    $dept_code: deptCode.toUpperCase(),
+  };
+
+  const rows = await promisedQuery(DEPARTMENT_CLASS_CARDS_SQL, params);
+
+  return rows.map(parseJSONFromRow);
+};
+
 export const getInstructorInfo = async (instructorId) => {
   const params = {
     $instructor_id: instructorId,
@@ -232,6 +251,16 @@ export const getInstructorClasses = async (instructorId) => {
   return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "class_id"));
 };
 
+export const getInstructorClassCards = async (instructorId) => {
+  const params = {
+    $instructor_id: instructorId,
+  };
+
+  const rows = await promisedQuery(INSTRUCTOR_CLASS_CARDS_SQL, params);
+
+  return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "id"));
+};
+
 let plainNames;
 
 // The database is read-only, so its accented names are read once.
@@ -251,8 +280,12 @@ export const getSearch = async (search) => {
   const [plainClassNames, plainInstructorNames] = await getPlainNames();
 
   const plainSearch = toPlainText(search);
-  const typed = plainSearch.replace(/ /g, "");
+  const typed = withoutSpaces(plainSearch);
   const typedName = withSingleSpaces(plainSearch);
+  const classTyped = toClassSearchText(typed);
+  const instructorText = toInstructorSearchText(plainSearch);
+  const instructorTyped = withoutSpaces(instructorText);
+  const instructorTypedName = withSingleSpaces(instructorText);
 
   const params = {
     $search: toContainsPattern(typed),
@@ -260,7 +293,9 @@ export const getSearch = async (search) => {
   };
   const nameParams = {
     ...params,
-    $typed_search: toContainsPattern(search.replace(/ /g, "")),
+    $typed_search: toContainsPattern(
+      withoutSpaces(withoutInvisibleCharacters(search))
+    ),
   };
 
   const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
@@ -271,14 +306,31 @@ export const getSearch = async (search) => {
   });
   const classes = await promisedQuery(CLASS_SEARCH_SQL, {
     ...nameParams,
+    $class_typed: classTyped,
+    $class_search: toContainsPattern(classTyped),
     $plain_names: plainClassNames,
   });
-  const professors = await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
-    ...nameParams,
-    $plain_names: plainInstructorNames,
-    $typed: typed,
-    $typed_name: typedName,
-  });
+  // A search of nothing but punctuation that names are found without would
+  // match every instructor.
+  const professors = isBlankSearch(instructorText)
+    ? []
+    : await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
+        ...nameParams,
+        $search: toContainsPattern(instructorTyped),
+        // The apostrophe a name was typed with puts the names that have one
+        // first, whichever kind it is.
+        $typed_search: toContainsPattern(
+          withoutSpaces(
+            withStraightApostrophes(withoutInvisibleCharacters(search))
+          )
+        ),
+        $plain_names: plainInstructorNames,
+        $typed: instructorTyped,
+        $typed_name: instructorTypedName,
+        $word_searches: JSON.stringify(
+          toDistinctWords(instructorTypedName).map(toContainsPattern)
+        ),
+      });
 
   return {
     departments: departments.map(parseJSONFromRow),

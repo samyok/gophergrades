@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isBlankSearch } from "./blankSearch.js";
+import { isBlankSearch } from "./blankSearch.mjs";
 
 test("an empty search is blank", () => {
   assert.equal(isBlankSearch(""), true);

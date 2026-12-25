@@ -37,7 +37,11 @@ const Home = () => {
         justifyContent={"space-between"}
         flexDirection={["column-reverse", "row", "row"]}
       >
-        <VStack alignItems={["center", "start", "start"]} spacing={[0, 8, 8]}>
+        <VStack
+          alignItems={["center", "start", "start"]}
+          spacing={[0, 8, 8]}
+          maxW={"100%"}
+        >
           <Collapse
             unmountOnExit={false}
             in={showPage}
@@ -49,6 +53,7 @@ const Home = () => {
             }}
           >
             <Heading
+              as={"h1"}
               fontSize={["50px", "55px", "90px"]}
               paddingTop={[0, 10, "calc(50vh - 185px)"]}
               textAlign={["center", "left", "left"]}
@@ -118,6 +123,7 @@ const Home = () => {
         search={search}
         searchResults={searchResults}
         onRetry={() => handleChange(search)}
+        titleAs={"h2"}
         pageShown={[showPage, setShowPage]}
       />
       <Box pb={[200, 250, 100]} />
