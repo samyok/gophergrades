@@ -29,6 +29,7 @@ const scheduleBuilderNames = [
   "Densford Hall",
   "Walter W Heller Hall",
   "Physics and Nanotechnology",
+  "216 Pillsbury Drive",
 ];
 
 scheduleBuilderNames.forEach((name) => {
@@ -40,4 +41,10 @@ scheduleBuilderNames.forEach((name) => {
 test("renamed buildings keep their place on the map", () => {
   const { x, y } = findLocation("Marilyn Carlson Nelson Hall");
   assert.deepEqual({ x, y }, { x: 146, y: 1174 });
+  // the former Nicholson Hall
+  const pillsburyDrive = findLocation("216 Pillsbury Drive");
+  assert.deepEqual(
+    { x: pillsburyDrive.x, y: pillsburyDrive.y },
+    { x: 824, y: 477 }
+  );
 });

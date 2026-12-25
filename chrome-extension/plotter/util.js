@@ -274,7 +274,7 @@ const locations = function () {
     {location: "Shepherd Labs", x: 1068, y: 612},
     {location: "Rapson Hall", x: 1006, y: 583},
     {location: "Pillsbury Hall", x: 916, y: 505},
-    {location: "Nicholson Hall", x: 824, y: 477},
+    {location: "216 Pillsbury Drive", x: 824, y: 477},
     {location: "Williamson Hall", x: 887, y: 423},
     {location: "Jones Hall", x: 850, y: 400},
     {location: "Folwell Hall", x: 913, y: 365},
