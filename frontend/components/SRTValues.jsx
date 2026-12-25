@@ -1,7 +1,7 @@
 import { Wrap } from "@chakra-ui/react";
 import React from "react";
 import BigNumberCard from "./BigNumberCard";
-import { count } from "../lib/count.mjs";
+import { srtCards } from "../lib/srtCards.mjs";
 
 const parseJSON = (str) => {
   let result = {};
@@ -18,64 +18,17 @@ const SRTValues = ({ srtValues }) => {
   const parsedJson = parseJSON(srtValues);
   if (!parsedJson) return null;
 
-  const {
-    DEEP_UND: deepUnderstanding,
-    STIM_INT: interestStimulated,
-    // TECH_EFF: techEfficient,
-    ACC_SUP: activitiesSupported,
-    EFFORT: effort,
-    // GRAD_STAND: gradStanding,
-    RECC: recommend,
-    RESP: respondents,
-  } = parsedJson;
-
-  const withResponses = (statement) =>
-    `${statement} (${count(respondents, "response")})`;
-
   return (
     <Wrap spacing={"8px"} width={"100%"} overflow={"visible"} mb={2}>
-      {recommend && (
+      {srtCards(parsedJson).map(({ source, tooltip, val }) => (
         <BigNumberCard
-          source={"Recommend"}
-          tooltip={withResponses("I would recommend this class to a friend.")}
-          val={recommend?.toFixed(2)}
+          key={source}
+          source={source}
+          tooltip={tooltip}
+          val={val}
           outOf={6}
         />
-      )}
-      {effort && (
-        <BigNumberCard
-          source={"Effort"}
-          tooltip={withResponses("Effort needed to succeed is reasonable.")}
-          val={effort?.toFixed(2)}
-          outOf={6}
-        />
-      )}
-      {deepUnderstanding && (
-        <BigNumberCard
-          source={"Understanding"}
-          tooltip={withResponses("Deeper understanding of the subject matter.")}
-          val={deepUnderstanding?.toFixed(2)}
-          outOf={6}
-        />
-      )}
-      {interestStimulated && (
-        <BigNumberCard
-          source={"Interesting"}
-          tooltip={withResponses(
-            "Interest in the subject matter was stimulated."
-          )}
-          val={interestStimulated?.toFixed(2)}
-          outOf={6}
-        />
-      )}
-      {activitiesSupported && (
-        <BigNumberCard
-          source={"Activities"}
-          tooltip={withResponses("Activities supported learning.")}
-          val={activitiesSupported?.toFixed(2)}
-          outOf={6}
-        />
-      )}
+      ))}
     </Wrap>
   );
 };
