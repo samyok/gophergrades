@@ -40,16 +40,24 @@ test("a real description that starts with similar words is kept", () => {
     "Topics to be determined.",
     "No description of the field is complete without fieldwork.",
     "Not published in catalog. Contact the department for details.",
-    `(No description) ${PREREQ}`,
     "Tbd.",
   ].forEach((description) => {
     assert.equal(catalogDescription(description), description);
   });
 });
 
+test("a parenthesised placeholder is dropped from the start of a line", () => {
+  assert.equal(catalogDescription(`(No description) ${PREREQ}`), PREREQ);
+});
+
 test("a placeholder below the first line is kept", () => {
-  const description = `Topics vary.\nTBD\n\n${PREREQ}`;
-  assert.equal(catalogDescription(description), description);
+  [
+    `Topics vary.\nTBD\n\n${PREREQ}`,
+    `Topics vary.\n(No description)\n\n${PREREQ}`,
+    "Topics vary (no description) each term.",
+  ].forEach((description) => {
+    assert.equal(catalogDescription(description), description);
+  });
 });
 
 test("a real description is only trimmed", () => {
