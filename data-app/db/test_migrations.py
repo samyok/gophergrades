@@ -1,0 +1,443 @@
+import importlib.util
+import unittest
+from pathlib import Path
+
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution
+
+VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
+
+
+def upgrade(engine, filename):
+    spec = importlib.util.spec_from_file_location(Path(filename).stem, VERSIONS / filename)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    with engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+        migration.upgrade()
+
+
+class MergeProfessorsSplitByLetterCaseTest(unittest.TestCase):
+    def setUp(self):
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def taught(class_dist, terms):
+            return Distribution(
+                classdist=class_dist,
+                term_dists=[TermDistribution(term=term, students=sum(grades.values()), grades=grades) for term, grades in terms.items()],
+            )
+
+        def new_class(course_num):
+            return ClassDistribution(campus="UMNTC", dept_abbr="BIOC", course_num=course_num, class_desc="Biochemistry", total_students=0, total_grades={})
+
+        with Session(self.engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="BIOC", dept_name="Biochemistry"))
+            shared, only_first, only_second = new_class("1010"), new_class("2011"), new_class("5002")
+            session.add_all(
+                [
+                    Professor(
+                        id=1,
+                        name="David Laporte",
+                        RMP_score=0.0,
+                        RMP_diff=0.0,
+                        RMP_link="https://www.ratemyprofessors.com/professor/1",
+                        dists=[taught(shared, {1183: {"A": 10, "B": 5}, 1193: {"A": 7}}), taught(only_first, {1179: {"A": 3}})],
+                    ),
+                    Professor(
+                        id=2,
+                        name="David LaPorte",
+                        RMP_score=2.7,
+                        RMP_diff=4.2,
+                        RMP_link="https://www.ratemyprofessors.com/professor/2",
+                        dists=[taught(shared, {1193: {"A": 1, "F": 2}, 1203: {"B": 9}}), taught(only_second, {1203: {"A": 21}})],
+                    ),
+                    Professor(id=3, name="YITING LI", dists=[taught(only_first, {1259: {"A": 50}})]),
+                    Professor(id=4, name="Yiting Li"),
+                    Professor(id=5, name="David Laport", dists=[taught(shared, {1183: {"C": 4}})]),
+                ]
+            )
+            session.commit()
+
+    def test_spellings_become_one_professor_with_every_term(self):
+        upgrade(self.engine, "a94c1e6d2f80_merge_professors_split_by_letter_case.py")
+
+        with Session(self.engine) as session:
+            professors = {
+                prof.id: (
+                    prof.name,
+                    prof.RMP_score,
+                    prof.RMP_link,
+                    {
+                        dist.classdist.course_num: {term_dist.term: (term_dist.students, term_dist.grades) for term_dist in dist.term_dists}
+                        for dist in prof.dists
+                    },
+                )
+                for prof in session.query(Professor)
+            }
+            self.assertEqual(
+                professors,
+                {
+                    1: (
+                        "David LaPorte",
+                        2.7,
+                        "https://www.ratemyprofessors.com/professor/2",
+                        {
+                            "1010": {1183: (15, {"A": 10, "B": 5}), 1193: (10, {"A": 8, "F": 2}), 1203: (9, {"B": 9})},
+                            "2011": {1179: (3, {"A": 3})},
+                            "5002": {1203: (21, {"A": 21})},
+                        },
+                    ),
+                    3: ("Yiting Li", None, None, {"2011": {1259: (50, {"A": 50})}}),
+                    5: ("David Laport", None, None, {"1010": {1183: (4, {"C": 4})}}),
+                },
+            )
+            self.assertEqual(session.query(Distribution).count(), 5)
+            self.assertEqual(session.query(TermDistribution).count(), 7)
+
+
+class RepairClassPunctuationTest(unittest.TestCase):
+    def test_broken_punctuation_is_repaired_and_other_text_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("GCC", "3010"): ("Global Climate Challenge \x96 Creating Change", None),
+            ("GDBA", "7203"): ("Global Business", "China\x92s economy is the world\x92s second largest."),
+            ("CMBA", "5812"): ("Managing Orgs", "the complexity&#32;of orgs"),
+            ("POL", "4495"): ("Politics of Family", "working mothers, \u00e2\u00bf\u00bfchildfree\u00e2\u00bf\x9d advocates."),
+            ("AHS", "1602"): ("Health Careers", "dentistry - a dental clinic\u00e2\x80\u00a6) You will"),
+            ("HIST", "3514"): ("Water and Oil", "the far\u00e2\x80'reaching impacts"),
+            ("CHIC", "1112"): ("Chicana/o/x Studies", "part of the Am\ufffdricas."),
+            # The same damage as the catalog serves it now, in case an import ran before this migration.
+            ("CHIC", "1112H"): ("Chicana/o/x Studies", "part of the Am?ricas."),
+            ("SPAN", "1001"): ("Beginning Spanish \u2013 Caf\u00e9", "R&D in the Am\u00e9ricas:\n\u2022 \u201cquotes\u201d"),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "d5f2a8c41e67_repair_class_punctuation.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("GCC", "3010"): ("Global Climate Challenge \u2013 Creating Change", None),
+                ("GDBA", "7203"): ("Global Business", "China\u2019s economy is the world\u2019s second largest."),
+                ("CMBA", "5812"): ("Managing Orgs", "the complexity of orgs"),
+                ("POL", "4495"): ("Politics of Family", "working mothers, \u201cchildfree\u201d advocates."),
+                ("AHS", "1602"): ("Health Careers", "dentistry - a dental clinic\u2026) You will"),
+                ("HIST", "3514"): ("Water and Oil", "the far-reaching impacts"),
+                ("CHIC", "1112"): ("Chicana/o/x Studies", "part of the Am\u00e9ricas."),
+                ("CHIC", "1112H"): ("Chicana/o/x Studies", "part of the Am\u00e9ricas."),
+                ("SPAN", "1001"): classes[("SPAN", "1001")],
+            },
+        )
+
+
+class RepairQuestionMarkPunctuationTest(unittest.TestCase):
+    def test_lost_punctuation_is_repaired_and_real_question_marks_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("FINA", "6111"): ("Financing over a Firm?s Lifecycle", "Capital over a firm?s life; it isn?t fixed."),
+            ("PE", "1007"): ("Beginning Swimming", "Students show what they?ve learned and you?ll improve."),
+            ("ANAT", "1905"): ("The Talking Dead ? Using the human body as forensic evidence", None),
+            ("PA", "5933"): ("Survey Methods", "Topics:\n? Basic pitfalls ? names, definitions\n?\tSampling"),
+            ("BIOL", "5701"): ("Science Communication", "for the nonpro?t sector"),
+            ("ARTH", "5576"): ("Folk, Self-Taught, Visionary, Na?ve: Outsiders in American Art", "the history of Al-Andal?s"),
+            ("FREN", "3015"): ("Advanced French", "Voil?, une bi?re"),
+            ("BIOL", "1012"): ("Human Biology", "About ? of the course grade is exams ? the rest ?  labs."),
+            ("PUBH", "3202"): ("What is Public Health?", "Who is to blame?\nWhy? Can we fix it?"),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "e8c13f7a2b90_repair_question_mark_punctuation.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("FINA", "6111"): ("Financing over a Firm\u2019s Lifecycle", "Capital over a firm\u2019s life; it isn\u2019t fixed."),
+                ("PE", "1007"): ("Beginning Swimming", "Students show what they\u2019ve learned and you\u2019ll improve."),
+                ("ANAT", "1905"): ("The Talking Dead \u2013 Using the human body as forensic evidence", None),
+                ("PA", "5933"): ("Survey Methods", "Topics:\n\u2022 Basic pitfalls \u2013 names, definitions\n\u2022\tSampling"),
+                ("BIOL", "5701"): ("Science Communication", "for the nonprofit sector"),
+                ("ARTH", "5576"): ("Folk, Self-Taught, Visionary, Na\u00efve: Outsiders in American Art", "the history of Al-Andal\u00fas"),
+                ("FREN", "3015"): classes[("FREN", "3015")],
+                ("BIOL", "1012"): ("Human Biology", "About ? of the course grade is exams \u2013 the rest \u2013  labs."),
+                ("PUBH", "3202"): classes[("PUBH", "3202")],
+            },
+        )
+
+
+class RepairPairedQuestionMarkQuotesTest(unittest.TestCase):
+    def test_paired_question_marks_become_quotation_marks_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("HIST", "1911"): ("Drugs in the Americas", "the effects of the ?drug war? on populations"),
+            ("HIST", "3436"): ("Africa", "famines, ?tribalism,? failed states in the ?Dark Continent.?  This course"),
+            ("KIN", "3131W"): ("Sport History", "What constitutes a ?level playing field? and is it possible?"),
+            ("AMIN", "3312"): ("American Indian Environmental Issues", "the Dakota peoples, Oceti ?akowi?, and Ojibwe"),
+            ("AHS", "3003"): ("Global Health", "The French believe in ?galit?, which means equality"),
+            ("HSEM", "3414H"): ("Merchants of Death?", "what might be called ?merchants of life"),
+            ("PUBH", "3202"): ("What is Public Health?", "Who is to blame?\nWhy? Can we fix it?"),
+            ("BIOL", "1012"): ("Human Biology", "Lastly, in ?How does an individual develop from a single cell?, we will examine"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "c9d27e5a4f18_repair_paired_question_mark_quotes.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("HIST", "1911"): ("Drugs in the Americas", "the effects of the \u201cdrug war\u201d on populations"),
+                ("HIST", "3436"): ("Africa", "famines, \u201ctribalism,\u201d failed states in the \u201cDark Continent.\u201d  This course"),
+                ("KIN", "3131W"): ("Sport History", "What constitutes a \u201clevel playing field\u201d and is it possible?"),
+                ("AMIN", "3312"): ("American Indian Environmental Issues", "the Dakota peoples, Oceti \u0160akowi\u014b, and Ojibwe"),
+                ("AHS", "3003"): ("Global Health", "The French believe in \u00e9galit\u00e9, which means equality"),
+                ("HSEM", "3414H"): classes[("HSEM", "3414H")],
+                ("PUBH", "3202"): classes[("PUBH", "3202")],
+                ("BIOL", "1012"): classes[("BIOL", "1012")],
+                ("STAT", "3011"): classes[("STAT", "3011")],
+            },
+        )
+
+
+class RecaseProfessorNamesTest(unittest.TestCase):
+    def test_names_in_one_letter_case_get_name_case_and_others_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            1: "PATRICIA LORCIN",
+            2: "liz thomson",
+            3: "NEIL MCKAY",
+            4: "MARÍA MUÑIZ",
+            5: "David LaPorte",
+            6: "Sasha CHOI",
+            7: "MT MT",
+            8: "Unknown Instructor",
+            9: "BO HU",
+            10: "JÖRG BÖHM",
+        }
+        with Session(engine) as session:
+            session.add_all([Professor(id=prof_id, name=name) for prof_id, name in names.items()])
+            session.commit()
+
+        upgrade(engine, "f2a6d94b1c35_recase_professor_names.py")
+
+        with Session(engine) as session:
+            stored = {prof.id: prof.name for prof in session.query(Professor)}
+        self.assertEqual(
+            stored,
+            {**names, 1: "Patricia Lorcin", 2: "Liz Thomson", 3: "Neil McKay", 4: "María Muñiz", 9: "Bo Hu", 10: "Jörg Böhm"},
+        )
+
+
+
+class StripProfessorNamePunctuationTest(unittest.TestCase):
+    def test_the_asterisk_before_meixi_is_removed_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {1: "* Meixi", 2: "Meixi Li", 3: "Unknown Instructor"}
+        with Session(engine) as session:
+            session.add_all([Professor(id=prof_id, name=name) for prof_id, name in names.items()])
+            session.commit()
+
+        upgrade(engine, "a7d3c58e0b14_strip_professor_name_punctuation.py")
+
+        with Session(engine) as session:
+            stored = {prof.id: prof.name for prof in session.query(Professor)}
+        self.assertEqual(stored, {**names, 1: "Meixi"})
+
+
+class CorrectDepartmentNamesTest(unittest.TestCase):
+    def test_misspelled_names_are_corrected_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNTC", "ENGL"): "English:  Literature",
+            ("UMNRO", "ENGL"): "English:  Literature",
+            ("UMNTC", "GSD"): "German,Scandinavian, and Dutch",
+            ("UMNTC", "ID"): "Interdepartamental Study",
+            ("UMNTC", "IMBA"): "Industry Master of Buisness Administration",
+            ("UMNDL", "EES"): "Earth &amp; Environmental Sciences",
+            ("UMNMO", "ESCI"): "Earth & Environmental Sciences",
+            ("UMNDL", "ENGL"): "English",
+            ("UMNTC", "ENGW"): "English: Creative Writing",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                [DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=name) for (campus, dept_abbr), name in names.items()]
+            )
+            session.commit()
+
+        upgrade(engine, "b6e4d10c7a29_correct_department_names.py")
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **names,
+                ("UMNTC", "ENGL"): "English: Literature",
+                ("UMNRO", "ENGL"): "English: Literature",
+                ("UMNTC", "GSD"): "German, Scandinavian, and Dutch",
+                ("UMNTC", "ID"): "Interdepartmental Study",
+                ("UMNTC", "IMBA"): "Industry Master of Business Administration",
+                ("UMNDL", "EES"): "Earth & Environmental Sciences",
+            },
+        )
+
+
+class TagTopicsCoursesAndFreshmanSeminarsTest(unittest.TestCase):
+    def test_catalog_topics_courses_and_freshman_seminars_get_their_tag(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(campus, dept_abbr, course_num, libeds=()):
+            return ClassDistribution(
+                campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="Class", total_students=0, total_grades={}, libeds=list(libeds)
+            )
+
+        with Session(engine) as session:
+            honors, topics = Libed(name="Honors"), Libed(name="Topics Course")
+            session.add_all(
+                [
+                    DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr)
+                    for campus, dept_abbr in (("UMNTC", "HIST"), ("UMNTC", "POL"), ("UMNRO", "HIST"), ("UMNDL", "HIST"))
+                ]
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "HIST", "3000"),
+                    new_class("UMNTC", "HIST", "1911"),
+                    new_class("UMNTC", "HIST", "3011H", [honors]),
+                    new_class("UMNTC", "HIST", "5900", [topics]),  # already tagged, and in the catalog list
+                    new_class("UMNTC", "POL", "4910", [topics]),  # tagged by an earlier import, no longer in the catalog
+                    new_class("UMNRO", "HIST", "3000"),  # the catalog lists HIST 3000 as a topics course on UMNTC only
+                    new_class("UMNDL", "HIST", "1911"),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "c9f1a47d3e58_tag_topics_courses_and_freshman_seminars.py")
+        upgrade(engine, "c9f1a47d3e58_tag_topics_courses_and_freshman_seminars.py")
+
+        with Session(engine) as session:
+            tags = {
+                (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): [libed.name for libed in class_dist.libeds]
+                for class_dist in session.query(ClassDistribution)
+            }
+            libed_names = sorted(libed.name for libed in session.query(Libed))
+        self.assertEqual(libed_names, ["Freshman Seminar", "Honors", "Topics Course"])
+        self.assertEqual(
+            tags,
+            {
+                ("UMNTC", "HIST", "3000"): ["Topics Course"],
+                ("UMNTC", "HIST", "1911"): ["Freshman Seminar"],
+                ("UMNTC", "HIST", "3011H"): ["Honors"],
+                ("UMNTC", "HIST", "5900"): ["Topics Course"],
+                ("UMNTC", "POL", "4910"): ["Topics Course"],
+                ("UMNRO", "HIST", "3000"): [],
+                ("UMNDL", "HIST", "1911"): [],
+            },
+        )
+
+
+class UseFullDepartmentNamesTest(unittest.TestCase):
+    def test_truncated_twin_cities_names_are_completed_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNTC", "CSCL"): "Cultural Stdy/Comparative Lit",
+            ("UMNTC", "CNRC"): "Classical/Near Eastern Rel/Cul",
+            ("UMNTC", "CNES"): "Classical and Near Eastern Religions and Cultures",
+            ("UMNTC", "MBA"): "Master of Business Admin",
+            ("UMNDL", "MBA"): "Master of Business Admin",
+            ("UMNCR", "HSCI"): "Health Science",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                [DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=name) for (campus, dept_abbr), name in names.items()]
+            )
+            session.commit()
+
+        upgrade(engine, "a1f7c3e92d54_use_full_department_names.py")
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **names,
+                ("UMNTC", "CSCL"): "Cultural Studies and Comparative Literature",
+                ("UMNTC", "CNRC"): "Classical and Near Eastern Religions and Cultures",
+                ("UMNTC", "MBA"): "Master of Business Administration",
+            },
+        )
+
+
+
+class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
+    def test_unrated_classes_get_their_ratings_and_rated_ones_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(campus, course_num, **rated):
+            return ClassDistribution(campus=campus, dept_abbr="MKTG", course_num=course_num, class_desc="", total_students=0, total_grades={}, **rated)
+
+        with Session(engine) as session:
+            session.add_all(DepartmentDistribution(campus=campus, dept_abbr="MKTG", dept_name="Marketing") for campus in ("UMNTC", "UMNDL"))
+            session.add_all(
+                [
+                    new_class("UMNTC", "4080W"),
+                    new_class("UMNDL", "4080W"),
+                    new_class("UMNTC", "4082W", srt_vals={"RECC": 5.5, "RESP": 271.0}),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "d8a52f6c1b37_add_ratings_filed_without_the_w.py")
+
+        with Session(engine) as session:
+            srt_vals = {(c.campus, c.course_num): c.srt_vals for c in session.query(ClassDistribution)}
+        self.assertEqual(srt_vals[("UMNTC", "4080W")]["RESP"], 1035.0)
+        self.assertEqual(srt_vals[("UMNTC", "4080W")]["RECC"], 5.408666666666666)
+        self.assertIsNone(srt_vals[("UMNDL", "4080W")])
+        self.assertEqual(srt_vals[("UMNTC", "4082W")], {"RECC": 5.5, "RESP": 271.0})
+
+
+if __name__ == "__main__":
+    unittest.main()

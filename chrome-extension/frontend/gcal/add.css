@@ -68,7 +68,6 @@
   cursor: pointer;
   border-radius: 5px;
   border: none;
-  outline: none;
   height: 30px;
 }
 
@@ -87,14 +86,18 @@
   height: 15px;
   border-radius: 50%;
   border: none;
-  outline: none;
+}
+
+.color-switcher:focus-visible, .color-picker .color:focus-visible {
+  outline: 2px solid #49080F;
+  outline-offset: 2px;
 }
 
 .color-picker {
   display: none;
 }
 
-.color-switcher:focus + .color-picker, .color-picker:hover {
+.color-switcher-container:focus-within .color-picker, .color-picker:hover {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -112,7 +115,13 @@
   padding: 5px;
 }
 
+/* A colour focused by a mouse click keeps the picker open only while hovered. */
+.color-picker:has(.color:focus:not(:focus-visible)):not(:hover) {
+  display: none;
+}
+
 .color-picker .color {
+  appearance: none;
   margin: 5px;
   cursor: pointer;
 }
@@ -196,4 +205,9 @@
   100% {
     transform: rotate(360deg)
   }
+}
+
+#add-error {
+  color: #b00020;
+  font-weight: 500;
 }

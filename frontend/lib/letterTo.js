@@ -1,3 +1,5 @@
+import { GPA_MAP } from "./gpa.mjs";
+
 const LETTER_TO_COLOR = {
   "A+": "green",
   A: "green",
@@ -17,38 +19,6 @@ const LETTER_TO_COLOR = {
   S: "blue",
   N: "red",
 };
-
-export const GPA_MAP = {
-  "A+": 4.333,
-  A: 4,
-  "A-": 3.667,
-  "B+": 3.333,
-  B: 3,
-  "B-": 2.667,
-  "C+": 2.333,
-  C: 2,
-  "C-": 1.667,
-  "D+": 1.333,
-  D: 1,
-  "D-": 0.667,
-  F: 0,
-};
-
-export const GRADE_ORDER = [
-  "F",
-  "D-",
-  "D",
-  "D+",
-  "C-",
-  "C",
-  "C+",
-  "B-",
-  "B",
-  "B+",
-  "A-",
-  "A",
-  "A+",
-];
 
 export const BAR_GRADES = ["NG", "S", "P", "N", "W"];
 

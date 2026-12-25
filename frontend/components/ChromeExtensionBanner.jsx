@@ -1,34 +1,20 @@
 import React from "react";
-import {
-  Alert,
-  Badge,
-  HStack,
-  Link as ChakraLink,
-  Text,
-  VStack,
-} from "@chakra-ui/react";
+import { Alert, Badge, HStack, Text, VStack } from "@chakra-ui/react";
 import { AiOutlineChrome } from "react-icons/ai";
 import { BsBrowserEdge, BsBrowserFirefox } from "react-icons/bs";
+import { detectExtensionBrowser } from "../lib/extensionBrowser.mjs";
 import trackEvent from "../lib/track";
 
 const voidFunc = () => {};
 const ChromeExtensionBanner = ({ setShowAlert = voidFunc, source }) => {
   if (typeof window === "undefined") return null;
-  const isFirefox = navigator.userAgent.toLowerCase().indexOf("firefox") > -1;
-  const isMicrosoftEdge = navigator.userAgent.toLowerCase().indexOf("edg") > -1;
-  const isChrome = navigator.userAgent.toLowerCase().indexOf("chrome") > -1;
+  const detectedBrowser = detectExtensionBrowser(navigator.userAgent);
+  const isFirefox = detectedBrowser === "firefox";
+  const isMicrosoftEdge = detectedBrowser === "edge";
+  const isChrome = detectedBrowser === "chrome";
   const colorScheme = isFirefox ? "orange" : "green";
 
-  let browser;
-  if (isChrome) {
-    browser = "chrome";
-  } else if (isMicrosoftEdge) {
-    browser = "edge";
-  } else if (isFirefox) {
-    browser = "firefox";
-  } else {
-    browser = "Chrome";
-  }
+  const browser = detectedBrowser ?? "Chrome";
 
   const eventSource = `${browser}.${source}`;
 
@@ -41,12 +27,13 @@ const ChromeExtensionBanner = ({ setShowAlert = voidFunc, source }) => {
       variant={"left-accent"}
       cursor={"pointer"}
       _hover={{ opacity: 0.9 }}
-      as={"button"}
+      as={"a"}
+      addRole={false}
+      href={isFirefox ? "/firefox" : "/chrome"}
+      target={"_blank"}
+      rel={"noopener"}
       onClick={() => {
         setShowAlert(false);
-
-        if (isFirefox) window.open("/firefox", "_blank");
-        else window.open("/chrome", "_blank");
 
         trackEvent(eventSource + (isFirefox ? ".firefox" : ".chrome"), {
           type: "download",
@@ -54,7 +41,7 @@ const ChromeExtensionBanner = ({ setShowAlert = voidFunc, source }) => {
         window.localStorage.setItem("downloadedChromeExtension", "true");
       }}
     >
-      <Badge mr={2} colorScheme={colorScheme} variant={"solid"}>
+      <Badge mr={2} bg={`${colorScheme}.600`} variant={"solid"}>
         <HStack py={1.5} px={3}>
           {isChrome && <AiOutlineChrome size={20} />}
           {isMicrosoftEdge && <BsBrowserEdge size={20} />}
@@ -68,7 +55,7 @@ const ChromeExtensionBanner = ({ setShowAlert = voidFunc, source }) => {
           textAlign={"left"}
           className={"hide-if-extension-downloaded"}
         >
-          Check out our <ChakraLink>{browserName} extension</ChakraLink>!
+          Check out our {browserName} extension!
         </Text>
         <Text
           color={`${colorScheme}.900`}
@@ -78,7 +65,7 @@ const ChromeExtensionBanner = ({ setShowAlert = voidFunc, source }) => {
         >
           Thanks for downloading our extension!
         </Text>
-        <Text fontSize={"xs"} color={`${colorScheme}.500`}>
+        <Text fontSize={"xs"} color={`${colorScheme}.700`}>
           Now with data from Summer 2026.
         </Text>
       </VStack>

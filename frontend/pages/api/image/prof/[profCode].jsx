@@ -1,9 +1,12 @@
 import { ImageResponse } from "@vercel/og";
-import { GPA_MAP } from "../../../../lib/letterTo";
+import { gpaSummary, sumGrades } from "../../../../lib/gpa.mjs";
 import Stats from "../../../../components/Stats";
+import { DATA_CACHE_CONTROL } from "../../../../lib/cacheControl.mjs";
+import { fetchPreviewData } from "../../../../lib/previewData.mjs";
+import { isInstructorId } from "../../../../lib/instructorId.mjs";
 
 export const config = {
-  runtime: "experimental-edge",
+  runtime: "edge",
 };
 
 // Make sure the font exists in the specified path:
@@ -18,51 +21,17 @@ export default async function handler(req) {
 
   if (!profCode) return null;
 
-  const data = await fetch(`https://umn.lol/api/prof/${profCode}`).then((r) =>
-    r.json()
-  );
+  const profData =
+    isInstructorId(profCode) &&
+    (await fetchPreviewData(new URL(`/api/prof/${profCode}`, req.url)));
 
-  const profData = data.data;
+  if (!profData) return new Response("Professor not found", { status: 404 });
 
   // calculate the average GPA:
 
-  const grades = profData.distributions.reduce(
-    (acc, curr) => ({
-      ...acc,
-      ...Object.fromEntries(
-        Object.entries(curr.grades).map(([key, val]) => [
-          key,
-          (acc[key] || 0) + val,
-        ])
-      ),
-    }),
-    {}
-  );
+  const grades = sumGrades(profData.distributions.map((dist) => dist.grades));
 
-  const impactingGrades = Object.entries(grades ?? {}).filter(([grade]) =>
-    Object.keys(GPA_MAP).includes(grade)
-  );
-
-  const totalImpactingStudents = impactingGrades.reduce(
-    (acc, [, count]) => acc + count,
-    0
-  );
-  const averageGPA = (
-    impactingGrades.reduce(
-      (acc, [grade, count]) => acc + GPA_MAP[grade] * count,
-      0
-    ) / totalImpactingStudents
-  ).toFixed(3);
-
-  // find closest letter grade to averageGPA
-  const averageGradeLetter = Object.entries(GPA_MAP).reduce(
-    (acc, [letter, gpa]) => {
-      if (Math.abs(gpa - averageGPA) < Math.abs(acc[1] - averageGPA)) {
-        return [letter, gpa];
-      }
-      return acc;
-    }
-  )[0];
+  const { averageGPA, averageGradeLetter } = gpaSummary(grades);
 
   const totalStudents = Object.values(grades).reduce(
     (acc, count) => acc + count,
@@ -176,6 +145,7 @@ export default async function handler(req) {
         },
       ],
       emoji: "twemoji",
+      headers: { "Cache-Control": DATA_CACHE_CONTROL },
     }
   );
 }

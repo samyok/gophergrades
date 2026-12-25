@@ -10,9 +10,15 @@ import {
   Wrap,
 } from "@chakra-ui/react";
 import PageLayout from "../../components/Layout/PageLayout";
+import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { profUrl } from "../../lib/sitemapUrls.mjs";
+import { sumGrades } from "../../lib/gpa.mjs";
+import { instructorDescription } from "../../lib/pageDescriptions.mjs";
 import SearchBar from "../../components/Search/SearchBar";
-import { getInstructorClasses, getInstructorInfo } from "../../lib/db";
+import { getInstructorClassCards, getInstructorInfo } from "../../lib/db";
+import { isInstructorId } from "../../lib/instructorId.mjs";
+import { searchPagePath } from "../../lib/searchPagePath.mjs";
+import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -60,19 +66,7 @@ export default function Prof({ profData }) {
     .sort((a, b) => b.students - a.students);
 
   const totalDistribution = {
-    // take every distribution's grades map and sum up each key
-    grades: formattedDistributions.reduce(
-      (acc, curr) => ({
-        ...acc,
-        ...Object.fromEntries(
-          Object.entries(curr.grades).map(([key, val]) => [
-            key,
-            (acc[key] || 0) + val,
-          ])
-        ),
-      }),
-      {}
-    ),
+    grades: sumGrades(formattedDistributions.map((dist) => dist.grades)),
     students: formattedDistributions.reduce(
       (acc, curr) => acc + (curr.students || 0),
       0
@@ -97,15 +91,16 @@ export default function Prof({ profData }) {
   return (
     <PageLayout
       title={`${name} | GopherGrades`}
+      description={instructorDescription({
+        name,
+        classes: distributions.length,
+        students: totalDistribution.students,
+      })}
       url={profUrl(profData)}
-      imageURL={`${
-        process.env.NEXT_PUBLIC_VERCEL_URL
-          ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
-          : ""
-      }/api/image/prof/${id}`}
+      imageURL={shareImageUrl(`/api/image/prof/${id}`)}
     >
       <Box py={8} align={"start"} width={"100%"}>
-        <SearchBar placeholder={search || undefined} onChange={handleChange} />
+        <SearchBar value={search} onChange={handleChange} />
         <SearchResults
           searchResults={searchResults}
           search={search}
@@ -121,7 +116,9 @@ export default function Prof({ profData }) {
             paddingLeft: 10,
           }}
         >
-          <Heading my={4}>{name}</Heading>
+          <Heading as={"h1"} my={4}>
+            {name}
+          </Heading>
           <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>
             {totalDistributions}
 
@@ -160,12 +157,6 @@ export default function Prof({ profData }) {
 }
 
 export async function getServerSideProps({ res, params }) {
-  res.setHeader(
-    "Cache-Control",
-    `public, s-maxage=${60 * 60 * 24 * 7}, stale-while-revalidate=${
-      60 * 60 * 24 * 30 // if loaded within a month, use the stale cache, but re-render in the background
-    }`
-  );
   if (!params.profCode) {
     return {
       redirect: {
@@ -177,19 +168,22 @@ export async function getServerSideProps({ res, params }) {
 
   const { profCode } = params;
 
-  const info = await getInstructorInfo(profCode);
+  const info = isInstructorId(profCode)
+    ? await getInstructorInfo(profCode)
+    : [];
 
   if (info.length === 0) {
     return {
       redirect: {
-        destination: `/?q=${profCode}`,
+        destination: searchPagePath(profCode),
         permanent: false,
       },
     };
   }
 
-  const distributions = await getInstructorClasses(profCode);
+  const distributions = await getInstructorClassCards(profCode);
 
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       profData: {

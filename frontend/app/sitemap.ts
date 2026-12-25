@@ -4,7 +4,12 @@ import {
   getEveryDepartmentCode,
   getEveryProfessorCode,
 } from "../lib/db";
-import { classUrl, deptUrl, profUrl } from "../lib/sitemapUrls.mjs";
+import {
+  classUrl,
+  deptUrl,
+  isDisabledUrl,
+  profUrl,
+} from "../lib/sitemapUrls.mjs";
 
 const getAllRoutes = async () => {
   const courses = await getEveryClassCode();
@@ -27,11 +32,12 @@ const getAllRoutes = async () => {
 
   const indexPage = {
     url: "https://umn.lol/",
-    // image: "https://umn.lol/images/advert.png",
     changeFrequency: "monthly",
   };
 
-  return [indexPage, ...courseXML, ...profXML, ...deptXML];
+  return [indexPage, ...courseXML, ...profXML, ...deptXML].filter(
+    ({ url }) => !isDisabledUrl(url)
+  );
 };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

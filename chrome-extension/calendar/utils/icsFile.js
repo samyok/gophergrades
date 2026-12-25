@@ -60,52 +60,37 @@ function formatDatetime(datetime) {
 }
 
 /**
- * Gets start and end times for event (array of formatted strings)
- * Does a little bit of inference of the am/pm status of the first event
- * @param {string} timeRange // format: "hh:mm - hh:mm pm"
- * @param {Date} date
+ * Formats an event's start and end, putting an end at or past midnight on the next day
+ * @param {Object} start {"hour" : number, "min" : number}
+ * @param {Object} end {"hour" : number, "min" : number}
+ * @param {Date} date day the event starts on
  * @returns {Array<string>}
  */
-function getTimes(timeRange, date) {
-  let [t1, _, t2, end] = timeRange.split(" ");
-  let [t1H, t1M] = t1.split(":");
-  let [t2H, t2M] = t2.split(":");
-  t1H = Number(t1H);
-  t1M = Number(t1M);
-  t2H = Number(t2H);
-  t2M = Number(t2M);
-  if (end == "PM") {
-    if (t2H != 12) {
-      t2H += 12;
-    }
-    if (t1H < 8) {
-      //only AM/PM for end time is given
-      t1H += 12; //guess if start should be AM or PM bases on start
-    }
-  }
+function formatTimeRange(start, end, date) {
+  const endDate = new Date(date);
+  if (!isEarlier(start, end)) endDate.setUTCDate(endDate.getUTCDate() + 1);
   return [
-    formatDateWithTime(t1H, t1M, date),
-    formatDateWithTime(t2H, t2M, date),
+    formatDateWithTime(start.hour, start.min, date),
+    formatDateWithTime(end.hour, end.min, endDate),
   ];
 }
 
 /**
- * Given a `classEvent` JSON object, returns a string: the lines representing the event in .ics format
- * @param {Object} classEvent // JSON object: the elements of `ScrapeASemester().weeks`
- * @return {string}
+ * Gets start and end times for event (array of formatted strings)
+ * Only the end time carries AM/PM, so the start is the latest matching clock time before the end
+ * @param {string} timeRange // format: "hh:mm - hh:mm PM"
+ * @param {Date} date
+ * @returns {Array<string>}
  */
-function createVEVENT(classEvent) {
-  //create EVENT calendar lines
-  let [startDate, endDate] = getTimes(classEvent.timeRange, classEvent.date);
-  return `BEGIN:VEVENT
-DTSTART:${startDate}
-DTEND:${endDate}
-LOCATION:${classEvent.room}
-SUMMARY:${classEvent.courseName + " " + classEvent.meetingType}
-DTSTAMP:${formatDatetime(new Date())}
-UID:${createUniqueId(classEvent.term, classEvent.courseNum)}
-END:VEVENT
-`;
+function getTimes(timeRange, date) {
+  const [startStr, endStr] = timeRange.split(" - ");
+  const end = parseTime(endStr);
+  const morning = parseTime(`${startStr} AM`);
+  const evening = parseTime(`${startStr} PM`);
+  // a morning start is right only when the evening one would be after the end
+  const start =
+    isEarlier(morning, end) && !isEarlier(evening, end) ? morning : evening;
+  return formatTimeRange(start, end, date);
 }
 
 /**
@@ -128,52 +113,6 @@ const createUniqueId = (term, courseNum) => {
   };
 
   return `${term}-${courseNum}-${randomAlphanumeric(10)}@umn.lol`;
-};
-
-/**
- * Create a recurring event
- * @param {Object} courseData
- * @return {string} // .ics lines for this recurring event
- */
-const createRecurringVEVENT = (courseData) => {
-  // let [startDate, endDate] = getTimes(courseData.timeRange)
-  // console.log(courseData)
-  // console.log(courseData.timeRange)
-  // console.log(recurringGetTimes(courseData.timeRange, courseData.dateRange[0]))
-  let [startDate, endDate] = recurringGetTimes(
-    courseData.timeRange,
-    courseData.firstDate
-  ); // date is exact first day of class
-
-  // recurrence info
-  let recurrenceEndDate = formatDateWithTime(23, 59, courseData.dateRange[1]);
-
-  let accum = `BEGIN:VEVENT
-DTSTART:${startDate}
-DTEND:${endDate}${/*
-// recurrence info */''}
-RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=${recurrenceEndDate};BYDAY=${formatDaysOfWeek(courseData.daysOfWeek, "MO,")}\n
-`;
-
-  let eventStartTime = parseTime(courseData.timeRange.split(" - ")[0]);
-  // Now add the excluded dates
-  for (excludedDate of courseData.excludedDates) {
-    accum += `EXDATE:${formatDateWithTime(
-      eventStartTime.hour,
-      eventStartTime.min,
-      excludedDate
-    )}\n`;
-  }
-
-  // Now add the rest of the info
-  accum += `LOCATION: ${courseData.room}
-SUMMARY: ${courseData.courseName} ${courseData.meetingType}
-DTSTAMP:${formatDatetime(new Date())}
-UID:${createUniqueId(courseData.term, courseData.courseNum)}
-END:VEVENT
-`;
-
-  return accum;
 };
 
 /**
@@ -201,7 +140,7 @@ const courseToExportJSON = (courseData) => {
     uID: createUniqueId(courseData.term, courseData.courseNum),
   };
 
-  for (excludedDate of courseData.excludedDates) {
+  for (const excludedDate of courseData.excludedDates) {
     let exDateString = formatDateWithTime(
       eventStartTime.hour,
       eventStartTime.min,
@@ -255,16 +194,17 @@ const parseTime = (timeString) => {
  * @returns {Array<string>} contains ICS-formatted string of the time and date
  */
 const recurringGetTimes = (timeRange, day) => {
-  // timeRange = timeRange.replace(/^ | $/g,"") // again, we need to remove leading/trailing whitespace. ew!
-  let [startStr, endStr] = timeRange.split(" - ");
-
-  result = [startStr, endStr].map((timeString) => {
-    time = parseTime(timeString);
-    return formatDateWithTime(time.hour, time.min, day);
-  });
-
-  return result;
+  const [start, end] = timeRange.split(" - ").map(parseTime);
+  return formatTimeRange(start, end, day);
 };
+
+/**
+ * @param {Object} time {"hour" : number, "min" : number}
+ * @param {Object} other {"hour" : number, "min" : number}
+ * @returns {boolean} whether `time` is earlier in the day than `other`
+ */
+const isEarlier = (time, other) =>
+  time.hour * 60 + time.min < other.hour * 60 + other.min;
 
 const icsHeader = `BEGIN:VCALENDAR
 PRODID:-//GopherGrades//Classes//EN
@@ -276,63 +216,20 @@ X-WR-TIMEZONE:America/Chicago
 `;
 
 /**
- * Turns scrapeASemester output into the text of a full .ics file
- * @param {Object} // given by scrapeASemester
- * @returns {string} full .ics file contents
- */
-const dataToRecurringICS = (scrapedData) => {
-  console.log("[GG] Composing ics file...");
-  let outputString = icsHeader.slice(); // `slice()` is to make a copy? check if it's necessary
-  for (courseInfo of scrapedData.coursesInfo) {
-    outputString += createRecurringVEVENT(courseInfo);
-  }
-
-  // add additional dates
-  for (additionalMeeting of scrapedData.additionalMeetings) {
-    outputString += createVEVENT(additionalMeeting);
-  }
-
-  outputString += "END:VCALENDAR";
-  // console.log(outputString)
-  return outputString;
-};
-
-/**
  * Turns scrapeASemester output into a big JSON object containing all the data for easy future use
  * @param {Object} scrapedData // given by scrapeASemester
  * @returns {Object} fullCalendarData
  */
 const dataToExportJSON = (scrapedData) => {
   let result = { courses: [], additionalMeetings: [] };
-  for (courseInfo of scrapedData.coursesInfo) {
+  for (const courseInfo of scrapedData.coursesInfo) {
     result.courses.push(courseToExportJSON(courseInfo));
   }
-  for (meeting of scrapedData.additionalMeetings) {
+  for (const meeting of scrapedData.additionalMeetings) {
     result.additionalMeetings.push(meetingToExportJSON(meeting));
   }
   return result;
 };
-
-
-
-/**
- * Given the output of `ScrapeASemester`, returns the semester's full .ics calendar file as a string
- * @param {Object} scrapedData // JSON object: what is directly returned by `ScrapeASemester()`
- * @return {string} // The full .ics file text
- */
-function createData(scrapedData) {
-  //creates ics file string
-  console.log("[GG] Started createData");
-  let ouputString = icsHeader;
-  for (week of scrapedData.weeks) {
-    for (classEvent of week.meetingObjects) {
-      ouputString += createVEVENT(classEvent);
-    }
-  }
-  ouputString += `END:VCALENDAR`;
-  console.log(ouputString);
-  return ouputString;
-}
 
 // /**
 //  * Given a JSON object from `dataToExportJSON()`, format it into an .ics file (as a string)
@@ -345,7 +242,7 @@ function portableToIcsBlob(portable) {
   let blob = icsHeader.slice();
   
   // regular vevents (includes excluded dates)
-  for (course of portable.courses) {
+  for (const course of portable.courses) {
     blob += `BEGIN:VEVENT
 DTSTART:${course.calendarStrings.dtStart}
 DTEND:${course.calendarStrings.dtEnd}
@@ -359,7 +256,7 @@ END:VEVENT
 `;
   }
   // additional meetings
-  for (additionalMeeting of portable.additionalMeetings) {
+  for (const additionalMeeting of portable.additionalMeetings) {
       blob += `BEGIN:VEVENT
 DTSTART:${additionalMeeting.calendarStrings.dtStart}
 DTEND:${additionalMeeting.calendarStrings.dtEnd}
@@ -373,9 +270,3 @@ END:VEVENT
   blob += "END:VCALENDAR"
   return blob;
 }
-
-/**
- * Given the ouptut of `ScrapeASemester`
- */
-
-//button should run this command: fileDownload(createData(await scrapeASemester()))

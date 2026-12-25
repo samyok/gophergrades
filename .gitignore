@@ -1,5 +1,5 @@
 __pycache__/
-No-Instructor-data.txt
+node_modules/
 # .idea
 .vscode
 *.zip

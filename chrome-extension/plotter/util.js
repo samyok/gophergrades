@@ -155,10 +155,10 @@ class Mapper {
           section.color = "rgb(221, 221, 221)"
           this.doCircle(section);
       });
-      const highlightedSection = sections.find(section => section.id === highlight)
-      if (highlightedSection) {
-        this.doCircle(highlightedSection)
-      } // else the section is probably just not in this day's schedule
+      //a section has a stop for each of its meetings that day, or none if
+      // it is not in this day's schedule
+      sections.filter(section => section.id === highlight)
+          .forEach(section => this.doCircle(section))
     } else {
       //when no particular section is highlighted, a class (which groups sections)
       // may be hovered, so still need to draw grayed nodes
@@ -167,8 +167,7 @@ class Mapper {
         if (section.color === "rgb(221, 221, 221)")
           this.doCircle(section);
       });
-      sections.reverse()
-      sections.forEach(section => {
+      [...sections].reverse().forEach(section => {
         if (section.color !== "rgb(221, 221, 221)")
           this.doCircle(section);
       });
@@ -271,24 +270,24 @@ const locations = function () {
     {location: "Mechanical Engineering", x: 1006, y: 670},
     {location: "Akerman Hall", x: 1072, y: 671},
     {location: "Kenneth H Keller Hall", x: 1048, y: 748},
-    {location: "Physics & Nanotechnology Bldg", x: 1126, y: 661},
+    {location: "Physics and Nanotechnology", x: 1126, y: 661},
     {location: "Shepherd Labs", x: 1068, y: 612},
     {location: "Rapson Hall", x: 1006, y: 583},
     {location: "Pillsbury Hall", x: 916, y: 505},
-    {location: "Nicholson Hall", x: 824, y: 477},
+    {location: "216 Pillsbury Drive", x: 824, y: 477},
     {location: "Williamson Hall", x: 887, y: 423},
     {location: "Jones Hall", x: 850, y: 400},
     {location: "Folwell Hall", x: 913, y: 365},
     {location: "Molecular Cellular Biology", x: 1047, y: 886},
     {location: "Jackson Hall", x: 981, y: 889},
-    {location: "Hasselmo Hall", x: 929, y: 923},
+    {location: "Nils Hasselmo Hall", x: 929, y: 923},
     {location: "Bruininks Hall", x: 701, y: 797},
     {location: "Appleby Hall", x: 702, y: 715},
     {location: "Fraser Hall", x: 700, y: 642},
     {location: "Peik Hall", x: 720, y: 300},
     {location: "Cooke Hall", x: 1216, y: 597},
     {location: "Diehl Hall", x: 1143, y: 1035},
-    {location: "Weaver-Densford Hall", x: 1176, y: 866},
+    {location: "Densford Hall", x: 1176, y: 866},
     {location: "Scott Hall", x: 724, y: 516},
     {location: "Kaufert Laboratory", x: 1736, y: 319},
     {location: "Green Hall", x: 1741, y: 419},
@@ -310,23 +309,23 @@ const locations = function () {
     {location: "Hayes Hall", x: 1959, y: 521},
     {location: "Christensen Lab", x: 1993, y: 483},
     {location: "Walter Library", x: 774, y: 673},
-    {location: "Mondale Hall", x: 178, y: 887},
+    {location: "Walter F. Mondale Hall", x: 178, y: 887},
     {location: "Willey Hall", x: 232, y: 914},
     {location: "Andersen Library", x: 284, y: 886},
     {location: "Anderson Hall", x: 336, y: 1010},
-    {location: "Social Sciences", x: 285, y: 1056},
-    {location: "Heller Hall", x: 223, y: 1045},
+    {location: "Social Sciences Building", x: 285, y: 1056},
+    {location: "Walter W Heller Hall", x: 223, y: 1045},
     {location: "Blegen Hall", x: 257, y: 1045},
     {location: "Wilson Library", x: 234, y: 1118},
     {location: "Rarig Center", x: 314, y: 1171},
     {location: "Ferguson Hall", x: 364, y: 1109},
     {location: "Ted Mann Concert Hall", x: 400, y: 1152},
-    {location: "Carlson School of Management", x: 146, y: 1174},
+    {location: "Marilyn Carlson Nelson Hall", x: 146, y: 1174},
     {location: "Hanson Hall", x: 157, y: 1249},
     {location: "Hubert H Humphrey School", x: 160, y: 1064},
     {location: "Pattee Hall", x: 631, y: 318},
     {location: "Wilkins Hall", x: 601, y: 186},
-    {location: "Learning & Environmental Sci.", x: 1990, y: 814},
+    {location: "Learning & Environmental Sci", x: 1990, y: 814},
     {location: "St. Paul Student Center", x: 1721, y: 706},
     {location: "Eng. & Fisheries Lab", x: 1775, y: 961},
     {location: "Animal Science/Veterinary Med", x: 1826, y: 1032},
@@ -339,14 +338,29 @@ const locations = function () {
     {location: "Wulling Hall", x: 695, y: 574},
     {location: "Elliott Hall", x: 666, y: 509},
     {location: "Burton Hall", x: 682, y: 422},
-    {location: "Shelvin Hall", x: 651, y: 369},
+    {location: "Shevlin Hall", x: 651, y: 369},
     {location: "Eddy Hall", x: 754, y: 430},
     {location: "10 Church Street SE", x: 1000, y: 420},
     {location: "Health Sciences Education Cent", x: 1190, y: 1010},
     {location: "Civil Engineering Building", x: 1130, y: 582},
     {location: "Phillips-Wangensteen Building", x: 1138, y: 976},
-    //leave out for testing purposes (gracefully handle missing locations)
-    // {location: "University Field House", x: 1166, y: 516}
+    {location: "University Field House", x: 1166, y: 516},
+    {location: "Malcolm Moos Health Sci Tower", x: 1143, y: 905},
+    {location: "Mayo Bldg/Additions", x: 1025, y: 1005},
+    {location: "Regis Center for Art", x: 348, y: 1244},
+    {location: "McNamara Alumni Center", x: 1400, y: 690},
+    {location: "Campbell Hall", x: 592, y: 372},
+    {location: "University Recreation Center", x: 1250, y: 680},
+    {location: "University Aquatic Center", x: 1310, y: 645},
+    {location: "West Bank Skyway", x: 258, y: 955},
+    {location: "Ben Pomeroy Student-Alumni Ctr", x: 1909, y: 999},
+    {location: "Education Sciences Building", x: 545, y: 372},
+    {location: "Nolte Ctr for Continuing Educ", x: 950, y: 485},
+    {location: "Soils", x: 1915, y: 432},
+    {location: "Ecology Building", x: 1932, y: 592},
+    {location: "Ridder Arena Baseline Tenn Fac", x: 1280, y: 310},
+    {location: "Mariucci Arena", x: 1400, y: 385},
+    {location: "1425 University Av", x: 850, y: 263},
   ];
 
   return locs.map(loc => new PlotterLocation(loc.location, loc.x, loc.y))

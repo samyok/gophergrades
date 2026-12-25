@@ -39,10 +39,6 @@ chrome.omnibox.onInputEntered.addListener((text) => {
   chrome.tabs.update({ url: newURL });
 });
 
-chrome.action.onClicked.addListener((tab) => {
-  chrome.tabs.create({ url: "https://schedulebuilder.umn.edu/" });
-});
-
 const RuntimeMessages = {
   openCalendarTab: async (request) => {
     await chrome.storage.local.set({ cal: request.data });
@@ -66,5 +62,11 @@ chrome.runtime.onInstalled.addListener(async () => {
     return acc;
   }, {});
 
-  await chrome.storage.sync.set({ settings: defaultSettingCodes });
+  // onInstalled also fires on updates: keep what the user already chose.
+  const { settings: storedSettings } = await chrome.storage.sync.get(
+    "settings"
+  );
+  await chrome.storage.sync.set({
+    settings: { ...defaultSettingCodes, ...storedSettings },
+  });
 });

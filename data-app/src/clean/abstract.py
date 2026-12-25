@@ -5,11 +5,6 @@ from nameparser import HumanName
 class CleanBase(ABC):
     """Base class for data cleaning operations."""
 
-    def __init__(self):
-        """Initialize cleaners with an empty cache to speed up lookups."""
-        self.CACHED_REQ = {}
-        self.CACHED_LINK = ""
-    
     @abstractmethod
     def fetch_unknown_prof(self, x: pd.DataFrame) -> pd.DataFrame:
         """Abstract method to find professor names for courses.

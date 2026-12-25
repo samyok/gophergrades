@@ -74,11 +74,15 @@ chrome.storage.local.get(["cal"], (result) => {
   });
 });
 
-const colorPicker = (courseNum) =>
+const colorPicker = (name, selectedId) =>
   colors.event
     .map(
       (color, index) =>
-        `<button class="color" data-color-id="${index}" style="background-color: ${color.background}"></button>`
+        `<input type="radio" class="color" name="${name}" value="${index}" aria-label="${
+          color.name
+        }" style="background-color: ${color.background}"${
+          index === selectedId ? " checked" : ""
+        }>`
     )
     .join("");
 
@@ -122,12 +126,12 @@ const createCardElement = (bundle, courseNum) => {
         <div class="title">
             <h2 class="event-title">${courseName}: ${prettyName}</h2>
             <div class="color-switcher-container">
-                <button class="color-switcher">
+                <button class="color-switcher" aria-label="Change color for ${courseName}">
                     <div class="color current-color"></div>
                     <div class="arrow down"></div>
                 </button>
-                <div class="color-picker">
-                    ${colorPicker(courseNum)}
+                <div class="color-picker" role="radiogroup" aria-label="Color for ${courseName}">
+                    ${colorPicker(`${cardId}-color`, colorId)}
                 </div>
             </div>
         </div>
@@ -136,11 +140,13 @@ const createCardElement = (bundle, courseNum) => {
   const el = htmlToElement(htmlText);
   // add event listeners to the color picker
   el.querySelectorAll(".color-picker .color").forEach((colorEl) => {
-    colorEl.addEventListener("click", (e) => {
-      const colorId = e.target.getAttribute("data-color-id") || "0"; // default to "0"
-      const card = document.getElementById(`${cardId}-card`);
-      card.style.setProperty("--event-color", colors.event[colorId].background);
-      bundleColors[courseNum] = parseInt(colorId);
+    colorEl.addEventListener("change", () => {
+      const selectedId = parseInt(colorEl.value);
+      el.style.setProperty(
+        "--event-color",
+        colors.event[selectedId].background
+      );
+      bundleColors[courseNum] = selectedId;
     });
   });
   return el;
@@ -161,23 +167,33 @@ const getCalendarToken = () => {
   return new Promise((resolve, reject) => {
     chrome.identity.getAuthToken({ interactive: true }, (token) => {
       if (token) resolve(token);
-      else reject();
+      else
+        reject(
+          new Error(
+            chrome.runtime.lastError?.message || "Google sign-in was cancelled."
+          )
+        );
     });
   });
 };
 
 const googleApi = async (url, token, body, method = "POST") => {
   // return {};
-  const res = await fetch(url, {
+  const response = await fetch(url, {
     method: method,
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
-  }).then((r) => r.json());
-  if (res.error) console.error(res.error);
-  return res;
+  });
+  if (!response.ok) {
+    const { error } = await response.json().catch(() => ({}));
+    throw new Error(
+      error?.message || `Google Calendar returned error ${response.status}.`
+    );
+  }
+  return response.json();
 };
 
 const trackEvent = (name, data = {}) => {
@@ -204,10 +220,7 @@ const trackEvent = (name, data = {}) => {
     .then(console.log);
 };
 
-document.querySelector("#add").addEventListener("click", async (e) => {
-  trackEvent("ext:adding_to_calendar", {
-    bundles: bundles,
-  });
+const addToGoogleCalendar = async () => {
   const token = await getCalendarToken();
   console.log(bundles, bundleColors);
   document.querySelector("#initial-screen").classList.add("hidden");
@@ -232,7 +245,8 @@ document.querySelector("#add").addEventListener("click", async (e) => {
     setLoadingMessage("Adding calendar to calendar list...");
     console.log(createdCalendar);
 
-    // add calendar to calendarList
+    // Google already lists a calendar for the account that created it. This
+    // only sets its color, so a failure here does not stop the import.
     await googleApi(
       `https://www.googleapis.com/calendar/v3/users/me/calendarList`,
       token,
@@ -241,8 +255,7 @@ document.querySelector("#add").addEventListener("click", async (e) => {
         colorId: "6", // color id of the calendar, it is 6 for now -- we could let them pick from colors.calendar.
         selected: true,
       }
-    );
-    console.log("added calendar to calendar list");
+    ).then(() => console.log("added calendar to calendar list"), console.error);
     calendarId = createdCalendar.id;
   } else {
     setLoadingMessage("Getting primary calendar...");
@@ -277,18 +290,16 @@ document.querySelector("#add").addEventListener("click", async (e) => {
       setLoadingMessage(
         `Adding classes to calendar... (${i + 1}/${classes.length})`
       );
-      const exDate = events[j].calendarStrings.exDates.join(",");
+      const { rRule, exDates } = events[j].calendarStrings;
       const recurrences = [
-        `RRULE:${events[j].calendarStrings.rRule.replace(
-          /([0-9]{8}T[0-9]{6})([^Z])/,
-          "$1Z$2"
+        `RRULE:${rRule.replace(
+          /UNTIL=([0-9]{8}T[0-9]{6})(?!Z)/,
+          (match, until) => `UNTIL=${chicagoToUtcString(until)}`
         )}`,
       ];
-      // if (exDate) {
-      //   recurrences.push(
-      //     `EXDATE;TZID=America/Chicago:${exDate.replaceAll("Z", "")}`
-      //   );
-      // }
+      if (exDates.length > 0) {
+        recurrences.push(`EXDATE;TZID=America/Chicago:${exDates.join(",")}`);
+      }
       const event = {
         start: {
           dateTime: rrToDate(events[j].calendarStrings.dtStart)
@@ -313,16 +324,32 @@ document.querySelector("#add").addEventListener("click", async (e) => {
 
       console.log(event);
       // add event to calendar
-      const res = await googleApi(
+      await googleApi(
         `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events`,
         token,
         event
       );
-      console.log(res);
     }
   }
   setLoadingMessage("Done!");
   location.href = "https://calendar.google.com/calendar/";
+};
+
+document.querySelector("#add").addEventListener("click", async (e) => {
+  trackEvent("ext:adding_to_calendar", {
+    bundles: bundles,
+  });
+  const errorMessage = document.querySelector("#add-error");
+  errorMessage.classList.add("hidden");
+  try {
+    await addToGoogleCalendar();
+  } catch (error) {
+    console.error(error);
+    document.querySelector("#loading-screen").classList.add("hidden");
+    document.querySelector("#initial-screen").classList.remove("hidden");
+    errorMessage.textContent = `Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (${error.message})`;
+    errorMessage.classList.remove("hidden");
+  }
 });
 
 document.querySelector("#ics").addEventListener("click", async (e) => {

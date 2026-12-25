@@ -13,15 +13,18 @@ import {
   WrapItem,
 } from "@chakra-ui/react";
 import NextLink from "next/link";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { FaGithub, FaHome, FaLinkedinIn } from "react-icons/fa";
 import LinkButton from "../LinkButton";
 import { footerOverrides } from "../../lib/config";
+import { avatarUrl } from "../../lib/avatarUrl.mjs";
+import { getContributors } from "../../lib/contributors.mjs";
 import trackEvent from "../../lib/track";
 
-const getContributors = async () => {
-  return fetch("/api/contributors").then((r) => r.json());
-};
+const SMALL_AVATAR_PX = 48;
+const BIG_AVATAR_PX = 96;
+// How close the footer gets to the screen before its avatar images load.
+const LOAD_MARGIN = "600px";
 
 const GithubAvatar = ({ name, ...props }) => (
   <WrapItem>
@@ -34,12 +37,14 @@ const GithubAvatar = ({ name, ...props }) => (
 const ContributorGroup = () => {
   const [contributors, setContributors] = useState([]);
   const [bigContributors, setBigContributors] = useState([]);
+  const [isNearScreen, setIsNearScreen] = useState(false);
+  const groupRef = useRef(null);
   useEffect(() => {
-    getContributors().then((c) => {
-      const rowContributors = c.data.filter(
+    getContributors().then((all) => {
+      const rowContributors = all.filter(
         (contrib) => !footerOverrides[contrib?.login]?.big
       );
-      const filteredBigContributors = c.data
+      const filteredBigContributors = all
         .filter((contrib) => footerOverrides[contrib?.login]?.big)
         .map((contrib) => ({
           ...contrib,
@@ -50,9 +55,21 @@ const ContributorGroup = () => {
       setContributors(rowContributors);
     });
   }, []);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        setIsNearScreen(true);
+      },
+      { rootMargin: LOAD_MARGIN }
+    );
+    observer.observe(groupRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <VStack spacing={0} mb={4}>
+    <VStack ref={groupRef} spacing={0} mb={4}>
       <Wrap spacing={10} overflow={"visible"} justify={"center"} mb={4}>
         {bigContributors &&
           bigContributors.map((c) => (
@@ -64,7 +81,15 @@ const ContributorGroup = () => {
                 py={8}
                 borderRadius={10}
               >
-                <Avatar size={"xl"} name={c.name} src={c.avatar_url} />
+                <Avatar
+                  size={"xl"}
+                  name={c.name}
+                  src={
+                    isNearScreen
+                      ? avatarUrl(c.avatar_url, BIG_AVATAR_PX)
+                      : undefined
+                  }
+                />
                 <Heading fontSize={20}>{c.name}</Heading>
                 <Text fontSize={14} fontWeight={300}>
                   {c.role}
@@ -126,7 +151,11 @@ const ContributorGroup = () => {
           <GithubAvatar
             key={c.login}
             name={c.name ? `${c.name} (${c.login})` : c.login}
-            src={c.avatar_url}
+            src={
+              isNearScreen
+                ? avatarUrl(c.avatar_url, SMALL_AVATAR_PX)
+                : undefined
+            }
             href={c.html_url}
             as={"a"}
             onClick={() => {
@@ -164,7 +193,7 @@ const ContributorGroup = () => {
 
 export const Footer = () => {
   return (
-    <Box pt={10} pb={10}>
+    <Box as={"footer"} pt={10} pb={10}>
       <Divider borderColor={"rgba(91,0,19,0.42)"} mb={4} />
       <VStack spacing={4}>
         <ContributorGroup />

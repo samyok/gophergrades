@@ -1,0 +1,515 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import sqlite3 from "sqlite3";
+import { isBlankSearch } from "./blankSearch.mjs";
+import {
+  ACCENTED_CLASS_NAMES_SQL,
+  ACCENTED_INSTRUCTOR_NAMES_SQL,
+  CLASS_SEARCH_SQL,
+  DEPARTMENT_SEARCH_SQL,
+  INSTRUCTOR_SEARCH_SQL,
+  toClassSearchText,
+  toDistinctWords,
+  toInstructorSearchText,
+  toPlainNames,
+  toPlainText,
+  withSingleSpaces,
+  withStraightApostrophes,
+  withoutInvisibleCharacters,
+  withoutSpaces,
+} from "./searchQueries.mjs";
+
+const db = new sqlite3.Database(
+  fileURLToPath(new URL("../../ProcessedData.db", import.meta.url)),
+  sqlite3.OPEN_READONLY
+);
+after(() => db.close());
+
+const query = (sql, params = {}) =>
+  new Promise((resolve, reject) => {
+    db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)));
+  });
+
+const plainNames = async (sql) => toPlainNames(await query(sql));
+
+// The parameters getSearch builds, for text without LIKE wildcards.
+const departmentCodes = async (text) => {
+  const typed = withoutSpaces(toPlainText(text));
+  const typedName = withSingleSpaces(toPlainText(text));
+  const rows = await query(DEPARTMENT_SEARCH_SQL, {
+    $search: `%${typed}%`,
+    $name_search: `%${typedName}%`,
+    $escape: "\\",
+    $typed: typed,
+    $typed_name: typedName,
+  });
+  return rows.map((row) => row.dept_abbr);
+};
+
+const instructorNames = async (text) => {
+  const instructorText = toInstructorSearchText(toPlainText(text));
+  if (isBlankSearch(instructorText)) return [];
+  const typed = withoutSpaces(instructorText);
+  const rows = await query(INSTRUCTOR_SEARCH_SQL, {
+    $search: `%${typed}%`,
+    $typed_search: `%${withoutSpaces(
+      withStraightApostrophes(withoutInvisibleCharacters(text))
+    )}%`,
+    $escape: "\\",
+    $typed: typed,
+    $typed_name: withSingleSpaces(instructorText),
+    $word_searches: JSON.stringify(
+      toDistinctWords(withSingleSpaces(instructorText)).map(
+        (word) => `%${word}%`
+      )
+    ),
+    $plain_names: await plainNames(ACCENTED_INSTRUCTOR_NAMES_SQL),
+  });
+  return rows.map((row) => row.name);
+};
+
+const classNames = async (text) => {
+  const typed = withoutSpaces(toPlainText(text));
+  const rows = await query(CLASS_SEARCH_SQL, {
+    $search: `%${typed}%`,
+    $class_typed: toClassSearchText(typed),
+    $class_search: `%${toClassSearchText(typed)}%`,
+    $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
+    $escape: "\\",
+    $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
+  });
+  return rows.map((row) => row.class_name);
+};
+
+test("a department is found by a name of several words", async () => {
+  assert.deepEqual(await departmentCodes("computer science"), ["CSCI"]);
+});
+
+test("a department is found by its full name with punctuation", async () => {
+  assert.deepEqual(
+    await departmentCodes("Agricultural Education, Communication & Marketing"),
+    ["AECM"]
+  );
+});
+
+[
+  ["cultural studies", "CSCL"],
+  ["information and decision sciences", "IDSC"],
+  ["community engagement", "CESP"],
+  ["history of science and technology", "HSCI"],
+  ["civil, environmental, and geo-engineering", "CEGE"],
+].forEach(([name, code]) => {
+  test(`"${name}" finds ${code}`, async () => {
+    assert.deepEqual(await departmentCodes(name), [code]);
+  });
+});
+
+test("a department is still found by one word of its name", async () => {
+  assert.deepEqual(await departmentCodes("computer"), ["CSCI", "EE"]);
+});
+
+test("a department is still found by its code", async () => {
+  assert.deepEqual(await departmentCodes("csci"), ["CSCI"]);
+});
+
+test("a department without classes is not found", async () => {
+  assert.deepEqual(await departmentCodes("anesthesiology"), []);
+  assert.deepEqual(await departmentCodes("anes"), ["JPN"]);
+});
+
+test("spaces around and between the words do not matter", async () => {
+  assert.deepEqual(await departmentCodes(" computer  science "), ["CSCI"]);
+});
+
+test("a code typed with spaces still finds its department", async () => {
+  assert.deepEqual(await departmentCodes("cs ci"), ["CSCI"]);
+});
+
+const OTHER_SPACES = {
+  "a non-breaking space": "\u00a0",
+  "a tab": "\t",
+  "a line break": "\n",
+  "a narrow non-breaking space": "\u202f",
+  "an ideographic space": "\u3000",
+  "a byte order mark": "\ufeff",
+};
+
+Object.entries(OTHER_SPACES).forEach(([name, space]) => {
+  test(`${name} in a search works like a plain space`, async () => {
+    const withSpace = (text) => text.replaceAll(" ", space);
+
+    assert.deepEqual(await classNames(withSpace("csci 1133")), [
+      "CSCI 1133",
+      "CSCI 1133H",
+    ]);
+    assert.deepEqual(
+      await classNames(withSpace("intro to psychology")),
+      await classNames("intro to psychology")
+    );
+    assert.deepEqual(await departmentCodes(withSpace(" computer  science ")), [
+      "CSCI",
+    ]);
+    assert.deepEqual(await departmentCodes(withSpace("cs ci")), ["CSCI"]);
+    assert.deepEqual(
+      await instructorNames(withSpace("Minjung Kim")),
+      await instructorNames("Minjung Kim")
+    );
+    assert.deepEqual(
+      await instructorNames(withSpace("Adam Lê")),
+      await instructorNames("Adam Lê")
+    );
+  });
+});
+
+const INVISIBLE_CHARACTERS = {
+  "a zero-width space": "\u200b",
+  "a zero-width joiner": "\u200d",
+  "a left-to-right mark": "\u200e",
+  "a soft hyphen": "\u00ad",
+  "a word joiner": "\u2060",
+  "a null character": "\0",
+  "a control character": "\u001f",
+};
+
+Object.entries(INVISIBLE_CHARACTERS).forEach(([name, invisible]) => {
+  test(`${name} in a search is ignored`, async () => {
+    const pasted = (text) =>
+      `${invisible}${text.replace(/\B/, invisible)}${invisible}`;
+
+    assert.deepEqual(await classNames(pasted("csci 2041")), ["CSCI 2041"]);
+    assert.deepEqual(await classNames(`csci${invisible}2041`), ["CSCI 2041"]);
+    assert.deepEqual(
+      await classNames(pasted("intro to psychology")),
+      await classNames("intro to psychology")
+    );
+    assert.deepEqual(await departmentCodes(pasted("computer science")), [
+      "CSCI",
+    ]);
+    assert.deepEqual(await departmentCodes(pasted("csci")), ["CSCI"]);
+    assert.deepEqual(
+      await instructorNames(pasted("Minjung Kim")),
+      await instructorNames("Minjung Kim")
+    );
+    assert.deepEqual(
+      await instructorNames(pasted("Lê")),
+      await instructorNames("Lê")
+    );
+  });
+
+  test(`a search of only ${name} is blank`, () => {
+    assert.ok(isBlankSearch(toPlainText(invisible)));
+  });
+});
+
+test("a name typed with a doubled space is found", async () => {
+  assert.deepEqual(await departmentCodes("English: Literature"), ["ENGL"]);
+  assert.deepEqual(await departmentCodes("English:  Literature"), ["ENGL"]);
+});
+
+["me", "pa", "th", "st", "uc", "ie"].forEach((code) => {
+  test(`the department with the exact code "${code}" comes first`, async () => {
+    const codes = await departmentCodes(code);
+    assert.equal(codes[0], code.toUpperCase());
+    assert.equal(codes.length, 10);
+  });
+});
+
+test("departments go exact name first, then names starting with it", async () => {
+  assert.deepEqual(await departmentCodes("history"), [
+    "HIST",
+    "HMED",
+    "HSCI",
+    "ARTH",
+    "HSPH",
+  ]);
+});
+
+["Lee", "Li"].forEach((name) => {
+  test(`the instructor named exactly "${name}" comes first`, async () => {
+    const names = await instructorNames(name.toLowerCase());
+    assert.equal(names[0], name);
+    assert.equal(names.length, 10);
+  });
+});
+
+test("an exact name typed without its space comes first", async () => {
+  const names = await instructorNames("kho");
+  assert.equal(names[0], "K Ho");
+  assert.equal(names.length, 10);
+});
+
+test("last names starting with the text rank with first names", async () => {
+  const names = await instructorNames("kim");
+  assert.ok(names.includes("Kimberly Kosto"));
+  assert.ok(names.includes("Minjung Kim"));
+});
+
+test("text in the middle of a name comes after names starting with it", async () => {
+  // Eileen Weber taught more students than Hyunsuk Lee
+  const names = await instructorNames("lee");
+  assert.ok(names.includes("Hyunsuk Lee"));
+  assert.ok(!names.includes("Eileen Weber"));
+});
+
+test("instructors who taught the most students come first", async () => {
+  assert.deepEqual(await instructorNames("smith"), [
+    "David Smith",
+    "Beverly Smith-Keiling",
+    "Stephen Smith",
+    "Jeff Henning-Smith",
+    "Sarah Wojnicki Smith",
+    "Carrie Henning-Smith",
+    "Patrick Smith",
+    "Dawn Smith",
+    "Sheila Smith",
+    "Tim Smith",
+  ]);
+});
+
+test("an instructor without a Rate My Professor score is found", async () => {
+  // Each of these names matches more than 10 rated instructors.
+  assert.ok((await instructorNames("smith")).includes("Dawn Smith"));
+  assert.ok((await instructorNames("johnson")).includes("Jessica Johnson"));
+  assert.ok((await instructorNames("lee")).includes("Ignatius Lee"));
+});
+
+test("sections without a named instructor do not crowd out instructors", async () => {
+  // Unknown Instructor has more students than any instructor.
+  const names = await instructorNames("in");
+  assert.ok(!names.includes("Unknown Instructor"));
+  assert.equal(names.length, 10);
+  assert.equal((await instructorNames("unknown"))[0], "Unknown Instructor");
+});
+
+test("an exact name stays ahead of instructors who taught more", async () => {
+  // Scott Johnson taught 3,397 students, the instructor stored as Johnson 13.
+  assert.deepEqual((await instructorNames("johnson")).slice(0, 2), [
+    "Johnson",
+    "Scott Johnson",
+  ]);
+});
+
+test("either half of a hyphenated last name counts as its start", async () => {
+  assert.ok((await instructorNames("yang")).includes("May Lee-Yang"));
+  assert.equal((await instructorNames("lee-yang"))[0], "May Lee-Yang");
+});
+
+test("an instructor is found by a name typed without the middle name", async () => {
+  assert.deepEqual(await instructorNames("Sarah Smith"), [
+    "Sarah Wojnicki Smith",
+  ]);
+  assert.deepEqual(await instructorNames("Curtis Chamblee"), [
+    "Curtis Chamblee",
+    "Curtis Ladrillo Chamblee",
+  ]);
+});
+
+test("an instructor is found by the words of a name in any order", async () => {
+  assert.deepEqual(await instructorNames("smith sarah"), [
+    "Sarah Wojnicki Smith",
+  ]);
+  assert.deepEqual(await instructorNames("Soto Daniela"), [
+    "Daniela Sepúlveda Soto",
+  ]);
+  assert.deepEqual(await instructorNames("daniela sepulveda"), [
+    "Daniela Sepúlveda Soto",
+  ]);
+});
+
+test("every typed word has to start a word of an instructor's name", async () => {
+  assert.deepEqual(await instructorNames("Curt Cham"), [
+    "Curtis Chamblee",
+    "Curtis Ladrillo Chamblee",
+  ]);
+  assert.deepEqual(await instructorNames("may yang"), ["May Lee-Yang"]);
+  assert.deepEqual(await instructorNames("Sarah Wojnicki Smithson"), []);
+  assert.deepEqual(await instructorNames("Sarah Mith"), []);
+  // Adam Bledsoe and Charles Adams hold both words, inside other words.
+  assert.deepEqual(await instructorNames("adam le"), ["Adam Lê", "Adam Lewis"]);
+});
+
+test("a hyphen in a typed word matches a space in an instructor's name", async () => {
+  assert.deepEqual(await instructorNames("Sarah-Wojnicki Smith"), [
+    "Sarah Wojnicki Smith",
+  ]);
+  assert.deepEqual(await instructorNames("lee yang may"), ["May Lee-Yang"]);
+});
+
+test("a word typed again in an instructor search is looked for once", () => {
+  assert.deepEqual(toDistinctWords("a A sarah a"), ["a", "sarah"]);
+});
+
+test("names holding the search as typed stay ahead of those with its words", async () => {
+  const names = await instructorNames("li y");
+  assert.deepEqual(names, [
+    "Liliya Williams",
+    "Liyan Xie",
+    "Lili Yan",
+    "Ali Yildirim",
+    "Kaliya Jones",
+    "Xiaoli Yang",
+    "Liya Ouyang",
+    "Daliya Jokondo",
+    "Yuchen Liu",
+    "Yan Liu",
+  ]);
+});
+
+test("a curly apostrophe finds the same instructors as a straight one", async () => {
+  const names = await instructorNames("O'Loughlin");
+  assert.ok(names.includes("Aila O'Loughlin"));
+  assert.deepEqual(await instructorNames("O’Loughlin"), names);
+  assert.deepEqual(await instructorNames("O‘Loughlin"), names);
+});
+
+test("a curly apostrophe finds the same classes as a straight one", async () => {
+  const classes = ["CI 3401W", "ENGL 3023", "SCAN 3613"];
+  assert.deepEqual(await classNames("Children's Literature"), classes);
+  assert.deepEqual(await classNames("Children’s Literature"), classes);
+});
+
+test("a class stored with curly quotes is found with either kind", async () => {
+  const [money] = await classNames("What’s Money");
+  assert.ok(money);
+  assert.deepEqual(await classNames("What's Money"), [money]);
+  const seeing = await classNames("“Seeing is Believing.”");
+  assert.equal(seeing.length, 1);
+  assert.deepEqual(await classNames('"Seeing is Believing."'), seeing);
+});
+
+test("an accented name is found with or without its accents, in any case", async () => {
+  const found = ["Daniela Sepúlveda Soto"];
+  assert.deepEqual(await instructorNames("Sepúlveda"), found);
+  assert.deepEqual(await instructorNames("sepulveda"), found);
+  assert.deepEqual(await instructorNames("SEPÚLVEDA"), found);
+  assert.deepEqual(await instructorNames("Sepu\u0301lveda"), found);
+});
+
+test("an accented name ranks like a plain one", async () => {
+  assert.equal((await instructorNames("adam le"))[0], "Adam Lê");
+  assert.equal((await instructorNames("adam lê"))[0], "Adam Lê");
+});
+
+test("a search typed with accents still shows the names it showed before", async () => {
+  // Without its accent each of these is part of more than 10 other names.
+  assert.equal((await instructorNames("Lê"))[0], "Adam Lê");
+  assert.equal((await instructorNames("Díaz"))[0], "Vivian Franco Díaz");
+  const marias = await instructorNames("María");
+  assert.ok(marias.slice(0, 2).every((name) => name.includes("María")));
+  assert.equal(marias.length, 10);
+});
+
+test("an accented class name is found without its accents", async () => {
+  const classes = await classNames("Picasso, Dalí");
+  assert.equal(classes.length, 2);
+  assert.deepEqual(await classNames("picasso, dali"), classes);
+});
+
+test("a class is found by its code followed by its title", async () => {
+  const title = "Introduction to Computing and Programming Concepts";
+  assert.deepEqual(await classNames(`CSCI 1133: ${title}`), ["CSCI 1133"]);
+  assert.deepEqual(await classNames(`CSCI 1133 - ${title}`), ["CSCI 1133"]);
+  assert.deepEqual(await classNames(`csci 1133 ${title}`), ["CSCI 1133"]);
+  assert.deepEqual(await classNames("CSCI 1133 Introduction"), ["CSCI 1133"]);
+  assert.deepEqual(await classNames("csci1133 intro"), ["CSCI 1133"]);
+  assert.deepEqual(await classNames("CSCI 1133:"), ["CSCI 1133"]);
+});
+
+test("a class is found by a code typed with a hyphen", async () => {
+  const classes = await classNames("csci 1133");
+  assert.deepEqual(classes, ["CSCI 1133", "CSCI 1133H"]);
+  assert.deepEqual(await classNames("csci-1133"), classes);
+  assert.deepEqual(await classNames("CSCI-1133: Introduction"), ["CSCI 1133"]);
+});
+
+test("a class with an accented title is found by its code and plain title", async () => {
+  const [{ code, title }] = await query(
+    `SELECT dept_abbr || ' ' || course_num AS code, class_desc AS title
+     FROM classdistribution
+     WHERE campus == "UMNTC" AND class_desc LIKE '%Picasso, Dalí%'
+     ORDER BY total_students DESC`
+  );
+  assert.deepEqual(await classNames(`${code}: ${toPlainText(title)}`), [code]);
+});
+
+test("a hyphen in a title still finds the classes it found before", async () => {
+  const classes = ["ECON 2020", "CSCL 1915"];
+  assert.deepEqual(await classNames("covid-19"), classes);
+  // "d-1" is in both titles, and without its hyphen in codes like PMED 1003.
+  const found = await classNames("d-1");
+  assert.deepEqual(found.slice(0, 2), classes);
+  assert.equal(found.length, 10);
+});
+
+test("a class with a hyphenated title is found by its code and title", async () => {
+  const title = "The Economics of COVID-19";
+  assert.deepEqual(await classNames(`ECON 2020: ${title}`), ["ECON 2020"]);
+  assert.deepEqual(await classNames(`ECON-2020 - ${title}`), ["ECON 2020"]);
+});
+
+test("a title is not joined to a code that was not typed in full", async () => {
+  assert.deepEqual(await classNames("1133 Introduction"), []);
+  assert.deepEqual(await classNames("::"), []);
+});
+
+test("every stored name with accents or curly quotes has a plain form", async () => {
+  const accented = [
+    ...(await query(ACCENTED_CLASS_NAMES_SQL)),
+    ...(await query(ACCENTED_INSTRUCTOR_NAMES_SQL)),
+  ];
+  assert.notEqual(accented.length, 0);
+  const others = await query(
+    `SELECT name FROM professor UNION ALL SELECT class_desc FROM classdistribution`
+  );
+  const missed = others.filter(
+    ({ name }) =>
+      name !== null &&
+      toPlainText(name) !== name &&
+      !accented.some((row) => row.name === name)
+  );
+  assert.deepEqual(missed, []);
+});
+
+test("an instructor is found by a name typed without its apostrophe", async () => {
+  const names = await instructorNames("o'brien");
+  assert.equal(names.length, 9);
+  assert.deepEqual((await instructorNames("obrien")).sort(), [...names].sort());
+  assert.deepEqual(await instructorNames("oconnor"), [
+    "Amy O'Connor",
+    "Michael O'Connor",
+    "Sean O'Connor",
+  ]);
+  assert.deepEqual(await instructorNames("dangelo"), ["D'Angelo Christian"]);
+  assert.deepEqual(await instructorNames("obrien john"), ["John O'Brien"]);
+});
+
+test("an instructor is found by a name typed without its periods", async () => {
+  assert.deepEqual(await instructorNames("jb mayo"), ["J.B. Mayo"]);
+  assert.deepEqual(await instructorNames("mayo jb"), ["J.B. Mayo"]);
+  assert.deepEqual(await instructorNames("J.B. Mayo"), ["J.B. Mayo"]);
+  assert.deepEqual(await instructorNames("st arnauld"), ["Chad St. Arnauld"]);
+});
+
+test("an instructor is found by a name typed last name first with a comma", async () => {
+  assert.deepEqual(await instructorNames("smith, john"), ["John Smith"]);
+  assert.deepEqual(await instructorNames("Smith,John"), ["John Smith"]);
+  assert.deepEqual(await instructorNames("O'Brien, John"), ["John O'Brien"]);
+});
+
+test("a name typed with its apostrophe still shows those names first", async () => {
+  const names = await instructorNames("o'brien");
+  assert.ok(names.includes("Amy OBrien"));
+  assert.equal(names.at(-1), "Amy OBrien");
+  assert.deepEqual(await instructorNames("o’brien"), names);
+  assert.deepEqual(await instructorNames("D’"), await instructorNames("D'"));
+  assert.deepEqual((await instructorNames("D’")).slice(0, 2), [
+    "Sara D'Ippolito Reichert",
+    "D'Angelo Christian",
+  ]);
+});
+
+test("a search of only punctuation finds no instructor", async () => {
+  assert.deepEqual(await instructorNames("."), []);
+  assert.deepEqual(await instructorNames("', ."), []);
+});

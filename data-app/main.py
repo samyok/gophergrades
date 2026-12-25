@@ -1,6 +1,5 @@
 import argparse
 import pandas as pd
-import numpy as np
 from db.Models import Session, Professor, DepartmentDistribution, TermDistribution
 
 from src.generation.process import Process
@@ -30,17 +29,8 @@ if __name__ == "__main__":
 
     print("[MAIN] Adding Instructors")
     # Add All Instructors Including an "Unknown Instructor" for non-attributed values to the Database
-    session = Session()
-    prof_list = np.array([prof.name for prof in session.query(Professor).all()])
-    session.close()
-    data_list = df["NAME"].unique()
-    diff_list = np.setdiff1d(data_list,prof_list)
-    if diff_list.size > 0:
-        print(f"[MAIN] Adding {len(diff_list)} new instructors: {diff_list}")
-        for x in diff_list:
-            Process.process_prof(x)
-    else:
-        print("[MAIN] No new instructors found.")
+    # Every row then carries the stored spelling of its instructor, so one person is one group below.
+    df["NAME"] = df["NAME"].map(Process.process_profs(df["NAME"].unique()))
 
     session = Session()
     if session.query(Professor).filter(Professor.name == "Unknown Instructor").first() == None:
@@ -79,7 +69,8 @@ if __name__ == "__main__":
     session = Session()
     new_additions = df[~df["TERM"].isin(list(set(TermDist.term for TermDist in session.query(TermDistribution).all())))]
     session.close()
-    new_additions.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"], group_keys=False).apply(Process.process_dist)
+    for _, class_rows in new_additions.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"]):
+        Process.process_dist(class_rows)
     print("[MAIN] Finished Generating Distributions")
 
     if not args.DisableCI:

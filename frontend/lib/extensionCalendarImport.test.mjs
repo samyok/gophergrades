@@ -1,0 +1,401 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import vm from "node:vm";
+
+const extensionScript = (path) =>
+  readFileSync(
+    new URL(`../../chrome-extension/${path}`, import.meta.url),
+    "utf8"
+  );
+
+const { rrulestr } = createRequire(import.meta.url)(
+  "../../chrome-extension/static/vendor/rrule.min.js"
+);
+
+const SCRIPTS = [
+  "calendar/utils/date.js",
+  "frontend/gcal/colors.js",
+  "frontend/gcal/add.js",
+].map(extensionScript);
+
+const COURSE = {
+  courseName: "CSCI 2041",
+  prettyName: "Advanced Programming Principles",
+  meetingType: "Lecture",
+  timeRange: "1:25 PM - 2:15 PM",
+  room: "Keller Hall 3-210",
+  calendarStrings: {
+    rRule: "FREQ=WEEKLY;WKST=SU;UNTIL=20270507T235900;BYDAY=MO,WE,FR",
+    exDates: [],
+    dtStart: "20270119T132500",
+    dtEnd: "20270119T141500",
+  },
+};
+
+const jsonResponse = (status, body) => ({
+  ok: status < 400,
+  status,
+  json: async () => body,
+});
+
+const FORBIDDEN = jsonResponse(403, {
+  error: { code: 403, message: "Insufficient authentication scopes." },
+});
+
+// Loads the "Add to Calendar" page script on a stub page holding one class,
+// clicks "Continue with Google" and returns what the page shows afterwards.
+// `token` is what Google sign-in hands back; `google` answers each API call.
+const importClasses = async ({ token, google, course = COURSE }) => {
+  const elements = {};
+  const element = (selector) => {
+    elements[selector] ??= {
+      hidden: selector === "#loading-screen" || selector === "#add-error",
+      checked: true,
+      textContent: "",
+      listeners: {},
+      classList: {
+        add: () => {
+          elements[selector].hidden = true;
+        },
+        remove: () => {
+          elements[selector].hidden = false;
+        },
+      },
+      addEventListener: (type, listener) => {
+        elements[selector].listeners[type] = listener;
+      },
+      appendChild: () => {},
+    };
+    return elements[selector];
+  };
+  const requests = [];
+  const location = { hostname: "extension", pathname: "/add.html", href: "" };
+
+  const context = vm.createContext({
+    console: { log: () => {}, error: () => {} },
+    location,
+    window: { location, screen: { width: 1280, height: 720 } },
+    navigator: { language: "en-US" },
+    document: {
+      referrer: "",
+      title: "Add to Calendar",
+      querySelector: element,
+      createElement: () => ({
+        content: { firstChild: { querySelectorAll: () => [] } },
+      }),
+    },
+    rrule: {
+      RRule: class {
+        static parseString() {}
+
+        toText() {
+          return "every week";
+        }
+      },
+    },
+    chrome: {
+      runtime: {},
+      storage: {
+        local: {
+          get: (keys, callback) =>
+            setImmediate(() => callback({ cal: { courses: [course] } })),
+        },
+      },
+      identity: { getAuthToken: (options, callback) => callback(token) },
+    },
+    fetch: async (url, { method, body }) => {
+      if (!url.startsWith("https://www.googleapis.com/")) {
+        return jsonResponse(200, {});
+      }
+      requests.push(`${method} ${new URL(url).pathname}`);
+      return google(url, body && JSON.parse(body));
+    },
+  });
+  SCRIPTS.forEach((script) => vm.runInContext(script, context));
+  await new Promise(setImmediate);
+
+  await element("#add").listeners.click({});
+
+  return {
+    requests,
+    openedUrl: location.href,
+    reviewScreenShown: !element("#initial-screen").hidden,
+    loadingScreenShown: !element("#loading-screen").hidden,
+    error: element("#add-error").hidden
+      ? null
+      : element("#add-error").textContent,
+  };
+};
+
+test("a successful import shows Done! and opens Google Calendar", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: () => jsonResponse(200, { id: "new-calendar" }),
+  });
+
+  assert.deepEqual(result, {
+    requests: [
+      "POST /calendar/v3/calendars",
+      "POST /calendar/v3/users/me/calendarList",
+      "POST /calendar/v3/calendars/new-calendar/events",
+    ],
+    openedUrl: "https://calendar.google.com/calendar/",
+    reviewScreenShown: false,
+    loadingScreenShown: true,
+    error: null,
+  });
+});
+
+test("a failed Google request returns to the review screen with an error", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: () => FORBIDDEN,
+  });
+
+  assert.deepEqual(result, {
+    requests: ["POST /calendar/v3/calendars"],
+    openedUrl: "",
+    reviewScreenShown: true,
+    loadingScreenShown: false,
+    error:
+      "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Insufficient authentication scopes.)",
+  });
+});
+
+test("a failure part way through stops the import and does not open Google Calendar", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: (url) =>
+      url.endsWith("/events")
+        ? FORBIDDEN
+        : jsonResponse(200, { id: "new-calendar" }),
+  });
+
+  assert.equal(result.openedUrl, "");
+  assert.equal(result.reviewScreenShown, true);
+  assert.match(
+    result.error,
+    /^Couldn't finish adding your classes to Google Calendar\./
+  );
+});
+
+test("the import carries on when only coloring the new calendar fails", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: (url) =>
+      url.endsWith("/calendarList")
+        ? jsonResponse(409, { error: { code: 409, message: "Duplicate." } })
+        : jsonResponse(200, { id: "new-calendar" }),
+  });
+
+  assert.deepEqual(result.requests, [
+    "POST /calendar/v3/calendars",
+    "POST /calendar/v3/users/me/calendarList",
+    "POST /calendar/v3/calendars/new-calendar/events",
+  ]);
+  assert.equal(result.openedUrl, "https://calendar.google.com/calendar/");
+  assert.equal(result.error, null);
+});
+
+test("a successful status with an unreadable body is an error", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: () => ({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("Unexpected end of JSON input");
+      },
+    }),
+  });
+
+  assert.equal(result.openedUrl, "");
+  assert.equal(result.reviewScreenShown, true);
+  assert.match(result.error, /\(Unexpected end of JSON input\)$/);
+});
+
+test("a response that is not JSON is reported with its status", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: () => ({
+      ok: false,
+      status: 502,
+      json: async () => {
+        throw new SyntaxError("Unexpected token <");
+      },
+    }),
+  });
+
+  assert.equal(result.openedUrl, "");
+  assert.match(result.error, /\(Google Calendar returned error 502\.\)$/);
+});
+
+test("a cancelled sign-in stays on the review screen with an error", async () => {
+  const result = await importClasses({
+    token: undefined,
+    google: () => FORBIDDEN,
+  });
+
+  assert.deepEqual(result, {
+    requests: [],
+    openedUrl: "",
+    reviewScreenShown: true,
+    loadingScreenShown: false,
+    error:
+      "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Google sign-in was cancelled.)",
+  });
+});
+
+// Imports a weekly class whose last meeting is on `lastDay` (yyyymmdd) and
+// returns the recurrence Google is sent for it.
+const importedRecurrence = async (lastDay) => {
+  const events = [];
+  await importClasses({
+    token: "token",
+    course: {
+      ...COURSE,
+      calendarStrings: {
+        ...COURSE.calendarStrings,
+        rRule: `FREQ=WEEKLY;WKST=SU;UNTIL=${lastDay}T235900;BYDAY=MO`,
+      },
+    },
+    google: (url, body) => {
+      if (url.endsWith("/events")) events.push(body);
+      return jsonResponse(200, { id: "new-calendar" });
+    },
+  });
+  return events.map((event) => event.recurrence);
+};
+
+// A class repeats until 11:59 PM in Chicago on its last day, which Google is
+// told in UTC: 6 hours later in December, 5 hours later in May.
+test("a fall class repeats until the end of its last day in Chicago", async () => {
+  assert.deepEqual(await importedRecurrence("20261214"), [
+    ["RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20261215T055900Z;BYDAY=MO"],
+  ]);
+});
+
+test("a spring class repeats until the end of its last day in Chicago", async () => {
+  assert.deepEqual(await importedRecurrence("20270503"), [
+    ["RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20270504T045900Z;BYDAY=MO"],
+  ]);
+});
+
+// Builds a weekly class with the extension's own export code, the way the MyU
+// scraper hands it over. Days are yyyy-mm-dd.
+const exportedClass = ({ timeRange, weekdays, firstDay, lastDay, daysOff }) => {
+  const context = vm.createContext({ console: { log: () => {} } });
+  ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
+    vm.runInContext(extensionScript(path), context)
+  );
+  context.course = {
+    ...COURSE,
+    term: "1269",
+    courseNum: "12345",
+    timeRange,
+    daysOfWeek: ["SU", "MO", "TU", "WE", "TH", "FR", "SA"].map((weekday) =>
+      weekdays.includes(weekday)
+    ),
+    firstDate: new Date(firstDay),
+    dateRange: [new Date(firstDay), new Date(lastDay)],
+    excludedDates: daysOff.map((day) => new Date(day)),
+  };
+  return JSON.parse(
+    vm.runInContext(
+      `(() => {
+        const exported = courseToExportJSON(course);
+        const ics = portableToIcsBlob({
+          courses: [exported],
+          additionalMeetings: [],
+        });
+        return JSON.stringify({ exported, ics });
+      })()`,
+      context
+    )
+  );
+};
+
+// A UTC time such as "20261215T055900Z" as the clock time in Chicago.
+const chicagoClock = (utc) =>
+  new Date(utc.replace(/(..)(..)T(..)(..)(..)Z/, "-$1-$2T$3:$4:$5Z"))
+    .toLocaleString("sv-SE", { timeZone: "America/Chicago" })
+    .replace(/[-:]/g, "")
+    .replace(" ", "T");
+
+// Every meeting a recurrence produces, as Chicago clock times. The .ics file
+// holds clock times only; Google is sent a UTC UNTIL and Chicago EXDATEs.
+const meetings = (dtStart, recurrenceLines) =>
+  rrulestr(
+    [`DTSTART:${dtStart}`, ...recurrenceLines]
+      .join("\n")
+      .replace(
+        /UNTIL=(\d{8}T\d{6}Z)/,
+        (match, until) => `UNTIL=${chicagoClock(until)}`
+      )
+      .replace(/^EXDATE;TZID=America\/Chicago:/m, "EXDATE:")
+  )
+    .all()
+    .map((date) => date.toISOString().slice(0, 16));
+
+const SCHEDULES = {
+  "a fall daytime class": {
+    timeRange: "09:05 AM - 09:55 AM",
+    weekdays: ["MO", "WE", "FR"],
+    firstDay: "2026-09-09",
+    lastDay: "2026-12-14",
+    daysOff: ["2026-11-27"],
+    exDate: "EXDATE;TZID=America/Chicago:20261127T090500",
+  },
+  "a fall evening class": {
+    timeRange: "08:00 PM - 09:15 PM",
+    weekdays: ["TU", "TH"],
+    firstDay: "2026-09-08",
+    lastDay: "2026-12-15",
+    daysOff: ["2026-11-26"],
+    exDate: "EXDATE;TZID=America/Chicago:20261126T200000",
+  },
+  "a spring daytime class": {
+    timeRange: "01:25 PM - 02:15 PM",
+    weekdays: ["MO", "WE", "FR"],
+    firstDay: "2027-01-20",
+    lastDay: "2027-05-03",
+    daysOff: ["2027-03-08", "2027-03-10", "2027-03-12"],
+    exDate:
+      "EXDATE;TZID=America/Chicago:20270308T132500,20270310T132500,20270312T132500",
+  },
+  "a spring evening class": {
+    timeRange: "08:00 PM - 09:15 PM",
+    weekdays: ["TU", "TH"],
+    firstDay: "2027-01-19",
+    lastDay: "2027-05-04",
+    daysOff: ["2027-03-09", "2027-03-11"],
+    exDate: "EXDATE;TZID=America/Chicago:20270309T200000,20270311T200000",
+  },
+};
+
+Object.entries(SCHEDULES).forEach(([name, { exDate, ...schedule }]) =>
+  test(`${name} skips the same days off in Google Calendar as in the .ics file`, async () => {
+    const { exported, ics } = exportedClass(schedule);
+    const events = [];
+    await importClasses({
+      token: "token",
+      course: exported,
+      google: (url, body) => {
+        if (url.endsWith("/events")) events.push(body);
+        return jsonResponse(200, { id: "new-calendar" });
+      },
+    });
+    const [{ recurrence }] = events;
+    const { dtStart } = exported.calendarStrings;
+    const icsMeetings = meetings(dtStart, ics.match(/^(RRULE|EXDATE):.*$/gm));
+
+    assert.equal(recurrence[1], exDate);
+    assert.equal(recurrence.length, 2);
+    assert.deepEqual(meetings(dtStart, recurrence), icsMeetings);
+    schedule.daysOff.forEach((day) =>
+      assert.ok(!icsMeetings.some((meeting) => meeting.startsWith(day)))
+    );
+  })
+);

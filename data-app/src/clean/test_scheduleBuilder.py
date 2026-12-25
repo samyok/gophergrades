@@ -1,0 +1,136 @@
+import unittest
+from unittest.mock import Mock, patch
+
+import pandas as pd
+import requests
+
+from scheduleBuilder import API_URL, ScheduleBuilderCleaner
+
+
+def response(status_code, payload=None):
+    resp = requests.Response()
+    resp.status_code = status_code
+    resp.json = Mock(return_value=payload)
+    return resp
+
+
+def missing_instructor_rows():
+    return pd.DataFrame(
+        {
+            "TERM": [1175, 1175],
+            "INSTITUTION": ["UMNTC", "UMNTC"],
+            "CAMPUS": ["UMNTC", "UMNTC"],
+            "SUBJECT": ["CSCI", "CSCI"],
+            "CATALOG_NBR": ["1133", "1133"],
+            "CLASS_SECTION": ["001", "001"],
+            "GRADE_HDCNT": [20, 10],
+            "NAME": [None, None],
+        }
+    )
+
+
+def section(section_id, section_number, instructor, lecture_id=None):
+    name, internet_id = instructor
+    return {
+        "id": section_id,
+        "section_number": section_number,
+        "auto_enroll_sections?": lecture_id is not None,
+        "auto_enroll_sections": [] if lecture_id is None else [lecture_id],
+        "meetings": [{"instructors": [{"label_name": name, "internet_id": internet_id}]}],
+    }
+
+
+TAYLOR = ("Nathan Taylor", "taylo740")
+FOUNTAIN = ("Samuel Fountain", "fount032")
+# CSCI 1133 as Schedule Builder serves it: each lecture has labs that enroll with it.
+LECTURES_WITH_LABS = [
+    section(23556, "001", TAYLOR),
+    section(23557, "002", TAYLOR, lecture_id=23556),
+    section(24030, "030", FOUNTAIN),
+    section(24031, "031", FOUNTAIN, lecture_id=24030),
+]
+
+
+def rows_without_instructor(sections):
+    return pd.DataFrame(
+        {
+            "TERM": 1269,
+            "INSTITUTION": "UMNTC",
+            "CAMPUS": "UMNTC",
+            "SUBJECT": "CSCI",
+            "CATALOG_NBR": "1133",
+            "CLASS_SECTION": sections,
+            "GRADE_HDCNT": 30,
+            "NAME": None,
+            "INTERNET_ID": None,
+        }
+    )
+
+
+class FetchUnknownProfTest(unittest.TestCase):
+    def fetch_unknown_prof(self, responses):
+        cleaner = ScheduleBuilderCleaner()
+        with patch.object(cleaner.session, "get", side_effect=responses):
+            return cleaner.fetch_unknown_prof(missing_instructor_rows())
+
+    def assert_unknown_instructor(self, responses):
+        result = self.fetch_unknown_prof(responses)
+
+        self.assertEqual(result["NAME"].tolist(), ["Unknown Instructor"] * 2)
+        self.assertEqual(result["GRADE_HDCNT"].sum(), 30)
+
+    def test_lectures_and_their_labs_get_the_lecture_instructor(self):
+        cleaner = ScheduleBuilderCleaner()
+        responses = [
+            response(200, {"sections": [item["id"] for item in LECTURES_WITH_LABS]}),
+            response(200, LECTURES_WITH_LABS),
+        ]
+        with patch.object(cleaner.session, "get", side_effect=responses):
+            result = cleaner.fetch_unknown_prof(rows_without_instructor(["001", "002", "030", "031", "099"]))
+
+        self.assertEqual(
+            result[["CLASS_SECTION", "NAME", "INTERNET_ID"]].fillna("").values.tolist(),
+            [
+                ["001", "Nathan Taylor", "taylo740"],
+                ["002", "Nathan Taylor", "taylo740"],
+                ["030", "Samuel Fountain", "fount032"],
+                ["031", "Samuel Fountain", "fount032"],
+                ["099", "Unknown Instructor", ""],
+            ],
+        )
+        self.assertEqual(result["GRADE_HDCNT"].sum(), 150)
+
+    def test_rejected_course_request_keeps_rows_as_unknown_instructor(self):
+        self.assert_unknown_instructor([response(400)])
+
+    def test_rejected_sections_request_keeps_rows_as_unknown_instructor(self):
+        self.assert_unknown_instructor([response(200, {"sections": [12345]}), response(400)])
+
+    def test_course_without_sections_keeps_rows_as_unknown_instructor(self):
+        self.assert_unknown_instructor([response(200, {"sections": []})])
+
+    def test_course_request_outage_stops_the_import(self):
+        with self.assertRaises(requests.HTTPError):
+            self.fetch_unknown_prof([response(503)])
+
+    def test_sections_request_outage_stops_the_import(self):
+        with self.assertRaises(requests.HTTPError):
+            self.fetch_unknown_prof([response(200, {"sections": [12345]}), response(500)])
+
+    def test_not_found_stops_the_import(self):
+        with self.assertRaises(requests.HTTPError):
+            self.fetch_unknown_prof([response(404)])
+
+    def test_network_error_stops_the_import(self):
+        with self.assertRaises(requests.ConnectionError):
+            self.fetch_unknown_prof([requests.ConnectionError("unreachable")])
+
+    def test_outages_are_retried(self):
+        retries = ScheduleBuilderCleaner().session.get_adapter(API_URL).max_retries
+
+        self.assertEqual(retries.total, 3)
+        self.assertTrue({500, 502, 503, 504} <= set(retries.status_forcelist))
+
+
+if __name__ == "__main__":
+    unittest.main()

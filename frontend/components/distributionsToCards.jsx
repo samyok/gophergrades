@@ -13,7 +13,7 @@ import {
   useDisclosure,
   VStack,
 } from "@chakra-ui/react";
-import React from "react";
+import React, { useState } from "react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -23,18 +23,32 @@ import {
 import Stats from "./Stats";
 import Card from "./Card";
 import { letterToColor, RMPToColor, termToName } from "../lib/letterTo";
+import { count } from "../lib/count.mjs";
+import { byAverageGPA } from "../lib/sortDistributions.mjs";
+import {
+  COVID_NOTE,
+  hasCovidNote,
+  isKeyboardFocus,
+} from "../lib/covidNote.mjs";
+import { disabledPages } from "../lib/config";
+import { hasTermRows } from "../lib/termRows.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
-  AVERAGE_GPA: (array) =>
-    array
-      .sort((a, b) => (b.mostStudentsPercent < a.mostStudentsPercent ? -1 : 1))
-      .sort((a, b) => (b.averageGPA < a.averageGPA ? -1 : 1)),
+  AVERAGE_GPA: (array) => array.sort(byAverageGPA),
   RECENCY: (a, b) => (a.term < b.term ? 1 : -1),
 };
 
-const SingleDistribution = ({ dist, isMobile, isStatic }) => {
+const SingleDistribution = ({
+  dist,
+  isMobile,
+  isStatic,
+  isInsideFocusableCard = false,
+  isParentCardFocused = false,
+}) => {
   const { isOpen, onToggle } = useDisclosure();
+  const covidNote = useDisclosure();
+  const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
   const title = dist.title ?? "Unknown";
   let { subtitle } = dist;
   if (!subtitle && dist.terms?.length > 1) {
@@ -46,19 +60,33 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
     subtitle = termToName(dist.term);
   }
 
-  let showCOVIDTag = false;
+  const showCOVIDTag = hasCovidNote(dist);
 
-  if (!dist.terms || dist.terms.length === 1) {
-    showCOVIDTag = dist.term > 1200 && dist.term <= 1215;
-  }
+  // A card takes focus when Card renders it as a link or button. The COVID
+  // note of a card that takes focus opens with it; so do the notes of the term
+  // rows it shows, which cannot take focus inside it. Where nothing around the
+  // icon takes focus, the icon does.
+  const href = isStatic ? "#" : dist.href;
+  const isFocusableCard = Boolean(href) && !disabledPages.includes(href);
+  const isIconFocusable = !isFocusableCard && !isInsideFocusableCard;
+
+  // The summary heading is too large to share a phone-width row with a chart,
+  // so there the text takes the whole row and the charts wrap underneath.
+  // Static (embedded) summaries show no heading.
+  const hasWideHeading = dist.isSummary && isMobile && !isStatic;
 
   return (
     <Box pos={"relative"} width={"full"}>
       <Card
         key={dist.distribution_id}
         isSummary={dist.isSummary}
-        href={isStatic ? "#" : dist.href}
+        href={href}
         isStatic={isStatic}
+        onFocus={(event) => setHasKeyboardFocus(isKeyboardFocus(event))}
+        onBlur={() => setHasKeyboardFocus(false)}
+        onKeyDown={(event) =>
+          event.key === "Escape" && setHasKeyboardFocus(false)
+        }
       >
         <HStack
           justify={"center"}
@@ -70,7 +98,7 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
             align={"start"}
             flexGrow={1}
             pb={2}
-            width={"50%"}
+            width={hasWideHeading ? "100%" : "50%"}
             justifyContent={"center"}
             height={"100%"}
             spacing={0}
@@ -96,12 +124,23 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                     variant={"outline"}
                     textAlign={"center"}
                     colorScheme={RMPToColor(dist.rating)}
+                    color={`${RMPToColor(dist.rating)}.700`}
+                    role={"img"}
+                    aria-label={`RateMyProfessor rating ${dist.rating.toFixed(
+                      1
+                    )} out of 5`}
                     py={1}
+                    flexShrink={0}
                   >
                     {dist.rating.toFixed(1)}
                     <Show breakpoint={"(min-width: 450px)"}>
                       <chakra.span pl={1} mt={-0.5}>
-                        {Array(Math.round(dist.rating)).fill(<StarIcon />)}
+                        {Array.from(
+                          { length: Math.round(dist.rating) },
+                          (_, i) => (
+                            <StarIcon key={i} />
+                          )
+                        )}
                       </chakra.span>
                     </Show>
                     <Hide breakpoint={"(min-width: 450px)"}>
@@ -134,10 +173,13 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
               </Tag>
               {showCOVIDTag && (
                 <Tooltip
-                  label={
-                    "Relaxed grading during COVID-19 might have affected this distribution"
-                  }
+                  label={COVID_NOTE}
                   hasArrow
+                  isOpen={
+                    covidNote.isOpen || hasKeyboardFocus || isParentCardFocused
+                  }
+                  onOpen={covidNote.onOpen}
+                  onClose={covidNote.onClose}
                 >
                   <Tag
                     size={"sm"}
@@ -145,6 +187,9 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                     py={1.5}
                     colorScheme={"blackAlpha"}
                     background={"transparent"}
+                    role={"img"}
+                    aria-label={COVID_NOTE}
+                    tabIndex={isIconFocusable ? 0 : undefined}
                   >
                     <InfoOutlineIcon />
                   </Tag>
@@ -158,21 +203,26 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
             )}
           </VStack>
 
-          <VStack>
+          <VStack minW={0}>
             <HStack>
-              <Badge>{dist.students} students</Badge>
+              <Badge>{count(dist.students, "student")}</Badge>
             </HStack>
-            <HStack>
+            {/* The chart row may reach 12px into the card's 20px side padding
+                before the charts shrink, which keeps them 8px from the card
+                edge on narrow phones. Static (embedded) cards have no padding
+                to reach into. */}
+            <HStack maxW={isStatic ? "100%" : "calc(100% + 24px)"}>
               {dist.BarChart}
               {dist.averageGPA > 0 && dist.Component}
             </HStack>
           </VStack>
         </HStack>
-        {dist.terms && dist.terms.length > 1 && (
+        {hasTermRows(dist, isStatic) && (
           <Collapse in={isOpen} animateOpacity unmountOnExit>
             <VStack spacing={3} p={2} pt={3}>
               {dist.terms?.sort(sortingFunctions.RECENCY).map((term) => (
                 <SingleDistribution
+                  key={term.term}
                   dist={{
                     ...term,
                     ...Stats({ distribution: term, isMobile }),
@@ -181,13 +231,17 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                   }}
                   isMobile={isMobile}
                   isStatic={isStatic}
+                  isInsideFocusableCard={
+                    isFocusableCard || isInsideFocusableCard
+                  }
+                  isParentCardFocused={isOpen && hasKeyboardFocus}
                 />
               ))}
             </VStack>
           </Collapse>
         )}
       </Card>
-      {!isStatic && !isMobile && dist.terms && dist.terms.length > 1 && (
+      {!isMobile && hasTermRows(dist, isStatic) && (
         <IconButton
           pos={"absolute"}
           size={"xs"}

@@ -1,0 +1,132 @@
+import unittest
+from unittest.mock import patch
+
+import pandas as pd
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from db.Models import Base, DepartmentDistribution, Distribution, Libed, Professor
+from mapping.mappings import libed_mapping
+from src.generation.process import Process
+
+
+def class_rows(name, term):
+    return pd.DataFrame(
+        {
+            "TERM": [term, term],
+            "NAME": [name, name],
+            "FULL_NAME": ["DAKO 3123", "DAKO 3123"],
+            "CAMPUS": ["UMNTC", "UMNTC"],
+            "SUBJECT": ["DAKO", "DAKO"],
+            "CATALOG_NBR": ["3123", "3123"],
+            "DESCR": ["Intermediate Dakota", "Intermediate Dakota"],
+            "CRSE_GRADE_OFF": ["A", "B"],
+            "GRADE_HDCNT": [8, 4],
+        }
+    )
+
+
+class ProfessorLetterCaseTest(unittest.TestCase):
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine, autoflush=False)
+        patcher = patch("src.generation.process.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        with self.Session() as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="DAKO", dept_name="Dakota"))
+            session.commit()
+
+    def professor_names(self):
+        with self.Session() as session:
+            return [prof.name for prof in session.query(Professor).order_by(Professor.id)]
+
+    def test_a_name_in_another_letter_case_is_the_same_professor(self):
+        names = ["Neil McKay", "Neil Mckay", "NEIL MCKAY", "Neil Mackay", "María Muñiz", "MARÍA MUÑIZ"]
+
+        spellings = Process.process_profs(names)
+
+        self.assertEqual(self.professor_names(), ["Neil McKay", "Neil Mackay", "María Muñiz"])
+        self.assertEqual(
+            spellings,
+            {
+                "Neil McKay": "Neil McKay",
+                "Neil Mckay": "Neil McKay",
+                "NEIL MCKAY": "Neil McKay",
+                "Neil Mackay": "Neil Mackay",
+                "María Muñiz": "María Muñiz",
+                "MARÍA MUÑIZ": "María Muñiz",
+            },
+        )
+
+    def test_a_later_file_keeps_the_stored_spelling(self):
+        Process.process_profs(["Neil McKay"])
+
+        self.assertEqual(Process.process_profs(["Neil Mckay"]), {"Neil Mckay": "Neil McKay"})
+        self.assertEqual(self.professor_names(), ["Neil McKay"])
+
+    def test_a_new_name_in_one_letter_case_is_stored_in_name_case(self):
+        names = ["PATRICIA LORCIN", "liz thomson", "NEIL MCKAY", "MARÍA MUÑIZ", "Sasha CHOI", "Linda de Jong", "MT MT", "BO HU", "JÖRG BÖHM", "Unknown Instructor"]
+
+        spellings = Process.process_profs(names)
+
+        stored = ["Patricia Lorcin", "Liz Thomson", "Neil McKay", "María Muñiz", "Sasha CHOI", "Linda de Jong", "MT MT", "Bo Hu", "Jörg Böhm", "Unknown Instructor"]
+        self.assertEqual(self.professor_names(), stored)
+        self.assertEqual(spellings, dict(zip(names, stored)))
+
+    def test_punctuation_before_a_name_is_not_stored(self):
+        names = ["* Meixi", "Meixi", "*Neil McKay", "- . Linda de Jong", "'t Hooft", "J. Smith Jr.", "*"]
+
+        spellings = Process.process_profs(names)
+
+        self.assertEqual(self.professor_names(), ["Meixi", "Neil McKay", "Linda de Jong", "'t Hooft", "J. Smith Jr.", "*"])
+        self.assertEqual(spellings, {**dict(zip(names, names)), "* Meixi": "Meixi", "*Neil McKay": "Neil McKay", "- . Linda de Jong": "Linda de Jong"})
+
+    def test_a_name_with_punctuation_before_it_is_the_stored_professor(self):
+        Process.process_profs(["Meixi"])
+
+        self.assertEqual(Process.process_profs(["* Meixi"]), {"* Meixi": "Meixi"})
+        self.assertEqual(self.professor_names(), ["Meixi"])
+
+    def test_grades_under_two_spellings_in_one_term_are_all_kept(self):
+        rows = pd.concat([class_rows("Neil McKay", 1239), class_rows("Neil Mckay", 1239)])
+        rows["NAME"] = rows["NAME"].map(Process.process_profs(rows["NAME"].unique()))
+
+        for _, group in rows.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"]):
+            Process.process_dist(group)
+
+        with self.Session() as session:
+            dist = session.query(Distribution).one()
+            self.assertEqual(dist.prof.name, "Neil McKay")
+            self.assertEqual([(term_dist.term, term_dist.students) for term_dist in dist.term_dists], [(1239, 24)])
+            self.assertEqual(dist.term_dists[0].grades, {"A": 16, "B": 8})
+
+
+class LibedNamesTest(unittest.TestCase):
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine, autoflush=False)
+        patcher = patch("src.generation.process.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_a_name_added_to_the_mapping_reaches_a_database_that_already_has_libeds(self):
+        with self.Session() as session:
+            session.add_all([Libed(name="Honors"), Libed(name="Topics Course")])
+            session.commit()
+
+        Process.process_libeds()
+        Process.process_libeds()
+
+        with self.Session() as session:
+            names = [libed.name for libed in session.query(Libed)]
+        self.assertEqual(names[:2], ["Honors", "Topics Course"])
+        self.assertCountEqual(names, set(libed_mapping.values()))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -39,7 +39,7 @@ def main():
     df = add_columns(df)
 
     cleaner = ScheduleBuilderCleaner()
-    df = df.groupby(["TERM", "FULL_NAME", "CAMPUS"]).apply(
+    df = df.groupby(["TERM", "FULL_NAME", "CAMPUS"])[df.columns].apply(
         cleaner.fetch_unknown_prof
     )
 

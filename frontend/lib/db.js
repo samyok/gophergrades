@@ -1,10 +1,35 @@
 import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
+import { CLASS_CODE_MATCHES_SQL, toClassCode } from "./classQueries.mjs";
+import {
+  DEPARTMENT_CLASS_CARDS_SQL,
+  DEPARTMENT_INFO_SQL,
+  EVERY_DEPARTMENT_SQL,
+} from "./departmentQueries.mjs";
 import {
   EVERY_INSTRUCTOR_SQL,
+  INSTRUCTOR_CLASS_CARDS_SQL,
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
+import { isBlankSearch } from "./blankSearch.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
+import { catalogLink } from "./catalogLink.mjs";
+import {
+  ACCENTED_CLASS_NAMES_SQL,
+  ACCENTED_INSTRUCTOR_NAMES_SQL,
+  CLASS_SEARCH_SQL,
+  DEPARTMENT_SEARCH_SQL,
+  INSTRUCTOR_SEARCH_SQL,
+  toClassSearchText,
+  toDistinctWords,
+  toInstructorSearchText,
+  toPlainNames,
+  toPlainText,
+  withSingleSpaces,
+  withStraightApostrophes,
+  withoutInvisibleCharacters,
+  withoutSpaces,
+} from "./searchQueries.mjs";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
@@ -25,8 +50,13 @@ const parseJSONFromRow = (row) => {
   if (row.grades) newRow.grades = tryJSONParse(row.grades);
   if (row.total_grades) newRow.total_grades = tryJSONParse(row.total_grades);
   if (row.libEds !== undefined) newRow.libEds = tryJSONParse(row.libEds, []);
+  if (row.onestop) newRow.onestop = catalogLink(row.onestop);
   return newRow;
 };
+
+// Tied grade counts resolve to whichever grade is seen first, so the term
+// rows need a fixed order rather than whatever the query plan produces.
+const TERM_ROW_ORDER = "ORDER BY d.id, t.students, t.term";
 
 const groupBy = (array, key) => {
   return Object.values(
@@ -93,10 +123,11 @@ export const getDistribution = async (classCode) => {
                LEFT JOIN professor p on d.professor_id = p.id
       WHERE 
         classdistribution.campus == "UMNTC" AND
-        classdistribution.dept_abbr || course_num = REPLACE($class_name, ' ', '')`;
+        ${CLASS_CODE_MATCHES_SQL}
+      ${TERM_ROW_ORDER}`;
 
   const params = {
-    $class_name: classCode,
+    $class_code: toClassCode(classCode),
   };
 
   const rows = await promisedQuery(sql, params);
@@ -115,10 +146,10 @@ export const getClassInfo = async (classCode) => {
                                    LEFT JOIN libEd l ON lat.left_id = l.id
                           GROUP BY right_id) libEds on classdistribution.id = libEds.right_id
       WHERE classdistribution.campus == "UMNTC" AND
-      classdistribution.dept_abbr || course_num = REPLACE($class_name, ' ', '')`;
+      ${CLASS_CODE_MATCHES_SQL}`;
 
   const params = {
-    $class_name: classCode,
+    $class_code: toClassCode(classCode),
   };
 
   const rows = await promisedQuery(sql, params);
@@ -144,29 +175,17 @@ export const getEveryProfessorCode = async () => {
 };
 
 export const getEveryDepartmentCode = async () => {
-  const sql = `
-      SELECT dept_abbr, dept_name
-      FROM departmentdistribution
-      WHERE campus == "UMNTC"`;
-
-  const rows = await promisedQuery(sql);
+  const rows = await promisedQuery(EVERY_DEPARTMENT_SQL);
 
   return rows.map(parseJSONFromRow);
 };
 
 export const getDeptInfo = async (deptCode) => {
-  const sql = `
-      SELECT *
-      FROM departmentdistribution
-      WHERE dept_abbr = $dept_code
-      AND campus == "UMNTC"
-      `;
-
   const params = {
     $dept_code: deptCode.toUpperCase(),
   };
 
-  const rows = await promisedQuery(sql, params);
+  const rows = await promisedQuery(DEPARTMENT_INFO_SQL, params);
 
   return rows.map(parseJSONFromRow);
 };
@@ -192,6 +211,16 @@ export const getClassDistribtionsInDept = async (deptCode) => {
   return rows.map(parseJSONFromRow);
 };
 
+export const getClassCardsInDept = async (deptCode) => {
+  const params = {
+    $dept_code: deptCode.toUpperCase(),
+  };
+
+  const rows = await promisedQuery(DEPARTMENT_CLASS_CARDS_SQL, params);
+
+  return rows.map(parseJSONFromRow);
+};
+
 export const getInstructorInfo = async (instructorId) => {
   const params = {
     $instructor_id: instructorId,
@@ -211,7 +240,7 @@ export const getInstructorClasses = async (instructorId) => {
                LEFT JOIN classdistribution c on d.class_id = c.id
       WHERE professor.id = $instructor_id
       AND c.campus == "UMNTC"
-      `;
+      ${TERM_ROW_ORDER}`;
 
   const params = {
     $instructor_id: instructorId,
@@ -222,47 +251,86 @@ export const getInstructorClasses = async (instructorId) => {
   return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "class_id"));
 };
 
-export const getSearch = async (search) => {
-  const classDistSQL = `
-      SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
-      FROM classdistribution
-      WHERE campus == "UMNTC" AND 
-        (
-          dept_abbr || course_num LIKE $search ESCAPE $escape
-          OR REPLACE(class_desc, ' ', '') LIKE $search ESCAPE $escape
-        )
-      ORDER BY total_students DESC
-      LIMIT 10`;
-
-  const professorSQL = `
-      SELECT *
-      FROM professor
-      WHERE 
-        REPLACE(name, ' ', '') LIKE $search ESCAPE $escape AND
-        EXISTS (
-          SELECT 1
-          FROM distribution d, classdistribution c
-          WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
-        )
-      ORDER BY RMP_score DESC
-      LIMIT 10`;
-
-  const deptSQL = `
-      SELECT *
-      FROM departmentdistribution
-      WHERE 
-        (dept_name LIKE $search ESCAPE $escape OR dept_abbr LIKE $search ESCAPE $escape) AND
-        campus == "UMNTC"
-      LIMIT 10`;
-
+export const getInstructorClassCards = async (instructorId) => {
   const params = {
-    $search: toContainsPattern(search.replace(/ /g, "")),
-    $escape: LIKE_ESCAPE,
+    $instructor_id: instructorId,
   };
 
-  const departments = await promisedQuery(deptSQL, params);
-  const classes = await promisedQuery(classDistSQL, params);
-  const professors = await promisedQuery(professorSQL, params);
+  const rows = await promisedQuery(INSTRUCTOR_CLASS_CARDS_SQL, params);
+
+  return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "id"));
+};
+
+let plainNames;
+
+// The database is read-only, so its accented names are read once.
+const getPlainNames = () => {
+  plainNames ??= Promise.all(
+    [ACCENTED_CLASS_NAMES_SQL, ACCENTED_INSTRUCTOR_NAMES_SQL].map(async (sql) =>
+      toPlainNames(await promisedQuery(sql))
+    )
+  ).catch((error) => {
+    plainNames = undefined;
+    throw error;
+  });
+  return plainNames;
+};
+
+export const getSearch = async (search) => {
+  const [plainClassNames, plainInstructorNames] = await getPlainNames();
+
+  const plainSearch = toPlainText(search);
+  const typed = withoutSpaces(plainSearch);
+  const typedName = withSingleSpaces(plainSearch);
+  const classTyped = toClassSearchText(typed);
+  const instructorText = toInstructorSearchText(plainSearch);
+  const instructorTyped = withoutSpaces(instructorText);
+  const instructorTypedName = withSingleSpaces(instructorText);
+
+  const params = {
+    $search: toContainsPattern(typed),
+    $escape: LIKE_ESCAPE,
+  };
+  const nameParams = {
+    ...params,
+    $typed_search: toContainsPattern(
+      withoutSpaces(withoutInvisibleCharacters(search))
+    ),
+  };
+
+  const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
+    ...params,
+    $name_search: toContainsPattern(typedName),
+    $typed: typed,
+    $typed_name: typedName,
+  });
+  const classes = await promisedQuery(CLASS_SEARCH_SQL, {
+    ...nameParams,
+    $class_typed: classTyped,
+    $class_search: toContainsPattern(classTyped),
+    $plain_names: plainClassNames,
+  });
+  // A search of nothing but punctuation that names are found without would
+  // match every instructor.
+  const professors = isBlankSearch(instructorText)
+    ? []
+    : await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
+        ...nameParams,
+        $search: toContainsPattern(instructorTyped),
+        // The apostrophe a name was typed with puts the names that have one
+        // first, whichever kind it is.
+        $typed_search: toContainsPattern(
+          withoutSpaces(
+            withStraightApostrophes(withoutInvisibleCharacters(search))
+          )
+        ),
+        $plain_names: plainInstructorNames,
+        $typed: instructorTyped,
+        $typed_name: instructorTypedName,
+        $word_searches: JSON.stringify(
+          toDistinctWords(instructorTypedName).map(toContainsPattern)
+        ),
+      });
 
   return {
     departments: departments.map(parseJSONFromRow),

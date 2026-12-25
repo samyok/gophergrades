@@ -3,9 +3,9 @@ import {
   Box,
   Collapse,
   Divider,
+  Flex,
   Heading,
   Link as ChakraLink,
-  Stack,
   Tag,
   Text,
   useMediaQuery,
@@ -14,10 +14,17 @@ import {
 import NextLink from "next/link";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 import PageLayout from "../../components/Layout/PageLayout";
+import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { classUrl } from "../../lib/sitemapUrls.mjs";
+import { classDescription } from "../../lib/pageDescriptions.mjs";
+import { creditLabel } from "../../lib/creditLabel.mjs";
+import { catalogDescription } from "../../lib/catalogDescription.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
+import { searchPagePath } from "../../lib/searchPagePath.mjs";
+import { filterByInstructor } from "../../lib/instructorFilter.mjs";
+import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
@@ -66,6 +73,11 @@ export default function Class({ classData, staticFilter }) {
     handleChange,
   } = useSearch();
 
+  // Sections with no named instructor are filed under this placeholder.
+  const hasUnknownInstructor = distributions.some(
+    (dist) => dist.professor_name === "Unknown Instructor"
+  );
+
   const totalDistributions = distributionsToCards(
     [
       {
@@ -74,7 +86,9 @@ export default function Class({ classData, staticFilter }) {
         title: "All Instructors",
         distribution_id: classData.id,
         isSummary: true,
-        info: "This total also includes data from semesters with unknown instructors.",
+        info: hasUnknownInstructor
+          ? "This total also includes data from semesters with unknown instructors."
+          : undefined,
       },
     ],
     isMobile,
@@ -84,12 +98,9 @@ export default function Class({ classData, staticFilter }) {
 
   const pageLayoutProps = {
     title: `${classDesc} (${className}) | GopherGrades`,
+    description: classDescription(classData),
     url: classUrl(classData),
-    imageURL: `${
-      process.env.NEXT_PUBLIC_VERCEL_URL
-        ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
-        : ""
-    }/api/image/class/${deptAbbr}${classNumber}`,
+    imageURL: shareImageUrl(`/api/image/class/${deptAbbr}${classNumber}`),
   };
 
   const formattedDistributions = distributions.map((dist) => ({
@@ -106,8 +117,10 @@ export default function Class({ classData, staticFilter }) {
       </PageLayout>
     );
   if (staticFilter) {
-    const filtered = formattedDistributions.filter((dist) =>
-      dist.title.toLowerCase().includes(staticFilter.toLowerCase())
+    const filtered = filterByInstructor(
+      formattedDistributions,
+      (dist) => dist.title,
+      staticFilter
     );
 
     return (
@@ -134,6 +147,7 @@ export default function Class({ classData, staticFilter }) {
         colorScheme={SPECIAL_TAGS.includes(libEd.name) ? "yellow" : "blue"}
         variant={"solid"}
         size={"sm"}
+        minH={6}
       >
         {libEd.name}
       </Tag>
@@ -142,7 +156,7 @@ export default function Class({ classData, staticFilter }) {
   return (
     <PageLayout {...pageLayoutProps}>
       <Box py={8} align={"start"} width={"100%"}>
-        <SearchBar placeholder={search || undefined} onChange={handleChange} />
+        <SearchBar value={search} onChange={handleChange} />
         <SearchResults
           searchResults={searchResults}
           search={search}
@@ -158,21 +172,18 @@ export default function Class({ classData, staticFilter }) {
             paddingLeft: 10,
           }}
         >
-          <Heading mt={4}>
+          <Heading as={"h1"} mt={4}>
             <DepartmentButton deptAbbr={deptAbbr} />
             {classNumber}: {classDesc}
           </Heading>
-          <Stack direction={["column", "row"]} mt={1} spacing={2} wrap={"wrap"}>
+          <Flex mt={1} gap={2} wrap={"wrap"}>
             {creditMin !== null && (
-              <Tag size={"md"}>
-                {creditMin + (creditMax > creditMin ? `-${creditMax}` : "")}{" "}
-                Credit{creditMax > 1 ? "s" : ""}
-              </Tag>
+              <Tag size={"md"}>{creditLabel(creditMin, creditMax)}</Tag>
             )}
             {libEdTags}
-          </Stack>
-          <Text mt={4} mb={2} fontSize={"sm"}>
-            {onestopDesc}
+          </Flex>
+          <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
+            {catalogDescription(onestopDesc)}
           </Text>
           <Text mb={4} fontSize={"sm"}>
             {onestop && (
@@ -180,9 +191,7 @@ export default function Class({ classData, staticFilter }) {
                 as={NextLink}
                 href={onestop}
                 isExternal
-                style={{
-                  opacity: 0.5,
-                }}
+                color={"gray.600"}
               >
                 View on University Catalog
                 <ExternalLinkIcon mx={1} mb={1} />
@@ -211,12 +220,6 @@ export default function Class({ classData, staticFilter }) {
 }
 
 export async function getServerSideProps({ res, params, query }) {
-  res.setHeader(
-    "Cache-Control",
-    `public, s-maxage=${60 * 60 * 24 * 7}, stale-while-revalidate=${
-      60 * 60 * 24 * 30 // if loaded within a month, use the stale cache, but re-render in the background
-    }`
-  );
   if (!params.classCode) {
     return {
       redirect: {
@@ -234,7 +237,7 @@ export async function getServerSideProps({ res, params, query }) {
   if (info.length === 0 && !staticFilter) {
     return {
       redirect: {
-        destination: `/?q=${classCode}`,
+        destination: searchPagePath(classCode),
         permanent: false,
       },
     };
@@ -248,8 +251,10 @@ export async function getServerSideProps({ res, params, query }) {
   const distributions = await getDistribution(classCode);
 
   if (staticFilter && staticFilter !== "all") {
-    const filtered = distributions.filter((dist) =>
-      dist.professor_name.toLowerCase().includes(staticFilter.toLowerCase())
+    const filtered = filterByInstructor(
+      distributions,
+      (dist) => dist.professor_name,
+      staticFilter
     );
     if (filtered.length === 0) {
       return {
@@ -258,6 +263,7 @@ export async function getServerSideProps({ res, params, query }) {
     }
   }
 
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       classData: {

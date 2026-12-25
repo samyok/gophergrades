@@ -1,17 +1,25 @@
-import React, { useState } from "react";
-import { Input, InputGroup, InputLeftElement } from "@chakra-ui/react";
+import React from "react";
+import {
+  Input,
+  InputGroup,
+  InputLeftElement,
+  useMediaQuery,
+} from "@chakra-ui/react";
 import { Search2Icon } from "@chakra-ui/icons";
 
-const SearchBar = ({
-  onChange,
-  placeholder = "Search by Class, Instructor, or Department",
-}) => {
-  const [search, setSearch] = useState("");
+const DEFAULT_PLACEHOLDER = "Search by Class, Instructor, or Department";
+// Short enough to fit the search box on a 320px wide screen.
+const MOBILE_PLACEHOLDER = "Class, Instructor, or Dept";
 
-  const handleChange = (e) => {
-    setSearch(e.target.value);
-    onChange?.(e.target.value);
-  };
+const SearchBar = ({ value, onChange, placeholder }) => {
+  const [isMobile] = useMediaQuery("(max-width: 550px)");
+  const defaultPlaceholder = isMobile
+    ? MOBILE_PLACEHOLDER
+    : DEFAULT_PLACEHOLDER;
+  // The name keeps the words on screen, so voice control can target the box.
+  const defaultLabel = isMobile
+    ? `Search by ${MOBILE_PLACEHOLDER}`
+    : DEFAULT_PLACEHOLDER;
 
   return (
     <InputGroup>
@@ -20,15 +28,16 @@ const SearchBar = ({
       </InputLeftElement>
       <Input
         type={"text"}
-        value={search}
-        onChange={handleChange}
+        aria-label={placeholder ?? defaultLabel}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
             onChange(e.currentTarget.value);
           }
         }}
-        placeholder={placeholder}
+        placeholder={placeholder ?? defaultPlaceholder}
         background={"rgba(255,255,255,0.3)"}
         boxShadow={"0px 0px 20px rgba(111, 19, 29, 0.1)"}
         style={{

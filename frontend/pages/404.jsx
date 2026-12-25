@@ -1,8 +1,14 @@
-import { Box, Button, Heading, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import PageLayout from "../components/Layout/PageLayout";
+import { sendReport } from "../lib/sendReport.mjs";
 import trackEvent from "../lib/track";
+
+const BUTTON_LABELS = {
+  sent: "Reported",
+  failed: "Try again",
+};
 
 const REASONS = {
   "listed.":
@@ -13,79 +19,89 @@ const REASONS = {
 
 export default function NotFound() {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState("idle");
   const [reason, setReason] = useState(REASONS.default);
   const [email, setEmail] = useState("");
 
   useEffect(() => {
-    window.addEventListener("message", (event) => {
+    const onMessage = (event) => {
       setEmail(event.data?.email ?? "unknown");
-    });
+    };
+    window.addEventListener("message", onMessage);
+    // embedded by the extension: ask it who is reporting
+    if (window.parent !== window) {
+      window.parent.postMessage({ requestEmail: true }, "*");
+    }
 
     const query = new URLSearchParams(window.location.search);
     const r = REASONS[query.get("static") ?? "default"];
     if (r) setReason(r);
+
+    return () => window.removeEventListener("message", onMessage);
   }, []);
 
   const onClick = async () => {
-    setLoading(true);
+    setStatus("sending");
     trackEvent(router.asPath.replaceAll("/", "_"), {
       type: "report-broken-link",
     });
-    await fetch("/api/report", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        url: router.asPath,
-        email,
-        source: window.self === window.top ? "website" : "extension",
-      }),
+    const sent = await sendReport({
+      url: router.asPath,
+      email,
+      source: window.self === window.top ? "website" : "extension",
     });
-    setLoading(false);
-    setSubmitted(true);
+    setStatus(sent ? "sent" : "failed");
   };
+
   return (
-    <PageLayout footer={false}>
-      <Box
-        display={"flex"}
-        flexDirection={"column"}
+    <PageLayout
+      footer={false}
+      title={"Page not found | Gopher Grades"}
+      description={"Gopher Grades has no grade data at this address."}
+    >
+      <Flex
         position={"fixed"}
-        justifyContent={"center"}
-        top={0}
-        left={0}
-        w={"100vw"}
-        h={"100vh"}
+        inset={0}
+        px={2}
+        overflowY={"auto"}
         background={"rgba(255,255,255,0.8)"}
-        mx={2}
       >
-        <Heading mb={1} fontSize={"lg"}>
-          {reason}
-        </Heading>
-        <Text fontSize={"sm"}>
-          Please click the report button if this is a mistake, and we&apos;ll be
-          pinged on Discord.
-        </Text>
-      </Box>
-      <Box
-        position={"fixed"}
-        top={"50%"}
-        right={2}
-        transform={"translate(0, -50%)"}
-      >
-        <Button
-          width={"150px"}
-          isLoading={loading}
-          variant={submitted ? "solid" : "outline"}
-          colorScheme={"red"}
-          disabled={submitted}
-          onClick={onClick}
+        <Flex
+          flex={1}
+          my={"auto"}
+          direction={["column", "row"]}
+          justifyContent={"space-between"}
+          alignItems={["stretch", "center"]}
+          gap={[3, 4]}
         >
-          {submitted ? "Reported" : "Report"}
-        </Button>
-      </Box>
+          <Box>
+            <Heading as={"h1"} mb={1} fontSize={"lg"}>
+              {reason}
+            </Heading>
+            {status === "failed" ? (
+              <Text fontSize={"sm"} color={"red.600"} role={"alert"}>
+                We couldn&apos;t send your report. Please try again.
+              </Text>
+            ) : (
+              <Text fontSize={"sm"}>
+                Please click the report button if this is a mistake, and
+                we&apos;ll be pinged on Discord.
+              </Text>
+            )}
+          </Box>
+          <Button
+            width={["100%", "150px"]}
+            flexShrink={0}
+            isLoading={status === "sending"}
+            variant={status === "sent" ? "solid" : "outline"}
+            colorScheme={"red"}
+            disabled={status === "sent"}
+            onClick={onClick}
+          >
+            {BUTTON_LABELS[status] ?? "Report"}
+          </Button>
+        </Flex>
+      </Flex>
     </PageLayout>
   );
 }

@@ -31,19 +31,17 @@ const Home = () => {
   const showPage = rawShowPage && !search;
 
   return (
-    <PageLayout
-      imageUrl={`${
-        process.env.NEXT_PUBLIC_VERCEL_URL
-          ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}/images/advert.png`
-          : "/images/advert.png"
-      }`}
-    >
+    <PageLayout>
       <Flex
         alignItems={"start"}
         justifyContent={"space-between"}
         flexDirection={["column-reverse", "row", "row"]}
       >
-        <VStack alignItems={["center", "start", "start"]} spacing={[0, 8, 8]}>
+        <VStack
+          alignItems={["center", "start", "start"]}
+          spacing={[0, 8, 8]}
+          maxW={"100%"}
+        >
           <Collapse
             unmountOnExit={false}
             in={showPage}
@@ -55,6 +53,7 @@ const Home = () => {
             }}
           >
             <Heading
+              as={"h1"}
               fontSize={["50px", "55px", "90px"]}
               paddingTop={[0, 10, "calc(50vh - 185px)"]}
               textAlign={["center", "left", "left"]}
@@ -80,10 +79,7 @@ const Home = () => {
             maxW={"calc(100vw - 50px)"}
             width={"100%"}
           >
-            <SearchBar
-              placeholder={search || undefined}
-              onChange={handleChange}
-            />
+            <SearchBar value={search} onChange={handleChange} />
           </Box>
           <Collapse in={showPage} animateOpacity>
             <ChromeExtensionBanner source={"index"} />
@@ -113,7 +109,7 @@ const Home = () => {
               alignSelf={"center"}
             >
               <chakra.img
-                src={"images/Goldy.png"}
+                src={"images/Goldy.webp"}
                 alt={""}
                 style={{
                   aspectRatio: "1762/1403",
@@ -127,6 +123,7 @@ const Home = () => {
         search={search}
         searchResults={searchResults}
         onRetry={() => handleChange(search)}
+        titleAs={"h2"}
         pageShown={[showPage, setShowPage]}
       />
       <Box pb={[200, 250, 100]} />
