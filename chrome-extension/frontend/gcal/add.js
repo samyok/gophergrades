@@ -96,6 +96,25 @@ const SINGLE_DATE = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   timeZone: "UTC",
 });
+const CLOCK_TIME = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+});
+
+/**
+ * The time of a meeting as the weekly ones have it, e.g. "05:00 PM - 06:30 PM".
+ * MyU writes AM/PM once for a single-date meeting ("05:00 - 06:30 PM").
+ * @param {classObj} meeting
+ * @returns {string}
+ */
+const meetingTime = (meeting) => {
+  const { rRule, dtStart, dtEnd } = meeting.calendarStrings;
+  if (rRule) return meeting.timeRange;
+  return [dtStart, dtEnd]
+    .map((time) => CLOCK_TIME.format(rrToDate(time)))
+    .join(" - ");
+};
 
 /**
  * Takes a bundle for a course, then returns a new card HTMLElement for that course
@@ -118,7 +137,7 @@ const createCardElement = (bundle, courseNum) => {
 
       return `<p class="event-time"><b style="font-weight: 500">${
         meeting.meetingType
-      }</b>: ${meeting.timeRange} ${when} in <b style="font-weight: 400">${
+      }</b>: ${meetingTime(meeting)} ${when} in <b style="font-weight: 400">${
         meeting.room
       }</b></p>`;
     })
@@ -328,7 +347,7 @@ const addToGoogleCalendar = async () => {
         },
         summary: `${courseName}: ${prettyName}`,
         description:
-          `<p><b style="font-weight: 500">${events[j].meetingType}</b>: ${events[j].timeRange} in <b style="font-weight: 400">${events[j].room}</b></p>` +
+          `<p><b style="font-weight: 500">${events[j].meetingType}</b>: ${meetingTime(events[j])} in <b style="font-weight: 400">${events[j].room}</b></p>` +
           EVENT_WATERMARK,
         colorId: (colorId + 1).toString(),
         ...(recurrences.length > 0 && { recurrence: recurrences }),

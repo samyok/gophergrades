@@ -503,7 +503,7 @@ test("exams on a single date reach Google Calendar as they do the .ics file", as
   assert.equal(cards.length, 1);
   assert.match(
     cards[0],
-    /06:00 - 08:00 PM on Thu, Feb 18 in <b[^>]*>Anderson Hall 210<\/b>/
+    /06:00 PM - 08:00 PM on Thu, Feb 18 in <b[^>]*>Anderson Hall 210<\/b>/
   );
-  assert.match(cards[0], /06:00 - 08:00 PM on Thu, Apr 1 in /);
+  assert.match(cards[0], /06:00 PM - 08:00 PM on Thu, Apr 1 in /);
 });
