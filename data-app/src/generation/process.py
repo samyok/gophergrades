@@ -6,10 +6,19 @@ from db.Models import Session, ClassDistribution, DepartmentDistribution, Profes
 from collections import Counter
 from collections.abc import Iterable
 from nameparser import HumanName
+from nameparser.config import CONSTANTS
 from mapping.mappings import term_to_name, dept_mapping, libed_mapping, professor_name_variants
 
 # An apostrophe can open a name ("'t Hooft"); other punctuation cannot.
 LEADING_PUNCTUATION = re.compile(r"^[^\w'’]+")
+# The letter after the apostrophe of a one-letter prefix ("O'connell"); "Chang'aa" is spelled that way.
+LETTER_AFTER_PREFIX = re.compile(r"^([A-Z]['’])([a-z])")
+VOWELS = set("aeiouy")
+# Lowercase words that belong in a name ("Linda de Jong", "Sandra van den Bosse").
+PARTICLES = set(CONSTANTS.prefixes) | set(CONSTANTS.conjunctions) | {"den", "ten", "ter"}
+# Capitals that are not a name: degrees and generational suffixes ("Larson DDS", "III Berini"),
+# and the registrar's "first name unknown".
+NOT_NAMES = set(CONSTANTS.suffix_acronyms) | set(CONSTANTS.suffix_not_acronyms) | {"fnu", "licsw"}
 
 class Process:
     @staticmethod
@@ -81,20 +90,41 @@ class Process:
         return x
     
     @staticmethod
+    def word_case(word: str) -> str:
+        """
+        Gives name case to a word the source files wrote wholly in capitals or lowercase inside a name
+        in mixed case ("Abdennour ABBAS", "Alice kang"), and to the letter after "O'" ("Jack O'connell").
+        """
+        if not word.isalpha():
+            return LETTER_AFTER_PREFIX.sub(lambda prefixed: prefixed[1] + prefixed[2].upper(), word)
+        folded = word.casefold()
+        if word.islower():
+            return word if folded in PARTICLES else word.capitalize()
+        # Decomposed, so an accented vowel ("JÖRG") counts as its base letter.
+        letters = unicodedata.normalize("NFD", folded)
+        # Capitals without a vowel ("CJ Sinner") or two that open with one ("AK Wright") are initials.
+        initials = not VOWELS & set(letters) or (len(word) == 2 and letters[0] in VOWELS)
+        if word.isupper() and len(word) > 1 and not initials and folded not in NOT_NAMES:
+            return word.capitalize()
+        return word
+
+    @staticmethod
     def name_case(prof_name: str) -> str:
         """
-        Gives name case to a name the source files wrote wholly in capitals or lowercase
-        ("PATRICIA LORCIN", "liz thomson"); a name in mixed case is kept as given.
+        Gives name case to a name, or a word of it, that the source files wrote wholly in capitals or
+        lowercase ("PATRICIA LORCIN", "liz thomson", "Sasha CHOI"); other words are kept as given.
         """
         # A name without a vowel ("MT MT") is initials, which stay as the source spells them.
         # Decomposed, so an accented vowel ("JÖRG") counts as its base letter.
-        if not set(unicodedata.normalize("NFD", prof_name.casefold())) & set("aeiouy"):
+        if not set(unicodedata.normalize("NFD", prof_name.casefold())) & VOWELS:
             return prof_name
         parsed = HumanName(prof_name)
         parsed.capitalize()
         recased = str(parsed)
         # Anything but a change of letter case means the parser rearranged the name.
-        return recased if recased.casefold() == prof_name.casefold() else prof_name
+        if recased.casefold() != prof_name.casefold():
+            recased = prof_name
+        return re.sub(r"\S+", lambda word: Process.word_case(word[0]), recased)
 
     @staticmethod
     def without_leading_punctuation(prof_name: str) -> str:

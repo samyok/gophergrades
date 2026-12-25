@@ -18,6 +18,7 @@ import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { classUrl } from "../../lib/sitemapUrls.mjs";
 import { classDescription } from "../../lib/pageDescriptions.mjs";
 import { creditLabel } from "../../lib/creditLabel.mjs";
+import { catalogDescription } from "../../lib/catalogDescription.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
@@ -181,7 +182,7 @@ export default function Class({ classData, staticFilter }) {
             {libEdTags}
           </Flex>
           <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
-            {onestopDesc?.trim()}
+            {catalogDescription(onestopDesc)}
           </Text>
           <Text mb={4} fontSize={"sm"}>
             {onestop && (

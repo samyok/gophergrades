@@ -173,7 +173,7 @@ test("a meeting in a building off the map is left off, not drawn elsewhere", asy
   const [lecture, elsewhere] = lectureWithSecondDay.meetings;
   const offTheMap = {
     id: 23232,
-    meetings: [lecture, { ...elsewhere, room: { building: "Campbell Hall" } }],
+    meetings: [lecture, { ...elsewhere, room: { building: "University Square" } }],
   };
 
   assert.deepEqual(await stopsOn("Thursday", [offTheMap]), []);
