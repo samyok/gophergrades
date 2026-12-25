@@ -66,6 +66,7 @@ export default function Card({
       background={"rgba(255,255,255,0.35)"}
       boxShadow={"0px 0px 4px rgba(111, 19, 29, 0.1)"}
       {...elementProps}
+      sx={{ "@media print": { breakInside: "avoid" } }}
       style={{
         borderRadius: 8,
         width: "100%",
