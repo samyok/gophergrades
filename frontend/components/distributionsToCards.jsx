@@ -25,6 +25,12 @@ import Card from "./Card";
 import { letterToColor, RMPToColor, termToName } from "../lib/letterTo";
 import { count } from "../lib/count.mjs";
 import { byAverageGPA } from "../lib/sortDistributions.mjs";
+import {
+  COVID_NOTE,
+  covidNoteIconProps,
+  hasCovidNote,
+  isKeyboardFocus,
+} from "../lib/covidNote.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
@@ -34,6 +40,7 @@ const sortingFunctions = {
 
 const SingleDistribution = ({ dist, isMobile, isStatic }) => {
   const { isOpen, onToggle } = useDisclosure();
+  const covidNote = useDisclosure();
   const title = dist.title ?? "Unknown";
   let { subtitle } = dist;
   if (!subtitle && dist.terms?.length > 1) {
@@ -45,11 +52,7 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
     subtitle = termToName(dist.term);
   }
 
-  let showCOVIDTag = false;
-
-  if (!dist.terms || dist.terms.length === 1) {
-    showCOVIDTag = dist.term > 1200 && dist.term <= 1215;
-  }
+  const showCOVIDTag = hasCovidNote(dist);
 
   // The summary heading is too large to share a phone-width row with a chart,
   // so there the text takes the whole row and the charts wrap underneath.
@@ -63,6 +66,10 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
         isSummary={dist.isSummary}
         href={isStatic ? "#" : dist.href}
         isStatic={isStatic}
+        {...(showCOVIDTag && {
+          onFocus: (event) => isKeyboardFocus(event) && covidNote.onOpen(),
+          onBlur: covidNote.onClose,
+        })}
       >
         <HStack
           justify={"center"}
@@ -149,10 +156,11 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
               </Tag>
               {showCOVIDTag && (
                 <Tooltip
-                  label={
-                    "Relaxed grading during COVID-19 might have affected this distribution"
-                  }
+                  label={COVID_NOTE}
                   hasArrow
+                  isOpen={covidNote.isOpen}
+                  onOpen={covidNote.onOpen}
+                  onClose={covidNote.onClose}
                 >
                   <Tag
                     size={"sm"}
@@ -160,6 +168,7 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                     py={1.5}
                     colorScheme={"blackAlpha"}
                     background={"transparent"}
+                    {...covidNoteIconProps}
                   >
                     <InfoOutlineIcon />
                   </Tag>
