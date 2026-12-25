@@ -94,25 +94,6 @@ function getTimes(timeRange, date) {
 }
 
 /**
- * Given a `classEvent` JSON object, returns a string: the lines representing the event in .ics format
- * @param {Object} classEvent // JSON object: the elements of `ScrapeASemester().weeks`
- * @return {string}
- */
-function createVEVENT(classEvent) {
-  //create EVENT calendar lines
-  let [startDate, endDate] = getTimes(classEvent.timeRange, classEvent.date);
-  return `BEGIN:VEVENT
-DTSTART:${startDate}
-DTEND:${endDate}
-LOCATION:${classEvent.room}
-SUMMARY:${classEvent.courseName + " " + classEvent.meetingType}
-DTSTAMP:${formatDatetime(new Date())}
-UID:${createUniqueId(classEvent.term, classEvent.courseNum)}
-END:VEVENT
-`;
-}
-
-/**
  * Creates unique id for a calendar meeting (a repeating course or an additional meeting).
  * Ultimately needed to satisfy .ics spec
  * @param {string} term
@@ -132,52 +113,6 @@ const createUniqueId = (term, courseNum) => {
   };
 
   return `${term}-${courseNum}-${randomAlphanumeric(10)}@umn.lol`;
-};
-
-/**
- * Create a recurring event
- * @param {Object} courseData
- * @return {string} // .ics lines for this recurring event
- */
-const createRecurringVEVENT = (courseData) => {
-  // let [startDate, endDate] = getTimes(courseData.timeRange)
-  // console.log(courseData)
-  // console.log(courseData.timeRange)
-  // console.log(recurringGetTimes(courseData.timeRange, courseData.dateRange[0]))
-  let [startDate, endDate] = recurringGetTimes(
-    courseData.timeRange,
-    courseData.firstDate
-  ); // date is exact first day of class
-
-  // recurrence info
-  let recurrenceEndDate = formatDateWithTime(23, 59, courseData.dateRange[1]);
-
-  let accum = `BEGIN:VEVENT
-DTSTART:${startDate}
-DTEND:${endDate}${/*
-// recurrence info */''}
-RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=${recurrenceEndDate};BYDAY=${formatDaysOfWeek(courseData.daysOfWeek, "MO,")}\n
-`;
-
-  let eventStartTime = parseTime(courseData.timeRange.split(" - ")[0]);
-  // Now add the excluded dates
-  for (const excludedDate of courseData.excludedDates) {
-    accum += `EXDATE:${formatDateWithTime(
-      eventStartTime.hour,
-      eventStartTime.min,
-      excludedDate
-    )}\n`;
-  }
-
-  // Now add the rest of the info
-  accum += `LOCATION: ${courseData.room}
-SUMMARY: ${courseData.courseName} ${courseData.meetingType}
-DTSTAMP:${formatDatetime(new Date())}
-UID:${createUniqueId(courseData.term, courseData.courseNum)}
-END:VEVENT
-`;
-
-  return accum;
 };
 
 /**
@@ -281,28 +216,6 @@ X-WR-TIMEZONE:America/Chicago
 `;
 
 /**
- * Turns scrapeASemester output into the text of a full .ics file
- * @param {Object} // given by scrapeASemester
- * @returns {string} full .ics file contents
- */
-const dataToRecurringICS = (scrapedData) => {
-  console.log("[GG] Composing ics file...");
-  let outputString = icsHeader.slice(); // `slice()` is to make a copy? check if it's necessary
-  for (const courseInfo of scrapedData.coursesInfo) {
-    outputString += createRecurringVEVENT(courseInfo);
-  }
-
-  // add additional dates
-  for (const additionalMeeting of scrapedData.additionalMeetings) {
-    outputString += createVEVENT(additionalMeeting);
-  }
-
-  outputString += "END:VCALENDAR";
-  // console.log(outputString)
-  return outputString;
-};
-
-/**
  * Turns scrapeASemester output into a big JSON object containing all the data for easy future use
  * @param {Object} scrapedData // given by scrapeASemester
  * @returns {Object} fullCalendarData
@@ -317,27 +230,6 @@ const dataToExportJSON = (scrapedData) => {
   }
   return result;
 };
-
-
-
-/**
- * Given the output of `ScrapeASemester`, returns the semester's full .ics calendar file as a string
- * @param {Object} scrapedData // JSON object: what is directly returned by `ScrapeASemester()`
- * @return {string} // The full .ics file text
- */
-function createData(scrapedData) {
-  //creates ics file string
-  console.log("[GG] Started createData");
-  let ouputString = icsHeader;
-  for (const week of scrapedData.weeks) {
-    for (const classEvent of week.meetingObjects) {
-      ouputString += createVEVENT(classEvent);
-    }
-  }
-  ouputString += `END:VCALENDAR`;
-  console.log(ouputString);
-  return ouputString;
-}
 
 // /**
 //  * Given a JSON object from `dataToExportJSON()`, format it into an .ics file (as a string)
@@ -378,9 +270,3 @@ END:VEVENT
   blob += "END:VCALENDAR"
   return blob;
 }
-
-/**
- * Given the ouptut of `ScrapeASemester`
- */
-
-//button should run this command: fileDownload(createData(await scrapeASemester()))
