@@ -13,7 +13,7 @@ import {
   useDisclosure,
   VStack,
 } from "@chakra-ui/react";
-import React from "react";
+import React, { useState } from "react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -27,10 +27,10 @@ import { count } from "../lib/count.mjs";
 import { byAverageGPA } from "../lib/sortDistributions.mjs";
 import {
   COVID_NOTE,
-  covidNoteIconProps,
   hasCovidNote,
   isKeyboardFocus,
 } from "../lib/covidNote.mjs";
+import { disabledPages } from "../lib/config";
 
 const sortingFunctions = {
   NONE: (array) => array,
@@ -38,9 +38,16 @@ const sortingFunctions = {
   RECENCY: (a, b) => (a.term < b.term ? 1 : -1),
 };
 
-const SingleDistribution = ({ dist, isMobile, isStatic }) => {
+const SingleDistribution = ({
+  dist,
+  isMobile,
+  isStatic,
+  isInsideFocusableCard = false,
+  isParentCardFocused = false,
+}) => {
   const { isOpen, onToggle } = useDisclosure();
   const covidNote = useDisclosure();
+  const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
   const title = dist.title ?? "Unknown";
   let { subtitle } = dist;
   if (!subtitle && dist.terms?.length > 1) {
@@ -54,6 +61,14 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
 
   const showCOVIDTag = hasCovidNote(dist);
 
+  // A card takes focus when Card renders it as a link or button. The COVID
+  // note of a card that takes focus opens with it; so do the notes of the term
+  // rows it shows, which cannot take focus inside it. Where nothing around the
+  // icon takes focus, the icon does.
+  const href = isStatic ? "#" : dist.href;
+  const isFocusableCard = Boolean(href) && !disabledPages.includes(href);
+  const isIconFocusable = !isFocusableCard && !isInsideFocusableCard;
+
   // The summary heading is too large to share a phone-width row with a chart,
   // so there the text takes the whole row and the charts wrap underneath.
   // Static (embedded) summaries show no heading.
@@ -64,12 +79,13 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
       <Card
         key={dist.distribution_id}
         isSummary={dist.isSummary}
-        href={isStatic ? "#" : dist.href}
+        href={href}
         isStatic={isStatic}
-        {...(showCOVIDTag && {
-          onFocus: (event) => isKeyboardFocus(event) && covidNote.onOpen(),
-          onBlur: covidNote.onClose,
-        })}
+        onFocus={(event) => setHasKeyboardFocus(isKeyboardFocus(event))}
+        onBlur={() => setHasKeyboardFocus(false)}
+        onKeyDown={(event) =>
+          event.key === "Escape" && setHasKeyboardFocus(false)
+        }
       >
         <HStack
           justify={"center"}
@@ -158,7 +174,9 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                 <Tooltip
                   label={COVID_NOTE}
                   hasArrow
-                  isOpen={covidNote.isOpen}
+                  isOpen={
+                    covidNote.isOpen || hasKeyboardFocus || isParentCardFocused
+                  }
                   onOpen={covidNote.onOpen}
                   onClose={covidNote.onClose}
                 >
@@ -168,7 +186,9 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                     py={1.5}
                     colorScheme={"blackAlpha"}
                     background={"transparent"}
-                    {...covidNoteIconProps}
+                    role={"img"}
+                    aria-label={COVID_NOTE}
+                    tabIndex={isIconFocusable ? 0 : undefined}
                   >
                     <InfoOutlineIcon />
                   </Tag>
@@ -210,6 +230,10 @@ const SingleDistribution = ({ dist, isMobile, isStatic }) => {
                   }}
                   isMobile={isMobile}
                   isStatic={isStatic}
+                  isInsideFocusableCard={
+                    isFocusableCard || isInsideFocusableCard
+                  }
+                  isParentCardFocused={isOpen && hasKeyboardFocus}
                 />
               ))}
             </VStack>

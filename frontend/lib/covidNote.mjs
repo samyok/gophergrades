@@ -7,8 +7,6 @@ export const hasCovidNote = (dist) =>
   dist.term > 1200 &&
   dist.term <= 1215;
 
-export const covidNoteIconProps = { role: "img", "aria-label": COVID_NOTE };
-
 // True when the card itself took focus from the keyboard, not from a click.
 export const isKeyboardFocus = (event) =>
   event.target === event.currentTarget &&
