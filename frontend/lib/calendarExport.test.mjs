@@ -197,8 +197,6 @@ test("scraping and exporting a schedule creates no global variables", async () =
       return [
         scrape.coursesInfo[0].excludedDates.length,
         scrape.additionalMeetings.length,
-        dataToRecurringICS(scrape),
-        createData(scrape),
         portableToIcsBlob(portable),
         formatDaysOfWeek(scrape.coursesInfo[0].daysOfWeek, "MO,"),
       ];

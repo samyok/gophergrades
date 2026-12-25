@@ -29,15 +29,24 @@ class SRT(AbstractSRT):
         SRT.dataframe = grouped_df
 
     @staticmethod
+    def findClass(session, subject: str, crse_nbr: str) -> ClassDistribution | None:
+        return session.query(ClassDistribution).filter(
+            ClassDistribution.campus == "UMNTC",
+            ClassDistribution.dept_abbr == subject,
+            ClassDistribution.course_num == crse_nbr
+        ).first()
+
+    @staticmethod
     def insertHelper(row: pd.Series) -> pd.Series:
         session = Session()
         try:
             subject, crse_nbr = str(row.name).split(" ", 1)
-            classDist = session.query(ClassDistribution).filter(
-                ClassDistribution.campus == "UMNTC",
-                ClassDistribution.dept_abbr == subject,
-                ClassDistribution.course_num == crse_nbr
-            ).first()
+            classDist = SRT.findClass(session, subject, crse_nbr)
+            if classDist is None:
+                # The ratings file and the grade data can disagree on a course's writing-intensive "W".
+                twin_nbr = crse_nbr[:-1] if crse_nbr.endswith("W") else crse_nbr + "W"
+                if f"{subject} {twin_nbr}" not in SRT.dataframe.index:
+                    classDist = SRT.findClass(session, subject, twin_nbr)
             if classDist:
                 # A score nobody answered is NaN, which is not valid JSON; store null.
                 classDist.srt_vals = {
