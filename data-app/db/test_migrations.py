@@ -266,6 +266,47 @@ class RecaseProfessorNamesTest(unittest.TestCase):
 
 
 
+class RecaseWordsInProfessorNamesTest(unittest.TestCase):
+    def test_words_in_one_letter_case_get_name_case_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            1: "Abdennour ABBAS",
+            2: "Sasha CHOI",
+            3: "Sheng-Fang FU",
+            4: "RUBY Nancy",
+            5: "Alice kang",
+            6: "Jack O'connell",
+            7: "Kathryn O'donnell",
+            8: "Amanda Mccann",
+            9: "Chang'aa Mweti",
+            10: "Sandra van den Bosse",
+            11: "MA Healy",
+            12: "Unknown Instructor",
+        }
+        with Session(engine) as session:
+            session.add_all([Professor(id=prof_id, name=name) for prof_id, name in names.items()])
+            session.commit()
+
+        upgrade(engine, "b7e3f9a12c64_recase_words_in_professor_names.py")
+
+        with Session(engine) as session:
+            stored = {prof.id: prof.name for prof in session.query(Professor)}
+        self.assertEqual(
+            stored,
+            {
+                **names,
+                1: "Abdennour Abbas",
+                2: "Sasha Choi",
+                3: "Sheng-Fang Fu",
+                4: "Ruby Nancy",
+                5: "Alice Kang",
+                6: "Jack O'Connell",
+                7: "Kathryn O'Donnell",
+            },
+        )
+
+
 class StripProfessorNamePunctuationTest(unittest.TestCase):
     def test_the_asterisk_before_meixi_is_removed_and_other_names_are_kept(self):
         engine = create_engine("sqlite://")
