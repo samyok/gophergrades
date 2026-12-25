@@ -37,7 +37,11 @@ const Home = () => {
         justifyContent={"space-between"}
         flexDirection={["column-reverse", "row", "row"]}
       >
-        <VStack alignItems={["center", "start", "start"]} spacing={[0, 8, 8]}>
+        <VStack
+          alignItems={["center", "start", "start"]}
+          spacing={[0, 8, 8]}
+          maxW={"100%"}
+        >
           <Collapse
             unmountOnExit={false}
             in={showPage}
