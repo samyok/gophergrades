@@ -92,7 +92,6 @@ const buttonBody = async () => {
     );
     console.log("[GG] Beginning scrape and download..");
     scrape = await scrapeASemester(formatDate(currentWeek, "yyyy-mm-dd"));
-    // fileDownload(dataToRecurringICS(scrape));
   } catch (error) {
     console.error(error);
     alert("Please navigate to a week with scheduled courses and try again."); // this message doesn't display. need to edit manifest?
@@ -111,13 +110,6 @@ const buttonBody = async () => {
   } finally {
     loadingPage.remove();
   }
-
-  // scrape = await scrapeASemester(formatDate(new Date(), "yyyy-mm-dd"))
-  // console.log(scrape.coursesInfo)
-  // console.log(scrape.weeks)
-  // console.log(scrape)
-  // c = scrape.coursesInfo[0]
-  // console.log(createRecurringVEVENT(c, []))
 };
 
 // whether the setting to enable this feature is on; undefined until it is known
