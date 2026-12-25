@@ -461,5 +461,38 @@ class ShippedDatabaseTest(unittest.TestCase):
         self.assertEqual([kept_name for kept_name in professor_name_variants.values() if kept_name.casefold() not in stored], [])
 
 
+class UseFullDepartmentNamesTest(unittest.TestCase):
+    def test_truncated_twin_cities_names_are_completed_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNTC", "CSCL"): "Cultural Stdy/Comparative Lit",
+            ("UMNTC", "CNRC"): "Classical/Near Eastern Rel/Cul",
+            ("UMNTC", "CNES"): "Classical and Near Eastern Religions and Cultures",
+            ("UMNTC", "MBA"): "Master of Business Admin",
+            ("UMNDL", "MBA"): "Master of Business Admin",
+            ("UMNCR", "HSCI"): "Health Science",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                [DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=name) for (campus, dept_abbr), name in names.items()]
+            )
+            session.commit()
+
+        upgrade(engine, "a1f7c3e92d54_use_full_department_names.py")
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **names,
+                ("UMNTC", "CSCL"): "Cultural Studies and Comparative Literature",
+                ("UMNTC", "CNRC"): "Classical and Near Eastern Religions and Cultures",
+                ("UMNTC", "MBA"): "Master of Business Administration",
+            },
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
