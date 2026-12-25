@@ -167,8 +167,7 @@ class Mapper {
         if (section.color === "rgb(221, 221, 221)")
           this.doCircle(section);
       });
-      sections.reverse()
-      sections.forEach(section => {
+      [...sections].reverse().forEach(section => {
         if (section.color !== "rgb(221, 221, 221)")
           this.doCircle(section);
       });

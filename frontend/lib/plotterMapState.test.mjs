@@ -13,14 +13,15 @@ const meeting = {
 };
 
 // One class of the Schedule Builder section list: a header row carrying the
-// class colour, then a section row with its number and building.
-const classRows = ([nbr, building]) => [
+// class colour, then a section row with its number and building, marked the
+// way Schedule Builder marks the row under the pointer.
+const classRows = ([nbr, building], highlighted) => [
   { children: [{ style: { backgroundColor: "rgb(122, 0, 25)" } }, {}, {}] },
   {
     children: [
       {},
       {
-        classList: { contains: () => false },
+        classList: { contains: (name) => highlighted && name === "info" },
         firstElementChild: { textContent: String(nbr) },
       },
       {},
@@ -31,7 +32,8 @@ const classRows = ([nbr, building]) => [
 ];
 
 // Runs the plotter content scripts on a stub Schedule Builder page. `show`
-// switches to a schedule and reports what the map says; `network` delays or
+// switches to a schedule, optionally with one section's row highlighted, and
+// reports what the map says; `network` delays or
 // fails the next Schedule Builder API response, which otherwise has each
 // section meet on Mondays in its building on the page.
 const openMap = () => {
@@ -111,9 +113,11 @@ const openMap = () => {
     circles: drawn.circles,
     text: drawn.text,
   });
-  const show = async (sections) => {
+  const show = async (sections, highlighted) => {
     buildings = sections.map(([, building]) => building);
-    sectionList.children = sections.flatMap(classRows);
+    sectionList.children = sections.flatMap((section) =>
+      classRows(section, section[0] === highlighted)
+    );
     drawn.circles = 0;
     drawn.text = [];
     await context.updateMap();
@@ -130,6 +134,11 @@ const oneWithoutRoom = [
 const allWithRooms = [
   [201, "Walter Library"],
   [202, "Ford Hall"],
+];
+const threeInOrder = [
+  [401, "Walter Library"],
+  [402, "Ford Hall"],
+  [403, "Coffman Memorial Union"],
 ];
 const onlineOnly = [
   [301, "Online Only"],
@@ -190,4 +199,15 @@ test("a failed sections request leaves nothing of the previous schedule", async 
   assert.deepEqual(map.text, ["No Classes"]);
   assert.equal(map.distance, "Distance: >0 miles");
   assert.equal(map.link, "https://www.google.com/maps/dir/");
+});
+
+test("the Google Maps link runs first class to last, also with a row highlighted", async () => {
+  const { show } = openMap();
+  const stop = async (section) => (await show([section])).link.split("/").pop();
+  const [walter, ford, coffman] = threeInOrder;
+  const stops = [await stop(walter), await stop(ford), await stop(coffman)];
+  const firstToLast = `https://www.google.com/maps/dir/${stops.join("/")}`;
+
+  assert.equal((await show(threeInOrder)).link, firstToLast);
+  assert.equal((await show(threeInOrder, 402)).link, firstToLast);
 });

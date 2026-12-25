@@ -285,7 +285,7 @@ async function updateMap() {
 
   const latLongs = pixelsToLatLong(sections);
   const link = "https://www.google.com/maps/dir/" +
-      latLongs.map(c => c[0]+","+c[1]).reverse().join("/")
+      latLongs.map(c => c[0]+","+c[1]).join("/")
   const gMapsNode = document.querySelector("#gg-plotter-gmaps")
   // i really wish i knew what i was doing
   if (gMapsNode.href !== link) {
