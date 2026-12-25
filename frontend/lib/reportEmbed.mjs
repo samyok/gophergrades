@@ -2,6 +2,9 @@
 const TITLE_LIMIT = 256;
 const DESCRIPTION_LIMIT = 4096;
 
+// What pages loaded before they stopped inventing a reporter send for nobody.
+const NO_REPORTER = "unknown";
+
 const truncate = (text, limit) =>
   text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 
@@ -17,7 +20,7 @@ export const reportEmbed = (body) => {
   const { url, email, source } = body;
   const title = `Missing URL: https://umn.lol${url}`;
   const reporter = `Reported by ${
-    email ? `${email}@umn.edu` : "unknown"
+    email && email !== NO_REPORTER ? `${email}@umn.edu` : "unknown"
   } on the ${source ?? "??"}`;
 
   return {
