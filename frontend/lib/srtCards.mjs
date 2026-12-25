@@ -26,14 +26,12 @@ const CARDS = [
   },
 ];
 
-// Mirrors what React renders for `value && <Card />`: nothing for a missing
-// rating, but the number itself for a rating of 0.
+// Ratings run from 1 to 6, so a 0 is a rating that was never collected.
 export const srtCards = (ratings) =>
-  CARDS.map(
-    ({ key, source, statement }) =>
-      ratings[key] && {
-        source,
-        tooltip: `${statement} (${ratings.RESP} responses)`,
-        val: ratings[key].toFixed(2),
-      }
-  ).filter((card) => card !== null && card !== undefined);
+  CARDS.filter(({ key }) => ratings[key] > 0).map(
+    ({ key, source, statement }) => ({
+      source,
+      tooltip: `${statement} (${ratings.RESP} responses)`,
+      val: ratings[key].toFixed(2),
+    })
+  );

@@ -20,18 +20,15 @@ const SRTValues = ({ srtValues }) => {
 
   return (
     <Wrap spacing={"8px"} width={"100%"} overflow={"visible"} mb={2}>
-      {srtCards(parsedJson).map(
-        (card) =>
-          card && (
-            <BigNumberCard
-              key={card.source}
-              source={card.source}
-              tooltip={card.tooltip}
-              val={card.val}
-              outOf={6}
-            />
-          )
-      )}
+      {srtCards(parsedJson).map(({ source, tooltip, val }) => (
+        <BigNumberCard
+          key={source}
+          source={source}
+          tooltip={tooltip}
+          val={val}
+          outOf={6}
+        />
+      ))}
     </Wrap>
   );
 };
