@@ -32,14 +32,11 @@ RECASED_NAMES = {
 }
 
 
-def rename(names: dict[str, str]) -> None:
-    for stored, wanted in names.items():
+def upgrade() -> None:
+    for stored, wanted in RECASED_NAMES.items():
         op.execute(professor.update().where(professor.c.name == stored).values(name=wanted))
 
 
-def upgrade() -> None:
-    rename(RECASED_NAMES)
-
-
 def downgrade() -> None:
-    rename({wanted: stored for stored, wanted in RECASED_NAMES.items()})
+    # Which rows this renamed is not kept, and a name imported since is stored in name case, so there is nothing to restore.
+    pass
