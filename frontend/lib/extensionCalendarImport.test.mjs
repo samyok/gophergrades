@@ -47,7 +47,15 @@ const FORBIDDEN = jsonResponse(403, {
 // Loads the "Add to Calendar" page script on a stub page holding one class,
 // clicks "Continue with Google" and returns what the page shows afterwards.
 // `token` is what Google sign-in hands back; `google` answers each API call.
-const importClasses = async ({ token, google, course = COURSE }) => {
+// `cal` is the schedule the MyU scraper stored; `cards` collects the HTML of
+// each class card the review screen draws.
+const importClasses = async ({
+  token,
+  google,
+  course = COURSE,
+  cal = { courses: [course], additionalMeetings: [] },
+  cards = [],
+}) => {
   const elements = {};
   const element = (selector) => {
     elements[selector] ??= {
@@ -84,6 +92,9 @@ const importClasses = async ({ token, google, course = COURSE }) => {
       querySelector: element,
       createElement: () => ({
         content: { firstChild: { querySelectorAll: () => [] } },
+        set innerHTML(html) {
+          cards.push(html);
+        },
       }),
     },
     rrule: {
@@ -100,7 +111,7 @@ const importClasses = async ({ token, google, course = COURSE }) => {
       storage: {
         local: {
           get: (keys, callback) =>
-            setImmediate(() => callback({ cal: { courses: [course] } })),
+            setImmediate(() => callback({ cal })),
         },
       },
       identity: { getAuthToken: (options, callback) => callback(token) },
@@ -399,3 +410,100 @@ Object.entries(SCHEDULES).forEach(([name, { exDate, ...schedule }]) =>
     );
   })
 );
+
+// A weekly lecture with two evening exams, exported by the extension's own
+// code and stored the way chrome.storage keeps it (as JSON).
+const scheduleWithExams = () => {
+  const context = vm.createContext({ console: { log: () => {} } });
+  ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
+    vm.runInContext(extensionScript(path), context)
+  );
+  const lecture = {
+    ...COURSE,
+    courseName: "STAT 3011",
+    prettyName: "Intro to Statistical Analysis",
+    term: "1273",
+    courseNum: "54321",
+    timeRange: "09:05 AM - 09:55 AM",
+    daysOfWeek: [false, true, false, true, false, true, false],
+    firstDate: new Date("2027-01-20"),
+    dateRange: [new Date("2027-01-20"), new Date("2027-05-03")],
+    excludedDates: [],
+  };
+  const exam = (day) => ({
+    ...lecture,
+    timeRange: "06:00 - 08:00 PM",
+    room: "Anderson Hall 210",
+    date: new Date(day),
+  });
+  context.scraped = {
+    coursesInfo: [lecture],
+    additionalMeetings: [exam("2027-02-18"), exam("2027-04-01")],
+  };
+  return JSON.parse(
+    vm.runInContext(
+      `(() => {
+        const cal = dataToExportJSON(scraped);
+        return JSON.stringify({ cal, ics: portableToIcsBlob(cal) });
+      })()`,
+      context
+    )
+  );
+};
+
+test("exams on a single date reach Google Calendar as they do the .ics file", async () => {
+  const { cal, ics } = scheduleWithExams();
+  const events = [];
+  const cards = [];
+  await importClasses({
+    token: "token",
+    cal,
+    cards,
+    google: (url, body) => {
+      if (url.endsWith("/events")) events.push(body);
+      return jsonResponse(200, { id: "new-calendar" });
+    },
+  });
+
+  const clock = (dateTime) => dateTime.replace(/[-:]|\.\d{3}/g, "");
+  assert.deepEqual(
+    events.map(({ start, end, location, recurrence }) => ({
+      start: clock(start.dateTime),
+      end: clock(end.dateTime),
+      location,
+      repeats: recurrence !== undefined,
+    })),
+    ics
+      .split("BEGIN:VEVENT")
+      .slice(1)
+      .map((event) => ({
+        start: event.match(/^DTSTART:(.*)$/m)[1],
+        end: event.match(/^DTEND:(.*)$/m)[1],
+        location: event.match(/^LOCATION:(.*)$/m)[1],
+        repeats: /^RRULE:/m.test(event),
+      }))
+  );
+  assert.deepEqual(
+    events.map(({ start, recurrence }) => [start, recurrence]),
+    [
+      [
+        { dateTime: "2027-01-20T09:05:00.000", timeZone: "America/Chicago" },
+        ["RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20270504T045900Z;BYDAY=MO,WE,FR"],
+      ],
+      [
+        { dateTime: "2027-02-18T18:00:00.000", timeZone: "America/Chicago" },
+        undefined,
+      ],
+      [
+        { dateTime: "2027-04-01T18:00:00.000", timeZone: "America/Chicago" },
+        undefined,
+      ],
+    ]
+  );
+  assert.equal(cards.length, 1);
+  assert.match(
+    cards[0],
+    /06:00 - 08:00 PM on Thu, Feb 18 in <b[^>]*>Anderson Hall 210<\/b>/
+  );
+  assert.match(cards[0], /06:00 - 08:00 PM on Thu, Apr 1 in /);
+});
