@@ -92,7 +92,6 @@ const buttonBody = async () => {
     );
     console.log("[GG] Beginning scrape and download..");
     scrape = await scrapeASemester(formatDate(currentWeek, "yyyy-mm-dd"));
-    // fileDownload(dataToRecurringICS(scrape));
   } catch (error) {
     console.error(error);
     alert("Please navigate to a week with scheduled courses and try again."); // this message doesn't display. need to edit manifest?
