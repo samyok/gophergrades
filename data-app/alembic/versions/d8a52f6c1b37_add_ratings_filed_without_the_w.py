@@ -59,5 +59,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    for dept_abbr, course_num in SRT_VALS:
-        op.execute(classdistribution.update().where(is_class(dept_abbr, course_num)).values(srt_vals=sa.null()))
+    # The ratings belong to these classes, and clearing them could drop ones stored before this ran.
+    pass
