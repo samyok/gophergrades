@@ -110,13 +110,6 @@ const buttonBody = async () => {
   } finally {
     loadingPage.remove();
   }
-
-  // scrape = await scrapeASemester(formatDate(new Date(), "yyyy-mm-dd"))
-  // console.log(scrape.coursesInfo)
-  // console.log(scrape.weeks)
-  // console.log(scrape)
-  // c = scrape.coursesInfo[0]
-  // console.log(createRecurringVEVENT(c, []))
 };
 
 // whether the setting to enable this feature is on; undefined until it is known
