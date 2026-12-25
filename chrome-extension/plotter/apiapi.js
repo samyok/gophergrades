@@ -37,13 +37,14 @@ class SBAPI {
           .then((response) => response.json())
 
       //add fetchSections to cache
-      data.forEach(s => {
+      //a class number the API does not know comes back as an invalid row with no id
+      data.filter(s => s.valid !== false).forEach(s => {
         const section_data = this.#constructSectionFromData(s)
         SBAPI.#cache.set(s.id, section_data)
       })
     }
 
-    return sections.map(s => SBAPI.#cache.get(s))
+    return sections.filter(s => SBAPI.#cache.has(s)).map(s => SBAPI.#cache.get(s))
   }
 
   /**
@@ -62,18 +63,41 @@ class SBAPI {
         meetings,
     } = data;
 
-    //todo replace with foreach for multiple meetings per section
-    const {
-        start_time,
-        end_time,
-        // bools representing whether a class takes place on a given weekday
-        monday, tuesday, wednesday, thursday, friday, saturday, sunday,
-      // a section with no meeting time (e.g. arranged or async) meets on no day
-    } = meetings[0] ?? {};
-    //gather meeting info from meetings object
-    const days = [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+    const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    // a row with no day (e.g. arranged or async) has no place in the week
+    const held = meetings.filter(meeting => weekdays.some(day => meeting[day]))
+    // beside a weekly row, a row with a single date is a one-off such as an
+    // exam; a class with only such rows (e.g. seven Fridays) meets on those
+    const recurring = held
+        .filter(({start_date, end_date}) => start_date == null || start_date !== end_date)
+    const weeklyMeetings = (recurring.length > 0 ? recurring : held)
+        .map(meeting => new SBMeeting(
+            // bools representing whether a class takes place on a given weekday
+            weekdays.map(day => meeting[day]),
+            meeting.start_time,
+            meeting.end_time,
+            meeting.room?.building))
 
-    return new SBSection(id, days, start_time, end_time)
+    return new SBSection(id, weeklyMeetings)
+  }
+}
+
+/**
+ * one weekly meeting of a section; a section has one for each set of days that
+ * share a time and place (e.g. a lecture on MWF plus one on Th)
+ */
+class SBMeeting {
+  /**
+   * @param days{boolean[]} whether it takes place on each weekday, from Monday
+   * @param startTime{int} start time in seconds since midnight
+   * @param endTime{int} end time in seconds since midnight
+   * @param building{?string} name of the building it takes place in
+   */
+  constructor(days, startTime, endTime, building) {
+    this.days = days
+    this.startTime = startTime
+    this.endTime = endTime
+    this.building = building
   }
 }
 
@@ -84,16 +108,23 @@ class SBAPI {
 class SBSection {
   /**
    * @param id{int}
-   * @param days{boolean[]}
-   * @param startTime{int} start time in seconds since midnight
-   * @param endTime{int} end time in seconds since midnight
+   * @param meetings{SBMeeting[]} empty for a section with no meeting time
+   * (e.g. arranged or async)
    */
-  constructor(id, days, startTime, endTime) {
+  constructor(id, meetings) {
     this.id = id
-    this.days = days
-    //only works for sections with a meeting time/location
-    // (the overwhelming majority of classes, but not all unfortunately)
-    this.startTime = startTime
-    this.endTime = endTime
+    this.meetings = meetings
+  }
+
+  /**
+   * @param day{int} weekday index, from Monday
+   * @returns {?SBMeeting} the section's meeting on that day, if it has one
+   */
+  meetingsOn(day) {
+    const onDay = this.meetings.filter(meeting => meeting.days[day])
+    // the API splits a meeting into one row per part of the term, e.g. around an exam
+    return onDay.filter((meeting, i) =>
+        onDay.findIndex(other => other.startTime === meeting.startTime
+            && other.building === meeting.building) === i)
   }
 }

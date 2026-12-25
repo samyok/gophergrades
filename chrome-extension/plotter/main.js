@@ -232,8 +232,6 @@ async function updateMap() {
 
   let schedule = getScheduleSections()
   const invalidSections = schedule.sections.filter(sec => sec.location === undefined)
-  //use only sections that have a valid location
-  schedule.sections = schedule.sections.filter(sec => sec.location)
   const section_nbrs = schedule.sections.map(s => s.id)
   const term = Number(getTermStrm())
 
@@ -257,21 +255,7 @@ async function updateMap() {
   // a newer update started while this one waited; the map is that one's to draw
   if (update !== latestMapUpdate) return
 
-  // sift through returned sections to get sections needed for the day selected
-  const day_sections = []
-  //yeah the order is different on purpose oh god this is so awful
-  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  section_data.forEach(section => {
-    // i am disgusted by and ashamed of this
-    if (section.days[days.indexOf(daySelected)])
-      day_sections.push(section);
-  })
-  //sort by start time to plot schedule in order
-  day_sections.sort((a, b) => a.startTime - b.startTime)
-  //map back onto PlotterSections for the plotter to use
-  const sections = day_sections.map(s => {
-    return schedule.sections.find(ps => ps.id === s.id)
-  })
+  const sections = getDaySections(schedule.sections, section_data, daySelected)
   //maybe this object stuff is kinda gross, where should this parsing go
   schedule.sections = sections
 
@@ -307,6 +291,33 @@ async function updateMap() {
   if (gMapsNode.href !== link) {
     gMapsNode.href = link
   }
+}
+
+/**
+ * picks out the meetings held on a day, in the order they are attended
+ *
+ * @param plotterSections{PlotterSection[]} sections scraped from the page
+ * @param sectionData{SBSection[]} the same sections' meetings from the API
+ * @param day{string} name of the day
+ * @returns {PlotterSection[]} a stop for each of the day's meetings, where it is held
+ */
+function getDaySections(plotterSections, sectionData, day) {
+  //the API's week starts on Monday, unlike the day buttons
+  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const dayIndex = days.indexOf(day)
+
+  return sectionData
+      .flatMap(section => section.meetingsOn(dayIndex).map(meeting => ({id: section.id, meeting})))
+      //sort by start time to plot schedule in order
+      .sort((a, b) => a.meeting.startTime - b.meeting.startTime)
+      .map(({id, meeting}) => {
+        const {color} = plotterSections.find(ps => ps.id === id)
+        //the page lists one building per section; each meeting has its own
+        const location = locations.find(loc => loc.location === meeting.building)
+        return new PlotterSection(id, location, color)
+      })
+      //a building that is not on the map cannot be drawn
+      .filter(section => section.location)
 }
 
 /**
