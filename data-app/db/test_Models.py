@@ -116,11 +116,44 @@ class ClassPunctuationTest(unittest.TestCase):
             "the history of Al-Andal?s": "the history of Al-Andal\u00fas",
             "Visionary, Na?ve: Outsiders": "Visionary, Na\u00efve: Outsiders",
             # Lost accents with no rule to restore them stay as served.
-            "une bi?re, s?il vous pla?t": "une bi?re, s?il vous pla?t",
+            "un caf?, s?il vous pla?t": "un caf?, s?il vous pla?t",
         }
         for served, expected in descriptions.items():
             with self.subTest(served=served):
                 self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_listed_words_get_their_lost_letter_or_dash_back(self):
+        descriptions = {
+            "le troisi?me semestre de fran?ais": "le troisi\u00e8me semestre de fran\u00e7ais",
+            "crisis of faith (S?ren Kierkegaard)": "crisis of faith (S\u00f8ren Kierkegaard)",
+            "the Qur?an\u2019s revelation and Qur?anic interpretation": "the Qur\u2019an\u2019s revelation and Qur\u2019anic interpretation",
+            "crime novels (Ren? Fr?gni and Michel de Roy)": "crime novels (Ren\u00e9 Fr\u00e9gni and Michel de Roy)",
+            "the ideals of ?la raza c?smica? (Jos? Vasconcelos, in Mexico)": "the ideals of \u201cla raza c\u00f3smica\u201d (Jos\u00e9 Vasconcelos, in Mexico)",
+            "review ?tting garments for di?erent bodies": "review fitting garments for different bodies",
+            "hands?on experience with state?of?the?art tools": "hands-on experience with state-of-the-art tools",
+            "to reach 6?8 mile runs": "to reach 6\u20138 mile runs",
+            "defuse, and?if necessary?physically react": "defuse, and\u2014if necessary\u2014physically react",
+            "modeling the?water and carbon dynamics": "modeling the water and carbon dynamics",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+        self.assertEqual(
+            ClassDistribution(class_desc="Victor Hugo's Les Mis?rables from 1862 to Today").class_desc,
+            "Victor Hugo's Les Mis\u00e9rables from 1862 to Today",
+        )
+
+    def test_question_marks_inside_words_that_are_not_listed_are_kept(self):
+        texts = [
+            "But, do we do nothing?In this course, we will explore",
+            "the late Baroque period (approximately 1700?1750)",
+            "throughout American history?and shaped policy",
+            "Why do children?and adults?learn?",
+            "the roles of corporate counsel?acute technician, wise counselor",
+        ]
+        for text in texts:
+            with self.subTest(text=text):
+                self.assertEqual(ClassDistribution(onestop_desc=text).onestop_desc, text)
 
     def test_a_lost_fraction_is_not_given_a_dash(self):
         served = "About ? of the course grade will be based on exams."
