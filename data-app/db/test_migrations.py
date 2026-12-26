@@ -515,8 +515,8 @@ class GiveSurnameOnlyProfessorsTheirFirstNameTest(unittest.TestCase):
                     Professor(id=1, name="Thul", dists=[taught(shared, {1179: {"A": 10}, 1229: {"A": 2}}), taught(seminar, {1183: {"B": 3}})]),
                     Professor(id=2, name="Chelsey Thul", dists=[taught(shared, {1229: {"A": 7, "B": 1}})]),
                     # The full name is not stored yet, so the first of the two takes it and the second joins it.
-                    Professor(id=3, name="Snow", dists=[taught(survey, {1183: {"A": 4}})]),
-                    Professor(id=4, name="Snow MD", dists=[taught(survey, {1193: {"A": 5}})]),
+                    Professor(id=3, name="Sutherland", dists=[taught(survey, {1183: {"A": 4}})]),
+                    Professor(id=4, name="Sutherland PhD", dists=[taught(survey, {1193: {"A": 5}})]),
                     Professor(id=5, name="PharmD Berkner", dists=[taught(survey, {1203: {"A": 6}})]),
                     # Not in the list: the registrar files name two people for the classes stored under it.
                     Professor(id=6, name="Anderson", dists=[taught(survey, {1213: {"B": 30}})]),
@@ -545,7 +545,7 @@ class GiveSurnameOnlyProfessorsTheirFirstNameTest(unittest.TestCase):
                         "Chelsey Thul",
                         {"3126W": {1179: (10, {"A": 10}), 1229: (10, {"A": 9, "B": 1})}, "8001": {1183: (3, {"B": 3})}},
                     ),
-                    3: ("LeAnn Snow", {"1001": {1183: (4, {"A": 4}), 1193: (5, {"A": 5})}}),
+                    3: ("Roy Sutherland", {"1001": {1183: (4, {"A": 4}), 1193: (5, {"A": 5})}}),
                     5: ("Dan Berkner", {"1001": {1203: (6, {"A": 6})}}),
                     6: ("Anderson", {"1001": {1213: (30, {"B": 30})}}),
                     7: ("Lisa Anderson", {"1001": {1213: (9, {"A": 9})}}),
