@@ -29,6 +29,7 @@ import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
 import SRTValues from "../../components/SRTValues";
+import ShowMore from "../../components/ShowMore";
 
 const SPECIAL_TAGS = ["Honors", "Freshman Seminar", "Topics Course"];
 
@@ -208,7 +209,9 @@ export default function Class({ classData, staticFilter }) {
                 opacity: 0.15,
               }}
             />
-            {renderedDistributions}
+            <ShowMore key={classData.id} itemName={"instructors"}>
+              {renderedDistributions}
+            </ShowMore>
           </VStack>
         </Collapse>
       </Box>

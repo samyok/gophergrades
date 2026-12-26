@@ -22,6 +22,7 @@ import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
 import BigNumberCard from "../../components/BigNumberCard";
+import ShowMore from "../../components/ShowMore";
 
 export default function Prof({ profData }) {
   const {
@@ -132,7 +133,9 @@ export default function Prof({ profData }) {
                 opacity: 0.15,
               }}
             />
-            {renderedDistributions}
+            <ShowMore key={id} itemName={"courses"}>
+              {renderedDistributions}
+            </ShowMore>
           </VStack>
         </Collapse>
       </Box>
