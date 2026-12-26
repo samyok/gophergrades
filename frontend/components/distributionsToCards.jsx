@@ -236,6 +236,7 @@ const SingleDistribution = ({
           <Collapse
             in={isOpen}
             animateOpacity
+            unmountOnExit
             style={isMobile ? flatTermsCollapseStyle : undefined}
           >
             <VStack
