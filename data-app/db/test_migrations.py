@@ -493,6 +493,68 @@ class MergeProfessorsSplitByMiddleNameTest(unittest.TestCase):
             self.assertEqual(session.query(TermDistribution).count(), 8)
 
 
+class GiveSurnameOnlyProfessorsTheirFirstNameTest(unittest.TestCase):
+    def test_the_listed_names_become_the_full_name_with_every_term(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(course_num):
+            return ClassDistribution(campus="UMNTC", dept_abbr="KIN", course_num=course_num, class_desc="Kinesiology", total_students=0, total_grades={})
+
+        def taught(class_dist, terms):
+            return Distribution(
+                classdist=class_dist,
+                term_dists=[TermDistribution(term=term, students=sum(grades.values()), grades=grades) for term, grades in terms.items()],
+            )
+
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="KIN", dept_name="Kinesiology"))
+            shared, seminar, survey = new_class("3126W"), new_class("8001"), new_class("1001")
+            session.add_all(
+                [
+                    Professor(id=1, name="Thul", dists=[taught(shared, {1179: {"A": 10}, 1229: {"A": 2}}), taught(seminar, {1183: {"B": 3}})]),
+                    Professor(id=2, name="Chelsey Thul", dists=[taught(shared, {1229: {"A": 7, "B": 1}})]),
+                    # The full name is not stored yet, so the first of the two takes it and the second joins it.
+                    Professor(id=3, name="Snow", dists=[taught(survey, {1183: {"A": 4}})]),
+                    Professor(id=4, name="Snow MD", dists=[taught(survey, {1193: {"A": 5}})]),
+                    Professor(id=5, name="PharmD Berkner", dists=[taught(survey, {1203: {"A": 6}})]),
+                    # Not in the list: the registrar files name two people for the classes stored under it.
+                    Professor(id=6, name="Anderson", dists=[taught(survey, {1213: {"B": 30}})]),
+                    Professor(id=7, name="Lisa Anderson", dists=[taught(survey, {1213: {"A": 9}})]),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "c4d8e1f7a2b5_give_surname_only_professors_their_first_name.py")
+
+        with Session(engine) as session:
+            professors = {
+                prof.id: (
+                    prof.name,
+                    {
+                        dist.classdist.course_num: {term_dist.term: (term_dist.students, term_dist.grades) for term_dist in dist.term_dists}
+                        for dist in prof.dists
+                    },
+                )
+                for prof in session.query(Professor)
+            }
+            self.assertEqual(
+                professors,
+                {
+                    2: (
+                        "Chelsey Thul",
+                        {"3126W": {1179: (10, {"A": 10}), 1229: (10, {"A": 9, "B": 1})}, "8001": {1183: (3, {"B": 3})}},
+                    ),
+                    3: ("LeAnn Snow", {"1001": {1183: (4, {"A": 4}), 1193: (5, {"A": 5})}}),
+                    5: ("Dan Berkner", {"1001": {1203: (6, {"A": 6})}}),
+                    6: ("Anderson", {"1001": {1213: (30, {"B": 30})}}),
+                    7: ("Lisa Anderson", {"1001": {1213: (9, {"A": 9})}}),
+                },
+            )
+            self.assertEqual(session.query(Distribution).count(), 6)
+            self.assertEqual(session.query(TermDistribution).count(), 8)
+
+
 class ShippedDatabaseTest(unittest.TestCase):
     def test_no_listed_name_variant_is_stored_next_to_the_kept_name(self):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
