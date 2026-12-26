@@ -26,7 +26,6 @@ classdistribution = sa.table(
 
 # The words db.Models.repair_punctuation restored when this migration was written.
 LOST_WORDS = {
-    "(francit?)": "(francit\u00e9)",
     "3? SEMESTRE": "3\u00ba SEMESTRE",
     "al?gorithm": "algorithm",
     "autorreflexi?n": "autorreflexi\u00f3n",
@@ -36,43 +35,52 @@ LOST_WORDS = {
     "Chra?bi": "Chra\u00efbi",
     "Coerci?n": "Coerci\u00f3n",
     "Col?n": "Col\u00f3n",
+    "Competence ?(5": "Competence \u2014(5",
+    "course? just": "course\u2014 just",
     "Cultura ?lite": "Cultura \u00e9lite",
     "C?saire": "C\u00e9saire",
-    "c?smica": "c\u00f3smica",
     "de?nitions": "definitions",
+    "DevSecOps? has": "DevSecOps\u2014 has",
     "di?erent": "different",
+    "disasters? has": "disasters\u2014 has",
     "dr?ben": "dr\u00fcben",
     "dva? in Sanscript": "dva\u00fa in Sanscript",
     "D?rer": "D\u00fcrer",
     "d?Orsay": "d\u2019Orsay",
     "d?outre": "d\u2019outre",
     "e?ectively": "effectively",
-    "espa?ola": "espa\u00f1ola",
     "esp?a": "esp\u00eda",
     "frame?work": "framework",
+    "(francit?)": "(francit\u00e9)",
     "fran?ais": "fran\u00e7ais",
     "Fran?ois": "Fran\u00e7ois",
+    "?Garbage in?Garbage out?": "\u201cGarbage in\u2014Garbage out\u201d",
+    "?gender: what did it mean to be espa?ola?": "\u2014gender: what did it mean to be espa\u00f1ola?",
     "Gl?ck": "Gl\u00fcck",
     "gro?e": "gro\u00dfe",
     "Guti?rrez": "Guti\u00e9rrez",
+    "Healing? but": "Healing\u2013 but",
     "hisp?nico": "hisp\u00e1nico",
     "ho?olomilomi": "ho\u2018olomilomi",
     "ho?opoonopono": "ho\u2018opoonopono",
     "H?lias": "H\u00e9lias",
     "H?l?ne": "H\u00e9l\u00e8ne",
+    "including ?but": "including \u2014but",
     "Isma?l": "Isma\u00ebl",
     "Jos? Vasconcelos": "Jos\u00e9 Vasconcelos",
     "Journal T?l?vis?": "Journal T\u00e9l\u00e9vis\u00e9",
     "Kaurism?ki": "Kaurism\u00e4ki",
     "K?sebier": "K\u00e4sebier",
+    "?la raza c?smica?": "\u201cla raza c\u00f3smica\u201d",
     "lapa?au": "lapa\u2018au",
     "la?au": "la\u2018au",
     "l?gende": "l\u00e9gende",
     "l?histoire": "l\u2019histoire",
     "l?impact": "l\u2019impact",
     "Mart?n": "Mart\u00edn",
+    "media? from": "media\u2014 from",
     "mesti?agem": "mesti\u00e7agem",
-    "mesti?o": "mesti\u00e7o",
+    "?mesti?o?": "\u201cmesti\u00e7o\u201d",
     "Min? Okubo": "Min\u00e9 Okubo",
     "Mis?rables": "Mis\u00e9rables",
     "Mus?e": "Mus\u00e9e",
@@ -90,8 +98,8 @@ LOST_WORDS = {
     "Ram?rez": "Ram\u00edrez",
     "redacci?n": "redacci\u00f3n",
     "Ren? Fr?gni": "Ren\u00e9 Fr\u00e9gni",
-    "representation.?Additional?topics": "representation. Additional topics",
     "review ?tting": "review fitting",
+    "?rhetoric of difference": "\u2014rhetoric of difference",
     "R?da": "R\u00e9da",
     "r?sum? writing": "r\u00e9sum\u00e9 writing",
     "Schl?ndorff": "Schl\u00f6ndorff",
@@ -99,9 +107,13 @@ LOST_WORDS = {
     "sc?ne": "sc\u00e8ne",
     "Shind? Kaneto": "Shind\u014d Kaneto",
     "subversi?n": "subversi\u00f3n",
+    "?systems of power": "\u2014systems of power",
     "S?bastien": "S\u00e9bastien",
     "S?ren": "S\u00f8ren",
     "Ta?a": "Ta\u00efa",
+    "?the institutionalization": "\u2014the institutionalization",
+    "?the Spanish colonies": "\u2014the Spanish colonies",
+    "?the subversive concept": "\u2014the subversive concept",
     "troisi?me": "troisi\u00e8me",
     "Voil?, c'est": "Voil\u00e0, c'est",
     "Vous ?tes": "Vous \u00eates",
@@ -114,19 +126,20 @@ LOST_WORDS = {
     **{word: word.replace("?", "\u2014") for word in (
         "1969?and 1970s?for 3011?Biomechanics academic?making accessibility?all ads?as advancements?specifically agents?patients "
         "Agonistes?are AI?its Americans?are Americans?if analytics?description analytics?descriptive Analytics?Turn analyze?all and?if "
-        "and?through answer?though areas?patents art?from art?how artworks?masterpieces assignments?you audiences?academic authority?in "
-        "Automation?Slash beginners?no beings?the business?whether businesses?mostly capitals?Rome care?from cartography?the centered?or "
-        "century?to challenges?inequity change?that choices?but Christ?would cinema?and citizens?using class?are class?go class?it "
-        "clearer?and Code?among Communication?Work communities?including communities?play companies?from companies?require "
-        "components?strategy conflicts?both consolidated?from constructions?participles content?and context?agency Control?Integrated "
-        "coronavirus?forced course?in course?near course?so courses?and craft?a Cybersecurity?also day?as decolonization?exploring "
-        "democracy?through department?hence development?as development?both development?in developments?with difference?including "
-        "discourse?and discussions?race disruption?all doing?in earlier?and economics?reparations economy?fixity economy?sometimes "
-        "Education?Inclusive element?compassion entity?the environment?as environment?from Europe?as evaluated?reliability evaluators?the "
-        "events?colonialism everyday?even evolution?coupled Existentialists?Fyodor experience?from experiences?contexts explained?workout "
-        "family?maybe fencing?one fiction?character figures?ghosts films?as flows?of food?in for?critically forces?from generally?and "
-        "genre?and genre?film Germany?from gesture?which goals?that government?the grand?and grow?no growth?and growth?the guide?family "
-        "guided?and habits?whatever historians?were history?a history?Delacroix Humanitarianism?the imagine?and in?Garbage indecency?one "
+        'and?through answer?though anthropologist"?which areas?patents art?from art?how artworks?masterpieces assignments?you '
+        'audiences?academic authority?in Automation?Slash be"?how be"?with beginners?no being"?but beings?the business?whether '
+        'businesses?mostly capitals?Rome care?from cartography?the centered?or century?to challenges?inequity change?that character"?are '
+        "choices?but Christ?would cinema?and citizens?using class?are class?go class?it clearer?and Code?among Communication?Work "
+        "communities?including communities?play companies?from companies?require components?strategy conflicts?both consolidated?from "
+        "constructions?participles content?and context?agency Control?Integrated coronavirus?forced course?in course?near course?so "
+        "courses?and craft?a Cybersecurity?also day?as decolonization?exploring democracy?through department?hence development?as "
+        "development?both development?in developments?with difference?including discourse?and discussions?race disruption?all doing?in "
+        'dwellings"?inside earlier?and economics?reparations economy?fixity economy?sometimes Education?Inclusive element?compassion '
+        "entity?the environment?as environment?from etc.?and etc.?as Europe?as evaluated?reliability evaluators?the events?colonialism "
+        "everyday?even evolution?coupled Existentialists?Fyodor experience?from experiences?contexts explained?workout family?maybe "
+        "fencing?one fiction?character figures?ghosts films?as flows?of food?in for?critically forces?from generally?and genre?and "
+        "genre?film Germany?from gesture?which goals?that government?the grand?and grow?no growth?and growth?the guide?family guided?and "
+        "habits?whatever historians?were history?a history?Delacroix Humanitarianism?the imagine?and indecency?one industries)?among "
         "inequalities?between inequities?why initiatives?placed innovation?for interactions?preparing internal?sometimes invisible?some "
         "issues?a issues?food issues?from judgment?affecting kinds?academic known?the landscape?including language?it large?and law?and "
         "Learning?Harness line?People lives?emotional London?the major?a making?relies making?the Management?Build management?including "
@@ -139,18 +152,18 @@ LOST_WORDS = {
         "philosophers?basic pilgrims?a Plan?a Planning?Plan poems?Paradise politics?as politics?given populations?live position?that "
         "practices?generically present?both procedures?that production?and production?character Profit?and public?and public?think "
         "rage?BIPOC reasoning?guides reasoning?versus rebellious?aim regions?in relationships?ranging representations?that required?by "
-        "required?just reshaped?the rules?to samurai?nominalized scholarship?embarking science?from sector?i settings?including "
-        "sexuality?including shaped?and shift?according shogunate?was shots?along slaves?helped society?in society?past something?this "
-        "Sonnets?recently space?Naturalism spaces?architect spirt?from spot?or States?which steel?that stimulating?raising stories?seeking "
-        "strokes?including student?an study?in success?and such?an tactics?but take?from technologies?from technology?which "
+        'required?just reshaped?the rules?to samurai?nominalized scholarship?embarking science?from sector?i serve")?came '
+        "settings?including sexuality?including shaped?and shift?according shogunate?was shots?along slaves?helped society?in society?past "
+        "something?this Sonnets?recently space?Naturalism spaces?architect spirt?from spot?or States?which steel?that stimulating?raising "
+        "stories?seeking strokes?including student?an study?in success?and such?an tactics?but take?from technologies?from technology?which "
         "telemedicine?for television?the territories?the testing?soil theme?and themselves?from theories?such theory?as times?from "
         "to?childhood today?in today?showing today?which tool?and tools?which topics?cognitive toward?an transformations?from use?including "
-        "validity?as valued?they Vietnam?Tet view?but view?to violence?which visualization?its with?art woman?that women?farmers women?gets "
-        "works?his works?the world?from world?racial written?and "
+        'UX)?design validity?as valued?they vernacular"?in Vietnam?Tet view?but view?to violence?which visualization?its with?art '
+        "woman?that women?farmers women?gets works?his works?the world?from world?racial written?and "
     ).split()},
     # "?" for an en dash
     **{word: word.replace("?", "\u2013") for word in (
-        "1700?1880 19th?21st 5th?4th 6?8 7405?7406 chain?centric coming?of?age cultures?of definition?across "
+        "1700?1880 19th?21st 5th?4th 6?8 7405?7406 chain?centric coming?of?age cultures?of definition?across Prereq?[3101 "
     ).split()},
     # "?" for a hyphen
     **{word: word.replace("?", "-") for word in (
@@ -158,20 +171,14 @@ LOST_WORDS = {
     ).split()},
     # "?" for a space
     **{word: word.replace("?", " ") for word in (
-        "of?randomness of?sustainable the?water "
+        "of?randomness of?sustainable representation.?Additional?topics the?water "
     ).split()},
 }
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
 
-# ?la raza cósmica?: a pair of "?" around a phrase stands for quotation marks once the words between them are whole
-LOST_QUOTATION_MARKS = re.compile(
-    r"(?<![\w?!.])\?(?!(?:How|What|Why|Who|Whose|When|Where|Which|Is|Are|Do|Does|Did|Can|Should|Will)\b)(\w[^?\n]{0,60}[\w,.!])\?(?![\w?])"
-)
-
 
 def repair_lost_words(text: str) -> str:
-    text = LOST_WORD.sub(lambda word: LOST_WORDS[word[0]], text)
-    return LOST_QUOTATION_MARKS.sub("\u201c\\1\u201d", text)
+    return LOST_WORD.sub(lambda word: LOST_WORDS[word[0]], text)
 
 
 def upgrade() -> None:

@@ -134,6 +134,8 @@ class ClassPunctuationTest(unittest.TestCase):
             "to reach 6?8 mile runs": "to reach 6\u20138 mile runs",
             "defuse, and?if necessary?physically react": "defuse, and\u2014if necessary\u2014physically react",
             "modeling the?water and carbon dynamics": "modeling the water and carbon dynamics",
+            "blood purity\n?gender: what did it mean to be espa?ola?\n?the Spanish colonies": "blood purity\n\u2014gender: what did it mean to be espa\u00f1ola?\n\u2014the Spanish colonies",
+            "or user experience (UX)?design process": "or user experience (UX)\u2014design process",
         }
         for served, expected in descriptions.items():
             with self.subTest(served=served):
