@@ -1,7 +1,7 @@
 """Give professors stored by surname only their first name
 
 Revision ID: c4d8e1f7a2b5
-Revises: b6e2f4a81d93
+Revises: d4b8e2f61a37
 Create Date: 2026-12-26 09:00:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'c4d8e1f7a2b5'
-down_revision = 'b6e2f4a81d93'
+down_revision = 'd4b8e2f61a37'
 branch_labels = None
 depends_on = None
 

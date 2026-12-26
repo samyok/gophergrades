@@ -8,7 +8,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words
 from mapping.mappings import professor_name_variants
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
@@ -233,6 +233,55 @@ class RepairPairedQuestionMarkQuotesTest(unittest.TestCase):
                 ("HSEM", "3414H"): classes[("HSEM", "3414H")],
                 ("PUBH", "3202"): classes[("PUBH", "3202")],
                 ("BIOL", "1012"): classes[("BIOL", "1012")],
+                ("STAT", "3011"): classes[("STAT", "3011")],
+            },
+        )
+
+
+class RepairLostLettersAndDashesTest(unittest.TestCase):
+    def test_listed_words_get_their_lost_letter_or_dash_back_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("FREN", "1003"): ("Intermediate French I", "le troisi?me semestre de fran?ais"),
+            ("FRIT", "1912W"): ("Victor Hugo's Les Mis?rables from 1862 to Today", "a telenovela from Mexico?and of course"),
+            ("RELS", "3704"): ("Exploring the Quran", "the Qur?an\u2019s revelation and Qur?anic interpretation"),
+            ("SPPT", "3601"): ("Race in Latin America", "the ideals of ?la raza c?smica? (Jos? Vasconcelos, in Mexico)"),
+            ("IDSC", "4210"): ("Interactive Data Visualization", "hands?on experience with state?of?the?art tools"),
+            ("PE", "1044"): ("Self-Defense", "defuse, and?if necessary?physically react"),
+            ("PE", "1262"): ("Marathon Training", "to reach 6?8 mile runs"),
+            ("SW", "3601"): ("Social Work", "But, do we do nothing?In this course"),
+            ("MUS", "4502"): ("Keyboard Skills", "the late Baroque period (approximately 1700?1750)"),
+            ("PUBH", "3202"): ("What is Public Health?", "Who is to blame?\nWhy? Can we fix it?"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "d4b8e2f61a37_repair_lost_letters_and_dashes.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("FREN", "1003"): ("Intermediate French I", "le troisi\u00e8me semestre de fran\u00e7ais"),
+                ("FRIT", "1912W"): ("Victor Hugo's Les Mis\u00e9rables from 1862 to Today", "a telenovela from Mexico?and of course"),
+                ("RELS", "3704"): ("Exploring the Quran", "the Qur\u2019an\u2019s revelation and Qur\u2019anic interpretation"),
+                ("SPPT", "3601"): ("Race in Latin America", "the ideals of \u201cla raza c\u00f3smica\u201d (Jos\u00e9 Vasconcelos, in Mexico)"),
+                ("IDSC", "4210"): ("Interactive Data Visualization", "hands-on experience with state-of-the-art tools"),
+                ("PE", "1044"): ("Self-Defense", "defuse, and\u2014if necessary\u2014physically react"),
+                ("PE", "1262"): ("Marathon Training", "to reach 6\u20138 mile runs"),
+                ("SW", "3601"): classes[("SW", "3601")],
+                ("MUS", "4502"): classes[("MUS", "4502")],
+                ("PUBH", "3202"): classes[("PUBH", "3202")],
                 ("STAT", "3011"): classes[("STAT", "3011")],
             },
         )
@@ -562,6 +611,13 @@ class ShippedDatabaseTest(unittest.TestCase):
 
         self.assertEqual([variant for variant in professor_name_variants if variant.casefold() in stored], [])
         self.assertEqual([kept_name for kept_name in professor_name_variants.values() if kept_name.casefold() not in stored], [])
+
+
+    def test_no_listed_word_is_stored_with_its_question_mark(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            texts = [text for row in connection.execute("SELECT class_desc, onestop_desc FROM classdistribution") for text in row if text]
+
+        self.assertEqual([text for text in texts if repair_lost_words(text) != text], [])
 
 
 class UseFullDepartmentNamesTest(unittest.TestCase):

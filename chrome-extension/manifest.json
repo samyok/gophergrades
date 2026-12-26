@@ -69,8 +69,7 @@
   ],
   "permissions": [
     "storage",
-    "identity",
-    "identity.email"
+    "identity"
   ],
   "options_page": "frontend/popup/popup.html",
   "action": {
@@ -92,8 +91,6 @@
   "oauth2": {
     "client_id": "927875466012-l0lmgul3tb81tce30m0smhnvhqprf248.apps.googleusercontent.com",
     "scopes": [
-      "https://www.googleapis.com/auth/userinfo.email",
-      "https://www.googleapis.com/auth/userinfo.profile",
       "https://www.googleapis.com/auth/calendar",
       "https://www.googleapis.com/auth/calendar.events"
     ]
