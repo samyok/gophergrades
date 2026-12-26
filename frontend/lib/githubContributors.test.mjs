@@ -12,6 +12,12 @@ const goldy = {
   avatar_url: "https://avatars.githubusercontent.com/u/1?v=4",
   html_url: "https://github.com/goldy",
 };
+const devinAiIntegration = {
+  login: "devin-ai-integration[bot]",
+  name: "Devin AI",
+  avatar_url: "https://avatars.githubusercontent.com/in/811515?v=4",
+  html_url: "https://github.com/apps/devin-ai-integration",
+};
 
 const respondWith = (responses) => {
   globalThis.fetch = async (url) => responses[url]();
@@ -21,7 +27,7 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-test("collaborators come back with the fields the footer reads", async () => {
+test("collaborators and the Devin AI integration come back with the fields the footer reads", async () => {
   const requests = [];
   globalThis.fetch = async (url, init) => {
     requests.push({ url, ...init });
@@ -30,7 +36,10 @@ test("collaborators come back with the fields the footer reads", async () => {
       : Response.json({ ...goldy, id: 1, bio: "Ski-U-Mah" });
   };
 
-  assert.deepEqual(await fetchGithubContributors("secret"), [goldy]);
+  assert.deepEqual(await fetchGithubContributors("secret"), [
+    goldy,
+    devinAiIntegration,
+  ]);
   assert.deepEqual(
     requests.map((request) => request.url),
     [COLLABORATORS_URL, GOLDY_URL]
