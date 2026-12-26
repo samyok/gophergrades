@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { disabledPages } from "./disabledPages.mjs";
-import { classUrl, deptUrl, isDisabledUrl, profUrl } from "./sitemapUrls.mjs";
+import {
+  classUrl,
+  deptUrl,
+  isDisabledUrl,
+  profUrl,
+  sitemapXml,
+} from "./sitemapUrls.mjs";
 
 test("classUrl joins department and course number without whitespace", () => {
   assert.equal(
@@ -40,4 +46,25 @@ test("isDisabledUrl matches only the disabled pages", () => {
     `https://umn.lol${page}`,
     `https://umn.lol${page}/unknown-instructor`,
   ]);
+});
+
+test("sitemapXml lists each URL with its change frequency, escaped", () => {
+  assert.equal(
+    sitemapXml([
+      { url: "https://umn.lol/", changeFrequency: "monthly" },
+      { url: "https://umn.lol/dept/A&B/x", changeFrequency: "yearly" },
+    ]),
+    `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url>
+<loc>https://umn.lol/</loc>
+<changefreq>monthly</changefreq>
+</url>
+<url>
+<loc>https://umn.lol/dept/A&amp;B/x</loc>
+<changefreq>yearly</changefreq>
+</url>
+</urlset>
+`
+  );
 });
