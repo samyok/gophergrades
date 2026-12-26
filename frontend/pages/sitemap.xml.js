@@ -17,7 +17,7 @@ export default function Sitemap() {
   return null;
 }
 
-export async function getServerSideProps({ res }) {
+const buildSitemap = async () => {
   const [courses, profs, depts] = await Promise.all([
     getEveryClassCode(),
     getEveryProfessorCode(),
@@ -33,9 +33,22 @@ export async function getServerSideProps({ res }) {
     ].map((url) => ({ url, changeFrequency: "yearly" })),
   ].filter(({ url }) => !isDisabledUrl(url));
 
+  return sitemapXml(entries);
+};
+
+// The grade database only changes with a deployment, so the sitemap is built
+// once per server instance rather than on every request.
+let sitemap;
+
+export async function getServerSideProps({ res }) {
+  sitemap ??= buildSitemap().catch((error) => {
+    sitemap = undefined;
+    throw error;
+  });
+
   res.setHeader("Content-Type", "application/xml");
   res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
-  res.end(sitemapXml(entries));
+  res.end(await sitemap);
 
   return { props: {} };
 }
