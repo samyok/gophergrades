@@ -42,3 +42,29 @@ export const isDisabledUrl = (url) =>
     (page) =>
       url === `${BASE_URL}${page}` || url.startsWith(`${BASE_URL}${page}/`)
   );
+
+const XML_ENTITIES = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&apos;",
+};
+
+/** @param {string} text */
+const escapeXml = (text) => text.replace(/[&<>"']/g, (c) => XML_ENTITIES[c]);
+
+/** @param {{ url: string, changeFrequency: string }[]} entries */
+export const sitemapXml = (entries) =>
+  [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...entries.flatMap(({ url, changeFrequency }) => [
+      "<url>",
+      `<loc>${escapeXml(url)}</loc>`,
+      `<changefreq>${changeFrequency}</changefreq>`,
+      "</url>",
+    ]),
+    "</urlset>",
+    "",
+  ].join("\n");
