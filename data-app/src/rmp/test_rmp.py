@@ -61,5 +61,80 @@ class UpdateProfByNameTest(unittest.TestCase):
         self.assertEqual(self.update_with_results(None), (1.8, 2.5, SHARED_LINK))
 
 
+class UpdateProfWithNameVariantTest(unittest.TestCase):
+    """Ariel Ibarra Pino is listed in professor_name_variants as the kept name of Ariel Pino."""
+
+    LINK = "https://www.ratemyprofessors.com/professor/2758337"
+
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine)
+        patcher = patch("src.rmp.rmp.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        # The rating the migration moved over from the profile RMP has under the short name.
+        with self.Session() as session:
+            session.add(Professor(id=717, name="Ariel Ibarra Pino", RMP_score=3.6, RMP_diff=2.9, RMP_link=self.LINK))
+            session.commit()
+            self.prof = session.get(Professor, 717)
+
+    def update_with_results(self, results_by_name):
+        rmp = RMP()
+        rmp.SCHOOLS = rmp.SCHOOLS[:1]
+        searched = []
+
+        def search(school, name):
+            searched.append(name)
+            return results_by_name[name]
+
+        with patch.object(RMP, "get_prof_by_school_and_name", side_effect=search):
+            rmp.update_prof_by_name(self.prof)
+        with self.Session() as session:
+            prof = session.get(Professor, 717)
+            return (prof.RMP_score, prof.RMP_diff, prof.RMP_link), searched
+
+    def test_a_profile_under_the_name_without_the_middle_name_is_kept(self):
+        results = [rmp_result("Ariel", "Pino", 2758337), rmp_result("Ariel", "Hernandez")]
+
+        values, searched = self.update_with_results({"Ariel Ibarra Pino": results, "Ariel Pino": results})
+
+        self.assertEqual(values, (4.5, 3.1, self.LINK))
+        self.assertEqual(searched, ["Ariel Ibarra Pino", "Ariel Pino"])
+
+    def test_a_stored_name_in_another_letter_case_has_the_same_other_names(self):
+        with self.Session() as session:
+            session.get(Professor, 717).name = "Ariel Ibarra PINO"
+            session.commit()
+            self.prof = session.get(Professor, 717)
+        results = [rmp_result("Ariel", "Pino", 2758337)]
+
+        values, searched = self.update_with_results({"Ariel Ibarra PINO": results, "Ariel Pino": results})
+
+        self.assertEqual(values, (4.5, 3.1, self.LINK))
+        self.assertEqual(searched, ["Ariel Ibarra PINO", "Ariel Pino"])
+
+    def test_a_profile_under_the_stored_name_comes_first(self):
+        results = [rmp_result("Ariel Ibarra", "Pino", 1), rmp_result("Ariel", "Pino", 2)]
+
+        values, searched = self.update_with_results({"Ariel Ibarra Pino": results})
+
+        self.assertEqual(values, (4.5, 3.1, "https://www.ratemyprofessors.com/professor/1"))
+        self.assertEqual(searched, ["Ariel Ibarra Pino"])
+
+    def test_no_profile_under_either_name_clears_stored_values(self):
+        results = [rmp_result("Ariel", "Hernandez")]
+
+        values, _ = self.update_with_results({"Ariel Ibarra Pino": results, "Ariel Pino": results})
+
+        self.assertEqual(values, (None, None, None))
+
+    def test_failed_search_for_the_other_name_keeps_stored_values(self):
+        values, _ = self.update_with_results({"Ariel Ibarra Pino": [], "Ariel Pino": None})
+
+        self.assertEqual(values, (3.6, 2.9, self.LINK))
+
+
 if __name__ == "__main__":
     unittest.main()

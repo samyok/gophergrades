@@ -113,6 +113,15 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         self.assertEqual(Process.process_profs(["* Meixi"]), {"* Meixi": "Meixi"})
         self.assertEqual(self.professor_names(), ["Meixi"])
 
+    def test_a_name_without_its_middle_name_is_the_professor_it_is_listed_under(self):
+        Process.process_profs(["Eva Palma Zuniga", "Gloria Goodwin Raheja"])
+        names = ["EVA ZUNIGA", "Curtis Chamblee", "Gloria Raheja"]
+
+        spellings = Process.process_profs(names)
+
+        self.assertEqual(spellings, {"EVA ZUNIGA": "Eva Palma Zuniga", "Curtis Chamblee": "Curtis Ladrillo Chamblee", "Gloria Raheja": "Gloria Raheja"})
+        self.assertEqual(self.professor_names(), ["Eva Palma Zuniga", "Gloria Goodwin Raheja", "Curtis Ladrillo Chamblee", "Gloria Raheja"])
+
     def test_grades_under_two_spellings_in_one_term_are_all_kept(self):
         rows = pd.concat([class_rows("Neil McKay", 1239), class_rows("Neil Mckay", 1239)])
         rows["NAME"] = rows["NAME"].map(Process.process_profs(rows["NAME"].unique()))
