@@ -2,6 +2,7 @@ import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import PageLayout from "../components/Layout/PageLayout";
+import { reporterFromMessage } from "../lib/reporterFromMessage.mjs";
 import { sendReport } from "../lib/sendReport.mjs";
 import trackEvent from "../lib/track";
 
@@ -24,18 +25,19 @@ export default function NotFound() {
   const [email, setEmail] = useState("");
 
   useEffect(() => {
-    const onMessage = (event) => {
-      setEmail(event.data?.email ?? "unknown");
-    };
-    window.addEventListener("message", onMessage);
-    // embedded by the extension: ask it who is reporting
-    if (window.parent !== window) {
-      window.parent.postMessage({ requestEmail: true }, "*");
-    }
-
     const query = new URLSearchParams(window.location.search);
     const r = REASONS[query.get("static") ?? "default"];
     if (r) setReason(r);
+
+    // only the extension's embed knows who is reporting
+    if (window.parent === window) return undefined;
+
+    const onMessage = (event) => {
+      const reporter = reporterFromMessage(event, window.parent);
+      if (reporter) setEmail(reporter);
+    };
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ requestEmail: true }, "*");
 
     return () => window.removeEventListener("message", onMessage);
   }, []);
