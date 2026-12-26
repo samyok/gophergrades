@@ -737,8 +737,8 @@ def term_to_name(term: int):
 # Names the source files give one person in two ways, each mapped to the name that person is stored
 # under. First the names with and without a middle name: both names of a pair carry the same
 # INTERNET_ID in the files. Then the names cleaned files from before the cleaner kept first names
-# hold without the first name or with a degree in its place: the registrar file names that one
-# person for the same class sections.
+# hold without the first name or with a degree in its place: that person is the only one of that
+# surname the registrar file names for the class sections stored under the name.
 professor_name_variants = {
     "Ariel Pino": "Ariel Ibarra Pino",
     "Ayca Atabay": "Ayca Ozdogan Atabay",

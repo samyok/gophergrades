@@ -17,8 +17,10 @@ down_revision = 'b6e2f4a81d93'
 branch_labels = None
 depends_on = None
 
-# Names stored without the first name or with a degree in its place, each mapped to the name the
-# registrar files give that person for the same class sections. These are the pairs added to
+# Names stored without the first name or with a degree in its place, each mapped to the one person
+# of that surname the registrar files name for the class sections stored under it. A section the
+# registrar files give to someone of another surname says nothing about whose name this is and
+# stays where it is stored. These are the pairs added to
 # mapping.mappings.professor_name_variants with this migration, kept here so that a pair added
 # there later does not change what this migration does.
 FULL_NAMES = {
