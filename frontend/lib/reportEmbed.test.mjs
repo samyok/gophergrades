@@ -18,6 +18,14 @@ test("a missing email and source are reported as unknown", () => {
   );
 });
 
+test("the placeholder older pages send is not signed as an address", () => {
+  assert.equal(
+    reportEmbed({ url: "/nope", email: "unknown", source: "extension" })
+      .description,
+    "Reported by unknown on the extension"
+  );
+});
+
 test("a URL too long for the title is cut there and kept in the description", () => {
   const url = `/404?fbclid=${"a".repeat(300)}`;
   const { title, description } = reportEmbed(report(url));

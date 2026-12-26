@@ -65,8 +65,8 @@ chrome.storage.local.get(["cal"], (result) => {
   cal = result.cal;
   console.log(cal);
 
-  // add cards for each class
-  const classes = cal.courses;
+  // add cards for each class: its weekly meetings, then its single-date ones (e.g. exams)
+  const classes = [...cal.courses, ...(cal.additionalMeetings ?? [])];
   bundles = unifyClasses(classes);
   Object.keys(bundles).forEach((courseNum) => {
     // each bundle is one course, e.g. CSCI 2021 (lecture and lab)
@@ -88,6 +88,34 @@ const colorPicker = (name, selectedId) =>
 
 let currentColor = 1;
 
+// The day of a single-date meeting, e.g. "Thu, Feb 18". `rrToDate` puts the
+// Chicago clock time in UTC, so the day is read back in UTC.
+const SINGLE_DATE = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+const CLOCK_TIME = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+});
+
+/**
+ * The time of a meeting as the weekly ones have it, e.g. "05:00 PM - 06:30 PM".
+ * MyU writes AM/PM once for a single-date meeting ("05:00 - 06:30 PM").
+ * @param {classObj} meeting
+ * @returns {string}
+ */
+const meetingTime = (meeting) => {
+  const { rRule, dtStart, dtEnd } = meeting.calendarStrings;
+  if (rRule) return meeting.timeRange;
+  return [dtStart, dtEnd]
+    .map((time) => CLOCK_TIME.format(rrToDate(time)))
+    .join(" - ");
+};
+
 /**
  * Takes a bundle for a course, then returns a new card HTMLElement for that course
  * @param {Array<classObj>} bundle
@@ -101,17 +129,17 @@ const createCardElement = (bundle, courseNum) => {
 
   // add in details for lecture AND lab/discussion if applicable (using the bundle)
   const infoSection = bundle
-    .filter((meeting) => meeting.calendarStrings.rRule)
     .map((meeting) => {
-      const rr = new rrule.RRule(
-        rrule.RRule.parseString(meeting.calendarStrings.rRule)
-      );
+      const { rRule, dtStart } = meeting.calendarStrings;
+      const when = rRule
+        ? new rrule.RRule(rrule.RRule.parseString(rRule)).toText()
+        : `on ${SINGLE_DATE.format(rrToDate(dtStart))}`;
 
       return `<p class="event-time"><b style="font-weight: 500">${
         meeting.meetingType
-      }</b>: ${
-        meeting.timeRange
-      } ${rr.toText()} in <b style="font-weight: 400">${meeting.room}</b></p>`;
+      }</b>: ${meetingTime(meeting)} ${when} in <b style="font-weight: 400">${
+        meeting.room
+      }</b></p>`;
     })
     .join("");
   const colorId = currentColor++ % colors.event.length;
@@ -283,22 +311,26 @@ const addToGoogleCalendar = async () => {
     const prettyName = bundle[0].prettyName;
     const cardId = courseName.replace(/\s/g, "-");
 
-    // add in details for lecture AND lab/discussion if applicable (using the bundle)
-    const events = bundle.filter((meeting) => meeting.calendarStrings.rRule);
+    // weekly meetings and single-date ones (e.g. exams), as in the .ics file
+    const events = bundle;
 
     for (let j = 0; j < events.length; j++) {
       setLoadingMessage(
         `Adding classes to calendar... (${i + 1}/${classes.length})`
       );
+      // a single-date meeting (e.g. an exam) has no rRule and does not repeat
       const { rRule, exDates } = events[j].calendarStrings;
-      const recurrences = [
-        `RRULE:${rRule.replace(
-          /UNTIL=([0-9]{8}T[0-9]{6})(?!Z)/,
-          (match, until) => `UNTIL=${chicagoToUtcString(until)}`
-        )}`,
-      ];
-      if (exDates.length > 0) {
-        recurrences.push(`EXDATE;TZID=America/Chicago:${exDates.join(",")}`);
+      const recurrences = [];
+      if (rRule) {
+        recurrences.push(
+          `RRULE:${rRule.replace(
+            /UNTIL=([0-9]{8}T[0-9]{6})(?!Z)/,
+            (match, until) => `UNTIL=${chicagoToUtcString(until)}`
+          )}`
+        );
+        if (exDates.length > 0) {
+          recurrences.push(`EXDATE;TZID=America/Chicago:${exDates.join(",")}`);
+        }
       }
       const event = {
         start: {
@@ -315,10 +347,10 @@ const addToGoogleCalendar = async () => {
         },
         summary: `${courseName}: ${prettyName}`,
         description:
-          `<p><b style="font-weight: 500">${events[j].meetingType}</b>: ${events[j].timeRange} in <b style="font-weight: 400">${events[j].room}</b></p>` +
+          `<p><b style="font-weight: 500">${events[j].meetingType}</b>: ${meetingTime(events[j])} in <b style="font-weight: 400">${events[j].room}</b></p>` +
           EVENT_WATERMARK,
         colorId: (colorId + 1).toString(),
-        recurrence: recurrences,
+        ...(recurrences.length > 0 && { recurrence: recurrences }),
         location: events[j].room,
       };
 

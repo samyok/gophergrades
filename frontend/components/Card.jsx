@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/router";
 import { disabledPages } from "../lib/config";
 
+export const CARD_PADDING_X = 20;
+
 export default function Card({
   children,
   href = "",
@@ -70,7 +72,7 @@ export default function Card({
       style={{
         borderRadius: 8,
         width: "100%",
-        padding: "12px 20px",
+        padding: `12px ${CARD_PADDING_X}px`,
         position: "relative",
         textAlign: "left",
         ...summaryStyles,
