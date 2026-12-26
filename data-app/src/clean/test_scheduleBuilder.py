@@ -132,5 +132,26 @@ class FetchUnknownProfTest(unittest.TestCase):
         self.assertTrue({500, 502, 503, 504} <= set(retries.status_forcelist))
 
 
+class FormatNameTest(unittest.TestCase):
+    def test_the_first_name_is_kept_and_degrees_are_dropped(self):
+        cleaner = ScheduleBuilderCleaner()
+        names = {
+            "Thul PhD,Chelsey": "Chelsey Thul",
+            "Warren,PhD,Clinton": "Clinton Warren",
+            "Snow MD,PhD,LeAnn M": "LeAnn Snow",
+            "Sutherland PhD,LP,Roy John": "Roy Sutherland",
+            "Nelson DVM,MD,Matthew Scott": "Matthew Nelson",
+            "Gaston MSW,LICSW,Rosie": "Rosie Gaston",
+            "Washabau,VMD, PhD,Robert James": "Robert Washabau",
+            "Hilger,AIA,A Peter": "A Hilger",
+            "Avalos,Junior": "Junior Avalos",
+            "Toprak Oker,Sultan": "Sultan Toprak Oker",
+            "Mayo Jr,J.B.": "J.B. Mayo",
+            "Chang (he,his, ʻoia),David Aiona Aiona": "David Chang",
+            "Unknown Instructor": "Unknown Instructor",
+        }
+        self.assertEqual({name: cleaner.format_name(name) for name in names}, names)
+
+
 if __name__ == "__main__":
     unittest.main()

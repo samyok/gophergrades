@@ -1,6 +1,12 @@
 from abc import ABC, abstractmethod
 import pandas as pd
 from nameparser import HumanName
+from nameparser.config import Constants
+
+# The registrar writes degrees after the surname ("Gaston MSW,LICSW,Rosie"); these are the ones it
+# uses that nameparser does not know.
+NAME_CONSTANTS = Constants()
+NAME_CONSTANTS.suffix_acronyms.add("licsw", "msw", "vmd")
 
 class CleanBase(ABC):
     """Base class for data cleaning operations."""
@@ -23,15 +29,19 @@ class CleanBase(ABC):
         :param x: The name string to be formatted.
         :return: Standardized name string.
         """
-        if not x == "Unknown Instructor":
-            try:
-                name = HumanName(x)
-                name.string_format = "{first} {last}"
-                retVal = str(name)
-            except TypeError:
-                print(f"Failed to parse {x}")
-                retVal = x
-        else:
-            retVal = x
-
-        return retVal
+        if x == "Unknown Instructor":
+            return x
+        try:
+            pieces = x.split(",")
+        except AttributeError:
+            print(f"Failed to parse {x}")
+            return x
+        # Degrees between the surname and the given names ("Warren,PhD,Clinton") would be read as the first name.
+        degrees = pieces[1:-1]
+        if degrees and all(HumanName(constants=NAME_CONSTANTS).is_suffix(degree.split()) for degree in degrees):
+            x = f"{pieces[0]},{pieces[-1]}"
+        name = HumanName(x, constants=NAME_CONSTANTS)
+        if not name.last:
+            # nameparser reads a lone given name that is also a title ("Avalos,Junior") as the title of a first name.
+            return f"{name.title} {name.first}".strip()
+        return f"{name.first} {name.last}"
