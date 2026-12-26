@@ -91,8 +91,8 @@ class ClassPunctuationTest(unittest.TestCase):
             "What might be called ?merchants of life",
             "Is it fair?\nWho decides? Students debate.",
             "terms such as ?authority?? and indeed politics itself? derive from",
-            "that of ?mesti?o? in Portuguese",
-            "to be espa?ola?",
+            "that of ?pla?t? in French",
+            "to be fran?aise?",
             # The closing mark of a quoted question may be the question's own.
             "Lastly, in ?How does a unique individual develop from a single cell?, we will examine",
             "?a long quotation, far too long to be sure that both of its ends are quotation marks.?",
