@@ -21,7 +21,7 @@ import {
   StarIcon,
 } from "@chakra-ui/icons";
 import Stats from "./Stats";
-import Card from "./Card";
+import Card, { CARD_PADDING_X } from "./Card";
 import { letterToColor, RMPToColor, termToName } from "../lib/letterTo";
 import { count } from "../lib/count.mjs";
 import { byAverageGPA } from "../lib/sortDistributions.mjs";
@@ -39,10 +39,24 @@ const sortingFunctions = {
   RECENCY: (a, b) => (a.term < b.term ? 1 : -1),
 };
 
+// Phone cards are too narrow to inset a second card around the charts, so
+// per-term rows sit flush inside their parent, separated by a hairline.
+// Collapse clips its content, so there it spans the parent's padding to give
+// the term charts the same room as the parent's own.
+const flatTermsCollapseStyle = { margin: `0 -${CARD_PADDING_X}px` };
+const flatTermStyle = {
+  padding: "12px 0 0",
+  background: "none",
+  boxShadow: "none",
+  borderRadius: 0,
+  borderTop: "1px solid rgba(111, 19, 29, 0.1)",
+};
+
 const SingleDistribution = ({
   dist,
   isMobile,
   isStatic,
+  isTerm = false,
   isInsideFocusableCard = false,
   isParentCardFocused = false,
 }) => {
@@ -82,6 +96,7 @@ const SingleDistribution = ({
         isSummary={dist.isSummary}
         href={href}
         isStatic={isStatic}
+        style={isTerm && isMobile ? flatTermStyle : undefined}
         onFocus={(event) => setHasKeyboardFocus(isKeyboardFocus(event))}
         onBlur={() => setHasKeyboardFocus(false)}
         onKeyDown={(event) =>
@@ -218,8 +233,17 @@ const SingleDistribution = ({
           </VStack>
         </HStack>
         {hasTermRows(dist, isStatic) && (
-          <Collapse in={isOpen} animateOpacity>
-            <VStack spacing={3} p={2} pt={3}>
+          <Collapse
+            in={isOpen}
+            animateOpacity
+            style={isMobile ? flatTermsCollapseStyle : undefined}
+          >
+            <VStack
+              spacing={3}
+              px={isMobile ? `${CARD_PADDING_X}px` : 2}
+              pt={3}
+              pb={2}
+            >
               {dist.terms?.sort(sortingFunctions.RECENCY).map((term) => (
                 <SingleDistribution
                   key={term.term}
@@ -231,6 +255,7 @@ const SingleDistribution = ({
                   }}
                   isMobile={isMobile}
                   isStatic={isStatic}
+                  isTerm
                   isInsideFocusableCard={
                     isFocusableCard || isInsideFocusableCard
                   }
@@ -241,17 +266,27 @@ const SingleDistribution = ({
           </Collapse>
         )}
       </Card>
-      {!isMobile && hasTermRows(dist, isStatic) && (
+      {hasTermRows(dist, isStatic) && (
         <IconButton
           pos={"absolute"}
           size={"xs"}
-          top={"35.5px"}
+          // Phone titles often wrap, so there the chevron sits beside the
+          // title's first line instead of the subtitle below it.
+          top={isMobile ? "13.5px" : "35.5px"}
           left={"1px"}
           aria-label={"toggle dropdown"}
+          aria-expanded={isOpen}
           variant={"ghost"}
           colorScheme={"blackAlpha"}
           rounded={"full"}
           onClick={onToggle}
+          // Keeps the 24px chevron but gives touch a 34x44px target. It does
+          // not grow right, where it would take taps meant for the card link.
+          _before={
+            isMobile
+              ? { content: '""', pos: "absolute", inset: "-10px 0 -10px -10px" }
+              : undefined
+          }
         >
           {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
         </IconButton>
