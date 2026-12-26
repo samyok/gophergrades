@@ -300,9 +300,28 @@ test("an instructor is found by a name typed without the middle name", async () 
     "Sarah Wojnicki Smith",
   ]);
   assert.deepEqual(await instructorNames("Curtis Chamblee"), [
-    "Curtis Chamblee",
     "Curtis Ladrillo Chamblee",
   ]);
+});
+
+// These were two instructors each until the one without the middle name was
+// merged into the other, so the short name has to keep finding them.
+test("a merged instructor is found by the name that was merged away", async () => {
+  const keptNames = {
+    "Ariel Pino": "Ariel Ibarra Pino",
+    "Eunha Wood": "Eunha Jeong Wood",
+    "Laura de Oliveira": "Laura Batista de Oliveira",
+    "Vanessa Gonzalez": "Vanessa R. Gonzalez",
+  };
+  await Promise.all(
+    Object.entries(keptNames).map(async ([mergedName, keptName]) => {
+      assert.ok(
+        (await instructorNames(mergedName)).includes(keptName),
+        `${mergedName} finds ${keptName}`
+      );
+    })
+  );
+  assert.deepEqual(await instructorNames("Eunha Wood"), ["Eunha Jeong Wood"]);
 });
 
 test("an instructor is found by the words of a name in any order", async () => {
@@ -319,7 +338,6 @@ test("an instructor is found by the words of a name in any order", async () => {
 
 test("every typed word has to start a word of an instructor's name", async () => {
   assert.deepEqual(await instructorNames("Curt Cham"), [
-    "Curtis Chamblee",
     "Curtis Ladrillo Chamblee",
   ]);
   assert.deepEqual(await instructorNames("may yang"), ["May Lee-Yang"]);
