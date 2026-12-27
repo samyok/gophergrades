@@ -10,11 +10,14 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toClassCodeWords,
+  toClassWords,
   toDistinctWords,
   toInstructorSearchText,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withoutRepeatedWord,
   withStraightApostrophes,
   withoutInvisibleCharacters,
   withoutSpaces,
@@ -69,7 +72,8 @@ const instructorNames = async (text) => {
   return rows.map((row) => row.name);
 };
 
-const classNames = async (text) => {
+const classNames = async (search) => {
+  const text = withoutRepeatedWord(search);
   const typed = withoutSpaces(toPlainText(text));
   const rows = await query(CLASS_SEARCH_SQL, {
     $search: `%${typed}%`,
@@ -77,6 +81,10 @@ const classNames = async (text) => {
     $class_search: `%${toClassSearchText(typed)}%`,
     $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
+    $word_searches: JSON.stringify(
+      toClassWords(toPlainText(text)).map((word) => `%${word}%`)
+    ),
+    $code_words: JSON.stringify(toClassCodeWords(toPlainText(text))),
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
   });
   return rows.map((row) => row.class_name);
@@ -530,4 +538,145 @@ test("a name typed with its apostrophe still shows those names first", async () 
 test("a search of only punctuation finds no instructor", async () => {
   assert.deepEqual(await instructorNames("."), []);
   assert.deepEqual(await instructorNames("', ."), []);
+});
+
+test("a class is found by the words of its title, shortened or apart", async () => {
+  // PSY 1001 is "Introduction to Psychology".
+  assert.equal((await classNames("intro to psych"))[0], "PSY 1001");
+  // CSCI 4041 is "Algorithms and Data Structures".
+  assert.equal(
+    (await classNames("data structures algorithms"))[0],
+    "CSCI 4041"
+  );
+  // CSCI 1913 is "Introduction to Algorithms, Data Structures, and Program
+  // Development".
+  assert.deepEqual(await classNames("intro algorithms, program development"), [
+    "CSCI 1913",
+  ]);
+});
+
+test("every typed word has to start a word of a class title", async () => {
+  // "Calculus" holds "us", and no title has a word that starts with "zzz".
+  assert.deepEqual(await classNames("calculus us zzz"), []);
+  assert.ok(!(await classNames("structures ata")).includes("CSCI 4041"));
+});
+
+test("a word after punctuation starts a word of a title", async () => {
+  // "Regulatory Management in Long-Term Care"
+  assert.ok((await classNames("term care regulatory")).includes("PUBH 7587"));
+  // "Business Associations/Corporations"
+  assert.ok((await classNames("corporations business")).includes("LAW 6051"));
+  // "Geographical Information Systems (GIS) for Natural Resources"
+  assert.ok((await classNames("gis natural resources")).includes("FNRM 3131"));
+  // HIST 3436 ends in "History:Historical Fiction" and POL 4492 holds
+  // "(In)Justice", without a space before the word.
+  assert.ok((await classNames("fighting historical")).includes("HIST 3436"));
+  assert.ok((await classNames("justice latin")).includes("POL 4492"));
+  // AFRO 3120 is stored as "'Race' in Brazil & Latin America".
+  assert.ok((await classNames("race brazil")).length > 0);
+  assert.deepEqual(
+    await classNames("'race' brazil"),
+    await classNames("race brazil")
+  );
+  // A period typed at the end of a shortened word is not part of it.
+  assert.equal((await classNames("Intro. Psych."))[0], "PSY 1001");
+  // 'Immigration Law: Asylum, Removal, and "Crimmigration"'
+  assert.deepEqual(await classNames("crimmigration asylum"), ["LAW 6872"]);
+});
+
+test("classes holding the search as typed stay ahead of those with its words", async () => {
+  const names = await classNames("world history");
+  // The three titles that hold "World History", in the order they had.
+  assert.deepEqual(names.slice(0, 3), ["HIST 1011W", "HIST 3413", "AFRO 3103"]);
+  // "Global History of World War II" holds the words apart.
+  assert.ok(names.indexOf("HIST 1362") > 2);
+});
+
+test("a search of one word still finds it anywhere in a title", async () => {
+  assert.ok((await classNames("ructures")).includes("CSCI 4041"));
+});
+
+test("a hyphen typed between two words finds them apart in a title", async () => {
+  // CEGE 1101 is stored with "Geo- Engineering".
+  assert.ok(
+    (await classNames("geo-engineering society")).includes("CEGE 1101")
+  );
+});
+
+test("a class is found by its code with words of its title", async () => {
+  assert.deepEqual(await classNames("CSCI 4041 algorithms data"), [
+    "CSCI 4041",
+  ]);
+  assert.equal((await classNames("psy intro"))[0], "PSY 1001");
+  assert.deepEqual(await classNames("csci4041 data"), ["CSCI 4041"]);
+  // The "w" of "writing" does not make the code that of JOUR 3101W.
+  assert.deepEqual(await classNames("JOUR 3101 writing reporting"), [
+    "JOUR 3101",
+  ]);
+  // A code typed alone still shows the classes it showed, in their order.
+  assert.deepEqual((await classNames("csci 4041")).slice(0, 1), ["CSCI 4041"]);
+});
+
+test("a code is found among the words of a search wherever it is typed", async () => {
+  // LAW 3050 is "Law of Business Organizations".
+  assert.deepEqual(await classNames("law business LAW 3050"), ["LAW 3050"]);
+  // JOUR 3101W is "Introductory News Writing and Reporting".
+  assert.equal((await classNames("JOUR 3101 W reporting"))[0], "JOUR 3101W");
+});
+
+test("a code is found next to a word of the title that it starts", async () => {
+  // "psy" starts "psychology" and "w" starts "writing".
+  assert.deepEqual(await classNames("psy 1001 psychology"), ["PSY 1001"]);
+  assert.equal((await classNames("jour 3101 w writing"))[0], "JOUR 3101W");
+});
+
+test("a word typed twice finds what it finds typed once", async () => {
+  assert.deepEqual(toClassWords("intro, Intro"), ["intro"]);
+  assert.ok((await classNames("intro, intro")).includes("PSY 1001"));
+  // "Precalculus" holds "calculus" without starting with it.
+  assert.deepEqual(
+    await classNames("Calculus  calculus"),
+    await classNames("Calculus")
+  );
+  assert.deepEqual(await classNames("csci CSCI"), await classNames("csci"));
+  assert.deepEqual(
+    await classNames("psych intro to intro psych"),
+    await classNames("psych intro to")
+  );
+});
+
+test("a search is still found as it is typed", async () => {
+  // CSCI 1113 is "Introduction to C/C++ Programming for Scientists and
+  // Engineers", and HORT 4113 "The Edible Garden: Garden Design & Management".
+  assert.ok((await classNames("C/C")).includes("CSCI 1113"));
+  assert.equal((await classNames("Garden: Garden"))[0], "HORT 4113");
+  // HIST 3419 has a word that starts with "u" and one with "s", but no "U.S.".
+  assert.ok(!(await classNames("U.S. history")).includes("HIST 3419"));
+});
+
+test("no typed word is left out of a search of many words", async () => {
+  // A word that starts another typed word finds nothing more.
+  assert.deepEqual(toClassWords("in intro to psych ps"), [
+    "intro",
+    "to",
+    "psych",
+  ]);
+  const title =
+    "Introduction to Algorithms, Data Structures, and Program Development";
+  assert.deepEqual(await classNames(`${title} ${title} csci 1913`), [
+    "CSCI 1913",
+  ]);
+  const starts = Array.from("introduction", (_, index) =>
+    "introduction".slice(0, index + 1)
+  );
+  assert.deepEqual(
+    await classNames(`${starts.join(" ")} algorithms program ${title}`),
+    ["CSCI 1913"]
+  );
+  assert.deepEqual(await classNames(`${starts.join(" ")} ${title} zzz`), []);
+  // Words longer in all than a class can be cannot each start one of its words.
+  const words = Array.from({ length: 100 }, (_, index) => `${index}w`);
+  assert.deepEqual(toClassWords(words.join(" ")), []);
+  assert.deepEqual(await classNames(`intro psych ${words.join(" ")}`), []);
+  assert.deepEqual(toClassWords(`intro ${"a".repeat(300)}`), []);
 });
