@@ -2,8 +2,6 @@
 
 EVENT_WATERMARK =
   "<p>This event was created using the GopherGrades extension! Download at <a href='https://umn.lol'>umn.lol</a>.</p>";
-DASHBOARD_URL = "https://dash.umn.lol/api/send";
-DASHBOARD_ID = "22f6733b-ad28-4934-a703-1c1ea4c0e4fc";
 
 // #############################################################
 // figure out the canonical/proper way to import these:
@@ -223,28 +221,6 @@ const googleApi = async (url, token, body, method = "POST") => {
   return response.json();
 };
 
-const trackEvent = (name, data = {}) => {
-  fetch(DASHBOARD_URL, {
-    method: "POST",
-    body: JSON.stringify({
-      payload: {
-        hostname: window.location.hostname,
-        language: navigator.language,
-        referrer: document.referrer,
-        screen: `${window.screen.width}x${window.screen.height}`,
-        title: document.title,
-        url: window.location.pathname,
-        website: DASHBOARD_ID,
-        name: name,
-        data: {
-          foo: "bar",
-        },
-      },
-      type: "event",
-    }),
-  });
-};
-
 const addToGoogleCalendar = async () => {
   const token = await getCalendarToken();
   document.querySelector("#initial-screen").classList.add("hidden");
@@ -350,9 +326,6 @@ const addToGoogleCalendar = async () => {
 };
 
 document.querySelector("#add").addEventListener("click", async (e) => {
-  trackEvent("ext:adding_to_calendar", {
-    bundles: bundles,
-  });
   const errorMessage = document.querySelector("#add-error");
   errorMessage.classList.add("hidden");
   try {
