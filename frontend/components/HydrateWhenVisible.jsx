@@ -15,23 +15,24 @@ const ROOT_MARGIN = "100% 0px";
  */
 export default function HydrateWhenVisible({ children }) {
   const ref = useRef(null);
-  const { asPath } = useRouter();
-  const serverPath = useRef(asPath);
-  const [isVisible, setIsVisible] = useState(isServer);
-  // The kept HTML belongs to the page the server sent: once the route changes,
-  // a wrapper reused by the next page must render that page's data.
-  const isHydrated = isVisible || asPath !== serverPath.current;
+  const path = useRouter().asPath.split(/[?#]/)[0];
+  const [serverPath] = useState(path);
+  const [isHydrated, setIsHydrated] = useState(isServer);
+
+  // The kept HTML belongs to the page the server sent: a wrapper the next page
+  // reuses must render that page's data, and keep rendering from then on.
+  if (!isHydrated && path !== serverPath) setIsHydrated(true);
 
   // On a client-side navigation there is no server HTML to keep.
   useIsomorphicLayoutEffect(() => {
-    if (!ref.current.hasChildNodes()) setIsVisible(true);
+    if (!ref.current.hasChildNodes()) setIsHydrated(true);
   }, []);
 
   useEffect(() => {
     if (isHydrated) return undefined;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setIsVisible(true);
+        if (entries.some((entry) => entry.isIntersecting)) setIsHydrated(true);
       },
       { rootMargin: ROOT_MARGIN }
     );
