@@ -1,4 +1,5 @@
 import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
+import NextLink from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import PageLayout from "../components/Layout/PageLayout";
@@ -16,6 +17,10 @@ const REASONS = {
   all: "No data for this course. It may be new or recently renamed.",
   default: "No GopherGrades data here :(",
 };
+
+// The extension's embeds are 110px or 200px tall. Matching their height, not
+// `window.parent`, gives the first paint the right layout.
+const EMBED = "@media (max-height: 200px)";
 
 export default function NotFound() {
   const router = useRouter();
@@ -60,44 +65,90 @@ export default function NotFound() {
       <Flex
         position={"fixed"}
         inset={0}
-        px={2}
+        px={[4, 5, 10]}
         overflowY={"auto"}
-        background={"rgba(255,255,255,0.8)"}
+        sx={{ [EMBED]: { px: 2, background: "rgba(255,255,255,0.8)" } }}
       >
         <Flex
           flex={1}
           my={"auto"}
-          direction={["column", "row"]}
-          justifyContent={"space-between"}
-          alignItems={["stretch", "center"]}
-          gap={[3, 4]}
+          py={8}
+          direction={"column"}
+          alignItems={"center"}
+          textAlign={"center"}
+          gap={8}
+          sx={{
+            [EMBED]: {
+              py: 0,
+              flexDirection: ["column", "row"],
+              justifyContent: "space-between",
+              alignItems: ["stretch", "center"],
+              textAlign: "left",
+              gap: [3, 4],
+            },
+          }}
         >
           <Box>
-            <Heading as={"h1"} mb={1} fontSize={"lg"}>
+            <Heading
+              as={"h1"}
+              mb={4}
+              maxW={"900px"}
+              fontSize={["3xl", "5xl", "6xl"]}
+              sx={{
+                textWrap: "balance",
+                [EMBED]: {
+                  mb: 1,
+                  maxW: "none",
+                  fontSize: "lg",
+                  textWrap: "wrap",
+                },
+              }}
+            >
               {reason}
             </Heading>
             {status === "failed" ? (
-              <Text fontSize={"sm"} color={"red.600"} role={"alert"}>
+              <Text
+                sx={{ [EMBED]: { fontSize: "sm" } }}
+                color={"red.600"}
+                role={"alert"}
+              >
                 We couldn&apos;t send your report. Please try again.
               </Text>
             ) : (
-              <Text fontSize={"sm"}>
+              <Text sx={{ [EMBED]: { fontSize: "sm" } }}>
                 Please click the report button if this is a mistake, and
                 we&apos;ll be pinged on Discord.
               </Text>
             )}
           </Box>
-          <Button
-            width={["100%", "150px"]}
+          <Flex
+            direction={["column", "row"]}
+            width={["100%", "auto"]}
             flexShrink={0}
-            isLoading={status === "sending"}
-            variant={status === "sent" ? "solid" : "outline"}
-            colorScheme={"red"}
-            disabled={status === "sent"}
-            onClick={onClick}
+            gap={3}
           >
-            {BUTTON_LABELS[status] ?? "Report"}
-          </Button>
+            <Button
+              as={NextLink}
+              href={"/"}
+              width={["100%", "150px"]}
+              variant={"outline"}
+              colorScheme={"blackAlpha"}
+              color={"rgb(91, 0, 19)"}
+              sx={{ [EMBED]: { display: "none" } }}
+            >
+              Search grades
+            </Button>
+            <Button
+              width={["100%", "150px"]}
+              isLoading={status === "sending"}
+              variant={status === "sent" ? "solid" : "outline"}
+              colorScheme={"red"}
+              disabled={status === "sent"}
+              onClick={onClick}
+            >
+              {BUTTON_LABELS[status] ?? "Report"}
+            </Button>
+          </Flex>
         </Flex>
       </Flex>
     </PageLayout>
