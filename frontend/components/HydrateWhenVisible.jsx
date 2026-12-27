@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/router";
 
 const isServer = typeof window === "undefined";
 const useIsomorphicLayoutEffect = isServer ? useEffect : useLayoutEffect;
@@ -14,18 +15,23 @@ const ROOT_MARGIN = "100% 0px";
  */
 export default function HydrateWhenVisible({ children }) {
   const ref = useRef(null);
-  const [isHydrated, setIsHydrated] = useState(isServer);
+  const { asPath } = useRouter();
+  const serverPath = useRef(asPath);
+  const [isVisible, setIsVisible] = useState(isServer);
+  // The kept HTML belongs to the page the server sent: once the route changes,
+  // a wrapper reused by the next page must render that page's data.
+  const isHydrated = isVisible || asPath !== serverPath.current;
 
   // On a client-side navigation there is no server HTML to keep.
   useIsomorphicLayoutEffect(() => {
-    if (!ref.current.hasChildNodes()) setIsHydrated(true);
+    if (!ref.current.hasChildNodes()) setIsVisible(true);
   }, []);
 
   useEffect(() => {
     if (isHydrated) return undefined;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setIsHydrated(true);
+        if (entries.some((entry) => entry.isIntersecting)) setIsVisible(true);
       },
       { rootMargin: ROOT_MARGIN }
     );
