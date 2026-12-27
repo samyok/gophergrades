@@ -53,6 +53,7 @@ if __name__ == "__main__":
             try:
                 Process.process_dept(x)
             except ValueError as e:
+                hasError = True
                 missingDepts.append(x)
 
         if len(missingDepts) > 0:
