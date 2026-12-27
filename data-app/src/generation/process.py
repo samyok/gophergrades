@@ -2,6 +2,7 @@ import re
 import unicodedata
 
 import pandas as pd
+from sqlalchemy import text
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
 from collections import Counter
 from collections.abc import Iterable
@@ -27,11 +28,12 @@ class Process:
         Stores the grades of every term in `df` that the database has no grades for yet.
         A term is stored whole or not at all, so a term cut short by a run that stopped is loaded by the next run.
         """
-        with Session() as session:
-            stored_terms = {term for (term,) in session.query(TermDistribution.term).distinct()}
-        new_rows = df[~df["TERM"].isin(stored_terms)]
-        for _, term_rows in new_rows.groupby("TERM"):
+        for term, term_rows in df.groupby("TERM"):
             with Session() as session, session.begin():
+                # Takes the write lock before looking, so an import running at the same time cannot store the term in between.
+                session.execute(text("BEGIN IMMEDIATE"))
+                if session.query(TermDistribution).filter(TermDistribution.term == int(term)).first():
+                    continue
                 for _, class_rows in term_rows.groupby(["NAME", "FULL_NAME", "CAMPUS"]):
                     Process.process_dist(class_rows, session)
 
@@ -75,10 +77,6 @@ class Process:
         class_dist = session.query(ClassDistribution).filter(and_(ClassDistribution.dept_abbr == dept_abbr, ClassDistribution.course_num == catalog_num, ClassDistribution.campus == campus)).first()
         # dept = session.query(DepartmentDistribution).filter(and_(DepartmentDistribution.dept_abbr == dept_abbr, DepartmentDistribution.campus == campus)).first()
         prof = session.query(Professor).filter(Professor.name == prof_name).first() or session.query(Professor).filter(Professor.name == "Unknown Instructor").first()
-        dist = class_dist and session.query(Distribution).filter(Distribution.class_id == class_dist.id, Distribution.professor_id == prof.id).first()
-        if dist and session.query(TermDistribution).filter(TermDistribution.term == term, TermDistribution.dist_id == dist.id).first():
-            return
-
         if class_dist == None:
             class_dist = ClassDistribution(campus=campus,dept_abbr=dept_abbr,course_num=catalog_num,class_desc=class_descr,total_students=num_students,total_grades=grade_hash)
             session.add(class_dist)
@@ -89,6 +87,8 @@ class Process:
             class_dist.total_students += num_students
             print(f"[DIST Update] Updated Class Distribution {class_dist.dept_abbr} {class_dist.course_num}")
 
+        dist = session.query(Distribution).filter(Distribution.class_id == class_dist.id, Distribution.professor_id == prof.id).first()
+        
         if dist == None:
             dist = Distribution(class_id = class_dist.id, professor_id = prof.id)
             session.add(dist)
@@ -97,7 +97,6 @@ class Process:
 
         term_dist = TermDistribution(students=num_students,grades=grade_hash,dist_id=dist.id, term=int(term))
         session.add(term_dist)
-        session.flush()
         print(f"[TERM DIST Create] Added Term Distribution for {prof.name}'s {class_dist.dept_abbr} {class_dist.course_num} for {term_to_name(term)} with {term_dist.students} students.")
 
     @staticmethod
