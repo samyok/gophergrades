@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words
-from mapping.mappings import professor_name_variants
+from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
 SHIPPED_DATABASE = Path(__file__).parent.parent.parent / "ProcessedData.db"
@@ -542,6 +542,107 @@ class MergeProfessorsSplitByMiddleNameTest(unittest.TestCase):
             self.assertEqual(session.query(TermDistribution).count(), 8)
 
 
+class KeepCorrectionsMadeInTheDatabaseTest(unittest.TestCase):
+    MIGRATION = "e5a9c2d7f416_keep_corrections_made_in_the_database.py"
+
+    def test_the_departments_are_added_once_and_others_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            session.add_all(
+                [
+                    DepartmentDistribution(campus="UMNMO", dept_abbr="FREN", dept_name="French"),
+                    DepartmentDistribution(campus="UMNMO", dept_abbr="GER", dept_name="German"),
+                    DepartmentDistribution(campus="UMNTC", dept_abbr="DNCE", dept_name="Dance"),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = sorted((dept.campus, dept.dept_abbr, dept.dept_name) for dept in session.query(DepartmentDistribution))
+        self.assertEqual(
+            stored,
+            [("UMNMO", "DNCE", "Dance"), ("UMNMO", "FREN", "French"), ("UMNMO", "GER", "German"), ("UMNTC", "DNCE", "Dance")],
+        )
+
+    def test_names_as_the_source_files_spell_them_become_the_corrected_names(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(course_num):
+            return ClassDistribution(campus="UMNTC", dept_abbr="CSCI", course_num=course_num, class_desc="Computing", total_students=0, total_grades={})
+
+        def taught(class_dist, terms):
+            return Distribution(
+                classdist=class_dist,
+                term_dists=[TermDistribution(term=term, students=sum(grades.values()), grades=grades) for term, grades in terms.items()],
+            )
+
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="CSCI", dept_name="Computer Science"))
+            shared, other = new_class("1133"), new_class("5801")
+            session.add_all(
+                [
+                    Professor(id=1, name="Challou", RMP_score=4.5, RMP_diff=2.0, RMP_link="challou", dists=[taught(shared, {1179: {"A": 10}, 1229: {"A": 2}})]),
+                    Professor(id=2, name="Dan Challou", dists=[taught(shared, {1229: {"A": 7, "B": 1}})]),
+                    # The corrected name is not stored yet, so the row is renamed.
+                    Professor(id=3, name="John Lapine", dists=[taught(other, {1229: {"A": 4}})]),
+                    # Already corrected: only the flattened spelling joins it.
+                    Professor(id=4, name="McKinley Green", dists=[taught(other, {1215: {"A": 5}})]),
+                    Professor(id=5, name="Mckinley Green", dists=[taught(other, {1203: {"B": 6}})]),
+                    Professor(id=6, name="Unknown Instructor", dists=[taught(shared, {1203: {"A": 20}})]),
+                    Professor(id=7, name="Nick Biondich", RMP_score=3.0, RMP_diff=3.0, RMP_link="biondich", dists=[taught(shared, {1203: {"A": 3, "B": 1}}), taught(other, {1209: {"A": 8}})]),
+                    # Not corrected: another person.
+                    Professor(id=8, name="Chelli Smith", dists=[taught(other, {1213: {"A": 9}})]),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            professors = {
+                prof.id: (
+                    prof.name,
+                    prof.RMP_link,
+                    {
+                        dist.classdist.course_num: {term_dist.term: (term_dist.students, term_dist.grades) for term_dist in dist.term_dists}
+                        for dist in prof.dists
+                    },
+                )
+                for prof in session.query(Professor)
+            }
+        self.assertEqual(
+            professors,
+            {
+                2: ("Dan Challou", "challou", {"1133": {1179: (10, {"A": 10}), 1229: (10, {"A": 9, "B": 1})}}),
+                3: ("John LaPine", None, {"5801": {1229: (4, {"A": 4})}}),
+                4: ("McKinley Green", None, {"5801": {1215: (5, {"A": 5}), 1203: (6, {"B": 6})}}),
+                6: ("Unknown Instructor", None, {"1133": {1203: (24, {"A": 23, "B": 1})}, "5801": {1209: (8, {"A": 8})}}),
+                8: ("Chelli Smith", None, {"5801": {1213: (9, {"A": 9})}}),
+            },
+        )
+
+    def test_grades_of_a_removed_instructor_are_kept_when_no_unknown_instructor_is_stored(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="ENGW", dept_name="English: Creative Writing"))
+            class_dist = ClassDistribution(campus="UMNTC", dept_abbr="ENGW", course_num="1102", class_desc="Fiction", total_students=0, total_grades={})
+            dist = Distribution(classdist=class_dist, term_dists=[TermDistribution(term=1203, students=12, grades={"A": 12})])
+            session.add(Professor(name="Chelli Riddiough", RMP_link="riddiough", dists=[dist]))
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            prof = session.query(Professor).one()
+            self.assertEqual((prof.name, prof.RMP_link), ("Unknown Instructor", None))
+            self.assertEqual([(term_dist.term, term_dist.students) for dist in prof.dists for term_dist in dist.term_dists], [(1203, 12)])
+
+
 class GiveSurnameOnlyProfessorsTheirFirstNameTest(unittest.TestCase):
     def test_the_listed_names_become_the_full_name_with_every_term(self):
         engine = create_engine("sqlite://")
@@ -612,6 +713,21 @@ class ShippedDatabaseTest(unittest.TestCase):
         self.assertEqual([variant for variant in professor_name_variants if variant.casefold() in stored], [])
         self.assertEqual([kept_name for kept_name in professor_name_variants.values() if kept_name.casefold() not in stored], [])
 
+
+    def test_no_corrected_name_is_stored_as_the_source_files_spell_it(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {name for (name,) in connection.execute("SELECT name FROM professor")}
+
+        self.assertEqual([name for name in professor_name_corrections if name in stored], [])
+        self.assertEqual([name for name in professor_name_corrections.values() if name not in stored], [])
+
+    def test_every_class_has_a_department_the_import_knows(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            of_classes = set(connection.execute("SELECT DISTINCT campus, dept_abbr FROM classdistribution"))
+            stored = set(connection.execute("SELECT campus, dept_abbr FROM departmentdistribution"))
+
+        self.assertEqual(sorted(of_classes - stored), [])
+        self.assertEqual(sorted(dept for dept in of_classes if dept[1] not in dept_mapping.get(dept[0], {})), [])
 
     def test_no_listed_word_is_stored_with_its_question_mark(self):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
