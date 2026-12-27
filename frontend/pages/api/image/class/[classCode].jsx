@@ -3,7 +3,11 @@ import { classImageTitle } from "../../../../lib/classImageTitle";
 import { gpaSummary } from "../../../../lib/gpa.mjs";
 import Stats from "../../../../components/Stats";
 import { DATA_CACHE_CONTROL } from "../../../../lib/cacheControl.mjs";
-import { fetchPreviewData } from "../../../../lib/previewData.mjs";
+import {
+  fetchPreviewData,
+  previewDataUrl,
+} from "../../../../lib/previewData.mjs";
+import { isClassCode } from "../../../../lib/previewIds.mjs";
 
 export const config = {
   runtime: "edge",
@@ -21,9 +25,9 @@ export default async function handler(req) {
 
   if (!classCode) return null;
 
-  const classData = await fetchPreviewData(
-    new URL(`/api/class/${classCode}`, req.url)
-  );
+  const classData =
+    isClassCode(classCode) &&
+    (await fetchPreviewData(previewDataUrl("class", classCode, req.url)));
 
   if (!classData) return new Response("Class not found", { status: 404 });
 

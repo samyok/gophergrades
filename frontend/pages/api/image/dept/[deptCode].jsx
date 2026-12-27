@@ -2,7 +2,11 @@ import { ImageResponse } from "@vercel/og";
 import { gpaSummary, sumGrades } from "../../../../lib/gpa.mjs";
 import Stats from "../../../../components/Stats";
 import { DATA_CACHE_CONTROL } from "../../../../lib/cacheControl.mjs";
-import { fetchPreviewData } from "../../../../lib/previewData.mjs";
+import {
+  fetchPreviewData,
+  previewDataUrl,
+} from "../../../../lib/previewData.mjs";
+import { isDeptCode } from "../../../../lib/previewIds.mjs";
 
 export const config = {
   runtime: "edge",
@@ -20,9 +24,9 @@ export default async function handler(req) {
 
   if (!deptCode) return null;
 
-  const deptData = await fetchPreviewData(
-    new URL(`/api/dept/${deptCode}`, req.url)
-  );
+  const deptData =
+    isDeptCode(deptCode) &&
+    (await fetchPreviewData(previewDataUrl("dept", deptCode, req.url)));
 
   if (!deptData) return new Response("Department not found", { status: 404 });
 
