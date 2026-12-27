@@ -89,8 +89,8 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         }
         kept = [
             "Linda de Jong", "Jennifer van de Ligt", "Sandra van den Bosse", "Eva von Dassow", "Sarah da Silva Benevenute",
-            "MA Healy", "Larson DDS", "LICSW Presslein MSW", "Snow MD", "III Berini", "IV Thomas", "FNU Zeenat", "AIA Hilger",
-            "AK Wright", "EK Lu", "CJ Sinner", "J.B. Mayo", "MT MT", "PharmD Berkner", "Neil McKay", "Amanda Mccann",
+            "MA Healy", "MPH Taneja", "RN Alexander", "DNP Moore", "III Evans", "II Woods", "FNU Zeenat", "JD Erickson",
+            "AK Wright", "EK Lu", "CJ Sinner", "J.B. Mayo", "MT MT", "PharmD Swanoski", "Neil McKay", "Amanda Mccann",
             "Robert delMas", "Chang'aa Mweti", "Frederick Bw'ombongi", "'t Hooft", "Ru-yu Lai", "Unknown Instructor",
         ]
 
