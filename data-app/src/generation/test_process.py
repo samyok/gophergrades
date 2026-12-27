@@ -1,3 +1,6 @@
+import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -223,6 +226,43 @@ class InterruptedTermTest(unittest.TestCase):
         Process.process_new_terms(self.rows)
 
         self.assertEqual(self.stored(), ({"Ada Ames": 12, "Bo Berg": 12, "Cy Cole": 12}, 36))
+
+
+class OverlappingImportTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        engine = create_engine(f"sqlite:///{folder.name}/grades.db")
+        self.addCleanup(engine.dispose)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine, autoflush=False)
+        patcher = patch("src.generation.process.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        with self.Session() as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="DAKO", dept_name="Dakota"))
+            session.commit()
+        self.rows = pd.concat([class_rows(name, 1263) for name in ["Ada Ames", "Bo Berg"]])
+        self.rows["NAME"] = self.rows["NAME"].map(Process.process_profs(self.rows["NAME"].unique()))
+
+    def test_a_term_being_loaded_by_another_import_is_not_stored_twice(self):
+        process_dist = Process.process_dist
+        second_import = threading.Thread(target=Process.process_new_terms, args=(self.rows,))
+
+        def start_a_second_import_midway(class_rows, *args):
+            process_dist(class_rows, *args)
+            if not second_import.ident:
+                second_import.start()
+                time.sleep(0.5)
+
+        with patch.object(Process, "process_dist", start_a_second_import_midway):
+            Process.process_new_terms(self.rows)
+            second_import.join()
+
+        with self.Session() as session:
+            self.assertEqual(session.query(ClassDistribution).one().total_students, 24)
+            self.assertEqual(session.query(TermDistribution).count(), 2)
 
 
 class DepartmentTest(unittest.TestCase):

@@ -436,7 +436,8 @@ class DepartmentDistribution(Base):
         return retVal
 
 
-engine = create_engine("sqlite:///../ProcessedData.db",echo=False,future=True)
+# An import waits up to ten minutes for another to finish storing a term, which takes about half a minute.
+engine = create_engine("sqlite:///../ProcessedData.db",echo=False,future=True,connect_args={"timeout": 600})
 if __name__ == "__main__":
     Base.metadata.drop_all(engine)
 Base.metadata.create_all(engine)

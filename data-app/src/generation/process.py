@@ -2,6 +2,7 @@ import re
 import unicodedata
 
 import pandas as pd
+from sqlalchemy import text
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
 from collections import Counter
 from collections.abc import Iterable
@@ -28,6 +29,8 @@ class Process:
         """
         for term, term_rows in df.groupby("TERM"):
             with Session() as session, session.begin():
+                # Takes the write lock before looking, so an import running at the same time cannot store the term in between.
+                session.execute(text("BEGIN IMMEDIATE"))
                 if session.query(TermDistribution).filter(TermDistribution.term == int(term)).first():
                     continue
                 for _, class_rows in term_rows.groupby(["NAME", "FULL_NAME", "CAMPUS"]):
