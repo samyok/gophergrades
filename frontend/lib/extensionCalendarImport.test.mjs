@@ -335,8 +335,8 @@ const chicagoClock = (utc) =>
     .replace(/[-:]/g, "")
     .replace(" ", "T");
 
-// Every meeting a recurrence produces, as Chicago clock times. The .ics file
-// holds clock times only; Google is sent a UTC UNTIL and Chicago EXDATEs.
+// Every meeting a recurrence produces, as Chicago clock times. Google and the
+// .ics file both get a UTC UNTIL and Chicago EXDATEs.
 const meetings = (dtStart, recurrenceLines) =>
   rrulestr(
     [`DTSTART:${dtStart}`, ...recurrenceLines]
@@ -400,7 +400,10 @@ Object.entries(SCHEDULES).forEach(([name, { exDate, ...schedule }]) =>
     });
     const [{ recurrence }] = events;
     const { dtStart } = exported.calendarStrings;
-    const icsMeetings = meetings(dtStart, ics.match(/^(RRULE|EXDATE):.*$/gm));
+    const icsMeetings = meetings(
+      dtStart,
+      ics.split("BEGIN:VEVENT")[1].match(/^(RRULE|EXDATE)[:;].*$/gm)
+    );
 
     assert.equal(recurrence[1], exDate);
     assert.equal(recurrence.length, 2);
@@ -477,8 +480,8 @@ test("exams on a single date reach Google Calendar as they do the .ics file", as
       .split("BEGIN:VEVENT")
       .slice(1)
       .map((event) => ({
-        start: event.match(/^DTSTART:(.*)$/m)[1],
-        end: event.match(/^DTEND:(.*)$/m)[1],
+        start: event.match(/^DTSTART;TZID=America\/Chicago:(.*)$/m)[1],
+        end: event.match(/^DTEND;TZID=America\/Chicago:(.*)$/m)[1],
         location: event.match(/^LOCATION:(.*)$/m)[1],
         repeats: /^RRULE:/m.test(event),
       }))
@@ -506,4 +509,96 @@ test("exams on a single date reach Google Calendar as they do the .ics file", as
     /06:00 PM - 08:00 PM on Thu, Feb 18 in <b[^>]*>Anderson Hall 210<\/b>/
   );
   assert.match(cards[0], /06:00 PM - 08:00 PM on Thu, Apr 1 in /);
+});
+
+// The downloaded file's content lines, checked for the line endings RFC 5545
+// requires.
+const icsLines = (ics) => {
+  assert.doesNotMatch(ics, /(?<!\r)\n/);
+  assert.ok(ics.endsWith("\r\n"));
+  return ics.slice(0, -2).split("\r\n");
+};
+
+test("the .ics file is a valid iCalendar 2.0 file", () => {
+  const { ics } = scheduleWithExams();
+  const lines = icsLines(ics);
+
+  assert.ok(lines.includes("VERSION:2.0"));
+  assert.ok(
+    lines.every((line) => /^[A-Z-]+[:;]\S/.test(line)),
+    ics
+  );
+  assert.ok(lines.includes("X-WR-CALNAME:Class Calendar"));
+  const stamps = lines.filter((line) => line.startsWith("DTSTAMP"));
+  assert.equal(stamps.length, 3);
+  stamps.forEach((stamp) => assert.match(stamp, /^DTSTAMP:\d{8}T\d{6}Z$/));
+});
+
+test("the .ics file puts class times in Chicago time", () => {
+  const { ics } = exportedClass(SCHEDULES["a fall evening class"]);
+  const lines = icsLines(ics);
+  const event = lines.slice(lines.indexOf("BEGIN:VEVENT"));
+
+  assert.deepEqual(event.slice(1, 5), [
+    "DTSTART;TZID=America/Chicago:20260908T200000",
+    "DTEND;TZID=America/Chicago:20260908T211500",
+    "RRULE:FREQ=WEEKLY;WKST=SU;UNTIL=20261216T055900Z;BYDAY=TU,TH",
+    "EXDATE;TZID=America/Chicago:20261126T200000",
+  ]);
+  // A TZID must be defined in the file that uses it.
+  const timezone = lines.slice(
+    lines.indexOf("BEGIN:VTIMEZONE"),
+    lines.indexOf("END:VTIMEZONE")
+  );
+  assert.ok(timezone.includes("TZID:America/Chicago"));
+  assert.ok(lines.indexOf("END:VTIMEZONE") < lines.indexOf("BEGIN:VEVENT"));
+});
+
+test("the .ics file keeps each meeting's saved UID", () => {
+  const { exported, ics } = exportedClass(SCHEDULES["a fall evening class"]);
+
+  assert.ok(icsLines(ics).includes(`UID:${exported.calendarStrings.uID}`));
+});
+
+test("the .ics file dates daylight saving by the rules of each era", () => {
+  const { ics } = exportedClass(SCHEDULES["a fall evening class"]);
+  const lines = icsLines(ics);
+  const starts = lines
+    .slice(lines.indexOf("BEGIN:VTIMEZONE"), lines.indexOf("END:VTIMEZONE"))
+    .filter((line) => /^(DTSTART|RRULE)/.test(line));
+
+  assert.deepEqual(starts, [
+    "DTSTART:19870405T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU;UNTIL=20060402T080000Z",
+    "DTSTART:19871025T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU;UNTIL=20061029T070000Z",
+    "DTSTART:20070311T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU",
+    "DTSTART:20071104T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU",
+  ]);
+});
+
+test("the .ics file escapes punctuation in class names and rooms", () => {
+  const context = vm.createContext({ console: { log: () => {} } });
+  ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
+    vm.runInContext(extensionScript(path), context)
+  );
+  context.meeting = {
+    ...COURSE,
+    courseName: "ARTS 1001; Drawing, Painting",
+    room: "Regis Center, West \\ E110",
+    calendarStrings: { dtStart: "20270119T132500", dtEnd: "20270119T141500" },
+    term: "1273",
+    courseNum: "54321",
+  };
+  const lines = icsLines(
+    vm.runInContext(
+      "portableToIcsBlob({ courses: [], additionalMeetings: [meeting] })",
+      context
+    )
+  );
+
+  assert.ok(lines.includes("LOCATION:Regis Center\\, West \\\\ E110"));
+  assert.ok(lines.includes("SUMMARY:ARTS 1001\\; Drawing\\, Painting Lecture"));
 });

@@ -1,7 +1,7 @@
 """Merge professors split in two by accents or punctuation
 
 Revision ID: f1c6a8d93e27
-Revises: e3a7c94f1b26
+Revises: f7c2b9e41d08
 Create Date: 2026-12-26 18:00:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'f1c6a8d93e27'
-down_revision = 'e3a7c94f1b26'
+down_revision = 'f7c2b9e41d08'
 branch_labels = None
 depends_on = None
 

@@ -427,6 +427,55 @@ class StripProfessorNamePunctuationTest(unittest.TestCase):
         self.assertEqual(stored, {**names, 1: "Meixi"})
 
 
+class KeepFirstNamesReadAsTitlesTest(unittest.TestCase):
+    def test_the_first_name_replaces_the_second_given_name_with_every_term_and_the_rating(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        link = "https://www.ratemyprofessors.com/professor/3160266"
+
+        def taught(class_dist, terms):
+            return Distribution(
+                classdist=class_dist,
+                term_dists=[TermDistribution(term=term, students=sum(grades.values()), grades=grades) for term, grades in terms.items()],
+            )
+
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="MATH", dept_name="Mathematics"))
+            calculus = ClassDistribution(campus="UMNTC", dept_abbr="MATH", course_num="1271", class_desc="Calculus I", total_students=0, total_grades={})
+            session.add_all(
+                [
+                    Professor(id=1, name="Yiu Suen", RMP_score=2.5, RMP_link=link, dists=[taught(calculus, {1213: {"A": 4}})]),
+                    # Both names are stored: the terms and the rating join the name with the first name.
+                    Professor(id=2, name="Ki Cheung", RMP_score=2.5, RMP_link=link, dists=[taught(calculus, {1213: {"A": 2}, 1219: {"B": 3}})]),
+                    Professor(id=3, name="Hon Cheung", dists=[taught(calculus, {1213: {"A": 5}})]),
+                    # "Md" is written before the name the person goes by, so this name is right as it is.
+                    Professor(id=4, name="Wahidul Hasan", RMP_score=2.5, RMP_link=link),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "f7c2b9e41d08_keep_first_names_read_as_titles.py")
+
+        with Session(engine) as session:
+            stored = {
+                prof.id: (
+                    prof.name,
+                    prof.RMP_score,
+                    prof.RMP_link,
+                    {term_dist.term: (term_dist.students, term_dist.grades) for dist in prof.dists for term_dist in dist.term_dists},
+                )
+                for prof in session.query(Professor)
+            }
+        self.assertEqual(
+            stored,
+            {
+                1: ("King Suen", 2.5, link, {1213: (4, {"A": 4})}),
+                3: ("Hon Cheung", 2.5, link, {1213: (7, {"A": 7}), 1219: (3, {"B": 3})}),
+                4: ("Wahidul Hasan", 2.5, link, {}),
+            },
+        )
+
+
 class CorrectDepartmentNamesTest(unittest.TestCase):
     def test_misspelled_names_are_corrected_and_other_names_are_kept(self):
         engine = create_engine("sqlite://")

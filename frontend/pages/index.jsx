@@ -82,7 +82,7 @@ const Home = () => {
             <SearchBar value={search} onChange={handleChange} />
           </Box>
           <Collapse in={showPage} animateOpacity>
-            <ChromeExtensionBanner source={"index"} />
+            <ChromeExtensionBanner />
           </Collapse>
         </VStack>
         <Box ml={[0, -200, -75]} zIndex={-1} alignSelf={"center"}>

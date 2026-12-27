@@ -165,10 +165,7 @@ export default function SearchResults({
               width: "100%",
             }}
           >
-            <ChromeExtensionBanner
-              source={"search"}
-              setShowAlert={setShowAlert}
-            />
+            <ChromeExtensionBanner setShowAlert={setShowAlert} />
           </Collapse>
           {searchResults?.success === false && (
             <SearchError onRetry={onRetry} />
