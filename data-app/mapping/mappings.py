@@ -520,6 +520,7 @@ dept_mapping = {
         "CHEM": "Chemistry",
         "CMR": "Communication, Media, Rhetoric",
         "CSCI": "Computer Science",
+        "DNCE": "Dance",
         "ECON": "Economics",
         "ED": "Education",
         "ENGL": "English",
@@ -530,6 +531,7 @@ dept_mapping = {
         "FREN": "French",
         "GEOG": "Geography",
         "GEOL": "Geology",
+        "GER": "German",
         "GWSS": "Gender, Women, and Sexuality Studies",
         "HIST": "History",
         "HMSV": "Human Services",
@@ -933,4 +935,15 @@ professor_name_variants = {
     "Xiong": "Zha Xiong",
     "Young": "Victor Young",
     "Zuiker": "Virginia Zuiker",
+}
+
+# Names the source files spell differently from the database, where they were corrected by hand:
+# a missing first name, capitals the files flatten in most terms, and instructors whose page was
+# removed, whose grades are kept under "Unknown Instructor".
+professor_name_corrections = {
+    "Challou": "Dan Challou",
+    "John Lapine": "John LaPine",
+    "Mckinley Green": "McKinley Green",
+    "Chelli Riddiough": "Unknown Instructor",
+    "Nick Biondich": "Unknown Instructor",
 }

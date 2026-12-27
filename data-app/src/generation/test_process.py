@@ -122,6 +122,37 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         self.assertEqual(spellings, {"EVA ZUNIGA": "Eva Palma Zuniga", "Curtis Chamblee": "Curtis Ladrillo Chamblee", "Gloria Raheja": "Gloria Raheja"})
         self.assertEqual(self.professor_names(), ["Eva Palma Zuniga", "Gloria Goodwin Raheja", "Curtis Ladrillo Chamblee", "Gloria Raheja"])
 
+    def test_a_name_corrected_in_the_database_is_stored_corrected(self):
+        names = ["Challou", "Mckinley Green", "McKinley Green", "John Lapine", "Nick Biondich", "Chelli Riddiough", "Neil Mckay"]
+
+        spellings = Process.process_profs(names)
+
+        self.assertEqual(self.professor_names(), ["Dan Challou", "McKinley Green", "John LaPine", "Unknown Instructor", "Neil Mckay"])
+        self.assertEqual(
+            spellings,
+            {
+                "Challou": "Dan Challou",
+                "Mckinley Green": "McKinley Green",
+                "McKinley Green": "McKinley Green",
+                "John Lapine": "John LaPine",
+                "Nick Biondich": "Unknown Instructor",
+                "Chelli Riddiough": "Unknown Instructor",
+                "Neil Mckay": "Neil Mckay",
+            },
+        )
+
+    def test_grades_of_a_removed_instructor_join_the_unknown_instructor(self):
+        rows = pd.concat([class_rows("Chelli Riddiough", 1203), class_rows("Unknown Instructor", 1203)])
+        rows["NAME"] = rows["NAME"].map(Process.process_profs(rows["NAME"].unique()))
+
+        for _, group in rows.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"]):
+            Process.process_dist(group)
+
+        with self.Session() as session:
+            dist = session.query(Distribution).one()
+            self.assertEqual(dist.prof.name, "Unknown Instructor")
+            self.assertEqual([(term_dist.term, term_dist.students) for term_dist in dist.term_dists], [(1203, 24)])
+
     def test_grades_under_two_spellings_in_one_term_are_all_kept(self):
         rows = pd.concat([class_rows("Neil McKay", 1239), class_rows("Neil Mckay", 1239)])
         rows["NAME"] = rows["NAME"].map(Process.process_profs(rows["NAME"].unique()))
@@ -134,6 +165,21 @@ class ProfessorLetterCaseTest(unittest.TestCase):
             self.assertEqual(dist.prof.name, "Neil McKay")
             self.assertEqual([(term_dist.term, term_dist.students) for term_dist in dist.term_dists], [(1239, 24)])
             self.assertEqual(dist.term_dists[0].grades, {"A": 16, "B": 8})
+
+
+class DepartmentTest(unittest.TestCase):
+    def test_the_morris_departments_in_the_source_files_are_imported(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        Session = sessionmaker(bind=engine, autoflush=False)
+
+        with patch("src.generation.process.Session", Session):
+            Process.process_dept(("UMNMO", "DNCE"))
+            Process.process_dept(("UMNMO", "GER"))
+
+        with Session() as session:
+            names = {dept.dept_abbr: dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(names, {"DNCE": "Dance", "GER": "German"})
 
 
 class LibedNamesTest(unittest.TestCase):

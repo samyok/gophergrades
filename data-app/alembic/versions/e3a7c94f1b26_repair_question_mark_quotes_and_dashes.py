@@ -1,7 +1,7 @@
 """Repair quotation marks and dashes still stored as question marks in class descriptions
 
 Revision ID: e3a7c94f1b26
-Revises: c4d8e1f7a2b5
+Revises: e5a9c2d7f416
 Create Date: 2026-12-26 17:30:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'e3a7c94f1b26'
-down_revision = 'c4d8e1f7a2b5'
+down_revision = 'e5a9c2d7f416'
 branch_labels = None
 depends_on = None
 
