@@ -64,8 +64,12 @@ const openTab = () => {
     win,
     stop,
     resize,
-    follow(height) {
+    // A link is clicked and its page has not rendered yet.
+    click() {
       routerEvents.emit("routeChangeStart");
+    },
+    follow(height) {
+      this.click();
       entries.splice(index + 1, Infinity, {
         key: `entry${entries.length}`,
         height,
@@ -164,6 +168,18 @@ test("Back pressed twice before a page renders keeps the first position", () => 
   tab.traverse(1);
 
   assert.equal(tab.win.scrollY, 0);
+});
+
+test("a link that never rendered does not fix the position", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 1200);
+  tab.click();
+  tab.win.scrollTo(0, 2500);
+  tab.follow(5000);
+
+  tab.traverse(-1);
+
+  assert.equal(tab.win.scrollY, 2500);
 });
 
 test("a reader who scrolls while the results load is left alone", () => {

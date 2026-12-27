@@ -12,8 +12,8 @@ const USER_SCROLL_EVENTS = ["wheel", "touchstart", "keydown", "mousedown"];
  * entry is remembered here and applied after the render. A page that loads
  * part of itself after rendering (search results) is too short at first: the
  * position is applied again whenever the page changes height, until the
- * reader touches the page or leaves it. Page loads (reload, returning from another site) are left to
- * the browser.
+ * reader touches the page or leaves it. Page loads (reload, returning from
+ * another site) are left to the browser.
  *
  * @param win the browser window
  * @param routerEvents the `events` of the Next router
@@ -25,11 +25,8 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
   let shownKey = entryKey();
   let poppedKey = null;
 
-  // Once a page is being left the browser may already have moved it.
-  let leaving = false;
   const save = () => {
-    if (leaving || !shownKey) return;
-    leaving = true;
+    if (!shownKey) return;
     try {
       win.sessionStorage.setItem(
         storageKey(shownKey),
@@ -65,19 +62,19 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
     );
   };
 
-  // The position has to be read before the browser moves the page being left.
+  // The position has to be read before the browser moves the page being left,
+  // which it does on the first Back or Forward away from it.
   const onPopState = () => {
     stopApplying();
-    save();
+    if (poppedKey === null) save();
     poppedKey = entryKey() ?? null;
   };
   const onRouteChangeStart = () => {
     stopApplying();
-    save();
+    if (poppedKey === null) save();
   };
   const onRouteChangeComplete = () => {
     shownKey = entryKey();
-    leaving = false;
     const position =
       poppedKey !== null && poppedKey === shownKey && saved(shownKey);
     poppedKey = null;
@@ -87,7 +84,6 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
   const onHashChangeComplete = () => {
     stopApplying();
     shownKey = entryKey();
-    leaving = false;
     poppedKey = null;
   };
 
