@@ -96,6 +96,26 @@ export const DEPARTMENT_SEARCH_SQL = `
         dept_abbr
       LIMIT 10`;
 
+// The words of a search, for the names looked for word by word.
+// $word_searches holds a "contains" pattern for each word, and the pattern
+// for a word at the start of one is made by putting a space before the word.
+// A hyphen counts as a space in the typed words and in the names, so a typed
+// one stands for any character where a word is looked for anywhere.
+const TYPED_WORDS_SQL = `,
+      typed_words(anywhere, at_start) AS MATERIALIZED (
+        SELECT
+          REPLACE(value, '-', '_'),
+          '% ' || REPLACE(SUBSTR(value, 2), '-', ' ')
+        FROM json_each($word_searches)
+      )`;
+
+// nameWords is the name as SQL, with a space wherever a word starts.
+const hasEveryTypedWord = (nameWords) => `NOT EXISTS (
+            SELECT 1
+            FROM typed_words
+            WHERE ' ' || ${nameWords} NOT LIKE at_start ESCAPE $escape
+          )`;
+
 // A hyphen typed inside the class code a search starts with is ignored, so that
 // "csci-1133" finds CSCI 1133. One later on, as in "COVID-19", is part of a title.
 export const toClassSearchText = (text) =>
@@ -129,20 +149,103 @@ const CLASS_MATCHES_CODE_WITH_TITLE = `(
           )
         )`;
 
+const CLASS_MATCHES_SEARCH = `(
+          ${CLASS_MATCHES_CODE_OR_TITLE}
+          OR ${CLASS_CODE} LIKE $class_search ESCAPE $escape
+          OR ${CLASS_MATCHES_CODE_WITH_TITLE}
+        )`;
+
+// A class is often typed with the words of its title shortened, apart or in
+// another order, so a search of several words also finds the classes in which
+// every one of them starts a word of the title: "intro to psych" finds
+// Introduction to Psychology. Punctuation typed between the words counts as a
+// space (see toClassWords), and a word of a title also starts after a hyphen, a slash, a bracket,
+// a quote, an apostrophe, a colon or a comma.
+const classTitleWords = (title) =>
+  ["-", "/", "(", ")", '"', "''", ":", ","].reduce(
+    (words, mark) => `REPLACE(${words}, '${mark}', ' ')`,
+    title
+  );
+
+// Every typed word, to look for the parts of a code among them.
+const TYPED_CODE_WORDS_SQL = `,
+      typed_code_words(word) AS MATERIALIZED (
+        SELECT value FROM json_each($code_words)
+      )`;
+
+const isTypedWord = (word) =>
+  `LOWER(${word}) IN (SELECT word FROM typed_code_words)`;
+
+// The number of JOUR 3101W and the letter after it.
+const COURSE_DIGITS = "RTRIM(course_num, 'HVW')";
+const COURSE_LETTER = "LTRIM(course_num, '0123456789')";
+
+// The whole code of a class is typed in one word ("csci4041"), in two
+// ("csci 4041") or, with a letter, in three ("jour 3101 w"). The "w" of
+// "writing" is not a typed word, so it does not make a code that of JOUR 3101W.
+// The words of a code are looked for one by one, so that "law business law
+// 3050" finds LAW 3050, and among all the typed words: in "psy 1001 psychology"
+// the title is not looked up by "psy" (see toClassWords).
+const CLASS_CODE_IS_TYPED = `(
+              ${isTypedWord(CLASS_CODE)}
+              OR (
+                ${isTypedWord("dept_abbr")}
+                AND (
+                  ${isTypedWord("course_num")}
+                  OR (
+                    ${isTypedWord(COURSE_DIGITS)}
+                    AND ${isTypedWord(COURSE_LETTER)}
+                  )
+                )
+              )
+            )`;
+
+// Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
+// the classes in plain_names get a second look. A class whose whole code is
+// typed is also found with the parts of the code among the words of its title:
+// "csci 4041 data algorithms" and "csci4041 data" find CSCI 4041, Algorithms
+// and Data Structures. No words are given when there is nothing for them to
+// find (see toClassWords).
+const CLASS_HAS_EVERY_WORD = `(
+          json_array_length($word_searches) > 0
+          AND (
+            (
+              class_desc
+                LIKE (SELECT anywhere FROM typed_words LIMIT 1) ESCAPE $escape
+              AND ${hasEveryTypedWord(classTitleWords("class_desc"))}
+            )
+            OR id IN (
+              SELECT id
+              FROM plain_names
+              WHERE ${hasEveryTypedWord(classTitleWords("name"))}
+            )
+            OR (
+              ${CLASS_CODE_IS_TYPED}
+              AND ${hasEveryTypedWord(
+                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWords(
+                  CLASS_PLAIN_NAME
+                )}`
+              )}
+            )
+          )
+        )`;
+
 // Classes found by their code or their title as typed come first, as they did
-// before a hyphen in a code was ignored and a search could hold both.
-export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}
+// before a hyphen in a code was ignored and a search could hold both. Those
+// found only by the words of their title come last, so the classes a search
+// already showed keep their order.
+export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
         (
-          ${CLASS_MATCHES_CODE_OR_TITLE}
-          OR ${CLASS_CODE} LIKE $class_search ESCAPE $escape
-          OR ${CLASS_MATCHES_CODE_WITH_TITLE}
+          ${CLASS_MATCHES_SEARCH}
+          OR ${CLASS_HAS_EVERY_WORD}
         )
       ORDER BY
         ${matchesAsTyped("class_desc")} DESC,
         ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
+        ${CLASS_MATCHES_SEARCH} DESC,
         total_students DESC
       LIMIT 10`;
 
@@ -187,25 +290,8 @@ const INSTRUCTOR_STUDENTS_SQL = `(
 // name first, so a search of several words also finds the names in which every
 // one of them starts a word: "Sarah Smith" finds Sarah Wojnicki Smith. A single
 // word that starts a word of a name is found in it as typed.
-// $word_searches holds a "contains" pattern for each word, and the pattern
-// for a word at the start of one is made by putting a space before the word.
-// A hyphen counts as a space in the typed words and in the names, so a typed
-// one stands for any character where a word is looked for anywhere.
-const TYPED_WORDS_SQL = `,
-      typed_words(anywhere, at_start) AS MATERIALIZED (
-        SELECT
-          REPLACE(value, '-', '_'),
-          '% ' || REPLACE(SUBSTR(value, 2), '-', ' ')
-        FROM json_each($word_searches)
-      )`;
-
-const hasEveryTypedWord = (name) => `NOT EXISTS (
-            SELECT 1
-            FROM typed_words
-            WHERE
-              ' ' || REPLACE(${withoutNamePunctuation(name)}, '-', ' ')
-                NOT LIKE at_start ESCAPE $escape
-          )`;
+const instructorNameWords = (name) =>
+  `REPLACE(${withoutNamePunctuation(name)}, '-', ' ')`;
 
 // Few names hold any one typed word, so one is looked for before the rest: a
 // subquery for every name would double the time a search takes. Like
@@ -216,12 +302,12 @@ const INSTRUCTOR_HAS_EVERY_WORD = `(
             (
               ${withoutNamePunctuation("name")}
                 LIKE (SELECT anywhere FROM typed_words LIMIT 1) ESCAPE $escape
-              AND ${hasEveryTypedWord("name")}
+              AND ${hasEveryTypedWord(instructorNameWords("name"))}
             )
             OR id IN (
               SELECT id
               FROM plain_names
-              WHERE ${hasEveryTypedWord("name")}
+              WHERE ${hasEveryTypedWord(instructorNameWords("name"))}
             )
           )
         )`;
@@ -264,3 +350,49 @@ export const withSingleSpaces = (text) => text.trim().replace(/\s+/g, " ");
 export const toDistinctWords = (text) => [
   ...new Set(text.toLowerCase().split(" ")),
 ];
+
+// A title holds 255 characters at most, and a code adds four words of 19
+// characters in all (see CLASS_HAS_EVERY_WORD).
+const MAX_CLASS_WORDS_LENGTH = 274;
+
+// A period that ends a word is left out, as in "intro. psych."; one inside a
+// word stays, as in "U.S".
+const toTypedClassWords = (text) =>
+  withSingleSpaces(text.replace(/[-,:;()"'/]|\.(?=\s|$)/g, " ")).split(" ");
+
+// The words of a search that classes are looked up by.
+// A word that starts another typed word is left out: "in" finds nothing that
+// "intro" does not. Each word left then needs a word of its own in a class, so
+// words longer in all than a class can be find none, and none are looked up.
+// One word alone is already found as typed, unless it was typed twice.
+export const toClassWords = (text) => {
+  const typedWords = toTypedClassWords(text);
+  const distinctWords = toDistinctWords(typedWords.join(" "));
+  const sorted = [...distinctWords].sort();
+  const words = new Set(
+    sorted.filter((word, index) => !sorted[index + 1]?.startsWith(word))
+  );
+  const isFoundAsTyped = typedWords.length === 1;
+  const fitInAClass = [...words].join("").length <= MAX_CLASS_WORDS_LENGTH;
+  return isFoundAsTyped || !fitInAClass
+    ? []
+    : distinctWords.filter((word) => words.has(word));
+};
+
+// Every typed word that can be part of a class code, when classes are looked
+// up by words: each one starts one of the words of toClassWords.
+export const toClassCodeWords = (text) =>
+  toClassWords(text).length > 0
+    ? toDistinctWords(toTypedClassWords(text).join(" "))
+    : [];
+
+// One word typed again and again with spaces between is searched for as that
+// word: "calculus calculus" finds what "calculus" does. No title repeats a word
+// that way, so no search loses the title it was typed for.
+export const withoutRepeatedWord = (text) => {
+  const [word, ...others] = withSingleSpaces(text).split(" ");
+  const isRepeated = others.every(
+    (other) => other.toLowerCase() === word.toLowerCase()
+  );
+  return isRepeated ? word : text;
+};

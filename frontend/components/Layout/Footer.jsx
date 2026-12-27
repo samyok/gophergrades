@@ -17,6 +17,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { FaGithub, FaHome, FaLinkedinIn } from "react-icons/fa";
 import LinkButton from "../LinkButton";
 import { footerOverrides } from "../../lib/config";
+import { initials, placeholderColors } from "../../lib/avatarPlaceholder.mjs";
 import { avatarUrl } from "../../lib/avatarUrl.mjs";
 import { getContributors } from "../../lib/contributors.mjs";
 
@@ -25,13 +26,28 @@ const BIG_AVATAR_PX = 96;
 // How close the footer gets to the screen before its avatar images load.
 const LOAD_MARGIN = "600px";
 
-const GithubAvatar = ({ name, ...props }) => (
-  <WrapItem>
-    <Tooltip label={name} placement={"top"} hasArrow>
-      <Avatar size={"md"} name={name} {...props} />
-    </Tooltip>
-  </WrapItem>
-);
+const GithubAvatar = ({ name, displayName, ...props }) => {
+  const { background, color } = placeholderColors(name);
+  return (
+    <WrapItem>
+      <Tooltip label={name} placement={"top"} hasArrow>
+        <Avatar
+          size={"md"}
+          name={name}
+          getInitials={() => initials(displayName)}
+          color={color}
+          transitionDuration={"200ms"}
+          // the picture is dimmed until hovered; the initials never are
+          sx={{
+            "&:not([data-loaded])": { bg: background },
+            "&[data-loaded]:not(:hover)": { opacity: 0.7 },
+          }}
+          {...props}
+        />
+      </Tooltip>
+    </WrapItem>
+  );
+};
 
 const ContributorGroup = () => {
   const [contributors, setContributors] = useState([]);
@@ -135,6 +151,7 @@ const ContributorGroup = () => {
           <GithubAvatar
             key={c.login}
             name={c.name ? `${c.name} (${c.login})` : c.login}
+            displayName={c.name || c.login}
             src={
               isNearScreen
                 ? avatarUrl(c.avatar_url, SMALL_AVATAR_PX)
@@ -143,11 +160,6 @@ const ContributorGroup = () => {
             href={c.html_url}
             as={"a"}
             target={"_blank"}
-            opacity={0.7}
-            transitionDuration={"200ms"}
-            _hover={{
-              opacity: 1,
-            }}
           />
         ))}
       </Wrap>

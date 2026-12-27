@@ -35,7 +35,10 @@ const deliver = (message) => {
         onChanged: { addListener: () => {} },
       },
     },
-    document: { querySelector: (selector) => elements[selector] },
+    document: {
+      querySelector: (selector) => elements[selector],
+      querySelectorAll: () => [],
+    },
     MutationObserver: function MutationObserver() {
       this.observe = () => {};
     },

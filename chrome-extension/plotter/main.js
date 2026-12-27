@@ -1,4 +1,5 @@
-let plotterUIPresented = chrome.storage.sync.get("settings").then((result) => result.settings["sb:showMapOfClasses"])
+// whether the option to show the map is on; undefined until it is known
+let showMapOfClasses
 
 let schedulePresented = false
 let plotterPresented = false
@@ -19,21 +20,10 @@ let latestMapUpdate = 0
  * @param mutations{MutationRecord[]} mutations from MutationObserver
  */
 async function onChange(mutations) {
-  if (!await plotterUIPresented) return;
-
-  const schedule = document.querySelector("#schedule-main");
-
-  //create elements if change is detected
-  if (schedule !== schedulePresented) {
-    schedulePresented = schedule
-    if (schedule) {
-      log("schedule has just appeared; creating UI")
-      createUI()
-    }
-  }
+  if (!showMapOfClasses) return;
 
   //update iff schedule view is present
-  if (!schedule) return;
+  if (!presentUI()) return;
 
   // the plotter's own writes (distance text, maps link, day buttons) are not
   // page changes; reacting to them would redraw the map forever
@@ -66,6 +56,50 @@ async function onChange(mutations) {
         break;
     }
   })
+}
+
+/**
+ * creates the plotter UI if a schedule has appeared since the last look
+ *
+ * @returns {Element | null} the schedule view, if the page is showing one
+ */
+function presentUI() {
+  const schedule = document.querySelector("#schedule-main");
+
+  //create elements if change is detected
+  if (schedule !== schedulePresented) {
+    schedulePresented = schedule
+    if (schedule) {
+      log("schedule has just appeared; creating UI")
+      createUI()
+    }
+  }
+
+  return schedule
+}
+
+/**
+ * takes the map and its buttons off the page, so that turning the option back
+ * on starts from a closed map
+ */
+function removeUI() {
+  document.querySelectorAll("#gg-plotter, #gg-map-btn").forEach(node => node.remove())
+  schedulePresented = false
+  plotterPresented = false
+  // a map update still waiting on the network has nothing left to draw on
+  latestMapUpdate++
+}
+
+/**
+ * shows or removes the map as the option is read and whenever it changes,
+ * without waiting for the page to change or be reloaded
+ */
+function applyMapSetting(settings) {
+  const wasShown = showMapOfClasses
+  showMapOfClasses = Boolean(settings?.["sb:showMapOfClasses"])
+  if (showMapOfClasses) {
+    if (presentUI()) updateButton()
+  } else if (wasShown) removeUI()
 }
 
 function updateButton() {
@@ -418,4 +452,15 @@ function loadMapImage() {
 
   //load only once
   loadMapImage()
+
+  // a change that arrives before this read answers is newer than its result
+  chrome.storage.sync.get("settings").then((result) => {
+    if (showMapOfClasses === undefined) applyMapSetting(result.settings)
+  })
+
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === "sync" && changes.settings) {
+      applyMapSetting(changes.settings.newValue)
+    }
+  })
 }
