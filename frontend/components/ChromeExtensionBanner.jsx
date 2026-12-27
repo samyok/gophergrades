@@ -3,10 +3,9 @@ import { Alert, Badge, HStack, Text, VStack } from "@chakra-ui/react";
 import { AiOutlineChrome } from "react-icons/ai";
 import { BsBrowserEdge, BsBrowserFirefox } from "react-icons/bs";
 import { detectExtensionBrowser } from "../lib/extensionBrowser.mjs";
-import trackEvent from "../lib/track";
 
 const voidFunc = () => {};
-const ChromeExtensionBanner = ({ setShowAlert = voidFunc, source }) => {
+const ChromeExtensionBanner = ({ setShowAlert = voidFunc }) => {
   if (typeof window === "undefined") return null;
   const detectedBrowser = detectExtensionBrowser(navigator.userAgent);
   const isFirefox = detectedBrowser === "firefox";
@@ -15,8 +14,6 @@ const ChromeExtensionBanner = ({ setShowAlert = voidFunc, source }) => {
   const colorScheme = isFirefox ? "orange" : "green";
 
   const browser = detectedBrowser ?? "Chrome";
-
-  const eventSource = `${browser}.${source}`;
 
   const browserName = browser.charAt(0).toUpperCase() + browser.slice(1);
 
@@ -34,10 +31,6 @@ const ChromeExtensionBanner = ({ setShowAlert = voidFunc, source }) => {
       rel={"noopener"}
       onClick={() => {
         setShowAlert(false);
-
-        trackEvent(eventSource + (isFirefox ? ".firefox" : ".chrome"), {
-          type: "download",
-        });
         window.localStorage.setItem("downloadedChromeExtension", "true");
       }}
     >

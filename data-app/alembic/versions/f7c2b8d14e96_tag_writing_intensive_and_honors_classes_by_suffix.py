@@ -1,7 +1,7 @@
 """Tag writing intensive and honors classes by suffix
 
 Revision ID: f7c2b8d14e96
-Revises: e3a7c94f1b26
+Revises: f7c2b9e41d08
 Create Date: 2026-12-27 00:00:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'f7c2b8d14e96'
-down_revision = 'e3a7c94f1b26'
+down_revision = 'f7c2b9e41d08'
 branch_labels = None
 depends_on = None
 
