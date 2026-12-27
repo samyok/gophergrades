@@ -19,7 +19,6 @@ import LinkButton from "../LinkButton";
 import { footerOverrides } from "../../lib/config";
 import { avatarUrl } from "../../lib/avatarUrl.mjs";
 import { getContributors } from "../../lib/contributors.mjs";
-import trackEvent from "../../lib/track";
 
 const SMALL_AVATAR_PX = 48;
 const BIG_AVATAR_PX = 96;
@@ -99,11 +98,6 @@ const ContributorGroup = () => {
                     <IconButton
                       href={c.linkedin}
                       target={"_blank"}
-                      onClick={() => {
-                        trackEvent(`button.${c.login}.linkedin.click`, {
-                          type: "footer",
-                        });
-                      }}
                       as={"a"}
                       size={"sm"}
                       aria-label={"LinkedIn"}
@@ -114,11 +108,6 @@ const ContributorGroup = () => {
                     <IconButton
                       href={c.website}
                       target={"_blank"}
-                      onClick={() => {
-                        trackEvent(`button.${c.login}.website.click`, {
-                          type: "footer",
-                        });
-                      }}
                       as={"a"}
                       size={"sm"}
                       aria-label={"Website"}
@@ -129,11 +118,6 @@ const ContributorGroup = () => {
                     <IconButton
                       href={c.github}
                       target={"_blank"}
-                      onClick={() => {
-                        trackEvent(`button.${c.login}.github.click`, {
-                          type: "footer",
-                        });
-                      }}
                       as={"a"}
                       size={"sm"}
                       aria-label={"Github"}
@@ -158,11 +142,6 @@ const ContributorGroup = () => {
             }
             href={c.html_url}
             as={"a"}
-            onClick={() => {
-              trackEvent(`avatar.${c.login}.click`, {
-                type: "footer",
-              });
-            }}
             target={"_blank"}
             opacity={0.7}
             transitionDuration={"200ms"}
@@ -178,11 +157,6 @@ const ContributorGroup = () => {
         variant={"outline"}
         as={"a"}
         target={"_blank"}
-        onClick={() => {
-          trackEvent(`button.github_contribute.click`, {
-            type: "footer",
-          });
-        }}
         href={"https://github.com/samyok/gophergrades"}
       >
         Contribute on our Github
