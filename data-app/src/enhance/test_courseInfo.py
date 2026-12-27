@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
+import requests
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -46,16 +47,17 @@ class CourseAttributeTagsTest(unittest.TestCase):
         Process.process_libeds()
 
     def tags_after_import(self, courses):
-        """The tags of each stored class once the catalog lists these courses for the current term (None: it cannot be read)."""
+        """The tags of each stored class once the catalog lists these courses for the current term, or fails with this error."""
         response = MagicMock()
-        if courses is None:
-            response.__enter__.return_value.json.side_effect = ValueError("no JSON")
+        if isinstance(courses, ValueError):
+            response.__enter__.return_value.json.side_effect = courses
         else:
             response.__enter__.return_value.json.return_value = {"courses": courses}
+        request = {"side_effect": courses} if isinstance(courses, requests.RequestException) else {"return_value": response}
 
         with self.Session() as session:
             dept_dist = session.query(DepartmentDistribution).one()
-        with patch("src.enhance.courseInfo.requests.get", return_value=response):
+        with patch("src.enhance.courseInfo.requests.get", **request):
             CourseInfoEnhance().enhance_helper(dept_dist)
 
         with self.Session() as session:
@@ -118,9 +120,10 @@ class CourseAttributeTagsTest(unittest.TestCase):
         )
 
     def test_the_suffix_tags_do_not_need_the_catalog(self):
-        tags = self.tags_after_import(None)
+        expected = {"1911": [], "3000": [], "3011H": ["Honors"], "3101": []}
 
-        self.assertEqual(tags, {"1911": [], "3000": [], "3011H": ["Honors"], "3101": []})
+        self.assertEqual(self.tags_after_import(ValueError("no JSON")), expected)
+        self.assertEqual(self.tags_after_import(requests.ConnectTimeout("timed out")), expected)
 
 
 if __name__ == "__main__":

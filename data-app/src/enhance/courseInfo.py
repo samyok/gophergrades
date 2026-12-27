@@ -44,14 +44,13 @@ class CourseInfoEnhance(EnhanceBase):
         current_term = self._calculate_current_term()
         link = f"https://courses.umn.edu/campuses/{campus_str.lower()}/terms/{current_term}/courses.json?q=subject_id={dept}"
 
-        with requests.get(link) as url:
-            try:
-                req = url.json()
-                courses = req.get("courses", [])
-            except ValueError as e:
-                print("[CI Enhance] JSON Error:", e)
-                courses = []
-            
+        try:
+            with requests.get(link) as url:
+                courses = url.json().get("courses", [])
+        except (requests.RequestException, ValueError) as e:
+            print("[CI Enhance] Catalog Error:", e)
+            courses = []
+
         for course in courses:
             course_nbr = course["catalog_number"]
             session = Session()
@@ -99,12 +98,14 @@ class CourseInfoEnhance(EnhanceBase):
         suffix says. A class the catalog has listed, now or in an earlier import, keeps exactly what it was given.
         """
         with Session() as session:
-            libeds = {libed.name: libed for libed in session.query(Libed)}
             never_listed = session.query(ClassDistribution).filter(
                 and_(ClassDistribution.dept_abbr == dept_dist.dept_abbr, ClassDistribution.campus == dept_dist.campus, ClassDistribution.onestop.is_(None))
             )
+            libeds = {}
             for class_dist in never_listed:
                 for libed_name in SUFFIX_LIBEDS.get(class_dist.course_num[-1], []):
+                    if libed_name not in libeds:
+                        libeds[libed_name] = session.query(Libed).filter(Libed.name == libed_name).one()
                     if libeds[libed_name] not in class_dist.libeds:
                         class_dist.libeds.append(libeds[libed_name])
             session.commit()
