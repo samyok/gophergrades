@@ -89,8 +89,8 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         }
         kept = [
             "Linda de Jong", "Jennifer van de Ligt", "Sandra van den Bosse", "Eva von Dassow", "Sarah da Silva Benevenute",
-            "MA Healy", "Larson DDS", "LICSW Presslein MSW", "Snow MD", "III Berini", "IV Thomas", "FNU Zeenat", "AIA Hilger",
-            "AK Wright", "EK Lu", "CJ Sinner", "J.B. Mayo", "MT MT", "PharmD Berkner", "Neil McKay", "Amanda Mccann",
+            "MA Healy", "MPH Taneja", "RN Alexander", "DNP Moore", "III Evans", "II Woods", "FNU Zeenat", "JD Erickson",
+            "AK Wright", "EK Lu", "CJ Sinner", "J.B. Mayo", "MT MT", "PharmD Swanoski", "Neil McKay", "Amanda Mccann",
             "Robert delMas", "Chang'aa Mweti", "Frederick Bw'ombongi", "'t Hooft", "Ru-yu Lai", "Unknown Instructor",
         ]
 
@@ -112,6 +112,15 @@ class ProfessorLetterCaseTest(unittest.TestCase):
 
         self.assertEqual(Process.process_profs(["* Meixi"]), {"* Meixi": "Meixi"})
         self.assertEqual(self.professor_names(), ["Meixi"])
+
+    def test_a_name_without_its_middle_name_is_the_professor_it_is_listed_under(self):
+        Process.process_profs(["Eva Palma Zuniga", "Gloria Goodwin Raheja"])
+        names = ["EVA ZUNIGA", "Curtis Chamblee", "Gloria Raheja"]
+
+        spellings = Process.process_profs(names)
+
+        self.assertEqual(spellings, {"EVA ZUNIGA": "Eva Palma Zuniga", "Curtis Chamblee": "Curtis Ladrillo Chamblee", "Gloria Raheja": "Gloria Raheja"})
+        self.assertEqual(self.professor_names(), ["Eva Palma Zuniga", "Gloria Goodwin Raheja", "Curtis Ladrillo Chamblee", "Gloria Raheja"])
 
     def test_grades_under_two_spellings_in_one_term_are_all_kept(self):
         rows = pd.concat([class_rows("Neil McKay", 1239), class_rows("Neil Mckay", 1239)])

@@ -1,4 +1,5 @@
 import importlib.util
+import sqlite3
 import unittest
 from pathlib import Path
 
@@ -7,9 +8,11 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words
+from mapping.mappings import professor_name_variants
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
+SHIPPED_DATABASE = Path(__file__).parent.parent.parent / "ProcessedData.db"
 
 
 def upgrade(engine, filename):
@@ -235,6 +238,55 @@ class RepairPairedQuestionMarkQuotesTest(unittest.TestCase):
         )
 
 
+class RepairLostLettersAndDashesTest(unittest.TestCase):
+    def test_listed_words_get_their_lost_letter_or_dash_back_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("FREN", "1003"): ("Intermediate French I", "le troisi?me semestre de fran?ais"),
+            ("FRIT", "1912W"): ("Victor Hugo's Les Mis?rables from 1862 to Today", "a telenovela from Mexico?and of course"),
+            ("RELS", "3704"): ("Exploring the Quran", "the Qur?an\u2019s revelation and Qur?anic interpretation"),
+            ("SPPT", "3601"): ("Race in Latin America", "the ideals of ?la raza c?smica? (Jos? Vasconcelos, in Mexico)"),
+            ("IDSC", "4210"): ("Interactive Data Visualization", "hands?on experience with state?of?the?art tools"),
+            ("PE", "1044"): ("Self-Defense", "defuse, and?if necessary?physically react"),
+            ("PE", "1262"): ("Marathon Training", "to reach 6?8 mile runs"),
+            ("SW", "3601"): ("Social Work", "But, do we do nothing?In this course"),
+            ("MUS", "4502"): ("Keyboard Skills", "the late Baroque period (approximately 1700?1750)"),
+            ("PUBH", "3202"): ("What is Public Health?", "Who is to blame?\nWhy? Can we fix it?"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "d4b8e2f61a37_repair_lost_letters_and_dashes.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("FREN", "1003"): ("Intermediate French I", "le troisi\u00e8me semestre de fran\u00e7ais"),
+                ("FRIT", "1912W"): ("Victor Hugo's Les Mis\u00e9rables from 1862 to Today", "a telenovela from Mexico?and of course"),
+                ("RELS", "3704"): ("Exploring the Quran", "the Qur\u2019an\u2019s revelation and Qur\u2019anic interpretation"),
+                ("SPPT", "3601"): ("Race in Latin America", "the ideals of \u201cla raza c\u00f3smica\u201d (Jos\u00e9 Vasconcelos, in Mexico)"),
+                ("IDSC", "4210"): ("Interactive Data Visualization", "hands-on experience with state-of-the-art tools"),
+                ("PE", "1044"): ("Self-Defense", "defuse, and\u2014if necessary\u2014physically react"),
+                ("PE", "1262"): ("Marathon Training", "to reach 6\u20138 mile runs"),
+                ("SW", "3601"): classes[("SW", "3601")],
+                ("MUS", "4502"): classes[("MUS", "4502")],
+                ("PUBH", "3202"): classes[("PUBH", "3202")],
+                ("STAT", "3011"): classes[("STAT", "3011")],
+            },
+        )
+
+
 class RecaseProfessorNamesTest(unittest.TestCase):
     def test_names_in_one_letter_case_get_name_case_and_others_are_kept(self):
         engine = create_engine("sqlite://")
@@ -415,6 +467,157 @@ class TagTopicsCoursesAndFreshmanSeminarsTest(unittest.TestCase):
                 ("UMNDL", "HIST", "1911"): [],
             },
         )
+
+
+class MergeProfessorsSplitByMiddleNameTest(unittest.TestCase):
+    def test_the_listed_name_variants_become_the_kept_name_with_every_term(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(course_num):
+            return ClassDistribution(campus="UMNTC", dept_abbr="ANTH", course_num=course_num, class_desc="Anthropology", total_students=0, total_grades={})
+
+        def taught(class_dist, terms):
+            return Distribution(
+                classdist=class_dist,
+                term_dists=[TermDistribution(term=term, students=sum(grades.values()), grades=grades) for term, grades in terms.items()],
+            )
+
+        rmp = "https://www.ratemyprofessors.com/professor/"
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="ANTH", dept_name="Anthropology"))
+            shared, seminar, survey, methods = new_class("1914W"), new_class("8001"), new_class("1001"), new_class("3002")
+            session.add_all(
+                [
+                    Professor(id=1, name="Eva Zuniga", RMP_score=1.9, RMP_link=rmp + "1", dists=[taught(shared, {1179: {"A": 10}, 1183: {"A": 2}})]),
+                    Professor(
+                        id=2,
+                        name="Eva Palma Zuniga",
+                        RMP_score=0.0,
+                        RMP_link=rmp + "2",
+                        dists=[taught(shared, {1183: {"A": 7, "B": 1}}), taught(seminar, {1203: {"A": 5}})],
+                    ),
+                    # Not in the list, so they stay two professors even with a class in common.
+                    Professor(id=3, name="Gloria Raheja", dists=[taught(survey, {1183: {"B": 30}})]),
+                    Professor(id=4, name="Gloria Goodwin Raheja", dists=[taught(survey, {1183: {"A": 9}})]),
+                    # The kept name is not stored yet, so the professor takes it.
+                    Professor(id=5, name="Curtis Chamblee", dists=[taught(survey, {1193: {"A": 4}})]),
+                    Professor(id=9, name="laura de oliveira", RMP_score=3.5, RMP_link=rmp + "9", dists=[taught(methods, {1213: {"A": 1}})]),
+                    Professor(id=10, name="Laura Batista de Oliveira", RMP_score=4.1, RMP_link=rmp + "10", dists=[taught(methods, {1223: {"A": 2}})]),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "b6e2f4a81d93_merge_professors_split_by_middle_name.py")
+
+        with Session(engine) as session:
+            professors = {
+                prof.id: (
+                    prof.name,
+                    prof.RMP_score,
+                    prof.RMP_link,
+                    {
+                        dist.classdist.course_num: {term_dist.term: (term_dist.students, term_dist.grades) for term_dist in dist.term_dists}
+                        for dist in prof.dists
+                    },
+                )
+                for prof in session.query(Professor)
+            }
+            self.assertEqual(
+                professors,
+                {
+                    2: (
+                        "Eva Palma Zuniga",
+                        1.9,
+                        rmp + "1",
+                        {"1914W": {1179: (10, {"A": 10}), 1183: (10, {"A": 9, "B": 1})}, "8001": {1203: (5, {"A": 5})}},
+                    ),
+                    3: ("Gloria Raheja", None, None, {"1001": {1183: (30, {"B": 30})}}),
+                    4: ("Gloria Goodwin Raheja", None, None, {"1001": {1183: (9, {"A": 9})}}),
+                    5: ("Curtis Ladrillo Chamblee", None, None, {"1001": {1193: (4, {"A": 4})}}),
+                    10: ("Laura Batista de Oliveira", 4.1, rmp + "10", {"3002": {1213: (1, {"A": 1}), 1223: (2, {"A": 2})}}),
+                },
+            )
+            self.assertEqual(session.query(Distribution).count(), 6)
+            self.assertEqual(session.query(TermDistribution).count(), 8)
+
+
+class GiveSurnameOnlyProfessorsTheirFirstNameTest(unittest.TestCase):
+    def test_the_listed_names_become_the_full_name_with_every_term(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(course_num):
+            return ClassDistribution(campus="UMNTC", dept_abbr="KIN", course_num=course_num, class_desc="Kinesiology", total_students=0, total_grades={})
+
+        def taught(class_dist, terms):
+            return Distribution(
+                classdist=class_dist,
+                term_dists=[TermDistribution(term=term, students=sum(grades.values()), grades=grades) for term, grades in terms.items()],
+            )
+
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="KIN", dept_name="Kinesiology"))
+            shared, seminar, survey = new_class("3126W"), new_class("8001"), new_class("1001")
+            session.add_all(
+                [
+                    Professor(id=1, name="Thul", dists=[taught(shared, {1179: {"A": 10}, 1229: {"A": 2}}), taught(seminar, {1183: {"B": 3}})]),
+                    Professor(id=2, name="Chelsey Thul", dists=[taught(shared, {1229: {"A": 7, "B": 1}})]),
+                    # The full name is not stored yet, so the first of the two takes it and the second joins it.
+                    Professor(id=3, name="Sutherland", dists=[taught(survey, {1183: {"A": 4}})]),
+                    Professor(id=4, name="Sutherland PhD", dists=[taught(survey, {1193: {"A": 5}})]),
+                    Professor(id=5, name="PharmD Berkner", dists=[taught(survey, {1203: {"A": 6}})]),
+                    # Not in the list: the registrar files name two people for the classes stored under it.
+                    Professor(id=6, name="Anderson", dists=[taught(survey, {1213: {"B": 30}})]),
+                    Professor(id=7, name="Lisa Anderson", dists=[taught(survey, {1213: {"A": 9}})]),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "c4d8e1f7a2b5_give_surname_only_professors_their_first_name.py")
+
+        with Session(engine) as session:
+            professors = {
+                prof.id: (
+                    prof.name,
+                    {
+                        dist.classdist.course_num: {term_dist.term: (term_dist.students, term_dist.grades) for term_dist in dist.term_dists}
+                        for dist in prof.dists
+                    },
+                )
+                for prof in session.query(Professor)
+            }
+            self.assertEqual(
+                professors,
+                {
+                    2: (
+                        "Chelsey Thul",
+                        {"3126W": {1179: (10, {"A": 10}), 1229: (10, {"A": 9, "B": 1})}, "8001": {1183: (3, {"B": 3})}},
+                    ),
+                    3: ("Roy Sutherland", {"1001": {1183: (4, {"A": 4}), 1193: (5, {"A": 5})}}),
+                    5: ("Dan Berkner", {"1001": {1203: (6, {"A": 6})}}),
+                    6: ("Anderson", {"1001": {1213: (30, {"B": 30})}}),
+                    7: ("Lisa Anderson", {"1001": {1213: (9, {"A": 9})}}),
+                },
+            )
+            self.assertEqual(session.query(Distribution).count(), 6)
+            self.assertEqual(session.query(TermDistribution).count(), 8)
+
+
+class ShippedDatabaseTest(unittest.TestCase):
+    def test_no_listed_name_variant_is_stored_next_to_the_kept_name(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {name.casefold() for (name,) in connection.execute("SELECT name FROM professor")}
+
+        self.assertEqual([variant for variant in professor_name_variants if variant.casefold() in stored], [])
+        self.assertEqual([kept_name for kept_name in professor_name_variants.values() if kept_name.casefold() not in stored], [])
+
+
+    def test_no_listed_word_is_stored_with_its_question_mark(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            texts = [text for row in connection.execute("SELECT class_desc, onestop_desc FROM classdistribution") for text in row if text]
+
+        self.assertEqual([text for text in texts if repair_lost_words(text) != text], [])
 
 
 class UseFullDepartmentNamesTest(unittest.TestCase):

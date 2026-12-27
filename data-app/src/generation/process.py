@@ -7,7 +7,7 @@ from collections import Counter
 from collections.abc import Iterable
 from nameparser import HumanName
 from nameparser.config import CONSTANTS
-from mapping.mappings import term_to_name, dept_mapping, libed_mapping
+from mapping.mappings import term_to_name, dept_mapping, libed_mapping, professor_name_variants
 
 # An apostrophe can open a name ("'t Hooft"); other punctuation cannot.
 LEADING_PUNCTUATION = re.compile(r"^[^\w'’]+")
@@ -140,6 +140,7 @@ class Process:
         Adds the professors that are not stored yet and returns the stored spelling of every name.
         Names are compared ignoring letter case: the source files spell the same person differently
         from term to term ("Neil McKay", "Neil Mckay"), and the first spelling stored is kept.
+        A name in `professor_name_variants` is the professor it is mapped to there.
         A new name is stored in name case and without punctuation before it.
         """
         session = Session()
@@ -147,9 +148,11 @@ class Process:
         for professor in session.query(Professor).order_by(Professor.id):
             stored_spellings.setdefault(professor.name.casefold(), professor.name)
 
+        kept_names = {variant.casefold(): kept_name for variant, kept_name in professor_name_variants.items()}
         spellings = {}
         for prof_name in prof_names:
             name = Process.without_leading_punctuation(prof_name)
+            name = kept_names.get(name.casefold(), name)
             if name.casefold() not in stored_spellings:
                 stored_name = Process.name_case(name)
                 session.add(Professor(name=stored_name))
