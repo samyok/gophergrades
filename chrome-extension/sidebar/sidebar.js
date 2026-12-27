@@ -92,6 +92,9 @@ const appendFrame = (url, elem) => prependFrame(url, elem, "append");
 
 // find courses in the course list
 const debouncedFindCourses = debounce((courseList) => {
+  // the delayed second look may come after the option was turned off
+  if (!displayGraphsInline) return;
+
   // list all ".panel" elements in the course list
   const coursePanels = courseList.querySelectorAll(".panel");
   Array.from(coursePanels).map((coursePanel) => {
