@@ -950,6 +950,53 @@ class UseFullDepartmentNamesTest(unittest.TestCase):
         )
 
 
+class UseFullNamesForSixMoreDepartmentsTest(unittest.TestCase):
+    MIGRATION = "a8d4f2c61b93_use_full_names_for_six_more_departments.py"
+
+    def test_cut_off_twin_cities_names_are_completed_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNTC", "CFAN"): "Col of Food, Agr & Nat Res Sci",
+            ("UMNTC", "EDHD"): "Educational/Human Development",
+            ("UMNTC", "MLK"): "Martin Luther King, Jr Program",
+            ("UMNTC", "MSID"): "MN Studies in Intl Devel Prog",
+            ("UMNTC", "SAPH"): "Social and Administrative Pharmacy",
+            ("UMNDL", "EDHD"): "Educational/Human Development",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_name) for (campus, dept_abbr), dept_name in names.items()
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **names,
+                ("UMNTC", "CFAN"): "College of Food, Agricultural and Natural Resource Sciences",
+                ("UMNTC", "EDHD"): "Education and Human Development",
+                ("UMNTC", "MLK"): "Rev. Dr. Martin Luther King, Jr. Program",
+            },
+        )
+
+    def test_the_shipped_database_and_new_imports_use_the_full_names(self):
+        spec = importlib.util.spec_from_file_location(Path(self.MIGRATION).stem, VERSIONS / self.MIGRATION)
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+        full_names = {dept_abbr: full for dept_abbr, (_, full) in migration.FULL_NAMES.items()}
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = dict(connection.execute("SELECT dept_abbr, dept_name FROM departmentdistribution WHERE campus = 'UMNTC'"))
+
+        self.assertEqual({dept_abbr: stored[dept_abbr] for dept_abbr in full_names}, full_names)
+        self.assertEqual({dept_abbr: dept_mapping["UMNTC"][dept_abbr] for dept_abbr in full_names}, full_names)
+
+
 
 class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
     def test_unrated_classes_get_their_ratings_and_rated_ones_are_kept(self):
