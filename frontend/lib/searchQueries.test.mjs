@@ -10,7 +10,7 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
-  toClassWordsText,
+  toClassWords,
   toDistinctWords,
   toInstructorSearchText,
   toPlainNames,
@@ -79,9 +79,7 @@ const classNames = async (text) => {
     $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
     $word_searches: JSON.stringify(
-      toDistinctWords(
-        withSingleSpaces(toClassWordsText(toPlainText(text)))
-      ).map((word) => `%${word}%`)
+      toClassWords(toPlainText(text)).map((word) => `%${word}%`)
     ),
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
   });
@@ -611,4 +609,9 @@ test("a class is found by its code with words of its title", async () => {
   ]);
   // A code typed alone still shows the classes it showed, in their order.
   assert.deepEqual((await classNames("csci 4041")).slice(0, 1), ["CSCI 4041"]);
+});
+
+test("a search of many words is looked up by its first ones", () => {
+  const words = Array.from({ length: 40 }, (_, index) => `w${index}`);
+  assert.deepEqual(toClassWords(words.join(" ")), words.slice(0, 24));
 });

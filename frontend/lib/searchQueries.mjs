@@ -159,10 +159,8 @@ const CLASS_MATCHES_SEARCH = `(
 // another order, so a search of several words also finds the classes in which
 // every one of them starts a word of the title: "intro to psych" finds
 // Introduction to Psychology. Punctuation typed between the words counts as a
-// space, and a word of a title also starts after a hyphen, a slash, a bracket,
+// space (see toClassWords), and a word of a title also starts after a hyphen, a slash, a bracket,
 // a quote, an apostrophe, a colon or a comma.
-export const toClassWordsText = (text) => text.replace(/[-,:;()"'/]/g, " ");
-
 const classTitleWords = (title) =>
   ["-", "/", "(", ")", '"', "''", ":", ","].reduce(
     (words, mark) => `REPLACE(${words}, '${mark}', ' ')`,
@@ -331,3 +329,13 @@ export const withSingleSpaces = (text) => text.trim().replace(/\s+/g, " ");
 export const toDistinctWords = (text) => [
   ...new Set(text.toLowerCase().split(" ")),
 ];
+
+// The longest title has 21 words, 23 with its code. A longer search is looked
+// up by its first words only, so that it takes no longer than this many.
+const MAX_CLASS_WORDS = 24;
+
+export const toClassWords = (text) =>
+  toDistinctWords(withSingleSpaces(text.replace(/[-,:;()"'/]/g, " "))).slice(
+    0,
+    MAX_CLASS_WORDS
+  );
