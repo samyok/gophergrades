@@ -116,10 +116,11 @@ const hasEveryTypedWord = (nameWords) => `NOT EXISTS (
             WHERE ' ' || ${nameWords} NOT LIKE at_start ESCAPE $escape
           )`;
 
-// A hyphen typed inside the class code a search starts with is ignored, so that
-// "csci-1133" finds CSCI 1133. One later on, as in "COVID-19", is part of a title.
+// A hyphen, a period or a colon typed inside the class code a search starts
+// with is ignored, so that "csci-1133" and "csci.1133" find CSCI 1133. One
+// later on, as in "COVID-19", is part of a title.
 export const toClassSearchText = (text) =>
-  text.replace(/^([a-z]+)-(?=\d)/i, "$1");
+  text.replace(/^([a-z]+)[-.:](?=\d)/i, "$1");
 
 const CLASS_CODE = "dept_abbr || course_num";
 
@@ -358,7 +359,7 @@ const MAX_CLASS_WORDS_LENGTH = 274;
 // A period that ends a word is left out, as in "intro. psych."; one inside a
 // word stays, as in "U.S".
 const toTypedClassWords = (text) =>
-  withSingleSpaces(text.replace(/[-,:;()"'/]|\.(?=\s|$)/g, " ")).split(" ");
+  withSingleSpaces(text.replace(/[-,:;()"'/?!]|\.(?=\s|$)/g, " ")).split(" ");
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
