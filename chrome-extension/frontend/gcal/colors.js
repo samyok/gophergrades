@@ -151,7 +151,7 @@ const colors = {
     {
       name: "Tomato",
       background: "#dc2127",
-      foreground: "#1d1d1d",
+      foreground: "#ffffff",
     },
   ],
 };
