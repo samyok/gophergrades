@@ -160,20 +160,24 @@ const CLASS_MATCHES_SEARCH = `(
 // every one of them starts a word of the title: "intro to psych" finds
 // Introduction to Psychology. Punctuation typed between the words counts as a
 // space, and a word of a title also starts after a hyphen, a slash, a bracket,
-// a quote, a colon or a comma.
-export const toClassWordsText = (text) => text.replace(/[-,:;()"/]/g, " ");
+// a quote, an apostrophe, a colon or a comma.
+export const toClassWordsText = (text) => text.replace(/[-,:;()"'/]/g, " ");
 
 const classTitleWords = (title) =>
-  ["-", "/", "(", ")", '"', ":", ","].reduce(
+  ["-", "/", "(", ")", '"', "''", ":", ","].reduce(
     (words, mark) => `REPLACE(${words}, '${mark}', ' ')`,
     title
   );
 
-const isTypedWord = (word) => `EXISTS (
-                SELECT 1
-                FROM typed_words
-                WHERE LOWER(at_start) = '% ' || LOWER(${word}) || '%'
-              )`;
+// The typed words in a row, to look for a whole code among them.
+const TYPED_TEXT_SQL = `,
+      typed_text(words) AS MATERIALIZED (
+        SELECT ' ' || GROUP_CONCAT(SUBSTR(value, 2, LENGTH(value) - 2), ' ') || ' '
+        FROM json_each($word_searches)
+      )`;
+
+const isAmongTypedWords = (code) =>
+  `INSTR((SELECT words FROM typed_text), ' ' || LOWER(${code}) || ' ') > 0`;
 
 // Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
 // the classes in plain_names get a second look. A class whose whole code is
@@ -195,11 +199,8 @@ const CLASS_HAS_EVERY_WORD = `(
             )
             OR (
               (
-                ${isTypedWord(CLASS_CODE)}
-                OR (
-                  ${isTypedWord("course_num")}
-                  AND ${isTypedWord("dept_abbr")}
-                )
+                ${isAmongTypedWords(CLASS_CODE)}
+                OR ${isAmongTypedWords("dept_abbr || ' ' || course_num")}
               )
               AND ${hasEveryTypedWord(
                 `dept_abbr || ' ' || course_num || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWords(
@@ -214,7 +215,7 @@ const CLASS_HAS_EVERY_WORD = `(
 // before a hyphen in a code was ignored and a search could hold both. Those
 // found only by the words of their title come last, so the classes a search
 // already showed keep their order.
-export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}
+export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}${TYPED_TEXT_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 

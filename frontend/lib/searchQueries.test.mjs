@@ -570,6 +570,12 @@ test("a word after punctuation starts a word of a title", async () => {
   // "(In)Justice", without a space before the word.
   assert.ok((await classNames("fighting historical")).includes("HIST 3436"));
   assert.ok((await classNames("justice latin")).includes("POL 4492"));
+  // AFRO 3120 is stored as "'Race' in Brazil & Latin America".
+  assert.ok((await classNames("race brazil")).length > 0);
+  assert.deepEqual(
+    await classNames("'race' brazil"),
+    await classNames("race brazil")
+  );
   // 'Immigration Law: Asylum, Removal, and "Crimmigration"'
   assert.deepEqual(await classNames("crimmigration asylum"), ["LAW 6872"]);
 });
