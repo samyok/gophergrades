@@ -1,4 +1,7 @@
 const storageKey = (entryKey) => `scroll:${entryKey}`;
+// The reader acting on the page or resizing the window: from then on the place
+// to keep is the one the browser shows them.
+const READER_EVENTS = ["wheel", "touchmove", "keydown", "resize"];
 
 /**
  * Puts a page back where it was scrolled to when Back or Forward returns to
@@ -11,7 +14,7 @@ const storageKey = (entryKey) => `scroll:${entryKey}`;
  * entry is remembered here and applied after the render. A page that loads
  * part of itself after rendering (search results) is too short at first: the
  * position is applied again whenever the page changes height, until the
- * reader scrolls or leaves it. Page loads (reload, returning from
+ * reader scrolls, acts on the page, resizes the window or leaves. Page loads (reload, returning from
  * another site) are left to the browser.
  *
  * @param win the browser window
@@ -64,10 +67,16 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
     stopApplying = () => {
       observer.disconnect();
       win.removeEventListener("scroll", onScroll);
+      READER_EVENTS.forEach((type) =>
+        win.removeEventListener(type, stopApplying)
+      );
       stopApplying = () => {};
     };
     observer.observe(win.document.documentElement);
     win.addEventListener("scroll", onScroll, { passive: true });
+    READER_EVENTS.forEach((type) =>
+      win.addEventListener(type, stopApplying, { passive: true })
+    );
   };
 
   // The position has to be read before the browser moves the page being left,

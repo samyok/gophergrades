@@ -203,6 +203,32 @@ test("a reader who scrolls while the results load is left alone", () => {
   assert.equal(tab.win.scrollY, 100);
 });
 
+test("a reader who tries to scroll a page that cannot move is left alone", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  tab.follow(2000);
+  tab.traverse(-1, 400);
+
+  tab.win.emit("wheel");
+  tab.resize(14000);
+
+  assert.equal(tab.win.scrollY, 400);
+});
+
+test("resizing the window leaves the place to the browser", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  tab.follow(2000);
+  tab.traverse(-1);
+
+  tab.win.emit("resize");
+  // The browser keeps what was on screen in view as the layout changes.
+  tab.win.scrollY = 4200;
+  tab.resize(20000);
+
+  assert.equal(tab.win.scrollY, 4200);
+});
+
 test("the scrolls of the restore and of a shrinking page do not end it", () => {
   const tab = openTab();
   tab.win.scrollTo(0, 3000);
