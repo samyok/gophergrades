@@ -7,6 +7,8 @@ const useIsomorphicLayoutEffect = isServer ? useEffect : useLayoutEffect;
 
 // Hydrate a screen ahead, so a card is interactive before it scrolls into view.
 const ROOT_MARGIN = "100% 0px";
+// A mouse click is dispatched with the release, a tap's click up to 300ms later.
+const CLICK_DELAY_MS = 350;
 
 /**
  * Server-renders its children in full, but leaves that HTML untouched in the
@@ -62,29 +64,31 @@ export default function HydrateWhenVisible({ children }) {
       if (isPressed) isDue = true;
       else hydrate();
     };
-    const press = () => {
-      isPressed = true;
-    };
     const release = () => {
-      // The click, if any, is dispatched right after the release.
+      document.removeEventListener("pointerup", release);
+      document.removeEventListener("pointercancel", release);
       releaseTimer = setTimeout(() => {
         isPressed = false;
         if (isDue) hydrate();
-      });
+      }, CLICK_DELAY_MS);
+    };
+    const press = () => {
+      clearTimeout(releaseTimer);
+      isPressed = true;
+      document.addEventListener("pointerup", release);
+      document.addEventListener("pointercancel", release);
     };
     // The kept HTML has no handlers: take the card over and repeat the click
-    // on the matching new node. Clicks that open a new tab or window are left
-    // to the kept link itself.
+    // on the matching new node. A click that opens a link in a new tab or
+    // window is left to the kept link itself.
     const replayClick = (event) => {
-      if (
+      const isModified =
         event.button !== 0 ||
         event.metaKey ||
         event.ctrlKey ||
         event.shiftKey ||
-        event.altKey
-      ) {
-        return;
-      }
+        event.altKey;
+      if (isModified && event.target.closest("a")) return;
       event.preventDefault();
       event.stopPropagation();
       const indexPath = indexPathOf(event.target);
@@ -105,8 +109,6 @@ export default function HydrateWhenVisible({ children }) {
     element.addEventListener("focusin", hydrateOnceReleased);
     element.addEventListener("pointerdown", press);
     element.addEventListener("click", replayClick);
-    document.addEventListener("pointerup", release);
-    document.addEventListener("pointercancel", release);
     return () => {
       clearTimeout(releaseTimer);
       observer.disconnect();
