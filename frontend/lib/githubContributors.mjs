@@ -1,12 +1,23 @@
 const COLLABORATORS_URL =
   "https://api.github.com/repos/samyok/gophergrades/collaborators";
-const COMMIT_COUNTS_URL =
-  "https://api.github.com/repos/samyok/gophergrades/contributors?per_page=100";
-// Devin's commits carry it as a co-author, which the commit counts above
-// leave out, so they are counted by searching commit messages for its login.
-const DEVIN_COMMITS_URL = `https://api.github.com/search/commits?per_page=1&q=${encodeURIComponent(
-  'repo:samyok/gophergrades "devin-ai-integration[bot]"'
-)}`;
+const GRAPHQL_URL = "https://api.github.com/graphql";
+// Every author of each commit on the default branch, co-authors included.
+const COMMIT_AUTHORS_QUERY = `
+  query ($cursor: String) {
+    repository(owner: "samyok", name: "gophergrades") {
+      defaultBranchRef {
+        target {
+          ... on Commit {
+            history(first: 100, after: $cursor) {
+              pageInfo { hasNextPage endCursor }
+              nodes { authors(first: 100) { nodes { user { login } } } }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
 
 // GitHub Apps are never collaborators, so the footer lists this one by hand.
 const DEVIN_AI_INTEGRATION = {
@@ -16,14 +27,51 @@ const DEVIN_AI_INTEGRATION = {
   html_url: "https://github.com/apps/devin-ai-integration",
 };
 
-const githubJson = async (url, token) => {
+const githubJson = async (url, token, init) => {
   const res = await fetch(url, {
+    ...init,
     headers: {
       Authorization: `token ${token}`,
     },
   });
   if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${url}`);
   return res.json();
+};
+
+const fetchCommitAuthorsPage = async (token, cursor) => {
+  const { data, errors } = await githubJson(GRAPHQL_URL, token, {
+    method: "POST",
+    body: JSON.stringify({
+      query: COMMIT_AUTHORS_QUERY,
+      variables: { cursor },
+    }),
+  });
+  if (errors) {
+    throw new Error(`GitHub answered ${errors[0].message} for ${GRAPHQL_URL}`);
+  }
+  return data.repository.defaultBranchRef.target.history;
+};
+
+/**
+ * How many commits on the default branch each login authored or co-authored.
+ * Authors GitHub cannot match to an account are not counted.
+ */
+const fetchCommitsByLogin = async (token) => {
+  const commitsByLogin = new Map();
+  let cursor = null;
+  do {
+    // each page needs the cursor the one before it returned
+    // eslint-disable-next-line no-await-in-loop
+    const { nodes, pageInfo } = await fetchCommitAuthorsPage(token, cursor);
+    nodes
+      .flatMap((commit) => commit.authors.nodes)
+      .filter((author) => author.user)
+      .forEach(({ user: { login } }) =>
+        commitsByLogin.set(login, (commitsByLogin.get(login) ?? 0) + 1)
+      );
+    cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
+  } while (cursor);
+  return commitsByLogin;
 };
 
 /**
@@ -33,15 +81,10 @@ const githubJson = async (url, token) => {
  * (bad token, rate limit, outage) or cannot be reached.
  */
 export const fetchGithubContributors = async (token) => {
-  const [contribs, commitCounts, devinCommits] = await Promise.all([
+  const [contribs, commitsByLogin] = await Promise.all([
     githubJson(COLLABORATORS_URL, token),
-    githubJson(COMMIT_COUNTS_URL, token),
-    githubJson(DEVIN_COMMITS_URL, token),
+    fetchCommitsByLogin(token),
   ]);
-  const commitsByLogin = new Map(
-    commitCounts.map(({ login, contributions }) => [login, contributions])
-  );
-  commitsByLogin.set(DEVIN_AI_INTEGRATION.login, devinCommits.total_count);
   const commits = ({ login }) => commitsByLogin.get(login) ?? 0;
 
   // the collaborator list has no names, so each user is fetched for theirs
