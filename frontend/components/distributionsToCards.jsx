@@ -276,7 +276,7 @@ const SingleDistribution = ({
           // title's first line instead of the subtitle below it.
           top={isMobile ? "13.5px" : "35.5px"}
           left={"1px"}
-          aria-label={"toggle dropdown"}
+          aria-label={`Show terms for ${title}`}
           aria-expanded={isOpen}
           variant={"ghost"}
           colorScheme={"blackAlpha"}
