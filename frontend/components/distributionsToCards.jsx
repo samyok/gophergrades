@@ -13,7 +13,7 @@ import {
   useDisclosure,
   VStack,
 } from "@chakra-ui/react";
-import React, { useState } from "react";
+import React, { Fragment, useState } from "react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -311,8 +311,16 @@ export const distributionsToCards = (
         ...distribution,
         ...Stats({ distribution, isMobile }),
       }))
-  ).map((dist) => (
-    <HydrateWhenVisible key={dist.id ?? dist.title}>
+  ).map((dist) => {
+    const key = dist.id ?? dist.title;
+    const card = (
       <SingleDistribution dist={dist} isMobile={isMobile} isStatic={isStatic} />
-    </HydrateWhenVisible>
-  ));
+    );
+    // The summary card heads the page: it is in view from the start, so there
+    // is nothing to defer.
+    return dist.isSummary ? (
+      <Fragment key={key}>{card}</Fragment>
+    ) : (
+      <HydrateWhenVisible key={key}>{card}</HydrateWhenVisible>
+    );
+  });
