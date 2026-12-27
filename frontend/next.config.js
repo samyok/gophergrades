@@ -16,6 +16,7 @@ const nextConfig = {
   pageExtensions: ["js", "jsx", "ts", "tsx", "md", "mdx"],
   reactStrictMode: true,
   turbopack: {},
+  images: { unoptimized: true },
   rewrites: async () => {
     return [
       {
