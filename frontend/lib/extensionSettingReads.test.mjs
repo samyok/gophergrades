@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { readExtensionScript } from "./extensionScript.mjs";
 
-const readScript = (path) =>
-  readFileSync(
-    new URL(`../../chrome-extension/${path}`, import.meta.url),
-    "utf8"
-  );
-
-const calendarScript = readScript("calendar/calendar.js");
-const sidebarScript = readScript("sidebar/sidebar.js");
+const calendarScript = readExtensionScript("calendar/calendar.js");
+const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 
 const settled = () =>
   new Promise((resolve) => {
@@ -199,6 +193,42 @@ test("Schedule Builder: graphs follow the setting", async () => {
   await page.changeDom();
   assert.ok(page.queries.includes(".course-list-results"));
   assert.equal(page.storageReads, 1);
+});
+
+// The popup shows a setting that was never stored as on, so every reader
+// has to treat it as on too.
+test("Schedule Builder: graphs show when the setting was never stored", async () => {
+  const page = await runContentScript(sidebarScript, {
+    settings: undefined,
+    elements: { "#app-container": {} },
+  });
+
+  await page.changeDom();
+
+  assert.ok(page.queries.includes(".course-list-results"));
+});
+
+test("Schedule Builder: graphs stay on when only another setting has been stored", async () => {
+  const page = await runContentScript(sidebarScript, {
+    settings: { "myu:addToCalendarButton": false },
+    elements: { "#app-container": {} },
+  });
+
+  await page.changeDom();
+
+  assert.ok(page.queries.includes(".course-list-results"));
+});
+
+test("MyU: the calendar button is added when the setting was never stored", async () => {
+  const { inserted, elements } = schedulePage();
+  const page = await runContentScript(calendarScript, {
+    settings: undefined,
+    elements,
+  });
+
+  await page.changeDom();
+
+  assert.equal(inserted.length, 1);
 });
 
 test("Schedule Builder: turning the setting off removes the graphs at once", async () => {

@@ -24,6 +24,17 @@
     {
       "matches": [
         "https://schedulebuilder.umn.edu/*",
+        "https://*.schedulebuilder.umn.edu/*",
+        "https://myu.umn.edu/*",
+        "https://*.myu.umn.edu/*"
+      ],
+      "js": [
+        "settings.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://schedulebuilder.umn.edu/*",
         "https://*.schedulebuilder.umn.edu/*"
       ],
       "css": [

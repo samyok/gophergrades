@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { readExtensionScript } from "./extensionScript.mjs";
 
-const sidebarScript = readFileSync(
-  new URL("../../chrome-extension/sidebar/sidebar.js", import.meta.url),
-  "utf8"
-);
+const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 
 // Runs the Schedule Builder content script on a stub page signed in as
 // fakeid01, delivers one message to it, and returns what it posts back and
@@ -41,7 +38,10 @@ const deliver = ({ source: sender, ...message }) => {
     chrome: {
       runtime: { getURL: (path) => path },
       storage: {
-        sync: { get: async () => ({}) },
+        sync: {
+          // the graphs are not under test here
+          get: async () => ({ settings: { "sb:displayGraphsInline": false } }),
+        },
         onChanged: { addListener: () => {} },
       },
     },

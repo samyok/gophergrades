@@ -22,7 +22,10 @@ export const loadPlotter = ({
     chrome: {
       runtime: { getURL: (path) => path },
       storage: {
-        sync: { get: async () => ({ settings: {} }) },
+        sync: {
+          // the map is not under test here
+          get: async () => ({ settings: { "sb:showMapOfClasses": false } }),
+        },
         onChanged: { addListener: () => {} },
       },
     },
@@ -38,7 +41,7 @@ export const loadPlotter = ({
     },
     fetch,
   });
-  ["apiapi.js", "util.js", "main.js"].forEach((name) =>
+  ["../settings.js", "apiapi.js", "util.js", "main.js"].forEach((name) =>
     vm.runInContext(script(name), context)
   );
   return context;

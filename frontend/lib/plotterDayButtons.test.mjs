@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { readExtensionScript } from "./extensionScript.mjs";
 
-const source = readFileSync(
-  new URL("../../chrome-extension/plotter/main.js", import.meta.url),
-  "utf8"
-);
+const source = readExtensionScript("plotter/main.js");
 
 const days = [
   "sunday",
@@ -25,7 +22,10 @@ const loadPlotter = () => {
   const context = vm.createContext({
     chrome: {
       storage: {
-        sync: { get: async () => ({ settings: {} }) },
+        sync: {
+          // the map is not under test here
+          get: async () => ({ settings: { "sb:showMapOfClasses": false } }),
+        },
         onChanged: { addListener: () => {} },
       },
       runtime: { getURL: (path) => path },

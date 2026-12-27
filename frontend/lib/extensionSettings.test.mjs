@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { readExtensionScript } from "./extensionScript.mjs";
 
-const backgroundScript = readFileSync(
-  new URL("../../chrome-extension/background.js", import.meta.url),
-  "utf8"
-);
+const backgroundScript = readExtensionScript("background.js");
 
 const defaults = {
   "sb:displayGraphsInline": true,

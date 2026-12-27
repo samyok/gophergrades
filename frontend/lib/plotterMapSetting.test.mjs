@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { readExtensionScript } from "./extensionScript.mjs";
 
-const source = readFileSync(
-  new URL("../../chrome-extension/plotter/main.js", import.meta.url),
-  "utf8"
-);
+const source = readExtensionScript("plotter/main.js");
 
 const settled = () =>
   new Promise((resolve) => {
@@ -151,9 +148,27 @@ test("a map setting changed while the first read is pending is not overwritten b
   assert.deepEqual(page.shown(), HIDDEN);
 });
 
-test("a schedule opened before any setting was stored shows no map", async () => {
+// The popup shows a setting that was never stored as on, so the map is on too.
+test("a schedule opened before any setting was stored shows the map", async () => {
   const page = await openSchedule({ settings: undefined });
   await page.changeDom();
 
-  assert.deepEqual(page.shown(), HIDDEN);
+  assert.deepEqual(page.shown(), SHOWN);
+});
+
+test("the map stays on when only another setting has been stored", async () => {
+  const page = await openSchedule({
+    settings: { "myu:addToCalendarButton": false },
+  });
+  await page.changeDom();
+
+  assert.deepEqual(page.shown(), SHOWN);
+});
+
+test("clearing the stored settings turns the map back on", async () => {
+  const page = await openSchedule({ settings: { [MAP_SETTING]: false } });
+
+  page.changeSettings(undefined);
+
+  assert.deepEqual(page.shown(), SHOWN);
 });

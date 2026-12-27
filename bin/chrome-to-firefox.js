@@ -24,7 +24,7 @@ console.log(DebugColor, 'Copied chrome-extension folder to firefox-extension fol
 // update the manifest
 const firefoxManifest = {
   ...manifest, background: {
-    scripts: ['background.js'],
+    scripts: ['settings.js', 'background.js'],
   }, browser_specific_settings: {
     gecko: {
       id: "firefox@umn.lol",
