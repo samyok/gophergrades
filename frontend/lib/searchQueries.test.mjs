@@ -10,12 +10,14 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toClassCodeWords,
   toClassWords,
   toDistinctWords,
   toInstructorSearchText,
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withoutRepeatedWord,
   withStraightApostrophes,
   withoutInvisibleCharacters,
   withoutSpaces,
@@ -70,7 +72,8 @@ const instructorNames = async (text) => {
   return rows.map((row) => row.name);
 };
 
-const classNames = async (text) => {
+const classNames = async (search) => {
+  const text = withoutRepeatedWord(search);
   const typed = withoutSpaces(toPlainText(text));
   const rows = await query(CLASS_SEARCH_SQL, {
     $search: `%${typed}%`,
@@ -81,6 +84,7 @@ const classNames = async (text) => {
     $word_searches: JSON.stringify(
       toClassWords(toPlainText(text)).map((word) => `%${word}%`)
     ),
+    $code_words: JSON.stringify(toClassCodeWords(toPlainText(text))),
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
   });
   return rows.map((row) => row.class_name);
@@ -618,9 +622,18 @@ test("a code is found among the words of a search wherever it is typed", async (
   assert.equal((await classNames("JOUR 3101 W reporting"))[0], "JOUR 3101W");
 });
 
+test("a code is found next to a word of the title that it starts", async () => {
+  // "psy" starts "psychology" and "w" starts "writing".
+  assert.deepEqual(await classNames("psy 1001 psychology"), ["PSY 1001"]);
+  assert.equal((await classNames("jour 3101 w writing"))[0], "JOUR 3101W");
+});
+
 test("a word typed twice finds what it finds typed once", async () => {
-  assert.deepEqual(toClassWords("intro intro"), ["intro"]);
-  assert.ok((await classNames("intro intro")).includes("PSY 1001"));
+  // "Precalculus" holds "calculus" without starting with it.
+  assert.deepEqual(
+    await classNames("Calculus  calculus"),
+    await classNames("Calculus")
+  );
   assert.deepEqual(
     await classNames("psych intro to intro psych"),
     await classNames("psych intro to")
@@ -651,4 +664,6 @@ test("no typed word is left out of a search of many words", async () => {
   const words = Array.from({ length: 40 }, (_, index) => `${index}w`);
   assert.deepEqual(toClassWords(words.join(" ")), []);
   assert.deepEqual(await classNames(`intro psych ${words.join(" ")}`), []);
+  // Nor can a word longer than any class.
+  assert.deepEqual(toClassWords(`intro ${"a".repeat(200)}`), []);
 });

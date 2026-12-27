@@ -167,15 +167,14 @@ const classTitleWords = (title) =>
     title
   );
 
-// The typed words in a row, to look for the parts of a code among them.
-const TYPED_TEXT_SQL = `,
-      typed_text(words) AS MATERIALIZED (
-        SELECT ' ' || GROUP_CONCAT(SUBSTR(value, 2, LENGTH(value) - 2), ' ') || ' '
-        FROM json_each($word_searches)
+// Every typed word, to look for the parts of a code among them.
+const TYPED_CODE_WORDS_SQL = `,
+      typed_code_words(word) AS MATERIALIZED (
+        SELECT value FROM json_each($code_words)
       )`;
 
 const isTypedWord = (word) =>
-  `INSTR((SELECT words FROM typed_text), ' ' || LOWER(${word}) || ' ') > 0`;
+  `LOWER(${word}) IN (SELECT word FROM typed_code_words)`;
 
 // The number of JOUR 3101W and the letter after it.
 const COURSE_DIGITS = "RTRIM(course_num, 'HVW')";
@@ -184,8 +183,9 @@ const COURSE_LETTER = "LTRIM(course_num, '0123456789')";
 // The whole code of a class is typed in one word ("csci4041"), in two
 // ("csci 4041") or, with a letter, in three ("jour 3101 w"). The "w" of
 // "writing" is not a typed word, so it does not make a code that of JOUR 3101W.
-// Each word is typed once (see toClassWords), so the words of a code are looked
-// for one by one: in "law business law 3050", "3050" does not follow "law".
+// The words of a code are looked for one by one, so that "law business law
+// 3050" finds LAW 3050, and among all the typed words: in "psy 1001 psychology"
+// the title is not looked up by "psy" (see toClassWords).
 const CLASS_CODE_IS_TYPED = `(
               ${isTypedWord(CLASS_CODE)}
               OR (
@@ -234,7 +234,7 @@ const CLASS_HAS_EVERY_WORD = `(
 // before a hyphen in a code was ignored and a search could hold both. Those
 // found only by the words of their title come last, so the classes a search
 // already showed keep their order.
-export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}${TYPED_TEXT_SQL}
+export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
@@ -351,24 +351,50 @@ export const toDistinctWords = (text) => [
   ...new Set(text.toLowerCase().split(" ")),
 ];
 
-// A title has at most 21 words, and a code adds four (see CLASS_HAS_EVERY_WORD).
+// A title has at most 21 words and 100 characters, and a code adds four words
+// of 19 characters in all (see CLASS_HAS_EVERY_WORD).
 const MAX_CLASS_WORDS = 32;
+const MAX_CLASS_WORDS_LENGTH = 160;
+
+const toTypedClassWords = (text) => [
+  ...new Set(
+    withSingleSpaces(text.replace(/[-,:;()"'/]/g, " "))
+      .toLowerCase()
+      .split(" ")
+  ),
+];
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
 // "intro" does not. Each word left then needs a word of its own in a class, so
-// more of them than a class has words find none, and none are looked up. One
-// word alone is already found as typed, unless it was typed twice.
+// more or longer words than a class has find none, and none are looked up. One
+// word alone is already found as typed.
 export const toClassWords = (text) => {
-  const typedWords = withSingleSpaces(text.replace(/[-,:;()"'/]/g, " "))
-    .toLowerCase()
-    .split(" ");
-  const sorted = [...new Set(typedWords)].sort();
-  const words = sorted.filter(
-    (word, index) => !sorted[index + 1]?.startsWith(word)
+  const typedWords = toTypedClassWords(text);
+  const sorted = [...typedWords].sort();
+  const words = new Set(
+    sorted.filter((word, index) => !sorted[index + 1]?.startsWith(word))
   );
   const isFoundAsTyped = typedWords.length === 1;
-  if (isFoundAsTyped || words.length > MAX_CLASS_WORDS) return [];
-  const kept = new Set(words);
-  return typedWords.filter((word) => kept.delete(word));
+  const fitInAClass =
+    words.size <= MAX_CLASS_WORDS &&
+    [...words].join("").length <= MAX_CLASS_WORDS_LENGTH;
+  return isFoundAsTyped || !fitInAClass
+    ? []
+    : typedWords.filter((word) => words.has(word));
+};
+
+// Every typed word that can be part of a class code, when classes are looked
+// up by words: each one starts one of the words of toClassWords.
+export const toClassCodeWords = (text) =>
+  toClassWords(text).length > 0 ? toTypedClassWords(text) : [];
+
+// One word typed again and again is searched for as that word: "calculus
+// calculus" finds what "calculus" does.
+export const withoutRepeatedWord = (text) => {
+  const [word, ...others] = withSingleSpaces(text).split(" ");
+  const isRepeated = others.every(
+    (other) => other.toLowerCase() === word.toLowerCase()
+  );
+  return isRepeated ? word : text;
 };
