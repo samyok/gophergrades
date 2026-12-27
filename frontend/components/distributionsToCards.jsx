@@ -316,9 +316,9 @@ export const distributionsToCards = (
     const card = (
       <SingleDistribution dist={dist} isMobile={isMobile} isStatic={isStatic} />
     );
-    // The summary card heads the page: it is in view from the start, so there
-    // is nothing to defer.
-    return dist.isSummary ? (
+    // The summary card heads the page and an embed shows only a few cards:
+    // they are in view from the start, so there is nothing to defer.
+    return dist.isSummary || isStatic ? (
       <Fragment key={key}>{card}</Fragment>
     ) : (
       <HydrateWhenVisible key={key}>{card}</HydrateWhenVisible>
