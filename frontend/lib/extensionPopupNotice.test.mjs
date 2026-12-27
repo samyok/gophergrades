@@ -34,10 +34,22 @@ const currentPageAnswer = (message) => {
   return answer;
 };
 
-// Opens the popup with the given tabs open, changes a setting and returns how
-// the refresh notice is displayed. A tab left open through an update has no
-// script that answers.
-const noticeAfterChange = async (tabs, changes, areaName = "sync") => {
+const settled = async () => {
+  for (let i = 0; i < 50; i++) {
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
+  }
+};
+
+// Opens the popup with the given tabs open and returns how the refresh notice
+// is displayed, after the storage change if one is given. A tab may be
+// `leftOpenThroughUpdate` (no script that answers), `closed`, or have a
+// `status`; a "loading" tab finishes once it has been looked up, unless it is
+// `stuck`.
+const openPopup = async (tabs, change) => {
+  const page = { tabQueries: 0 };
   const notice = { style: { display: "none" } };
   const other = { style: {}, addEventListener: () => {} };
   let settingsChanged;
@@ -52,18 +64,22 @@ const noticeAfterChange = async (tabs, changes, areaName = "sync") => {
     },
     runtime: { getManifest: () => manifest },
     tabs: {
-      query: async () => tabs,
-      // a tab that was loading has finished by the time it is looked up again
+      query: async () => {
+        page.tabQueries += 1;
+        return tabs;
+      },
       get: async (tabId) => {
         const tab = tabs.find(({ id }) => id === tabId);
         if (tab.closed) throw new Error("No tab with id");
         const { status = "complete" } = tab;
-        tab.status = "complete";
+        if (status === "loading" && !tab.stuck) tab.status = "complete";
         return { status };
       },
       sendMessage: async (tabId, message) => {
-        const tab = tabs.find(({ id }) => id === tabId);
-        if (tab.leftOpenThroughUpdate || tab.status === "loading") {
+        const { leftOpenThroughUpdate, status = "complete" } = tabs.find(
+          ({ id }) => id === tabId
+        );
+        if (leftOpenThroughUpdate || status !== "complete") {
           throw new Error("Receiving end does not exist");
         }
         return currentPageAnswer(message);
@@ -79,46 +95,82 @@ const noticeAfterChange = async (tabs, changes, areaName = "sync") => {
     chrome,
     console,
     document,
-    setTimeout: (callback) => setImmediate(callback),
+    setTimeout: (callback) => {
+      setImmediate(() => callback());
+    },
   });
-  await settingsChanged(changes, areaName);
-  return notice.style.display;
+  await settled();
+  if (change) {
+    notice.style.display = "none";
+    const queriesBefore = page.tabQueries;
+    settingsChanged(change.changes, change.areaName);
+    await settled();
+    page.checkedAgain = page.tabQueries > queriesBefore;
+  }
+  page.notice = notice.style.display;
+  return page;
 };
 
-const settingChange = { settings: { newValue: {} } };
+const settingChange = {
+  changes: { settings: { newValue: {} } },
+  areaName: "sync",
+};
+const staleTab = { id: 2, leftOpenThroughUpdate: true };
 
 test("no refresh notice when every open page hears the change", async () => {
-  const tabs = [{ id: 1 }, { id: 2 }];
-  assert.equal(await noticeAfterChange(tabs, settingChange), "none");
+  const page = await openPopup([{ id: 1 }, { id: 3 }], settingChange);
+  assert.equal(page.notice, "none");
 });
 
 test("no refresh notice when no page is open", async () => {
-  assert.equal(await noticeAfterChange([], settingChange), "none");
+  assert.equal((await openPopup([], settingChange)).notice, "none");
 });
 
 test("refresh notice when a page was left open through an update", async () => {
-  const tabs = [{ id: 1 }, { id: 2, leftOpenThroughUpdate: true }];
-  assert.equal(await noticeAfterChange(tabs, settingChange), "block");
+  const page = await openPopup([{ id: 1 }, { ...staleTab }], settingChange);
+  assert.equal(page.notice, "block");
+});
+
+test("refresh notice on opening the popup, before any change", async () => {
+  assert.equal((await openPopup([{ ...staleTab }])).notice, "block");
+  assert.equal((await openPopup([{ id: 1 }])).notice, "none");
 });
 
 test("no refresh notice for a page that answers once it has loaded", async () => {
-  const tabs = [{ id: 1, status: "loading" }];
-  assert.equal(await noticeAfterChange(tabs, settingChange), "none");
+  const page = await openPopup([{ id: 1, status: "loading" }]);
+  assert.equal(page.notice, "none");
 });
 
 test("refresh notice when a page left open through an update is still loading", async () => {
-  const tabs = [{ id: 1, status: "loading", leftOpenThroughUpdate: true }];
-  assert.equal(await noticeAfterChange(tabs, settingChange), "block");
+  const page = await openPopup([{ ...staleTab, status: "loading" }]);
+  assert.equal(page.notice, "block");
+});
+
+test("a page that never finishes loading does not hold back the notice", async () => {
+  const tabs = [{ id: 1, status: "loading", stuck: true }, { ...staleTab }];
+  assert.equal((await openPopup(tabs)).notice, "block");
+});
+
+test("no refresh notice for a tab that was never loaded", async () => {
+  const page = await openPopup([{ id: 1, status: "unloaded" }]);
+  assert.equal(page.notice, "none");
 });
 
 test("no refresh notice for a page closed before it answered", async () => {
-  const tabs = [{ id: 1, leftOpenThroughUpdate: true, closed: true }];
-  assert.equal(await noticeAfterChange(tabs, settingChange), "none");
+  const page = await openPopup([{ ...staleTab, closed: true }]);
+  assert.equal(page.notice, "none");
 });
 
-test("no refresh notice for storage writes that are not settings", async () => {
-  const tabs = [{ id: 1, leftOpenThroughUpdate: true }];
-  assert.equal(await noticeAfterChange(tabs, { cal: {} }, "local"), "none");
+test("storage writes that are not settings do not ask the pages again", async () => {
+  const page = await openPopup([{ id: 1 }], {
+    changes: { cal: {} },
+    areaName: "local",
+  });
+  assert.equal(page.checkedAgain, false);
+  assert.equal(
+    (await openPopup([{ id: 1 }], settingChange)).checkedAgain,
+    true
+  );
 });
 
 test("every page with a content script also loads the script that answers", () => {

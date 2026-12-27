@@ -16,7 +16,10 @@ test("the popup never reads the user's Google identity", () => {
       sync: { get: (key, callback) => callback({}), set: () => {} },
       onChanged: { addListener: () => {} },
     },
-    runtime: { getManifest: () => ({ version: "0.0.0" }) },
+    runtime: {
+      getManifest: () => ({ version: "0.0.0", content_scripts: [] }),
+    },
+    tabs: { query: async () => [] },
     get identity() {
       throw new Error("popup.js read chrome.identity");
     },
