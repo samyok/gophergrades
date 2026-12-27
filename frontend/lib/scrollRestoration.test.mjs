@@ -29,6 +29,12 @@ const openTab = () => {
         return { key: entries[index].key };
       },
     },
+    // The browser's own key for an entry, which a page load does not change.
+    navigation: {
+      get currentEntry() {
+        return { key: `browser:${entries[index].key.replace(/'+$/, "")}` };
+      },
+    },
     sessionStorage: {
       getItem: (key) => stored.get(key) ?? null,
       setItem: (key, value) => stored.set(key, value),
@@ -39,7 +45,14 @@ const openTab = () => {
       win.scrollX = x;
       win.scrollY = Math.min(y, shownHeight);
     },
-    document: { documentElement: {} },
+    document: {
+      documentElement: {
+        clientHeight: 800,
+        get scrollHeight() {
+          return shownHeight + 800;
+        },
+      },
+    },
     ResizeObserver: class {
       constructor(notify) {
         this.notify = notify;
@@ -62,11 +75,31 @@ const openTab = () => {
     routerEvents.emit("routeChangeComplete");
     win.emit("scroll");
   };
-  const stop = restoreScrollOnHistoryNavigation(win, routerEvents);
+  let stop = restoreScrollOnHistoryNavigation(win, routerEvents);
 
   return {
     win,
-    stop,
+    stop: () => stop(),
+    // The page gets shorter and the scroll that causes is announced before
+    // the resize observers have run, as when a script forces a layout.
+    shrinkUnobserved(height) {
+      shownHeight = height;
+      win.scrollTo(win.scrollX, win.scrollY);
+      win.emit("scroll");
+      resize(height);
+    },
+    // The page is loaded again (reload, or Back from another site): Next
+    // gives the entry a new key, and the browser restores the position
+    // against the page as it first renders.
+    load(renderedHeight) {
+      const { scrollY } = win;
+      win.emit("pagehide");
+      stop();
+      entries[index] = { ...entries[index], key: `${entries[index].key}'` };
+      shownHeight = renderedHeight;
+      win.scrollTo(0, scrollY);
+      stop = restoreScrollOnHistoryNavigation(win, routerEvents);
+    },
     resize,
     // The reader scrolls the page.
     scroll(y) {
@@ -268,7 +301,52 @@ test("nothing is restored once stopped", () => {
   assert.equal(tab.win.scrollY, 0);
 });
 
-test("page loads are left to the browser: Next's own scroll restoration is off", async () => {
+test("a reload returns to a place the page is not yet tall enough for", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+
+  tab.load(400);
+  assert.equal(tab.win.scrollY, 400);
+  tab.resize(14000);
+
+  assert.equal(tab.win.scrollY, 3000);
+});
+
+test("a page that shrinks before the observer is told does not end the restore", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  tab.load(900);
+
+  tab.shrinkUnobserved(400);
+  assert.equal(tab.win.scrollY, 400);
+  tab.resize(14000);
+
+  assert.equal(tab.win.scrollY, 3000);
+});
+
+test("a reader who clicks after a reload is left alone", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  tab.load(400);
+
+  tab.win.emit("pointerdown");
+  tab.resize(14000);
+
+  assert.equal(tab.win.scrollY, 400);
+});
+
+test("a reload without a browser key for the entry is left to the browser", () => {
+  const tab = openTab();
+  delete tab.win.navigation;
+  tab.win.scrollTo(0, 3000);
+
+  tab.load(400);
+  tab.resize(14000);
+
+  assert.equal(tab.win.scrollY, 400);
+});
+
+test("the browser restores page loads: Next's own scroll restoration is off", async () => {
   const { default: nextConfig } = await import("../next.config.js");
   // That option sets history.scrollRestoration to "manual", which stops the
   // browser restoring the position on a reload or a return from another site,
