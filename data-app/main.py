@@ -1,6 +1,6 @@
 import argparse
 import pandas as pd
-from db.Models import Session, Professor, DepartmentDistribution, TermDistribution
+from db.Models import Session, Professor, DepartmentDistribution
 
 from src.generation.process import Process
 from src.enhance.courseInfo import CourseInfoEnhance
@@ -66,11 +66,7 @@ if __name__ == "__main__":
     print("[MAIN] Finished Department Insertion")
 
     print("[MAIN] Generating Distributions")
-    session = Session()
-    new_additions = df[~df["TERM"].isin(list(set(TermDist.term for TermDist in session.query(TermDistribution).all())))]
-    session.close()
-    for _, class_rows in new_additions.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"]):
-        Process.process_dist(class_rows)
+    Process.process_new_terms(df)
     print("[MAIN] Finished Generating Distributions")
 
     if not args.DisableCI:
