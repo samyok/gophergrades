@@ -302,7 +302,6 @@ const dataToExportJSON = (scrapedData) => {
 //  * @return {string} The full .ics file text
 //  */
 function portableToIcsBlob(portable) {
-  console.log("[GG] Started portableToIcsBlob");
   return [
     ...icsHeader,
     ...portable.courses.flatMap(meetingToIcsLines),

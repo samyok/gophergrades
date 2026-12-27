@@ -17,8 +17,6 @@ function debug(message) {
   console.debug("[GG/plotter] " + message)
 }
 
-log("loaded plotter/util.js")
-
 /**
  * object which stores the name and corresponding x- and y-coordinates of a
  * location (and by x- and y-coordinates i mean what pixel on the washed out

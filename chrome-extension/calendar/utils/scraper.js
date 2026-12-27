@@ -366,14 +366,10 @@ const scraperSecondPass = (weeks, coursesInfo) => {
       }
     }
 
-    // console.log(modelWeek)
     return additionalMeetings;
   };
 
-  console.log("[GG] weeks: \n");
-  console.log(weeks);
   let additionalMeetings = findExcludedAndAdditionalMeetings(weeks);
-  // console.log(additionalMeetings)
   return additionalMeetings;
 };
 
@@ -386,7 +382,6 @@ const scraperSecondPass = (weeks, coursesInfo) => {
 // 3. Then scrape every week those courses span, plus a week either side. A course found there that is new
 //    (one that does not meet in the sample week, e.g. a half-semester course) goes back through 2 and 3
 // 4. Finally compare every week with the courses to find when a class should appear but it doesn't
-console.log("[GG] scraper.js runs!");
 
 /**
  * Given a date, returns info on each course meeting in the semester containing that date. Also returns generally-true info about the courses in the semester
