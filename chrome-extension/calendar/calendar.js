@@ -124,6 +124,9 @@ const addButtonIfMissing = () => {
 
 const applySettings = (settings) => {
   addToCalendarButtonEnabled = settings?.["myu:addToCalendarButton"] !== false;
+  if (!addToCalendarButtonEnabled) {
+    document.querySelector("#gg_gcal_btn_group")?.remove();
+  }
   addButtonIfMissing();
 };
 

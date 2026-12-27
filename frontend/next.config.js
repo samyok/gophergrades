@@ -16,6 +16,7 @@ const nextConfig = {
   pageExtensions: ["js", "jsx", "ts", "tsx", "md", "mdx"],
   reactStrictMode: true,
   turbopack: {},
+  experimental: { scrollRestoration: true },
   rewrites: async () => {
     return [
       {
@@ -70,6 +71,11 @@ const nextConfig = {
       {
         source: "/ext",
         destination: "/chrome",
+        permanent: false,
+      },
+      {
+        source: "/images/advert-small.png",
+        destination: "/images/share-preview.png",
         permanent: false,
       },
       {

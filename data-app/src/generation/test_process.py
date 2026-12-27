@@ -90,7 +90,7 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         kept = [
             "Linda de Jong", "Jennifer van de Ligt", "Sandra van den Bosse", "Eva von Dassow", "Sarah da Silva Benevenute",
             "MA Healy", "MPH Taneja", "RN Alexander", "DNP Moore", "III Evans", "II Woods", "FNU Zeenat", "JD Erickson",
-            "AK Wright", "EK Lu", "CJ Sinner", "J.B. Mayo", "MT MT", "PharmD Swanoski", "Neil McKay", "Amanda Mccann",
+            "AK Wright", "EK Lu", "JB Shank", "J.B. Mayo", "MT MT", "PharmD Swanoski", "Neil McKay", "Amanda Mccann",
             "Robert delMas", "Chang'aa Mweti", "Frederick Bw'ombongi", "'t Hooft", "Ru-yu Lai", "Unknown Instructor",
         ]
 
@@ -121,6 +121,27 @@ class ProfessorLetterCaseTest(unittest.TestCase):
 
         self.assertEqual(spellings, {"EVA ZUNIGA": "Eva Palma Zuniga", "Curtis Chamblee": "Curtis Ladrillo Chamblee", "Gloria Raheja": "Gloria Raheja"})
         self.assertEqual(self.professor_names(), ["Eva Palma Zuniga", "Gloria Goodwin Raheja", "Curtis Ladrillo Chamblee", "Gloria Raheja"])
+
+    def test_a_name_in_other_accents_or_punctuation_is_the_professor_it_is_listed_under(self):
+        Process.process_profs(["Vivian Franco Díaz", "Milagros Gomez", "María Sánchez Muñiz"])
+        names = ["Vivian Franco Diaz", "CJ Sinner", "Milagros Gómez", "Jehangir", "Maria Sanchez Muniz"]
+
+        spellings = Process.process_profs(names)
+
+        self.assertEqual(
+            spellings,
+            {
+                "Vivian Franco Diaz": "Vivian Franco Díaz",
+                "CJ Sinner": "C.J. Sinner",
+                "Milagros Gómez": "Milagros Gomez",
+                "Jehangir": "Rashné Jehangir",
+                "Maria Sanchez Muniz": "Maria Sanchez Muniz",
+            },
+        )
+        self.assertEqual(
+            self.professor_names(),
+            ["Vivian Franco Díaz", "Milagros Gomez", "María Sánchez Muñiz", "C.J. Sinner", "Rashné Jehangir", "Maria Sanchez Muniz"],
+        )
 
     def test_a_name_corrected_in_the_database_is_stored_corrected(self):
         names = ["Challou", "Mckinley Green", "McKinley Green", "John Lapine", "Nick Biondich", "Chelli Riddiough", "Neil Mckay"]

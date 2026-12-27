@@ -58,7 +58,7 @@ const htmlToElement = (html) => {
 const iframeTemplate = `
 <div class="gopher-grades-container">
 <link rel="stylesheet" href="${chrome.runtime.getURL("sidebar/sidebar.css")}">
-<iframe class="gopher-grades-result-iframe" referrerpolicy="unsafe-url"></iframe>
+<iframe class="gopher-grades-result-iframe" referrerpolicy="unsafe-url" loading="lazy"></iframe>
 </div>
 `;
 
@@ -92,6 +92,9 @@ const appendFrame = (url, elem) => prependFrame(url, elem, "append");
 
 // find courses in the course list
 const debouncedFindCourses = debounce((courseList) => {
+  // the delayed second look may come after the option was turned off
+  if (!displayGraphsInline) return;
+
   // list all ".panel" elements in the course list
   const coursePanels = courseList.querySelectorAll(".panel");
   Array.from(coursePanels).map((coursePanel) => {
@@ -174,6 +177,11 @@ const onAppChange = () => {
 
 const applySettings = (settings) => {
   displayGraphsInline = Boolean(settings?.["sb:displayGraphsInline"]);
+  if (!displayGraphsInline) {
+    document
+      .querySelectorAll(".gopher-grades-container, .gopher-grades-portal")
+      .forEach((graph) => graph.remove());
+  }
   onAppChange();
 };
 
