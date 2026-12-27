@@ -48,11 +48,9 @@ python main.py <cleaned_csv> [-dr] [-ds] [-dc]
 
 `main.py` adds the instructors, departments and grade distributions in the file (`src/generation/process.py`), then runs three updates over the whole database. Each has a flag that skips it:
 
-| Flag  | Skips |
-|:------|:------|
-| `-dc` | CourseInfo (`src/enhance`): full class titles, descriptions, credits, catalog links and liberal education requirements from [courses.umn.edu](https://courses.umn.edu) |
-| `-dr` | RateMyProfessor (`src/rmp`): each instructor's rating, difficulty and profile link |
-| `-ds` | Student Rating of Teaching (`src/srt`): response-weighted averages per class from `SRT_DATA/main.csv` (see [SRT_DATA/README.md](SRT_DATA/README.md)) |
+- `-dc` skips CourseInfo (`src/enhance`): full class titles, descriptions, credits, catalog links and liberal education requirements from [courses.umn.edu](https://courses.umn.edu).
+- `-dr` skips RateMyProfessor (`src/rmp`): each instructor's rating, difficulty and profile link.
+- `-ds` skips Student Rating of Teaching (`src/srt`): response-weighted averages per class from `SRT_DATA/main.csv` (see [SRT_DATA/README.md](SRT_DATA/README.md)).
 
 Things to know:
 
