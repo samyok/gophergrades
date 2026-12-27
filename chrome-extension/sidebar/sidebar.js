@@ -47,6 +47,32 @@ const getInternetId = () => {
   return internetId;
 };
 
+// Schedule Builder's campuses, by the name it shows for each
+const CAMPUSES = {
+  "Twin Cities": { campus: "UMNTC", institution: "UMNTC" },
+  Rochester: { campus: "UMNRO", institution: "UMNTC" },
+  Duluth: { campus: "UMNDL", institution: "UMNDL" },
+  Morris: { campus: "UMNMO", institution: "UMNMO" },
+  Crookston: { campus: "UMNCR", institution: "UMNCR" },
+};
+
+// the campus the page is showing. Wide screens name it in the first
+// breadcrumb; otherwise it is the one Schedule Builder stored for its next
+// visit, and Twin Cities when it has stored none.
+const getCampus = () => {
+  const shown = document
+    .querySelector(".app-crumbs .breadcrumb li")
+    ?.innerText.trim();
+  if (CAMPUSES[shown]) return CAMPUSES[shown];
+  const stored = JSON.parse(
+    localStorage.getItem("SB2_the_search_for_more_storage")
+  )?.campus;
+  return (
+    Object.values(CAMPUSES).find(({ campus }) => campus === stored) ??
+    CAMPUSES["Twin Cities"]
+  );
+};
+
 // code to turn template string into an actual html element
 const htmlToElement = (html) => {
   const template = document.createElement("template");
@@ -161,6 +187,9 @@ let displayGraphsInline;
 
 const onAppChange = () => {
   if (!displayGraphsInline) return;
+  // umn.lol only has Twin Cities classes; the other institutions use the same
+  // codes for different classes (Duluth's SOC 1101 is not Twin Cities')
+  if (getCampus().institution !== "UMNTC") return;
 
   const courseList = document.querySelector(".course-list-results");
   const courseInfo = document.querySelector("#crse-info");

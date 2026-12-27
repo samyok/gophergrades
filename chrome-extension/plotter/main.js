@@ -247,7 +247,7 @@ async function updateMap() {
   //this await is necessary despite saying it's not idk it's async bro
   const update = ++latestMapUpdate
   // if the request fails the map is drawn empty rather than left on the previous schedule
-  const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term)
+  const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
       .catch(error => {
         log("could not load sections: " + error)
         return []

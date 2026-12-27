@@ -38,6 +38,7 @@ const runContentScript = async (
       },
     },
     setTimeout: () => {},
+    localStorage: { getItem: () => null },
     clearTimeout: () => {},
     chrome: {
       runtime: { getURL: (path) => path },
