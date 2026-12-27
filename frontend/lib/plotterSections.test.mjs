@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
-import { loadPlotter } from "./plotterPage.mjs";
+import { loadPlotter, twinCities } from "./plotterPage.mjs";
 
 const noDays = {
   sunday: false,
@@ -103,7 +103,7 @@ const stopsOn = async (
   const context = loadPage(sections);
   const sectionData = await vm
     .runInContext("SBAPI", context)
-    .fetchSectionInformation(ids, 1269);
+    .fetchSectionInformation(ids, 1269, twinCities);
   return context
     .getDaySections(
       ids.map((id) => ({ id, color: "red" })),
@@ -115,7 +115,7 @@ const stopsOn = async (
 
 test("a section's meeting gives its days and times", async () => {
   const api = loadApi([{ id: 101, meetings: [meeting] }]);
-  const [section] = await api.fetchSectionInformation([101], 1273);
+  const [section] = await api.fetchSectionInformation([101], 1273, twinCities);
 
   assert.equal(section.meetings.length, 1);
   assert.equal(section.meetings[0].startTime, 32700);
@@ -133,7 +133,8 @@ test("a section with no meeting time does not break the others", async () => {
   ]);
   const [withMeeting, withoutMeeting] = await api.fetchSectionInformation(
     [101, 103],
-    1273
+    1273,
+    twinCities
   );
 
   assert.equal(withMeeting.meetingsOn(0)[0].startTime, 32700);

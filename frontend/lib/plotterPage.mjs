@@ -9,8 +9,14 @@ const script = (name) =>
 
 // Runs the plotter content scripts the way the browser does, as plain scripts
 // sharing one global scope, on a stub page. `fetch` answers the Schedule
-// Builder API and `querySelector` supplies the page's elements.
-export const loadPlotter = ({ fetch, querySelector = () => ({}) }) => {
+// Builder API, `querySelector` supplies the page's elements and `campus` is
+// the campus the page is showing.
+export const twinCities = { campus: "UMNTC", institution: "UMNTC" };
+export const loadPlotter = ({
+  fetch,
+  querySelector = () => ({}),
+  campus = twinCities,
+}) => {
   const context = vm.createContext({
     console: { log: () => {}, debug: () => {} },
     chrome: {
@@ -24,8 +30,9 @@ export const loadPlotter = ({ fetch, querySelector = () => ({}) }) => {
       body: { appendChild: () => {} },
       querySelector,
     },
-    // main.js takes this from sidebar/sidebar.js
+    // main.js takes these from sidebar/sidebar.js
     htmlToElement: () => ({}),
+    getCampus: () => campus,
     MutationObserver: function MutationObserver() {
       this.observe = () => {};
     },

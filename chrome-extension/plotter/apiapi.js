@@ -11,26 +11,30 @@ class SBAPI {
    * private cache to store requested data so it can quickly be retrieved when
    * needed (e.g. user flips through built schedules)
    *
-   * @type {Map<int, SBSection>}
+   * a class number names a different section at each institution and term
+   *
+   * @type {Map<string, SBSection>}
    */
   static #cache = new Map()
 
   /**
    * @param sections{int[]} section numbers
    * @param semesterStrm{int} strm number for user's current semester
+   * @param campus{string} code of the campus the schedule is for
+   * @param institution{string} code of the institution that campus belongs to
    * @returns {SBSection[]} SBSchedule object with information from all sections
    */
-  static async fetchSectionInformation(sections, semesterStrm) {
-    // const cacheSections = sections.filter(s => SBAPI.#cache.has(s))
-    const fetchSections = sections.filter(s => !SBAPI.#cache.has(s))
+  static async fetchSectionInformation(sections, semesterStrm, {campus, institution}) {
+    const key = id => [institution, semesterStrm, id].join("/")
+    const fetchSections = sections.filter(s => !SBAPI.#cache.has(key(s)))
 
     if (fetchSections.length !== 0) {
       let requestNbrs = fetchSections.join("%2C")
       //todo there's a proper way to form api requests using js objects
       const data = await fetch("https://schedulebuilder.umn.edu/api.php" +
           "?type=sections" +
-          "&institution=UMNTC" +
-          "&campus=UMNTC" +
+          "&institution=" + institution +
+          "&campus=" + campus +
           // todo use the right term/semester
           "&term=" + semesterStrm +
           "&class_nbrs=" + requestNbrs)
@@ -40,11 +44,11 @@ class SBAPI {
       //a class number the API does not know comes back as an invalid row with no id
       data.filter(s => s.valid !== false).forEach(s => {
         const section_data = this.#constructSectionFromData(s)
-        SBAPI.#cache.set(s.id, section_data)
+        SBAPI.#cache.set(key(s.id), section_data)
       })
     }
 
-    return sections.filter(s => SBAPI.#cache.has(s)).map(s => SBAPI.#cache.get(s))
+    return sections.map(s => SBAPI.#cache.get(key(s))).filter(Boolean)
   }
 
   /**
