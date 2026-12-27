@@ -187,9 +187,9 @@ let displayGraphsInline;
 
 const onAppChange = () => {
   if (!displayGraphsInline) return;
-  // umn.lol only has Twin Cities classes; the other institutions use the same
-  // codes for different classes (Duluth's SOC 1101 is not Twin Cities')
-  if (getCampus().institution !== "UMNTC") return;
+  // umn.lol only has Twin Cities classes; other campuses use the same codes
+  // for different classes (Duluth's SOC 1101 is not Twin Cities')
+  if (getCampus().campus !== "UMNTC") return;
 
   const courseList = document.querySelector(".course-list-results");
   const courseInfo = document.querySelector("#crse-info");

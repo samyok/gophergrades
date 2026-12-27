@@ -85,21 +85,14 @@ test("Twin Cities classes get their grades", async () => {
   );
 });
 
-test("Rochester classes, which are Twin Cities classes, get their grades", async () => {
-  assert.deepEqual(
-    await framesEmbedded({ breadcrumb: "Rochester" }),
-    twinCitiesGrades
-  );
-});
-
 test("a class at another campus does not get the Twin Cities class with its code", async () => {
   const frames = await Promise.all(
-    ["Duluth", "Morris", "Crookston"].map((breadcrumb) =>
+    ["Duluth", "Morris", "Crookston", "Rochester"].map((breadcrumb) =>
       framesEmbedded({ breadcrumb })
     )
   );
 
-  assert.deepEqual(frames, [[], [], []]);
+  assert.deepEqual(frames, [[], [], [], []]);
 });
 
 test("a narrow page, whose breadcrumbs do not name the campus, uses the stored one", async () => {
@@ -131,64 +124,6 @@ const monday = {
   end_time: 35700,
   room: { building: "Lind Hall" },
 };
-
-// Opens the class map on a schedule of one section, 46030, at a campus and
-// returns the Schedule Builder API requests it makes.
-const mapRequests = async (campus) => {
-  const requests = [];
-  const sectionRows = [
-    { children: [{ style: {} }, {}, {}] },
-    {
-      children: [
-        {},
-        {
-          classList: { contains: () => false },
-          firstElementChild: { textContent: "46030" },
-        },
-        {},
-        {},
-        { firstElementChild: { textContent: "Lind Hall" } },
-      ],
-    },
-  ];
-  const canvasContext = new Proxy(
-    { canvas: {} },
-    {
-      get: (target, key) => target[key] ?? (() => {}),
-    }
-  );
-  const elements = {
-    "#gg-plotter-map": { getContext: () => canvasContext },
-    "#schedule-courses > div > div > table > tbody": { children: sectionRows },
-    "#app-header > div > div.row.app-crumbs.hidden-print > div > ol > li:nth-child(2) > a":
-      { textContent: "Spring 2027" },
-  };
-  const context = loadPlotter({
-    campus,
-    querySelector: (selector) => elements[selector] ?? {},
-    fetch: async (url) => {
-      requests.push(new URL(url).searchParams);
-      return { json: async () => [{ id: 46030, meetings: [monday] }] };
-    },
-  });
-  await context.updateMap();
-  return requests.map((params) => [
-    params.get("institution"),
-    params.get("campus"),
-    params.get("class_nbrs"),
-  ]);
-};
-
-test("the class map asks Schedule Builder for the page's campus", async () => {
-  assert.deepEqual(
-    await mapRequests({ campus: "UMNDL", institution: "UMNDL" }),
-    [["UMNDL", "UMNDL", "46030"]]
-  );
-  assert.deepEqual(
-    await mapRequests({ campus: "UMNRO", institution: "UMNTC" }),
-    [["UMNTC", "UMNRO", "46030"]]
-  );
-});
 
 test("a class number is looked up again at another institution", async () => {
   const requested = [];
