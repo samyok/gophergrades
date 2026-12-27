@@ -47,16 +47,17 @@ class CourseAttributeTagsTest(unittest.TestCase):
         Process.process_libeds()
 
     def tags_after_import(self, courses):
-        """The tags of each stored class once the catalog lists these courses for the current term, or fails with this error."""
+        """The tags of each stored class once the catalog lists these courses for the current term."""
         response = MagicMock()
         response.__enter__.return_value.json.return_value = {"courses": courses}
-        request = {"side_effect": courses} if isinstance(courses, requests.RequestException) else {"return_value": response}
 
-        with self.Session() as session:
-            dept_dist = session.query(DepartmentDistribution).one()
-        with patch("src.enhance.courseInfo.requests.get", **request):
-            CourseInfoEnhance().enhance_helper(dept_dist)
+        with patch("src.enhance.courseInfo.requests.get", return_value=response):
+            CourseInfoEnhance().enhance_helper(self.department())
         return self.stored_tags()
+
+    def department(self):
+        with self.Session() as session:
+            return session.query(DepartmentDistribution).one()
 
     def stored_tags(self):
         with self.Session() as session:
@@ -119,8 +120,9 @@ class CourseAttributeTagsTest(unittest.TestCase):
         )
 
     def test_the_suffix_tags_do_not_need_the_catalog(self):
-        with self.assertRaises(requests.ConnectTimeout):  # the import still reports the failed request
-            self.tags_after_import(requests.ConnectTimeout("timed out"))
+        with patch("src.enhance.courseInfo.requests.get", side_effect=requests.ConnectTimeout("timed out")):
+            with self.assertRaises(requests.ConnectTimeout):  # the import still reports the failed request
+                CourseInfoEnhance().enhance_helper(self.department())
 
         self.assertEqual(self.stored_tags(), {"1911": [], "3000": [], "3011H": ["Honors"], "3101": []})
 
