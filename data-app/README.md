@@ -54,7 +54,8 @@ python main.py <cleaned_csv> [-dr] [-ds] [-dc]
 
 Things to know:
 
-- Only terms that are not in the database yet are loaded, so running a file twice adds nothing.
+- Grades are loaded only for terms the database has no grades for yet, so running a file twice does not count its grades twice. The three updates still run over the whole database on every run unless their flags skip them.
+- A term counts as loaded as soon as its first class is stored. If a run stops partway through a term, the next run skips the rest of it without an error: put `ProcessedData.db` back first (`git restore ../ProcessedData.db`), then run the file again.
 - A department missing from `dept_mapping` in `mapping/mappings.py` stops the run; add its full name there first.
 - CourseInfo and RateMyProfessor call live services and are slow on the full database. RateMyProfessor often has no match, as many instructors are not listed or are listed under another spelling; those are for RateMyProfessor to correct.
 
