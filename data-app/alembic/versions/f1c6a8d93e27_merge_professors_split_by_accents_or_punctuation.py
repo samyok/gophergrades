@@ -18,7 +18,7 @@ branch_labels = None
 depends_on = None
 
 # Names that differ only in accents or punctuation, each mapped to the spelling of the latest
-# registrar file, which names no other person for a class section stored under either name. These
+# registrar file (Wook-Jin Seong keeps the hyphen), which names no other person for a class section stored under either name. These
 # are the pairs added to mapping.mappings.professor_name_variants with this migration, kept here so
 # that a pair added there later does not change what this migration does.
 NAME_VARIANTS = {
@@ -30,7 +30,7 @@ NAME_VARIANTS = {
     "Milagros Gómez": "Milagros Gomez",
     "Rashne Jehangir": "Rashné Jehangir",
     "Vivian Franco Diaz": "Vivian Franco Díaz",
-    "Wook-Jin Seong": "WookJin Seong",
+    "WookJin Seong": "Wook-Jin Seong",
 }
 
 professor = sa.table(

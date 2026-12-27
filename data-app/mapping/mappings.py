@@ -741,8 +741,9 @@ def term_to_name(term: int):
 # INTERNET_ID in the files. Then the names cleaned files from before the cleaner kept first names
 # hold without the first name or with a degree in its place: the registrar file names that one
 # person for every class section stored under the name. Last the names that differ only in accents
-# or punctuation, each mapped to the spelling of the latest file: the registrar file names no other
-# person for a class section stored under either name.
+# or punctuation, each mapped to the spelling of the latest file (Wook-Jin Seong keeps the hyphen, which
+# a search for either half of the name needs): the registrar file names no other person for a class
+# section stored under either name.
 professor_name_variants = {
     "Ariel Pino": "Ariel Ibarra Pino",
     "Ayca Atabay": "Ayca Ozdogan Atabay",
@@ -945,7 +946,7 @@ professor_name_variants = {
     "Milagros Gómez": "Milagros Gomez",
     "Rashne Jehangir": "Rashné Jehangir",
     "Vivian Franco Diaz": "Vivian Franco Díaz",
-    "Wook-Jin Seong": "WookJin Seong",
+    "WookJin Seong": "Wook-Jin Seong",
 }
 
 # Names the source files spell differently from the database, where they were corrected by hand:
