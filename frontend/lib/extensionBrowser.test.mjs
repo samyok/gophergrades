@@ -68,3 +68,9 @@ test("a phone asking for the desktop site cannot install the extension", () => {
   assert.equal(detectExtensionBrowser(CHROME_LINUX, true), null);
   assert.equal(detectExtensionBrowser(CHROME_LINUX, false), "chrome");
 });
+
+test("a touch-only Windows tablet can still install the extension", () => {
+  assert.equal(detectExtensionBrowser(CHROME, true), "chrome");
+  assert.equal(detectExtensionBrowser(EDGE, true), "edge");
+  assert.equal(detectExtensionBrowser(FIREFOX, true), "firefox");
+});
