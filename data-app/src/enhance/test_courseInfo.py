@@ -119,12 +119,13 @@ class CourseAttributeTagsTest(unittest.TestCase):
             },
         )
 
-    def test_the_suffix_tags_do_not_need_the_catalog(self):
+    def test_a_failed_catalog_request_tags_nothing_by_suffix(self):
+        """Unread, the catalog may list the class without the attribute, so the import fails without guessing."""
         with patch("src.enhance.courseInfo.requests.get", side_effect=requests.ConnectTimeout("timed out")):
-            with self.assertRaises(requests.ConnectTimeout):  # the import still reports the failed request
+            with self.assertRaises(requests.ConnectTimeout):
                 CourseInfoEnhance().enhance_helper(self.department())
 
-        self.assertEqual(self.stored_tags(), {"1911": [], "3000": [], "3011H": ["Honors"], "3101": []})
+        self.assertEqual(self.stored_tags(), {"1911": [], "3000": [], "3011H": [], "3101": []})
 
 
 if __name__ == "__main__":
