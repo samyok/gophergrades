@@ -559,13 +559,17 @@ test("every typed word has to start a word of a class title", async () => {
   assert.ok(!(await classNames("structures ata")).includes("CSCI 4041"));
 });
 
-test("a word after a hyphen, slash, bracket or quote starts a word of a title", async () => {
+test("a word after punctuation starts a word of a title", async () => {
   // "Regulatory Management in Long-Term Care"
   assert.ok((await classNames("term care regulatory")).includes("PUBH 7587"));
   // "Business Associations/Corporations"
   assert.ok((await classNames("corporations business")).includes("LAW 6051"));
   // "Geographical Information Systems (GIS) for Natural Resources"
   assert.ok((await classNames("gis natural resources")).includes("FNRM 3131"));
+  // HIST 3436 ends in "History:Historical Fiction" and POL 4492 holds
+  // "(In)Justice", without a space before the word.
+  assert.ok((await classNames("fighting historical")).includes("HIST 3436"));
+  assert.ok((await classNames("justice latin")).includes("POL 4492"));
   // 'Immigration Law: Asylum, Removal, and "Crimmigration"'
   assert.deepEqual(await classNames("crimmigration asylum"), ["LAW 6872"]);
 });

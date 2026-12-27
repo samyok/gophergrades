@@ -160,11 +160,11 @@ const CLASS_MATCHES_SEARCH = `(
 // them starts a word: "intro to psych" finds Introduction to Psychology and
 // "data structures algorithms" finds Algorithms and Data Structures.
 // Punctuation typed between the words counts as a space, and a word of a title
-// also starts after a hyphen, a slash, a bracket or a quote.
+// also starts after a hyphen, a slash, a bracket, a quote, a colon or a comma.
 export const toClassWordsText = (text) => text.replace(/[,:;()"/]/g, " ");
 
 const classTitleWords = (title) =>
-  ["-", "/", "(", '"'].reduce(
+  ["-", "/", "(", ")", '"', ":", ","].reduce(
     (words, mark) => `REPLACE(${words}, '${mark}', ' ')`,
     title
   );
