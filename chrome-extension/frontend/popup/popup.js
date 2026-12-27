@@ -85,8 +85,35 @@ chrome.storage.sync.get("settings", (data) => {
   });
 });
 
-chrome.storage.onChanged.addListener(() => {
-  document.querySelector("#changes").style.display = "block";
+// A page left open through an extension update still runs the old scripts,
+// which neither hear a setting change nor answer a message.
+const someOpenPageNeedsRefresh = async () => {
+  const pages = chrome.runtime
+    .getManifest()
+    .content_scripts.filter((script) => script.js)
+    .flatMap((script) => script.matches);
+  const tabs = await chrome.tabs.query({
+    url: pages,
+    status: "complete",
+    discarded: false,
+  });
+  const answers = await Promise.all(
+    tabs.map((tab) =>
+      chrome.tabs.sendMessage(tab.id, { type: "ping" }).then(
+        () => true,
+        () => false
+      )
+    )
+  );
+  return answers.includes(false);
+};
+
+chrome.storage.onChanged.addListener(async (changes, areaName) => {
+  if (areaName !== "sync" || !changes.settings) return;
+  const needsRefresh = await someOpenPageNeedsRefresh();
+  document.querySelector("#changes").style.display = needsRefresh
+    ? "block"
+    : "none";
 });
 
 document.querySelector("#version").innerText =
