@@ -578,6 +578,9 @@ test("a word after punctuation starts a word of a title", async () => {
     await classNames("'race' brazil"),
     await classNames("race brazil")
   );
+  // LAW 6020 starts with "LL.M. Introduction".
+  assert.ok((await classNames("ll m intro")).includes("LAW 6020"));
+  assert.ok((await classNames("ll.m. intro")).includes("LAW 6020"));
   // 'Immigration Law: Asylum, Removal, and "Crimmigration"'
   assert.deepEqual(await classNames("crimmigration asylum"), ["LAW 6872"]);
 });
@@ -634,6 +637,7 @@ test("a word typed twice finds what it finds typed once", async () => {
     await classNames("Calculus  calculus"),
     await classNames("Calculus")
   );
+  assert.deepEqual(await classNames("intro, intro"), await classNames("intro"));
   assert.deepEqual(
     await classNames("psych intro to intro psych"),
     await classNames("psych intro to")
