@@ -1,5 +1,3 @@
-console.log("[GG] calendar.js is loaded");
-
 const buttonTemplate = `
 <div id="gg_gcal_btn_group">
   <button id="gg_gcal_button">
@@ -90,7 +88,6 @@ const buttonBody = async () => {
         .innerText.match(/\d{2}\/\d{2}\/\d{4}/)[0],
       "mm/dd/yyyy"
     );
-    console.log("[GG] Beginning scrape and download..");
     scrape = await scrapeASemester(formatDate(currentWeek, "yyyy-mm-dd"));
   } catch (error) {
     console.error(error);
@@ -100,13 +97,10 @@ const buttonBody = async () => {
     loadingPage.remove();
   }
 
-  console.log(dataToExportJSON(scrape));
-
   try {
     await openCalendarTab(dataToExportJSON(scrape));
   } catch (e) {
-    console.log("Error opening calendar tab");
-    console.log(e);
+    console.error("[GG] Error opening calendar tab", e);
   } finally {
     loadingPage.remove();
   }
