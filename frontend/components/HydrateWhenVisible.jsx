@@ -31,32 +31,90 @@ export default function HydrateWhenVisible({ children }) {
 
   useEffect(() => {
     if (isHydrated) return undefined;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setIsHydrated(true);
-      },
-      { rootMargin: ROOT_MARGIN }
-    );
     const element = ref.current;
-    observer.observe(element);
-    // Focus can jump to a card that is not near the viewport yet. Taking the
-    // card over replaces its nodes, so hand focus to the matching new node.
-    const hydrateFocused = (event) => {
+    const indexPathOf = (target) => {
       const indexPath = [];
-      for (let node = event.target; node !== element; node = node.parentNode) {
+      for (let node = target; node !== element; node = node.parentNode) {
         indexPath.unshift(
           Array.prototype.indexOf.call(node.parentNode.children, node)
         );
       }
-      flushSync(() => setIsHydrated(true));
-      indexPath
-        .reduce((node, index) => node?.children[index], element)
-        ?.focus({ preventScroll: true });
+      return indexPath;
     };
-    element.addEventListener("focusin", hydrateFocused);
+    const nodeAt = (indexPath) =>
+      indexPath.reduce((node, index) => node?.children[index], element);
+
+    // Taking the card over replaces its nodes, so hand focus to the matching
+    // new node.
+    const hydrate = () => {
+      const focused = document.activeElement;
+      const focusedPath = element.contains(focused) && indexPathOf(focused);
+      flushSync(() => setIsHydrated(true));
+      if (focusedPath) nodeAt(focusedPath)?.focus({ preventScroll: true });
+    };
+
+    // A click is lost if its target is replaced between press and release, so
+    // a pressed card is only taken over once the press has ended.
+    let isPressed = false;
+    let isDue = false;
+    let releaseTimer;
+    const hydrateOnceReleased = () => {
+      if (isPressed) isDue = true;
+      else hydrate();
+    };
+    const press = () => {
+      isPressed = true;
+    };
+    const release = () => {
+      // The click, if any, is dispatched right after the release.
+      releaseTimer = setTimeout(() => {
+        isPressed = false;
+        if (isDue) hydrate();
+      });
+    };
+    // The kept HTML has no handlers: take the card over and repeat the click
+    // on the matching new node. Clicks that open a new tab or window are left
+    // to the kept link itself.
+    const replayClick = (event) => {
+      if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      const indexPath = indexPathOf(event.target);
+      hydrate();
+      nodeAt(indexPath)?.dispatchEvent(new MouseEvent("click", event));
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          hydrateOnceReleased();
+        }
+      },
+      { rootMargin: ROOT_MARGIN }
+    );
+    observer.observe(element);
+    // Focus can jump to a card that is not near the viewport yet.
+    element.addEventListener("focusin", hydrateOnceReleased);
+    element.addEventListener("pointerdown", press);
+    element.addEventListener("click", replayClick);
+    document.addEventListener("pointerup", release);
+    document.addEventListener("pointercancel", release);
     return () => {
+      clearTimeout(releaseTimer);
       observer.disconnect();
-      element.removeEventListener("focusin", hydrateFocused);
+      element.removeEventListener("focusin", hydrateOnceReleased);
+      element.removeEventListener("pointerdown", press);
+      element.removeEventListener("click", replayClick);
+      document.removeEventListener("pointerup", release);
+      document.removeEventListener("pointercancel", release);
     };
   }, [isHydrated]);
 
