@@ -8,16 +8,6 @@ function log(message) {
 }
 
 /**
- * most complicated javascript debugging tool
- *
- * @param message what to print to the console
- */
-function debug(message) {
-  //uncomment for debugging lol
-  // console.debug("[GG/plotter] " + message)
-}
-
-/**
  * object which stores the name and corresponding x- and y-coordinates of a
  * location (and by x- and y-coordinates i mean what pixel on the washed out
  * image of the map that's bundled with the extension the location occupies)

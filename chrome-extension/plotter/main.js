@@ -102,7 +102,6 @@ function applyMapSetting(settings) {
 }
 
 function updateButton() {
-  debug('updating button')
   const group = document.querySelector("div#rightside div.btn-group")
   const buttonPresent = document.querySelector("#gg-map-btn")
   //button bar not loaded yet or button already exists
@@ -155,7 +154,6 @@ function toggleMap() {
  *    - (buttons obliterate entire main content view and replace it)
  */
 function createUI() {
-  debug("creating UI")
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const right = document.querySelector("#rightside");
 
@@ -258,7 +256,6 @@ function setDayButtonSelected(activeDay) {
  * information on the page (namely the section list in the left column)
  */
 async function updateMap() {
-  debug("updating map")
   const canvas = document.querySelector("#gg-plotter-map");
   // canvas not loaded yet
   if (!canvas) return
@@ -386,12 +383,10 @@ function getScheduleSections() {
       try {
         sectionNbr = Number(sectionNbr)
       } catch {
-        debug("could not read section number " + sectionNbr)
         sectionNbr = null
       }
     } else {
       sectionNbr = null;
-      debug("could not obtain section no. (very weird)")
     }
     //this should only evaluate to true once, but shouldn't cause problems
     // if this statement doesn't hold
@@ -403,7 +398,6 @@ function getScheduleSections() {
     if (location === "No room listed.") {
       location = undefined
     } else if (location === "Remote Class" || location === "Online Only") {
-      debug("Remote Class detected don't acknowledge")
       //todo: acknowledge
       // when it says remote class that means mandatory attendance which would
       // be important to tell the user about whatever none of this matters
@@ -411,7 +405,6 @@ function getScheduleSections() {
     } else {
       const locationObject = locations.find(loc => loc.location === location);
       if (!locationObject) {
-        debug("could not find location " + location)
         location = undefined
       } else {
         location = locationObject
