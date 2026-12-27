@@ -27,6 +27,7 @@ const loadCalendarScripts = ({ alert, sendMessage, document } = {}) => {
     alert,
   });
   [
+    "../settings.js",
     "utils/date.js",
     "utils/icsFile.js",
     "utils/scraper.js",

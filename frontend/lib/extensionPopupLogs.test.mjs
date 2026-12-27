@@ -1,11 +1,8 @@
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { readExtensionScript } from "./extensionScript.mjs";
 
-const popupScript = readFileSync(
-  new URL("../../chrome-extension/frontend/popup/popup.js", import.meta.url),
-  "utf8"
-);
+const popupScript = readExtensionScript("frontend/popup/popup.js");
 
 // The popup only shows settings: it has no reason to read the Google sign-in
 // token or account, which it used to print to the console.

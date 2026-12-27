@@ -3,11 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import { loadPlotter } from "./plotterPage.mjs";
+import { readExtensionScript } from "./extensionScript.mjs";
 
-const sidebarScript = readFileSync(
-  new URL("../../chrome-extension/sidebar/sidebar.js", import.meta.url),
-  "utf8"
-);
+const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 
 const settled = () =>
   new Promise((resolve) => {

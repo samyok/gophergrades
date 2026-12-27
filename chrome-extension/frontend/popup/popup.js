@@ -1,39 +1,3 @@
-// changes should be made
-const defaultSettings = [
-  {
-    sectionName: "Schedule Builder",
-    code: "sb",
-    settings: [
-      {
-        name: "Display grade distribution graphs",
-        code: "displayGraphsInline",
-        value: true,
-      },
-      // {
-      //   name: "Add to calendar button",
-      //   code: "addToCalendarButton",
-      //   value: true,
-      // },
-      {
-        name: "Show map of classes",
-        code: "showMapOfClasses",
-        value: true,
-      },
-    ],
-  },
-  {
-    sectionName: "MyU",
-    code: "myu",
-    settings: [
-      {
-        name: "Add to calendar button",
-        code: "addToCalendarButton",
-        value: true,
-      },
-    ],
-  },
-];
-
 const sectionTemplate = (section, settings) => `
 <div class="card">
   <h2>${section.sectionName}</h2>
@@ -58,14 +22,7 @@ const settingTemplate = (prefix, setting, settings) => `
 `;
 
 chrome.storage.sync.get("settings", (data) => {
-  const defaultSettingCodes = defaultSettings.reduce((acc, section) => {
-    section.settings.forEach((setting) => {
-      acc[section.code + ":" + setting.code] = setting.value;
-    });
-    return acc;
-  }, {});
-
-  const settings = { ...defaultSettingCodes, ...data.settings };
+  const settings = withDefaultSettings(data.settings);
   document.getElementById("settings").innerHTML = defaultSettings
     .map((section) => sectionTemplate(section, settings))
     .join("");

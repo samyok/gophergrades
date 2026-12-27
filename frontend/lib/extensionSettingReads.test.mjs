@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { readExtensionScript } from "./extensionScript.mjs";
 
-const readScript = (path) =>
-  readFileSync(
-    new URL(`../../chrome-extension/${path}`, import.meta.url),
-    "utf8"
-  );
-
-const calendarScript = readScript("calendar/calendar.js");
-const sidebarScript = readScript("sidebar/sidebar.js");
+const calendarScript = readExtensionScript("calendar/calendar.js");
+const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 
 const settled = () =>
   new Promise((resolve) => {

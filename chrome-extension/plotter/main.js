@@ -95,7 +95,7 @@ function removeUI() {
  */
 function applyMapSetting(settings) {
   const wasShown = showMapOfClasses
-  showMapOfClasses = Boolean(settings?.["sb:showMapOfClasses"])
+  showMapOfClasses = withDefaultSettings(settings)["sb:showMapOfClasses"]
   if (showMapOfClasses) {
     if (presentUI()) updateButton()
   } else if (wasShown) removeUI()
