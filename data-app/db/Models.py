@@ -34,6 +34,78 @@ LOST_CHARACTERS = {
     "nonpro?t": "nonprofit",  # BIOL 5701, a lost "fi" ligature
     "Oceti ?akowi?": "Oceti \u0160akowi\u014b",  # AMIN 3312, not a quoted word
     "?galit?": "\u00e9galit\u00e9",  # AHS 3003, not a quoted word
+    # Quotation marks, dashes and apostrophes placed as in Schedule Builder's copy of the same description.
+    "said: ??the problem": "said: \u201c\u2026the problem",
+    "the only story.? The": "the only story.\u201d The",
+    "?What do we mean by ?religion???": "\u201cWhat do we mean by \u2018religion\u2019?\u201d",
+    "aim to ?guide": "aim to \u201cguide",
+    "disciplines? and to ?equip": "disciplines\u201d and to \u201cequip",
+    "your world.? This": "your world.\u201d This",
+    "Paris are,? ?how did": "Paris are,\u201d \u201chow did",
+    "and people? or": "and people\u201d or",
+    '?the people"?': '\u201cthe people"?',
+    "?authority?? and indeed": "\u201cauthority\u201d\u2014 and indeed",
+    "\u201cpolitics\u201d itself? derive": "\u201cpolitics\u201d itself\u2014 derive",
+    "?How does a unique individual develop from a single cell?,": "\u201cHow does a unique individual develop from a single cell\u201d,",
+    "?People are more": "\u201cPeople are more",
+    "any other way.? This": "any other way.\u201d This",
+    "and ?70s": "and \u201870s",
+    "question ?What is the history": "question \u201cWhat is the history",
+    "?Experimental Planning": "\u201cExperimental Planning",
+    "Biomedical Research? are": "Biomedical Research\u201d are",
+    "that ?the number": "that \u201cthe number",
+    "before 1801.? Looking": "before 1801.\u201d Looking",
+    "practice??because": "practice\u201d\u2014because",
+    "?In the popular": "\u201cIn the popular",
+    "?No.?? Are": "\u2018No.\u2019\u201d Are",
+    "?medically necessary;?": "\u201cmedically necessary;\u201d",
+    "?The lived experience": "\u201cThe lived experience",
+    "racial dimension.? The": "racial dimension.\u201d The",
+    "?Climate change is": "\u201cClimate change is",
+    "ever faced,? (Amitav": "ever faced,\u201d (Amitav",
+    "family as, ?a group": "family as, \u201ca group",
+    "?Completing the Integrated": "\u201cCompleting the Integrated",
+    "Data Analysis? which": "Data Analysis\u201d which",
+    "?What Art Historians Do? serves": "\u201cWhat Art Historians Do\u201d serves",
+    "?If I feel": "\u201cIf I feel",
+    "is poetry.? While": "is poetry.\u201d While",
+    "?Skills will include": "\u201cSkills will include",
+    "timing the stones.?": "timing the stones.\u201d",
+    '?Renaissance humanism"': '\u201cRenaissance humanism"',
+    "is ?the fastest-growing": "is \u201cthe fastest-growing",
+    "the environment.? In": "the environment.\u201d In",
+    "?Evaluation is a": "\u201cEvaluation is a",
+    "or significance?) and": "or significance\u201d) and",
+    "?any event to": "\u201cany event to",
+    "or perceived,? (see": "or perceived,\u201d (see",
+    "?Advertising is telling": "\u201cAdvertising is telling",
+    "about you.? So": "about you.\u201d So",
+    "Noir??black cinema??that": "Noir\u2014\u201cblack cinema\u201d\u2014that",
+    "?understand/ that": "\u201cunderstand/ that",
+    "the land.?  The": "the land.\u201d  The",
+    "??canon?? and": "\u2018\u2018canon\u2019\u2019 and",
+    "?artist;? copyright": "\u201cartist;\u201d copyright",
+    "Zimmerman, ?The culture": "Zimmerman, \u201cThe culture",
+    "in the motto.?  We": "in the motto.\u201d  We",
+    "Libert?, Egalit?, Fraternit?": "Libert\xe9, Egalit\xe9, Fraternit\xe9",
+    "Ka??pua": "Ka\u2019\u014dpua",
+    "virus? pathways": "virus\u2019 pathways",
+    "students? capacities": "students\u2019 capacities",
+    "Twin Cities? local": "Twin Cities\u2019 local",
+    "Veena Das? work": "Veena Das\u2019 work",
+    "Orson Welles? Touch": "Orson Welles\u2019 Touch",
+    "Clinic???s": "Clinic\u2019s",
+    "BWRC???s": "BWRC\u2019s",
+    "service-?learning": "service-learning",
+    "avant ?garde": "avant-garde",
+    "small? gauge": "small-gauge",
+    "2nd?and 3rd": "2nd- and 3rd",
+    "made them sacred??": "made them sacred?",
+    "\n?contemporary theories": "\n\u2022 contemporary theories",
+    "\n?psychological and": "\n\u2022 psychological and",
+    "\n?an overview of": "\n\u2022 an overview of",
+    "questions? In what way(s)": "questions: In what way(s)",
+    "polarized?issues? identity??and": "polarized\u2014issues? identity?\u2014and",
 }
 
 # The catalog serves "?" where it lost an apostrophe, a quotation mark, a dash or a bullet. Only the forms a real question mark cannot take are rewritten.
@@ -174,10 +246,13 @@ LOST_WORDS = {
         "to?childhood today?in today?showing today?which tool?and tools?which topics?cognitive toward?an transformations?from use?including "
         'UX)?design validity?as valued?they vernacular"?in Vietnam?Tet view?but view?to violence?which visualization?its with?art '
         "woman?that women?farmers women?gets works?his works?the world?from world?racial written?and "
+        "capital?are civilizations?and competence?a counsel?acute culture?Rome?as divisions?in flows?both futures?of "
+        "historiography?how history?and humans?or mail?our merits?both Mexico?and others?about philosophies?from today?good "
+        "topics?such wellbeing?are "
     ).split()},
     # "?" for an en dash
     **{word: word.replace("?", "\u2013") for word in (
-        "1700?1880 19th?21st 5th?4th 6?8 7405?7406 chain?centric coming?of?age cultures?of definition?across Prereq?[3101 "
+        "1700?1750 1700?1880 8000?ca. 19th?21st 5th?4th 6?8 7405?7406 chain?centric coming?of?age cultures?of definition?across Prereq?[3101 "
     ).split()},
     # "?" for a hyphen
     **{word: word.replace("?", "-") for word in (
@@ -185,10 +260,12 @@ LOST_WORDS = {
     ).split()},
     # "?" for a space
     **{word: word.replace("?", " ") for word in (
-        "of?randomness of?sustainable representation.?Additional?topics the?water "
+        "-?Learn Holocaust.?We of?randomness of?sustainable representation.?Additional?topics the?water "
     ).split()},
 }
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
+
+QUESTION_WORD = r"(?:How|What|Why|Who|Whose|When|Where|Which|Is|Are|Do|Does|Did|Can|Should|Will)\b"
 
 LOST_PUNCTUATION = (
     (re.compile(r"(?<=[\w.])\?(?=s\b)|(?<=n)\?(?=t\b)", re.IGNORECASE), "\u2019"),  # Firm?s, isn?t
@@ -196,8 +273,18 @@ LOST_PUNCTUATION = (
         re.compile(r"\b(I|you|we|they|he|she|it|who|that|there|what)\?(?=(?:ll|ve|re|d|m)\b)", re.IGNORECASE),
         "\\1\u2019",
     ),  # they?ve, but not bi?re
+    # A phrase between "?" and "??" on one line lost both quotation marks; which side of the closing one the remaining mark is on depends on what is quoted.
     (
-        re.compile(r"(?<![\w?!.])\?(?!(?:How|What|Why|Who|Whose|When|Where|Which|Is|Are|Do|Does|Did|Can|Should|Will)\b)(\w[^?\n]{0,60}[\w,.!])\?(?![\w?])"),
+        re.compile(r"(?<![\w?!.])\?((?i:" + QUESTION_WORD + r")[^?\n]{0,120}\w)\?\?(?![\w?])"),
+        "\u201c\\1?\u201d",
+    ),  # ?What makes humans unique??, a quoted question
+    (
+        re.compile(r"(?<![\w?!.])\?(\w[^?\n]{0,120}\w)\?\?(?=\s+[A-Z\u201c]|\s*\Z)"),
+        "\u201c\\1\u201d?",
+    ),  # the ?good life?? In this, a quoted phrase ending a question
+    (re.compile(r"(?<![\w?!.])\?(\w[^?\n]{0,60}\w)\?\?(?=\w)"), "\u201c\\1\u201d\u2014"),  # ?stuff??food, a quoted phrase before a dash
+    (
+        re.compile(r"(?<![\w?!.])\?(?!" + QUESTION_WORD + r")(\w[^?\n]{0,60}[\w,.!])\?(?![\w?])"),
         "\u201c\\1\u201d",
     ),  # ?drug war?, ?tribalism,? as a pair on one line; a lone "?" or the one ending a quoted "?How does it work?" may be a real question
     (re.compile(r"(?<=\S) \?(?= +(?!of\b)\S)"), " \u2013"),  # between words on one line; "about ? of" lost a fraction

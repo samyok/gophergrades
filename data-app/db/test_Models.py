@@ -80,7 +80,45 @@ class ClassPunctuationTest(unittest.TestCase):
             "the question of ?why?!": "the question of \u201cwhy\u201d!",
             "anti-money laundering (?AML?) laws": "anti-money laundering (\u201cAML\u201d) laws",
             # Only the pair is certain: the quote opened before it stays as served.
-            "aim to ?guide you through the ?why? and ?how? of": "aim to ?guide you through the \u201cwhy\u201d and \u201chow\u201d of",
+            "set out to ?lead you through the ?why? and ?how? of": "set out to ?lead you through the \u201cwhy\u201d and \u201chow\u201d of",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_a_phrase_between_one_question_mark_and_two_gets_both_quotation_marks(self):
+        descriptions = {
+            # A quoted question keeps its own question mark inside the quotation marks.
+            "In ?What makes humans unique??, we will consider": "In \u201cWhat makes humans unique?\u201d, we will consider",
+            "answering the question, ?What should I do?? While descriptive": "answering the question, \u201cWhat should I do?\u201d While descriptive",
+            "?how are urban communities policed??": "\u201chow are urban communities policed?\u201d",
+            # A quoted phrase that ends a question leaves the question mark outside.
+            "for whom was this a ?Golden Age?? In this class": "for whom was this a \u201cGolden Age\u201d? In this class",
+            "in an age of ?artificial intelligence?? \u201cReligion, Technology": "in an age of \u201cartificial intelligence\u201d? \u201cReligion, Technology",
+            "lead to attaining the ?good life??": "lead to attaining the \u201cgood life\u201d?",
+            # A quoted phrase run into the next word lost the dash that followed it.
+            "reminded that ?stuff??food, medicines": "reminded that \u201cstuff\u201d\u2014food, medicines",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_listed_phrases_get_the_punctuation_schedule_builder_has(self):
+        descriptions = {
+            "The goals of ?Experimental Planning, Rigor and Reproducibility in Basic Biomedical Research? are to": (
+                "The goals of \u201cExperimental Planning, Rigor and Reproducibility in Basic Biomedical Research\u201d are to"
+            ),
+            "interested in the field, ?What Art Historians Do? serves as": "interested in the field, \u201cWhat Art Historians Do\u201d serves as",
+            "Lastly, in ?How does a unique individual develop from a single cell?, we will examine": (
+                "Lastly, in \u201cHow does a unique individual develop from a single cell\u201d, we will examine"
+            ),
+            "?What do we mean by ?religion???": "\u201cWhat do we mean by \u2018religion\u2019?\u201d",
+            "Emily Dickinson wrote, ?If I feel physically as if the top of my head were taken off, I know that is poetry.? While": (
+                "Emily Dickinson wrote, \u201cIf I feel physically as if the top of my head were taken off, I know that is poetry.\u201d While"
+            ),
+            "the world of Film Noir??black cinema??that distinctive": "the world of Film Noir\u2014\u201cblack cinema\u201d\u2014that distinctive",
+            "disrupt the virus? pathways of diffusion": "disrupt the virus\u2019 pathways of diffusion",
+            "are we polarized?issues? identity??and how": "are we polarized\u2014issues? identity?\u2014and how",
         }
         for served, expected in descriptions.items():
             with self.subTest(served=served):
@@ -90,11 +128,11 @@ class ClassPunctuationTest(unittest.TestCase):
         texts = [
             "What might be called ?merchants of life",
             "Is it fair?\nWho decides? Students debate.",
-            "terms such as ?authority?? and indeed politics itself? derive from",
+            "terms such as ?liberty?? and indeed politics itself? come from",
             "that of ?pla?t? in French",
             "to be fran?aise?",
             # The closing mark of a quoted question may be the question's own.
-            "Lastly, in ?How does a unique individual develop from a single cell?, we will examine",
+            "Lastly, in ?How does one cell become a person?, we will examine",
             "?a long quotation, far too long to be sure that both of its ends are quotation marks.?",
         ]
         for text in texts:
@@ -136,6 +174,9 @@ class ClassPunctuationTest(unittest.TestCase):
             "modeling the?water and carbon dynamics": "modeling the water and carbon dynamics",
             "blood purity\n?gender: what did it mean to be espa?ola?\n?the Spanish colonies": "blood purity\n\u2014gender: what did it mean to be espa\u00f1ola?\n\u2014the Spanish colonies",
             "or user experience (UX)?design process": "or user experience (UX)\u2014design process",
+            "the late Baroque period (approximately 1700?1750)": "the late Baroque period (approximately 1700\u20131750)",
+            "the center of Baroque culture?Rome?as a city": "the center of Baroque culture\u2014Rome\u2014as a city",
+            "family law topics?such as custody": "family law topics\u2014such as custody",
         }
         for served, expected in descriptions.items():
             with self.subTest(served=served):
@@ -148,10 +189,10 @@ class ClassPunctuationTest(unittest.TestCase):
     def test_question_marks_inside_words_that_are_not_listed_are_kept(self):
         texts = [
             "But, do we do nothing?In this course, we will explore",
-            "the late Baroque period (approximately 1700?1750)",
-            "throughout American history?and shaped policy",
+            "the late Baroque period (approximately 1650?1700)",
+            "throughout the American past?and shaped policy",
             "Why do children?and adults?learn?",
-            "the roles of corporate counsel?acute technician, wise counselor",
+            "the roles of corporate counsel?astute technician, wise counselor",
         ]
         for text in texts:
             with self.subTest(text=text):
