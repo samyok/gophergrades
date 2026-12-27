@@ -231,12 +231,12 @@ test("departments go exact name first, then names starting with it", async () =>
   ]);
 });
 
-["Lee", "Li"].forEach((name) => {
-  test(`the instructor named exactly "${name}" comes first`, async () => {
-    const names = await instructorNames(name.toLowerCase());
-    assert.equal(names[0], name);
-    assert.equal(names.length, 10);
-  });
+// These tests name instructors by first and last name: a name stored as a
+// surname alone ("Lee") is renamed or merged once its first name is known.
+test("the instructor named exactly as typed comes first", async () => {
+  const names = await instructorNames("k ho");
+  assert.equal(names[0], "K Ho");
+  assert.equal(names.length, 10);
 });
 
 test("an exact name typed without its space comes first", async () => {
@@ -289,10 +289,10 @@ test("sections without a named instructor do not crowd out instructors", async (
 });
 
 test("an exact name stays ahead of instructors who taught more", async () => {
-  // Scott Johnson taught 3,397 students, the instructor stored as Johnson 13.
-  assert.deepEqual((await instructorNames("johnson")).slice(0, 2), [
-    "Johnson",
-    "Scott Johnson",
+  // William Lindeke taught 913 students, William Li 181.
+  assert.deepEqual((await instructorNames("william li")).slice(0, 2), [
+    "William Li",
+    "William Lindeke",
   ]);
 });
 
