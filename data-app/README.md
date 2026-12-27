@@ -32,7 +32,7 @@ The step drops the columns we do not use and the `NR` grade rows, pads `CLASS_SE
 | SUBJECT        | The department the class is offered from                                                       |
 | CATALOG_NBR    | The course number of the class                                                                 |
 | CLASS_SECTION  | The section this data belongs to, used only to trace back instructors                          |
-| DESCR          | The class name, often abbreviated; the full title is filled in by the CourseInfo step          |
+| DESCR          | The class name, often abbreviated; the CourseInfo step replaces it for classes in the current catalog |
 | CRSE_GRADE_OFF | The grade given for that class                                                                 |
 | GRADE_HDCNT    | The number of students that received the grade listed in `CRSE_GRADE_OFF`                      |
 | NAME           | The instructor for that set of grades; this is not always the professor and may be a TA        |
@@ -43,12 +43,13 @@ The step drops the columns we do not use and the `NR` grade rows, pads `CLASS_SE
 
 ```bash
 python main.py <cleaned_csv> [-dr] [-ds] [-dc]
-# e.g. python main.py CLASS_DATA/SPR26_cleaned_data.csv -dr -ds -dc
+# e.g. python main.py CLASS_DATA/SPR26_cleaned_data.csv            # grades plus all three updates
+#      python main.py CLASS_DATA/SPR26_cleaned_data.csv -dr -ds -dc  # grades only, no live services
 ```
 
-`main.py` adds the instructors, departments and grade distributions in the file (`src/generation/process.py`), then runs three updates over the whole database. Each has a flag that skips it:
+`main.py` adds the instructors, departments and grade distributions in the file (`src/generation/process.py`), then runs three updates over the whole database. A new term needs a run without the flags to get its catalog details and ratings. Each update has a flag that skips it:
 
-- `-dc` skips CourseInfo (`src/enhance`): full class titles, descriptions, credits, catalog links and liberal education requirements from [courses.umn.edu](https://courses.umn.edu).
+- `-dc` skips CourseInfo (`src/enhance`): full class titles, descriptions, credits, catalog links and liberal education requirements from [courses.umn.edu](https://courses.umn.edu), for Twin Cities and Rochester classes in the catalog of the term the command is run in. Other classes keep what they have.
 - `-dr` skips RateMyProfessor (`src/rmp`): each instructor's rating, difficulty and profile link.
 - `-ds` skips Student Rating of Teaching (`src/srt`): response-weighted averages per class from `SRT_DATA/main.csv` (see [SRT_DATA/README.md](SRT_DATA/README.md)).
 
