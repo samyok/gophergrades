@@ -1,7 +1,9 @@
-import { Box, Button, HStack, Link, Text, VStack } from "@chakra-ui/react";
-import NextLink from "next/link";
+import { Box, Button, Flex, HStack, Text } from "@chakra-ui/react";
+import Link from "next/link";
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { disabledPages } from "../lib/config";
+import { count, formatNumber } from "../lib/count.mjs";
+import { letterToColor } from "../lib/letterTo";
 
 const PAGE_SIZE = 25;
 
@@ -18,16 +20,92 @@ const shownStore = {
   },
   get: () => shownByHistoryEntry.get(historyKey()) ?? PAGE_SIZE,
   getOnServer: () => PAGE_SIZE,
-  set: (count) => {
-    shownByHistoryEntry.set(historyKey(), count);
+  set: (shown) => {
+    shownByHistoryEntry.set(historyKey(), shown);
     listeners.forEach((listener) => listener());
   },
 };
 
-// Renders a long list of distribution cards a page at a time, so a page with
-// hundreds of cards doesn't have to render them all up front. The cards not
-// shown yet are listed by name below, linked to their pages, so they stay in
-// the server-rendered HTML for search engines, find-in-page and no-JS visitors.
+// A card without its charts, on one line. Hundreds of these can be on a page,
+// so they are plain elements styled once from their list instead of a Chakra
+// component each. The tags copy the look of the ones on a full card.
+const tagStyles = {
+  flexShrink: 0,
+  fontSize: "xs",
+  lineHeight: 1.2,
+  whiteSpace: "nowrap",
+};
+const compactListStyles = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 2,
+  width: "100%",
+  listStyleType: "none",
+  "& > li > *": {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: 3,
+    rowGap: 1.5,
+    padding: "10px 20px",
+    borderRadius: 8,
+    background: "rgba(255,255,255,0.35)",
+    boxShadow: "0px 0px 4px rgba(111, 19, 29, 0.1)",
+  },
+  "& > li > a:hover": {
+    background: "rgba(255,255,255,0.25)",
+    boxShadow: "0px 0px 4px rgba(111, 19, 29, 0.175)",
+  },
+  "& b": { flex: "1 1 16em" },
+  "& span": { ...tagStyles, px: 2, py: 1, borderRadius: "md", fontWeight: 500 },
+  "& small": {
+    ...tagStyles,
+    px: 1,
+    borderRadius: "sm",
+    fontWeight: "bold",
+    textTransform: "uppercase",
+    background: "gray.100",
+    color: "gray.800",
+  },
+};
+
+const CompactCard = ({ dist }) => {
+  const hasAverage = dist.averageGPA > 0;
+  const grade = hasAverage ? dist.averageGradeLetter : dist.mostStudents;
+  const color = letterToColor(grade);
+  const content = (
+    <>
+      <b>{dist.title}</b>
+      <span
+        style={{
+          background: `var(--chakra-colors-${color}-100)`,
+          color: `var(--chakra-colors-${color}-800)`,
+        }}
+      >
+        {hasAverage
+          ? `${grade} Average (${dist.averageGPA})`
+          : `Most Common: ${grade} (${dist.mostStudentsPercent}%)`}
+      </span>
+      <small>{count(dist.students, "student")}</small>
+    </>
+  );
+  return (
+    <li>
+      {dist.href && !disabledPages.includes(dist.href) ? (
+        <Link href={dist.href} prefetch={false}>
+          {content}
+        </Link>
+      ) : (
+        <div>{content}</div>
+      )}
+    </li>
+  );
+};
+
+// Renders a long list of distribution cards with charts for a page of them at
+// a time, so a page with hundreds of cards doesn't have to draw them all up
+// front. The rest are compact cards without charts, so every one is still on
+// the page and in the server-rendered HTML with its link.
 export default function ShowMore({ children, itemName = "results" }) {
   const items = React.Children.toArray(children);
   const shown = useSyncExternalStore(
@@ -47,18 +125,26 @@ export default function ShowMore({ children, itemName = "results" }) {
       ?.focus({ preventScroll: true });
   }, [shown]);
 
-  const show = (count) => {
+  const show = (shownCount) => {
     lastShownRef.current = controlRef.current.previousElementSibling;
-    shownStore.set(count);
+    shownStore.set(shownCount);
   };
 
   return (
     <>
       {items.slice(0, shown)}
       {remaining > 0 && (
-        <VStack ref={controlRef} width={"100%"} spacing={2} pt={2}>
+        <Flex
+          ref={controlRef}
+          width={"100%"}
+          wrap={"wrap"}
+          align={"center"}
+          justify={"space-between"}
+          gap={2}
+          pt={2}
+        >
           <Text fontSize={"sm"} color={"gray.600"}>
-            Showing {shown} of {items.length} {itemName}
+            {formatNumber(remaining)} more {itemName}
           </Text>
           <HStack spacing={2}>
             <Button
@@ -67,7 +153,7 @@ export default function ShowMore({ children, itemName = "results" }) {
               background={"whiteAlpha.700"}
               onClick={() => show(shown + PAGE_SIZE)}
             >
-              Show {Math.min(PAGE_SIZE, remaining)} more
+              Show charts for {Math.min(PAGE_SIZE, remaining)} more
             </Button>
             <Button
               size={"sm"}
@@ -78,29 +164,13 @@ export default function ShowMore({ children, itemName = "results" }) {
               Show all
             </Button>
           </HStack>
-        </VStack>
+        </Flex>
       )}
       {remaining > 0 && (
-        <Box
-          as={"ul"}
-          // Safari drops list semantics from lists styled without markers.
-          role={"list"}
-          width={"100%"}
-          listStyleType={"none"}
-          fontSize={"sm"}
-          color={"gray.700"}
-          sx={{ columnWidth: "18em", columnGap: 6 }}
-        >
+        // Safari drops list semantics from lists styled without markers.
+        <Box as={"ul"} role={"list"} sx={compactListStyles}>
           {items.slice(shown).map(({ key, props: { dist } }) => (
-            <Text as={"li"} key={key} noOfLines={1} py={0.5}>
-              {dist.href && !disabledPages.includes(dist.href) ? (
-                <Link as={NextLink} href={dist.href} prefetch={false}>
-                  {dist.title}
-                </Link>
-              ) : (
-                dist.title
-              )}
-            </Text>
+            <CompactCard key={key} dist={dist} />
           ))}
         </Box>
       )}
