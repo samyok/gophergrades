@@ -1,5 +1,7 @@
-import { Button, HStack, Text, VStack } from "@chakra-ui/react";
+import { Box, Button, HStack, Link, Text, VStack } from "@chakra-ui/react";
+import NextLink from "next/link";
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
+import { disabledPages } from "../lib/config";
 
 const PAGE_SIZE = 25;
 
@@ -22,8 +24,10 @@ const shownStore = {
   },
 };
 
-// Renders a long list a page at a time, so a page with hundreds of cards
-// doesn't have to render them all up front.
+// Renders a long list of distribution cards a page at a time, so a page with
+// hundreds of cards doesn't have to render them all up front. The cards not
+// shown yet are listed by name below, linked to their pages, so they stay in
+// the server-rendered HTML for search engines, find-in-page and no-JS visitors.
 export default function ShowMore({ children, itemName = "results" }) {
   const items = React.Children.toArray(children);
   const shown = useSyncExternalStore(
@@ -75,6 +79,28 @@ export default function ShowMore({ children, itemName = "results" }) {
             </Button>
           </HStack>
         </VStack>
+      )}
+      {remaining > 0 && (
+        <Box
+          as={"ul"}
+          width={"100%"}
+          listStyleType={"none"}
+          fontSize={"sm"}
+          color={"gray.700"}
+          sx={{ columnWidth: "18em", columnGap: 6 }}
+        >
+          {items.slice(shown).map(({ key, props: { dist } }) => (
+            <Text as={"li"} key={key} noOfLines={1} py={0.5}>
+              {dist.href && !disabledPages.includes(dist.href) ? (
+                <Link as={NextLink} href={dist.href} prefetch={false}>
+                  {dist.title}
+                </Link>
+              ) : (
+                dist.title
+              )}
+            </Text>
+          ))}
+        </Box>
       )}
     </>
   );
