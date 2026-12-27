@@ -75,7 +75,7 @@ const nextConfig = {
       {
         source: "/images/advert-small.png",
         destination: "/images/share-preview.png",
-        permanent: true,
+        permanent: false,
       },
       {
         source: "/prof/:profCode*",
