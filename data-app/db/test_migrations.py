@@ -806,6 +806,81 @@ class GiveSurnameOnlyProfessorsTheirFirstNameTest(unittest.TestCase):
             self.assertEqual(session.query(TermDistribution).count(), 8)
 
 
+class MergeProfessorsSplitByAccentsOrPunctuationTest(unittest.TestCase):
+    def test_the_listed_spellings_become_the_kept_name_with_every_term(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(course_num):
+            return ClassDistribution(campus="UMNTC", dept_abbr="SPAN", course_num=course_num, class_desc="Spanish", total_students=0, total_grades={})
+
+        def taught(class_dist, terms):
+            return Distribution(
+                classdist=class_dist,
+                term_dists=[TermDistribution(term=term, students=sum(grades.values()), grades=grades) for term, grades in terms.items()],
+            )
+
+        rmp = "https://www.ratemyprofessors.com/professor/"
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="SPAN", dept_name="Spanish"))
+            shared, composition, survey = new_class("1003"), new_class("3015W"), new_class("1001")
+            session.add_all(
+                [
+                    Professor(
+                        id=1,
+                        name="Vivian Franco Diaz",
+                        RMP_score=4.8,
+                        RMP_diff=4.0,
+                        RMP_link=rmp + "1",
+                        dists=[taught(shared, {1179: {"A": 10}, 1233: {"A": 2}}), taught(composition, {1189: {"B": 6}})],
+                    ),
+                    Professor(id=2, name="Vivian Franco Díaz", dists=[taught(shared, {1233: {"A": 7, "B": 1}})]),
+                    # The rated page is the kept one, so it keeps its own rating.
+                    Professor(id=3, name="Milagros Gómez", RMP_score=1.5, RMP_link=rmp + "3", dists=[taught(survey, {1243: {"A": 3}})]),
+                    Professor(id=4, name="Milagros Gomez", RMP_score=4.0, RMP_link=rmp + "4", dists=[taught(survey, {1253: {"A": 5}})]),
+                    # Not in the list, so they stay two professors even with a class in common.
+                    Professor(id=5, name="Maria Sanchez Muniz", dists=[taught(survey, {1189: {"B": 30}})]),
+                    Professor(id=6, name="María Sánchez Muñiz", dists=[taught(survey, {1229: {"A": 9}})]),
+                    # The kept name is not stored yet, so the professor takes it.
+                    Professor(id=7, name="CJ Sinner", dists=[taught(survey, {1193: {"A": 4}})]),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "f1c6a8d93e27_merge_professors_split_by_accents_or_punctuation.py")
+
+        with Session(engine) as session:
+            professors = {
+                prof.id: (
+                    prof.name,
+                    prof.RMP_score,
+                    prof.RMP_link,
+                    {
+                        dist.classdist.course_num: {term_dist.term: (term_dist.students, term_dist.grades) for term_dist in dist.term_dists}
+                        for dist in prof.dists
+                    },
+                )
+                for prof in session.query(Professor)
+            }
+            self.assertEqual(
+                professors,
+                {
+                    2: (
+                        "Vivian Franco Díaz",
+                        4.8,
+                        rmp + "1",
+                        {"1003": {1179: (10, {"A": 10}), 1233: (10, {"A": 9, "B": 1})}, "3015W": {1189: (6, {"B": 6})}},
+                    ),
+                    4: ("Milagros Gomez", 4.0, rmp + "4", {"1001": {1243: (3, {"A": 3}), 1253: (5, {"A": 5})}}),
+                    5: ("Maria Sanchez Muniz", None, None, {"1001": {1189: (30, {"B": 30})}}),
+                    6: ("María Sánchez Muñiz", None, None, {"1001": {1229: (9, {"A": 9})}}),
+                    7: ("C.J. Sinner", None, None, {"1001": {1193: (4, {"A": 4})}}),
+                },
+            )
+            self.assertEqual(session.query(Distribution).count(), 6)
+            self.assertEqual(session.query(TermDistribution).count(), 8)
+
+
 class ShippedDatabaseTest(unittest.TestCase):
     def test_no_listed_name_variant_is_stored_next_to_the_kept_name(self):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
@@ -813,7 +888,6 @@ class ShippedDatabaseTest(unittest.TestCase):
 
         self.assertEqual([variant for variant in professor_name_variants if variant.casefold() in stored], [])
         self.assertEqual([kept_name for kept_name in professor_name_variants.values() if kept_name.casefold() not in stored], [])
-
 
     def test_no_corrected_name_is_stored_as_the_source_files_spell_it(self):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
