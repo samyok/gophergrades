@@ -611,7 +611,44 @@ test("a class is found by its code with words of its title", async () => {
   assert.deepEqual((await classNames("csci 4041")).slice(0, 1), ["CSCI 4041"]);
 });
 
-test("a search of many words is looked up by its first ones", () => {
-  const words = Array.from({ length: 40 }, (_, index) => `w${index}`);
-  assert.deepEqual(toClassWords(words.join(" ")), words.slice(0, 24));
+test("a code is found among the words of a search wherever it is typed", async () => {
+  // LAW 3050 is "Law of Business Organizations".
+  assert.deepEqual(await classNames("law business LAW 3050"), ["LAW 3050"]);
+  // JOUR 3101W is "Introductory News Writing and Reporting".
+  assert.equal((await classNames("JOUR 3101 W reporting"))[0], "JOUR 3101W");
+});
+
+test("a word typed twice finds what it finds typed once", async () => {
+  assert.deepEqual(toClassWords("intro intro"), ["intro"]);
+  assert.ok((await classNames("intro intro")).includes("PSY 1001"));
+  assert.deepEqual(
+    await classNames("psych intro to intro psych"),
+    await classNames("psych intro to")
+  );
+});
+
+test("no typed word is left out of a search of many words", async () => {
+  // A word that starts another typed word finds nothing more.
+  assert.deepEqual(toClassWords("in intro to psych ps"), [
+    "intro",
+    "to",
+    "psych",
+  ]);
+  const title =
+    "Introduction to Algorithms, Data Structures, and Program Development";
+  assert.deepEqual(await classNames(`${title} ${title} csci 1913`), [
+    "CSCI 1913",
+  ]);
+  const starts = Array.from("introduction", (_, index) =>
+    "introduction".slice(0, index + 1)
+  );
+  assert.deepEqual(
+    await classNames(`${starts.join(" ")} algorithms program ${title}`),
+    ["CSCI 1913"]
+  );
+  assert.deepEqual(await classNames(`${starts.join(" ")} ${title} zzz`), []);
+  // More words than a class has cannot all start one of its words.
+  const words = Array.from({ length: 40 }, (_, index) => `${index}w`);
+  assert.deepEqual(toClassWords(words.join(" ")), []);
+  assert.deepEqual(await classNames(`intro psych ${words.join(" ")}`), []);
 });

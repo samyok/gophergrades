@@ -167,23 +167,47 @@ const classTitleWords = (title) =>
     title
   );
 
-// The typed words in a row, to look for a whole code among them.
+// The typed words in a row, to look for the parts of a code among them.
 const TYPED_TEXT_SQL = `,
       typed_text(words) AS MATERIALIZED (
         SELECT ' ' || GROUP_CONCAT(SUBSTR(value, 2, LENGTH(value) - 2), ' ') || ' '
         FROM json_each($word_searches)
       )`;
 
-const isAmongTypedWords = (code) =>
-  `INSTR((SELECT words FROM typed_text), ' ' || LOWER(${code}) || ' ') > 0`;
+const isTypedWord = (word) =>
+  `INSTR((SELECT words FROM typed_text), ' ' || LOWER(${word}) || ' ') > 0`;
+
+// The number of JOUR 3101W and the letter after it.
+const COURSE_DIGITS = "RTRIM(course_num, 'HVW')";
+const COURSE_LETTER = "LTRIM(course_num, '0123456789')";
+
+// The whole code of a class is typed in one word ("csci4041"), in two
+// ("csci 4041") or, with a letter, in three ("jour 3101 w"). The "w" of
+// "writing" is not a typed word, so it does not make a code that of JOUR 3101W.
+// Each word is typed once (see toClassWords), so the words of a code are looked
+// for one by one: in "law business law 3050", "3050" does not follow "law".
+const CLASS_CODE_IS_TYPED = `(
+              ${isTypedWord(CLASS_CODE)}
+              OR (
+                ${isTypedWord("dept_abbr")}
+                AND (
+                  ${isTypedWord("course_num")}
+                  OR (
+                    ${isTypedWord(COURSE_DIGITS)}
+                    AND ${isTypedWord(COURSE_LETTER)}
+                  )
+                )
+              )
+            )`;
 
 // Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
 // the classes in plain_names get a second look. A class whose whole code is
-// among the typed words, in one piece or two, is also found with the code
-// among the words of its title: "csci 4041 data algorithms" and
-// "csci4041 data" find CSCI 4041, Algorithms and Data Structures.
+// typed is also found with the parts of the code among the words of its title:
+// "csci 4041 data algorithms" and "csci4041 data" find CSCI 4041, Algorithms
+// and Data Structures. No words are given when there is nothing for them to
+// find (see toClassWords).
 const CLASS_HAS_EVERY_WORD = `(
-          json_array_length($word_searches) > 1
+          json_array_length($word_searches) > 0
           AND (
             (
               class_desc
@@ -196,12 +220,9 @@ const CLASS_HAS_EVERY_WORD = `(
               WHERE ${hasEveryTypedWord(classTitleWords("name"))}
             )
             OR (
-              (
-                ${isAmongTypedWords(CLASS_CODE)}
-                OR ${isAmongTypedWords("dept_abbr || ' ' || course_num")}
-              )
+              ${CLASS_CODE_IS_TYPED}
               AND ${hasEveryTypedWord(
-                `dept_abbr || ' ' || course_num || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWords(
+                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWords(
                   CLASS_PLAIN_NAME
                 )}`
               )}
@@ -330,12 +351,24 @@ export const toDistinctWords = (text) => [
   ...new Set(text.toLowerCase().split(" ")),
 ];
 
-// The longest title has 21 words, 23 with its code. A longer search is looked
-// up by its first words only, so that it takes no longer than this many.
-const MAX_CLASS_WORDS = 24;
+// A title has at most 21 words, and a code adds four (see CLASS_HAS_EVERY_WORD).
+const MAX_CLASS_WORDS = 32;
 
-export const toClassWords = (text) =>
-  toDistinctWords(withSingleSpaces(text.replace(/[-,:;()"'/]/g, " "))).slice(
-    0,
-    MAX_CLASS_WORDS
+// The words of a search that classes are looked up by.
+// A word that starts another typed word is left out: "in" finds nothing that
+// "intro" does not. Each word left then needs a word of its own in a class, so
+// more of them than a class has words find none, and none are looked up. One
+// word alone is already found as typed, unless it was typed twice.
+export const toClassWords = (text) => {
+  const typedWords = withSingleSpaces(text.replace(/[-,:;()"'/]/g, " "))
+    .toLowerCase()
+    .split(" ");
+  const sorted = [...new Set(typedWords)].sort();
+  const words = sorted.filter(
+    (word, index) => !sorted[index + 1]?.startsWith(word)
   );
+  const isFoundAsTyped = typedWords.length === 1;
+  if (isFoundAsTyped || words.length > MAX_CLASS_WORDS) return [];
+  const kept = new Set(words);
+  return typedWords.filter((word) => kept.delete(word));
+};
