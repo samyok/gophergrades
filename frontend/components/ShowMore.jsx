@@ -83,6 +83,8 @@ export default function ShowMore({ children, itemName = "results" }) {
       {remaining > 0 && (
         <Box
           as={"ul"}
+          // Safari drops list semantics from lists styled without markers.
+          role={"list"}
           width={"100%"}
           listStyleType={"none"}
           fontSize={"sm"}
