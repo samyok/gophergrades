@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import PageLayout from "../components/Layout/PageLayout";
 import { reporterFromMessage } from "../lib/reporterFromMessage.mjs";
 import { sendReport } from "../lib/sendReport.mjs";
-import trackEvent from "../lib/track";
 
 const BUTTON_LABELS = {
   sent: "Reported",
@@ -44,9 +43,6 @@ export default function NotFound() {
 
   const onClick = async () => {
     setStatus("sending");
-    trackEvent(router.asPath.replaceAll("/", "_"), {
-      type: "report-broken-link",
-    });
     const sent = await sendReport({
       url: router.asPath,
       email,
