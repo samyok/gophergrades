@@ -3,9 +3,11 @@ import pandas as pd
 from nameparser import HumanName
 from nameparser.config import Constants
 
-# The registrar writes degrees after the surname ("Gaston MSW,LICSW,Rosie"); these are the ones it
+# The registrar writes given names after the comma, so a word nameparser knows as a title is a first
+# name there ("Suen,King Yiu"); "Professor" is the one title the files hold ("Allen,Professor B").
+# It writes degrees after the surname ("Gaston MSW,LICSW,Rosie"); the ones added here are those it
 # uses that nameparser does not know.
-NAME_CONSTANTS = Constants()
+NAME_CONSTANTS = Constants(titles=["professor"])
 NAME_CONSTANTS.suffix_acronyms.add("licsw", "msw", "vmd")
 
 class CleanBase(ABC):
@@ -41,7 +43,4 @@ class CleanBase(ABC):
         if degrees and all(HumanName(constants=NAME_CONSTANTS).is_suffix(degree.split()) for degree in degrees):
             x = f"{pieces[0]},{pieces[-1]}"
         name = HumanName(x, constants=NAME_CONSTANTS)
-        if not name.last:
-            # nameparser reads a lone given name that is also a title ("Avalos,Junior") as the title of a first name.
-            return f"{name.title} {name.first}".strip()
         return f"{name.first} {name.last}"

@@ -427,6 +427,23 @@ class StripProfessorNamePunctuationTest(unittest.TestCase):
         self.assertEqual(stored, {**names, 1: "Meixi"})
 
 
+class KeepFirstNamesReadAsTitlesTest(unittest.TestCase):
+    def test_the_first_name_replaces_the_second_given_name_and_the_rating_is_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {1: "Yiu Suen", 2: "Wahidul Hasan", 3: "Mohammed Hasan", 4: "Nurul Amin", 5: "Md Amin"}
+        link = "https://www.ratemyprofessors.com/professor/3160266"
+        with Session(engine) as session:
+            session.add_all([Professor(id=prof_id, name=name, RMP_score=2.5, RMP_link=link) for prof_id, name in names.items()])
+            session.commit()
+
+        upgrade(engine, "f7c2b9e41d08_keep_first_names_read_as_titles.py")
+
+        with Session(engine) as session:
+            stored = {prof.id: (prof.name, prof.RMP_score, prof.RMP_link) for prof in session.query(Professor)}
+        self.assertEqual(stored, {prof_id: (name, 2.5, link) for prof_id, name in {**names, 1: "King Suen", 2: "Md Hasan"}.items()})
+
+
 class CorrectDepartmentNamesTest(unittest.TestCase):
     def test_misspelled_names_are_corrected_and_other_names_are_kept(self):
         engine = create_engine("sqlite://")

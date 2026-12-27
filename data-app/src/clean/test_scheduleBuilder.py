@@ -152,6 +152,21 @@ class FormatNameTest(unittest.TestCase):
         }
         self.assertEqual({name: cleaner.format_name(name) for name in names}, names)
 
+    def test_a_first_name_that_is_also_a_title_is_kept(self):
+        cleaner = ScheduleBuilderCleaner()
+        names = {
+            "Suen,King Yiu": "King Suen",
+            "Cheung,Hon Ki": "Hon Cheung",
+            "Kim,Do Yuon": "Do Kim",
+            "Bhuiyan,Md Momen": "Md Bhuiyan",
+            "Taylor,Marquis Demetrius": "Marquis Taylor",
+            "Lee,King": "King Lee",
+            "Avalos,Junior": "Junior Avalos",
+            "Smaller,Jr.,Gayle": "Gayle Smaller",
+            "Allen,Professor B": "B Allen",
+        }
+        self.assertEqual({name: cleaner.format_name(name) for name in names}, names)
+
 
 if __name__ == "__main__":
     unittest.main()
