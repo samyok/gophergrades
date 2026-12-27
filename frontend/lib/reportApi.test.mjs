@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { afterEach, test } from "node:test";
+
+const report = { url: "/nope", email: "goldy", source: "website" };
+const configuredWebhook = process.env.DISCORD_WEBHOOK;
+
+/** Loads the route the way Next does on its first request. */
+const loadHandler = async () =>
+  (await import("../pages/api/report.js")).default;
+
+/** Calls the route with a JSON body and collects what it answered. */
+const post = async (handler, body) => {
+  const answer = {};
+  const res = {
+    status(code) {
+      answer.status = code;
+      return res;
+    },
+    json(payload) {
+      answer.body = payload;
+    },
+    end() {},
+  };
+  await handler({ method: "POST", body }, res);
+  return answer;
+};
+
+/** A local stand-in for Discord that records the webhook calls it gets. */
+const listen = () =>
+  new Promise((resolve) => {
+    const received = [];
+    const server = createServer((req, res) => {
+      let body = "";
+      req.on("data", (chunk) => {
+        body += chunk;
+      });
+      req.on("end", () => {
+        received.push(JSON.parse(body));
+        res.writeHead(204).end();
+      });
+    });
+    server.listen(0, "127.0.0.1", () => resolve({ server, received }));
+  });
+
+afterEach(() => {
+  if (configuredWebhook === undefined) delete process.env.DISCORD_WEBHOOK;
+  else process.env.DISCORD_WEBHOOK = configuredWebhook;
+});
+
+test("a report gets a JSON error when no webhook is configured", async () => {
+  delete process.env.DISCORD_WEBHOOK;
+
+  const answer = await post(await loadHandler(), report);
+
+  assert.equal(answer.status, 503);
+  assert.deepEqual(answer.body, { message: "Reports are not set up" });
+});
+
+test("a body that is not a report is still rejected without a webhook", async () => {
+  delete process.env.DISCORD_WEBHOOK;
+
+  const answer = await post(await loadHandler(), {});
+
+  assert.equal(answer.status, 400);
+});
+
+test("a report is sent to the configured webhook", async () => {
+  const { server, received } = await listen();
+  process.env.DISCORD_WEBHOOK = `http://127.0.0.1:${server.address().port}/`;
+
+  try {
+    const answer = await post(await loadHandler(), report);
+
+    assert.equal(answer.status, 200);
+    assert.deepEqual(answer.body, { message: "Success" });
+    assert.equal(received.length, 1);
+    assert.equal(
+      received[0].embeds[0].title,
+      "Missing URL: https://umn.lol/nope"
+    );
+    assert.equal(
+      received[0].embeds[0].description,
+      "Reported by goldy@umn.edu on the website"
+    );
+  } finally {
+    server.close();
+  }
+});
