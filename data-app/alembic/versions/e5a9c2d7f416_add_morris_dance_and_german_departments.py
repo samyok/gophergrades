@@ -1,7 +1,7 @@
 """Add the Morris Dance and German departments
 
 Revision ID: e5a9c2d7f416
-Revises: d4b8e2f61a37
+Revises: c4d8e1f7a2b5
 Create Date: 2026-12-26 16:30:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'e5a9c2d7f416'
-down_revision = 'd4b8e2f61a37'
+down_revision = 'c4d8e1f7a2b5'
 branch_labels = None
 depends_on = None
 
