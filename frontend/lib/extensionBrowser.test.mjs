@@ -10,7 +10,7 @@ const CHROME =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const FIREFOX =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0";
-const BRAVE_LINUX =
+const CHROME_LINUX =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const SAFARI =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
@@ -29,7 +29,7 @@ test("Firefox is detected as Firefox", () => {
 });
 
 test("other Chromium desktop browsers install from the Chrome store", () => {
-  assert.equal(detectExtensionBrowser(BRAVE_LINUX), "chrome");
+  assert.equal(detectExtensionBrowser(CHROME_LINUX), "chrome");
 });
 
 test("other browsers are not matched", () => {
@@ -61,4 +61,10 @@ Object.entries(MOBILE).forEach(([name, userAgent]) => {
   test(`${name} cannot install the extension`, () => {
     assert.equal(detectExtensionBrowser(userAgent), null);
   });
+});
+
+test("a phone asking for the desktop site cannot install the extension", () => {
+  // Android Chrome's "Desktop site" sends a desktop Linux user agent
+  assert.equal(detectExtensionBrowser(CHROME_LINUX, true), null);
+  assert.equal(detectExtensionBrowser(CHROME_LINUX, false), "chrome");
 });
