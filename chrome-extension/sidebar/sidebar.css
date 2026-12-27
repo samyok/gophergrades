@@ -1,4 +1,7 @@
+/* the heights here hold only until the embedded page reports its own (see
+   sidebar.js); a page that never does keeps them */
 .gopher-grades-result-iframe {
+    display: block;
     width: 100%;
     border: none;
     height: 110px;
@@ -8,7 +11,7 @@
 }
 
 .gopher-grades-container {
-    height: 110px;
+    margin-bottom: 12px;
 }
 
 .gopher-grades-portal {
@@ -38,7 +41,7 @@
 }
 
 @media (max-width: 1300px) {
-    .gopher-grades-container, .gopher-grades-result-iframe {
+    .gopher-grades-result-iframe {
         height: 200px;
     }
 }

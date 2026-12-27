@@ -3,7 +3,7 @@ const BASE_URL = "https://umn.lol";
 // listen for messages from the embedded umn.lol iframes; any other frame is ignored
 window.addEventListener("message", (event) => {
   if (event.origin !== BASE_URL) return;
-  const { url, requestEmail } = event.data ?? {};
+  const { url, requestEmail, height } = event.data ?? {};
   // a clicked card asks for its class page, which opens in a new tab
   if (typeof url === "string" && url.startsWith(`${BASE_URL}/`)) {
     window.open(url, "_blank");
@@ -12,8 +12,26 @@ window.addEventListener("message", (event) => {
   // the "no data" page asks who is reporting, so bug reports can be followed up on
   if (requestEmail) {
     event.source.postMessage({ email: getInternetId() }, BASE_URL);
+    return;
   }
+  // an embedded page reports how tall its content is
+  if (Number.isFinite(height) && height > 0) resizeFrame(event.source, height);
 });
+
+// an instructor frame shows every instructor of the class with that last name,
+// stacked: the most today is six, about 1000px in a narrow frame. A page
+// reporting more than twice that is not sized to it.
+const MAX_FRAME_HEIGHT = 2000;
+
+// make the grade frame showing the page in `source` as tall as that page;
+// a window that is not one of the frames created here is ignored
+const resizeFrame = (source, height) => {
+  const frame = Array.from(
+    document.querySelectorAll(".gopher-grades-container"),
+    (container) => container.shadowRoot.querySelector("iframe")
+  ).find((iframe) => iframe.contentWindow === source);
+  if (frame) frame.style.height = `${Math.min(height, MAX_FRAME_HEIGHT)}px`;
+};
 
 // a debounce function to prevent the findCourses function from being called too many times
 const debounce = (func, wait = 20, immediate = true) => {

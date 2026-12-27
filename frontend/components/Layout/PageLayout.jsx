@@ -3,6 +3,7 @@ import React from "react";
 import MyHeading from "./MyHeading";
 import PageBackground from "../PageBackground";
 import { Footer } from "./Footer";
+import { useEmbedHeight } from "../../lib/useEmbedHeight";
 
 const PageLayout = ({
   footer = true,
@@ -10,11 +11,15 @@ const PageLayout = ({
   scriptOnly = false,
   ...props
 }) => {
+  const embedRef = useEmbedHeight();
+
   if (scriptOnly) {
     return (
       <>
         <MyHeading {...props} />
-        <Box as={"main"}>{children}</Box>
+        <Box as={"main"} ref={embedRef}>
+          {children}
+        </Box>
       </>
     );
   }

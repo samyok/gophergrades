@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import PageLayout from "../components/Layout/PageLayout";
 import { reporterFromMessage } from "../lib/reporterFromMessage.mjs";
 import { sendReport } from "../lib/sendReport.mjs";
+import { useEmbedHeight } from "../lib/useEmbedHeight";
 
 const BUTTON_LABELS = {
   sent: "Reported",
@@ -18,8 +19,9 @@ const REASONS = {
   default: "No GopherGrades data here :(",
 };
 
-// The extension's embeds are at most 200px tall. Matching their height gives
-// them the right layout on the first paint, before `standalone` is known.
+// The extension's embeds start at most 200px tall. Matching their height gives
+// them the right layout on the first paint, before `framed` is known; after
+// that an embed keeps it at any height, since its frame grows to fit it.
 const EMBED_HEIGHT = "@media (max-height: 200px)";
 
 export default function NotFound() {
@@ -27,7 +29,8 @@ export default function NotFound() {
   const [status, setStatus] = useState("idle");
   const [reason, setReason] = useState(REASONS.default);
   const [email, setEmail] = useState("");
-  const [standalone, setStandalone] = useState(false);
+  const embedRef = useEmbedHeight();
+  const [framed, setFramed] = useState(null);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -36,9 +39,10 @@ export default function NotFound() {
 
     // only the extension's embed knows who is reporting
     if (window.parent === window) {
-      setStandalone(true);
+      setFramed(false);
       return undefined;
     }
+    setFramed(true);
 
     const onMessage = (event) => {
       const reporter = reporterFromMessage(event, window.parent);
@@ -60,8 +64,10 @@ export default function NotFound() {
     setStatus(sent ? "sent" : "failed");
   };
 
-  const embedStyles = (styles) =>
-    standalone ? {} : { [EMBED_HEIGHT]: styles };
+  const embedStyles = (styles) => {
+    if (framed === null) return { [EMBED_HEIGHT]: styles };
+    return framed ? styles : {};
+  };
 
   return (
     <PageLayout
@@ -77,6 +83,7 @@ export default function NotFound() {
         sx={embedStyles({ px: 2, background: "rgba(255,255,255,0.8)" })}
       >
         <Flex
+          ref={embedRef}
           flex={1}
           my={"auto"}
           py={8}
