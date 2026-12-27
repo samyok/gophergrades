@@ -1,11 +1,8 @@
 const BASE_URL = "https://umn.lol";
 
-console.log("sidebar grades is loaded :)");
-
 // listen for messages from the embedded umn.lol iframes; any other frame is ignored
 window.addEventListener("message", (event) => {
   if (event.origin !== BASE_URL) return;
-  console.log("[GG] received message from iframe", event);
   const { url, requestEmail, height } = event.data ?? {};
   // a clicked card asks for its class page, which opens in a new tab
   if (typeof url === "string" && url.startsWith(`${BASE_URL}/`)) {
@@ -105,7 +102,6 @@ const appendPortal = (iframeId, target, courseName) => {
 const prependFrame = (url, elem, direction = "prepend") => {
   if (elem.querySelector(".gopher-grades-container")) return;
   const frameContainer = htmlToElement(iframeTemplate);
-  console.log("[GG] frameContainer", frameContainer);
   const frame = frameContainer.querySelector("iframe");
   frameContainer.attachShadow({ mode: "open" }).append(...frameContainer.childNodes);
   frame.src = url.replace(/ /g, "");
@@ -125,8 +121,6 @@ const debouncedFindCourses = debounce((courseList) => {
   Array.from(coursePanels).map((coursePanel) => {
     const parentPanel = coursePanel.parentElement;
     const courseId = parentPanel.querySelector("a[name]")?.getAttribute("name");
-    console.log("[GG] coursePanels", courseId);
-
     prependFrame(
       `${BASE_URL}/class/${courseId}?static=all`,
       parentPanel.querySelector(".panel-body")
@@ -144,8 +138,6 @@ const loadCourses = (courseList) => {
 const loadCourseInfo = (courseInfo) => {
   const courseTitle = courseInfo.querySelector("h2");
   const courseId = courseTitle.innerText.split(":")[0];
-
-  console.log("[GG] course info loaded", courseId);
 
   const url = `${BASE_URL}/class/${courseId}?static=all`;
   appendFrame(url, courseInfo);
@@ -171,10 +163,8 @@ const loadCourseSchedule = (courseSchedule) => {
   ).map((tr) => ({
     courseId: tr.innerText.trim().split(":")[0]?.replaceAll(" ", ""),
     courseName: tr.innerText.trim(),
-    tr,
   }));
 
-  console.log("[GG] scheduled courses", courses);
   for (let i = 0; i < courses.length; i++) {
     const { courseId, courseName } = courses[i];
     const iframeTarget = document.querySelector("#app-main .col-xs-12");
