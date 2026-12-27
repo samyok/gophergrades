@@ -25,10 +25,10 @@ const BIG_AVATAR_PX = 96;
 // How close the footer gets to the screen before its avatar images load.
 const LOAD_MARGIN = "600px";
 
-const GithubAvatar = ({ name, ...props }) => (
+const GithubAvatar = ({ label, ...props }) => (
   <WrapItem>
-    <Tooltip label={name} placement={"top"} hasArrow>
-      <Avatar size={"md"} name={name} {...props} />
+    <Tooltip label={label} placement={"top"} hasArrow>
+      <Avatar size={"md"} bg={"gray.200"} color={"gray.800"} {...props} />
     </Tooltip>
   </WrapItem>
 );
@@ -134,7 +134,8 @@ const ContributorGroup = () => {
         {contributors.map((c) => (
           <GithubAvatar
             key={c.login}
-            name={c.name ? `${c.name} (${c.login})` : c.login}
+            name={c.name || c.login}
+            label={c.name ? `${c.name} (${c.login})` : c.login}
             src={
               isNearScreen
                 ? avatarUrl(c.avatar_url, SMALL_AVATAR_PX)
