@@ -9,25 +9,25 @@ import {
   sitemapXml,
 } from "./sitemapUrls.mjs";
 
-test("classUrl joins department and course number without whitespace", () => {
+test("classUrl is the bare class page, without whitespace", () => {
   assert.equal(
     classUrl({
       dept_abbr: "CMGT",
       course_num: "4196",
       class_desc: "Construction Management Internship",
     }),
-    "https://umn.lol/class/CMGT4196/construction-management-internship"
+    "https://umn.lol/class/CMGT4196"
   );
 });
 
-test("profUrl and deptUrl contain no whitespace", () => {
+test("profUrl and deptUrl are bare pages without whitespace", () => {
   assert.equal(
     profUrl({ id: 1234, name: "Goldy Gopher" }),
-    "https://umn.lol/inst/1234/goldy-gopher"
+    "https://umn.lol/inst/1234"
   );
   assert.equal(
     deptUrl({ dept_abbr: "CSCI", dept_name: "Computer Science" }),
-    "https://umn.lol/dept/CSCI/computer-science"
+    "https://umn.lol/dept/CSCI"
   );
 });
 
