@@ -554,6 +554,25 @@ test("the .ics file puts class times in Chicago time", () => {
   assert.ok(lines.indexOf("END:VTIMEZONE") < lines.indexOf("BEGIN:VEVENT"));
 });
 
+test("the .ics file dates daylight saving by the rules of each era", () => {
+  const { ics } = exportedClass(SCHEDULES["a fall evening class"]);
+  const lines = icsLines(ics);
+  const starts = lines
+    .slice(lines.indexOf("BEGIN:VTIMEZONE"), lines.indexOf("END:VTIMEZONE"))
+    .filter((line) => /^(DTSTART|RRULE)/.test(line));
+
+  assert.deepEqual(starts, [
+    "DTSTART:19870405T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU;UNTIL=20060402T080000Z",
+    "DTSTART:19871025T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU;UNTIL=20061029T070000Z",
+    "DTSTART:20070311T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU",
+    "DTSTART:20071104T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU",
+  ]);
+});
+
 test("the .ics file escapes punctuation in class names and rooms", () => {
   const context = vm.createContext({ console: { log: () => {} } });
   ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
