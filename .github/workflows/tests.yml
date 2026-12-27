@@ -69,7 +69,4 @@ jobs:
           cache-dependency-path: data-app/Pipfile.lock
       - run: pip install pipenv==2026.17.4
       - run: pipenv sync --dev
-      # src/clean/test_scheduleBuilder.py imports its module by bare name.
       - run: pipenv run python -m pytest
-        env:
-          PYTHONPATH: src/clean
