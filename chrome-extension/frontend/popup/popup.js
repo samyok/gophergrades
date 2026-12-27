@@ -85,10 +85,5 @@ chrome.storage.sync.get("settings", (data) => {
   });
 });
 
-chrome.storage.onChanged.addListener((changes, namespace) => {
-  console.log(changes);
-  document.querySelector("#changes").style.display = "block";
-});
-
 document.querySelector("#version").innerText =
   chrome.runtime.getManifest().version;

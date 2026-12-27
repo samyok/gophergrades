@@ -15,9 +15,15 @@ export const loadPlotter = ({ fetch, querySelector = () => ({}) }) => {
     console: { log: () => {}, debug: () => {} },
     chrome: {
       runtime: { getURL: (path) => path },
-      storage: { sync: { get: async () => ({ settings: {} }) } },
+      storage: {
+        sync: { get: async () => ({ settings: {} }) },
+        onChanged: { addListener: () => {} },
+      },
     },
-    document: { body: { appendChild: () => {} }, querySelector },
+    document: {
+      body: { appendChild: () => {} },
+      querySelector,
+    },
     // main.js takes this from sidebar/sidebar.js
     htmlToElement: () => ({}),
     MutationObserver: function MutationObserver() {
