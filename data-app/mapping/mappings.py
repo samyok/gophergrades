@@ -940,9 +940,6 @@ professor_name_variants = {
     "Yiu Suen": "King Suen",
     "Ki Cheung": "Hon Cheung",
     "Yuon Kim": "Do Kim",
-    "Momen Bhuiyan": "Md Bhuiyan",
-    "Nurul Amin": "Md Amin",
-    "Wahidul Hasan": "Md Hasan",
 }
 
 # Names the source files spell differently from the database, where they were corrected by hand:

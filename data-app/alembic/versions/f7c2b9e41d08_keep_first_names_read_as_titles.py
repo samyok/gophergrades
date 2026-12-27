@@ -23,9 +23,6 @@ FIRST_NAMES = {
     "Yiu Suen": "King Suen",
     "Ki Cheung": "Hon Cheung",
     "Yuon Kim": "Do Kim",
-    "Momen Bhuiyan": "Md Bhuiyan",
-    "Nurul Amin": "Md Amin",
-    "Wahidul Hasan": "Md Hasan",
 }
 
 professor = sa.table(

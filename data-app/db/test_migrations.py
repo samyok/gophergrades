@@ -431,7 +431,7 @@ class KeepFirstNamesReadAsTitlesTest(unittest.TestCase):
     def test_the_first_name_replaces_the_second_given_name_and_the_rating_is_kept(self):
         engine = create_engine("sqlite://")
         Base.metadata.create_all(engine)
-        names = {1: "Yiu Suen", 2: "Wahidul Hasan", 3: "Mohammed Hasan", 4: "Nurul Amin", 5: "Md Amin"}
+        names = {1: "Yiu Suen", 2: "Ki Cheung", 3: "Hon Cheung", 4: "Wahidul Hasan"}
         link = "https://www.ratemyprofessors.com/professor/3160266"
         with Session(engine) as session:
             session.add_all([Professor(id=prof_id, name=name, RMP_score=2.5, RMP_link=link) for prof_id, name in names.items()])
@@ -441,7 +441,7 @@ class KeepFirstNamesReadAsTitlesTest(unittest.TestCase):
 
         with Session(engine) as session:
             stored = {prof.id: (prof.name, prof.RMP_score, prof.RMP_link) for prof in session.query(Professor)}
-        self.assertEqual(stored, {prof_id: (name, 2.5, link) for prof_id, name in {**names, 1: "King Suen", 2: "Md Hasan"}.items()})
+        self.assertEqual(stored, {prof_id: (name, 2.5, link) for prof_id, name in {**names, 1: "King Suen"}.items()})
 
 
 class CorrectDepartmentNamesTest(unittest.TestCase):

@@ -4,10 +4,12 @@ from nameparser import HumanName
 from nameparser.config import Constants
 
 # The registrar writes given names after the comma, so a word nameparser knows as a title is a first
-# name there ("Suen,King Yiu"); "Professor" is the one title the files hold ("Allen,Professor B").
+# name there ("Suen,King Yiu"). The titles the files do hold are "Professor" ("Allen,Professor B")
+# and "Md", the abbreviation of Mohammad written before the name the person goes by
+# ("Bhuiyan,Md Momen").
 # It writes degrees after the surname ("Gaston MSW,LICSW,Rosie"); the ones added here are those it
 # uses that nameparser does not know.
-NAME_CONSTANTS = Constants(titles=["professor"])
+NAME_CONSTANTS = Constants(titles=["professor", "md"])
 NAME_CONSTANTS.suffix_acronyms.add("licsw", "msw", "vmd")
 
 class CleanBase(ABC):
