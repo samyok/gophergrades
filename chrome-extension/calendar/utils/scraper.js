@@ -45,7 +45,6 @@ const weekToJSON = async (dateString = "today") => {
   // parsing begins
   var synchronousMeetings = el.querySelector(".myu_calendar"); // HTML div containing only the classes with set days and times
   if (synchronousMeetings == null) {
-    console.log(`[GG] encountered a week without meetings (${dateString}).`);
     return {
       meetingObjects: [],
       sundayDate: sundayThisWeek(parseDate(dateString, "yyyy-mm-dd")),
@@ -58,7 +57,6 @@ const weekToJSON = async (dateString = "today") => {
   for (let meetingEl of meetingElements) {
     if (meetingEl.classList.contains("no-class")) {
       // sometimes a meetingEl marks when there are no classes in a day?
-      console.log("[GG] encountered a no-class meetingElement. skipping...");
       continue;
     }
 
@@ -123,7 +121,6 @@ const generalClassInfo = async (term, courseNum, institution = "UMNTC") => {
   const courses = [];
   for (let row of table) {
     if (row.querySelector("[data-th='Days and Times']").innerText === "------- -") { // no meetings, no time range
-      console.log("[GG] found asynchronous meeting in `generalClassInfo`, ignoring...");
       continue;
     }
     const course = rowToCourse(row, term, courseNum, institution);
@@ -346,8 +343,6 @@ const scraperSecondPass = (weeks, coursesInfo) => {
       for (let hash of Object.keys(modelWeekHT)) {
         if (thisWeekHT[hash] == null) {
           const { course, date: excludedDate } = modelWeekHT[hash];
-          console.log(`[GG] Excluded meeting found! hash: ${hash}`);
-          console.log(`[GG] date: ${excludedDate}`)
           course.excludedDates.push(excludedDate);
         }
       }
@@ -358,9 +353,7 @@ const scraperSecondPass = (weeks, coursesInfo) => {
         // for meeting in week
         if (modelWeekHT[hash] == null) {
           // if this meeting doesn't appear in the model week
-          console.log(`[GG] Additional meeting found! hash: ${hash}`);
           const additionalMeeting = thisWeekHT[hash];
-          console.log(`[GG] date: ${additionalMeeting.date}$`);
           additionalMeetings.push(additionalMeeting);
         }
       }

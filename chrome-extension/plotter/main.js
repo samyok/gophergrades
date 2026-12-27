@@ -70,7 +70,6 @@ function presentUI() {
   if (schedule !== schedulePresented) {
     schedulePresented = schedule
     if (schedule) {
-      log("schedule has just appeared; creating UI")
       createUI()
     }
   }
@@ -273,7 +272,6 @@ async function updateMap() {
   // (known from the page alone, so it does not wait for the api)
   const reportNode = document.querySelector("#gg-plotter-report")
   const missing = invalidSections.length
-  log("sections without locations: " + missing)
   reportNode.textContent = missing === 0 ? "" :
       `Warning: ${missing} ${missing === 1 ? "section does" : "sections do"} not have a location`
 
