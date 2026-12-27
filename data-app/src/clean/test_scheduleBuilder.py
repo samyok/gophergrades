@@ -158,6 +158,7 @@ class FormatNameTest(unittest.TestCase):
             "Bhuiyan,Md Momen": "Momen Bhuiyan",
             "Amin,Md Nurul": "Nurul Amin",
             "Hasan,Md Wahidul": "Wahidul Hasan",
+            "Khan,Md": "Md Khan",
         }
         self.assertEqual({name: cleaner.format_name(name) for name in names}, names)
 
@@ -172,6 +173,8 @@ class FormatNameTest(unittest.TestCase):
             "Avalos,Junior": "Junior Avalos",
             "Smaller,Jr.,Gayle": "Gayle Smaller",
             "Allen,Professor B": "B Allen",
+            "Hastings,Dr. Angie": "Angie Hastings",
+            "Taylor": "Taylor",
         }
         self.assertEqual({name: cleaner.format_name(name) for name in names}, names)
 
