@@ -12,6 +12,10 @@ test("a single word gives one initial", () => {
   assert.equal(initials("doggu"), "d");
 });
 
+test("an initial outside the basic plane stays whole", () => {
+  assert.equal(initials("𝒜lex Smith"), "𝒜S");
+});
+
 test("the placeholder keeps the name's own colour, softened", () => {
   // Chakra gives this name #293205, a dark olive
   assert.deepEqual(placeholderColors("Cooper (cooper518)"), {

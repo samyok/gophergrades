@@ -6,8 +6,8 @@ import { randomColor, readability, whiten } from "@chakra-ui/theme-tools";
  */
 export const initials = (name) => {
   const words = name.trim().split(/\s+/);
-  const last = words.length > 1 ? words[words.length - 1] : "";
-  return `${words[0].charAt(0)}${last.charAt(0)}`;
+  const picked = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return picked.map((word) => [...word][0] ?? "").join("");
 };
 
 // How far the placeholder's colour is mixed toward white.
