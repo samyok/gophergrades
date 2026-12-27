@@ -11,8 +11,9 @@ const sidebarScript = readFileSync(
 // Runs the Schedule Builder content script on a stub page signed in as
 // fakeid01, delivers one message to it, and returns what it posts back and
 // the URLs it opens in a new tab. The page holds two grade frames, 110px tall:
-// the first shows the page the message comes from.
-const deliver = (message) => {
+// the first shows the page the message comes from, unless `source` names
+// another window.
+const deliver = ({ source: sender, ...message }) => {
   const listeners = {};
   const elements = {
     "[href='/logout.php']": { innerText: "Sign out (fakeid01)" },
@@ -58,7 +59,7 @@ const deliver = (message) => {
     },
   });
 
-  listeners.message({ ...message, source });
+  listeners.message({ ...message, source: sender ?? source });
   return {
     replies,
     opened,
@@ -154,5 +155,23 @@ test("does not resize a frame to something that is not a height", () => {
         ["110px", "110px"]
       );
     }
+  );
+});
+
+test("does not resize a frame for a umn.lol window that is not a grade frame", () => {
+  assert.deepEqual(
+    frameHeightsAfter({
+      origin: "https://umn.lol",
+      data: { height: 161 },
+      source: {},
+    }),
+    ["110px", "110px"]
+  );
+});
+
+test("does not make a frame taller than 600px", () => {
+  assert.deepEqual(
+    frameHeightsAfter({ origin: "https://umn.lol", data: { height: 50000 } }),
+    ["600px", "110px"]
   );
 });

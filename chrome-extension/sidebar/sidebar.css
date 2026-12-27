@@ -1,4 +1,5 @@
-/* 110px until the embedded page reports its height (see sidebar.js) */
+/* the heights here hold only until the embedded page reports its own (see
+   sidebar.js); a page that never does keeps them */
 .gopher-grades-result-iframe {
     display: block;
     width: 100%;
@@ -36,5 +37,11 @@
     }
     100% {
         background-size: 90px 90px;
+    }
+}
+
+@media (max-width: 1300px) {
+    .gopher-grades-result-iframe {
+        height: 200px;
     }
 }

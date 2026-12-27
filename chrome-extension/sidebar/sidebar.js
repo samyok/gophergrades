@@ -21,13 +21,17 @@ window.addEventListener("message", (event) => {
   if (Number.isFinite(height) && height > 0) resizeFrame(event.source, height);
 });
 
-// make the frame showing the page in `source` exactly as tall as that page
+// no card is near this tall: a page reporting more is not sized to it
+const MAX_FRAME_HEIGHT = 600;
+
+// make the grade frame showing the page in `source` as tall as that page;
+// a window that is not one of the frames created here is ignored
 const resizeFrame = (source, height) => {
   const frame = Array.from(
     document.querySelectorAll(".gopher-grades-container"),
     (container) => container.shadowRoot.querySelector("iframe")
   ).find((iframe) => iframe.contentWindow === source);
-  if (frame) frame.style.height = `${height}px`;
+  if (frame) frame.style.height = `${Math.min(height, MAX_FRAME_HEIGHT)}px`;
 };
 
 // a debounce function to prevent the findCourses function from being called too many times
