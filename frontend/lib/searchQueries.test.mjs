@@ -449,6 +449,30 @@ test("a class is found by a code typed with a hyphen", async () => {
   assert.deepEqual(await classNames("CSCI-1133: Introduction"), ["CSCI 1133"]);
 });
 
+test("a class is found by a code typed with a period or a colon", async () => {
+  const classes = await classNames("csci 1133");
+  assert.deepEqual(await classNames("csci.1133"), classes);
+  assert.deepEqual(await classNames("CSCI:1133"), classes);
+  assert.deepEqual(await classNames("csci.1133h"), ["CSCI 1133H"]);
+  assert.deepEqual(await classNames("csci.1133 intro"), ["CSCI 1133"]);
+  assert.deepEqual(await classNames("csci.4041 data algorithms"), [
+    "CSCI 4041",
+  ]);
+  assert.deepEqual(await classNames("algorithms csci:4041"), ["CSCI 4041"]);
+  assert.deepEqual(await classNames("CSCI 1133: Introduction"), ["CSCI 1133"]);
+});
+
+test("a class is found by a code typed with a question or exclamation mark", async () => {
+  assert.deepEqual(await classNames("csci 1133?"), ["CSCI 1133"]);
+  assert.deepEqual(await classNames("csci 1133!"), ["CSCI 1133"]);
+  assert.deepEqual(await classNames("CSCI 1133."), ["CSCI 1133"]);
+});
+
+test("a title typed with its question mark is still found first", async () => {
+  const [first] = await classNames("what is public health?");
+  assert.equal(first, "PUBH 3202");
+});
+
 test("a class with an accented title is found by its code and plain title", async () => {
   const [{ code, title }] = await query(
     `SELECT dept_abbr || ' ' || course_num AS code, class_desc AS title

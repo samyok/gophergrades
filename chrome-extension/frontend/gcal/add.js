@@ -63,7 +63,6 @@ const unifyClasses = (classes) => {
 let cal;
 chrome.storage.local.get(["cal"], (result) => {
   cal = result.cal;
-  console.log(cal);
 
   // add cards for each class: its weekly meetings, then its single-date ones (e.g. exams)
   const classes = [...cal.courses, ...(cal.additionalMeetings ?? [])];
@@ -243,14 +242,11 @@ const trackEvent = (name, data = {}) => {
       },
       type: "event",
     }),
-  })
-    .then((r) => r.json())
-    .then(console.log);
+  });
 };
 
 const addToGoogleCalendar = async () => {
   const token = await getCalendarToken();
-  console.log(bundles, bundleColors);
   document.querySelector("#initial-screen").classList.add("hidden");
   document.querySelector("#loading-screen").classList.remove("hidden");
   const setLoadingMessage = (message) => {
@@ -271,7 +267,6 @@ const addToGoogleCalendar = async () => {
     );
 
     setLoadingMessage("Adding calendar to calendar list...");
-    console.log(createdCalendar);
 
     // Google already lists a calendar for the account that created it. This
     // only sets its color, so a failure here does not stop the import.
@@ -283,7 +278,7 @@ const addToGoogleCalendar = async () => {
         colorId: "6", // color id of the calendar, it is 6 for now -- we could let them pick from colors.calendar.
         selected: true,
       }
-    ).then(() => console.log("added calendar to calendar list"), console.error);
+    ).catch(console.error);
     calendarId = createdCalendar.id;
   } else {
     setLoadingMessage("Getting primary calendar...");
@@ -342,7 +337,6 @@ const addToGoogleCalendar = async () => {
         location: events[j].room,
       };
 
-      console.log(event);
       // add event to calendar
       await googleApi(
         `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events`,
@@ -374,6 +368,5 @@ document.querySelector("#add").addEventListener("click", async (e) => {
 
 document.querySelector("#ics").addEventListener("click", async (e) => {
   blob = portableToIcsBlob(cal);
-  console.log(blob);
   fileDownload(blob);
 });
