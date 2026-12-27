@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import debounce from "lodash/debounce";
 import { useRouter } from "next/router";
-import { withSearchQuery } from "../../lib/searchHistory.mjs";
+import {
+  searchInHash,
+  searchInQuery,
+  withSearchQuery,
+} from "../../lib/searchHistory.mjs";
 import { getSearchUrl } from "../../lib/searchUrl";
 
 import { isBlankSearch } from "../../lib/blankSearch.mjs";
@@ -10,7 +14,13 @@ import { firstQueryValue } from "../../lib/queryParam.mjs";
 
 export const useSearch = () => {
   const router = useRouter();
-  const urlQuery = firstQueryValue(router.query?.q) ?? "";
+  // the server never sees the hash, so it is read only once hydrated
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const inQuery = searchInQuery(router.pathname);
+  let urlQuery = "";
+  if (inQuery) urlQuery = firstQueryValue(router.query?.q) ?? "";
+  else if (hydrated) urlQuery = searchInHash(router.asPath);
   const query = isBlankSearch(urlQuery) ? "" : urlQuery;
   const [search, setSearch] = useState(query ?? "");
   const [searchResults, setSearchResults] = useState(null);
@@ -58,8 +68,10 @@ export const useSearch = () => {
       addressSearch.current = null;
     };
     router.events.on("routeChangeStart", cancelOnLeave);
+    router.events.on("hashChangeStart", cancelOnLeave);
     return () => {
       router.events.off("routeChangeStart", cancelOnLeave);
+      router.events.off("hashChangeStart", cancelOnLeave);
       debouncedUpdateAddress.cancel();
     };
   }, []);
