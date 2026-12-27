@@ -35,8 +35,10 @@ const classRows = ([nbr, building], highlighted) => [
 // switches to a schedule, optionally with one section's row highlighted, and
 // reports what the map says; `network` delays or
 // fails the next Schedule Builder API response, which otherwise has each
-// section meet on Mondays in its building on the page.
-const openMap = () => {
+// section meet on Mondays in its building on the page. `requests` are the
+// queries of the API requests made, and `campus` the campus the page shows.
+const openMap = (campus) => {
+  const requests = [];
   const drawn = { circles: 0, text: [] };
   const canvasContext = new Proxy(
     { canvas: {} },
@@ -81,8 +83,10 @@ const openMap = () => {
     },
   };
   const context = loadPlotter({
+    campus,
     querySelector: (selector) => elements[selector] ?? {},
     fetch: async (url) => {
+      requests.push(new URL(url).search);
       const response = nextResponse;
       nextResponse = Promise.resolve();
       await response;
@@ -123,7 +127,7 @@ const openMap = () => {
     await context.updateMap();
     return read();
   };
-  return { show, read, network };
+  return { show, read, network, requests };
 };
 
 const oneWithoutRoom = [
@@ -210,4 +214,18 @@ test("the Google Maps link runs first class to last, also with a row highlighted
 
   assert.equal((await show(threeInOrder)).link, firstToLast);
   assert.equal((await show(threeInOrder, 402)).link, firstToLast);
+});
+
+test("the map asks Schedule Builder for sections of the page's campus", async () => {
+  const duluth = openMap({ campus: "UMNDL", institution: "UMNDL" });
+  await duluth.show([[46030, "Bohannon Hall"]]);
+  const rochester = openMap({ campus: "UMNRO", institution: "UMNTC" });
+  await rochester.show([[46031, "University Square"]]);
+
+  assert.deepEqual(duluth.requests, [
+    "?type=sections&institution=UMNDL&campus=UMNDL&term=1273&class_nbrs=46030",
+  ]);
+  assert.deepEqual(rochester.requests, [
+    "?type=sections&institution=UMNTC&campus=UMNRO&term=1273&class_nbrs=46031",
+  ]);
 });
