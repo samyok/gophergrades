@@ -85,27 +85,34 @@ chrome.storage.sync.get("settings", (data) => {
   });
 });
 
+const answers = (tabId) =>
+  chrome.tabs.sendMessage(tabId, { type: "ping" }).then(
+    () => true,
+    () => false
+  );
+
 // A page left open through an extension update still runs the old scripts,
-// which neither hear a setting change nor answer a message.
+// which neither hear a setting change nor answer a message. A page that is
+// still loading may only not have its scripts yet, so it is asked again once
+// it has loaded.
+const hearsChanges = async (tabId) => {
+  for (;;) {
+    if (await answers(tabId)) return true;
+    const tab = await chrome.tabs.get(tabId).catch(() => undefined);
+    if (!tab) return true; // closed: nothing left to refresh
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (tab.status !== "loading") return answers(tabId);
+  }
+};
+
 const someOpenPageNeedsRefresh = async () => {
   const pages = chrome.runtime
     .getManifest()
     .content_scripts.filter((script) => script.js)
     .flatMap((script) => script.matches);
-  const tabs = await chrome.tabs.query({
-    url: pages,
-    status: "complete",
-    discarded: false,
-  });
-  const answers = await Promise.all(
-    tabs.map((tab) =>
-      chrome.tabs.sendMessage(tab.id, { type: "ping" }).then(
-        () => true,
-        () => false
-      )
-    )
-  );
-  return answers.includes(false);
+  const tabs = await chrome.tabs.query({ url: pages, discarded: false });
+  const heard = await Promise.all(tabs.map((tab) => hearsChanges(tab.id)));
+  return heard.includes(false);
 };
 
 chrome.storage.onChanged.addListener(async (changes, areaName) => {

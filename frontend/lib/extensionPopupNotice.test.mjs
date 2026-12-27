@@ -53,10 +53,19 @@ const noticeAfterChange = async (tabs, changes, areaName = "sync") => {
     runtime: { getManifest: () => manifest },
     tabs: {
       query: async () => tabs,
+      // a tab that was loading has finished by the time it is looked up again
+      get: async (tabId) => {
+        const tab = tabs.find(({ id }) => id === tabId);
+        if (tab.closed) throw new Error("No tab with id");
+        const { status = "complete" } = tab;
+        tab.status = "complete";
+        return { status };
+      },
       sendMessage: async (tabId, message) => {
-        const { leftOpenThroughUpdate } = tabs.find((tab) => tab.id === tabId);
-        if (leftOpenThroughUpdate)
+        const tab = tabs.find(({ id }) => id === tabId);
+        if (tab.leftOpenThroughUpdate || tab.status === "loading") {
           throw new Error("Receiving end does not exist");
+        }
         return currentPageAnswer(message);
       },
     },
@@ -66,7 +75,12 @@ const noticeAfterChange = async (tabs, changes, areaName = "sync") => {
     querySelector: (selector) => (selector === "#changes" ? notice : other),
     querySelectorAll: () => [],
   };
-  vm.runInNewContext(popupScript, { chrome, console, document });
+  vm.runInNewContext(popupScript, {
+    chrome,
+    console,
+    document,
+    setTimeout: (callback) => setImmediate(callback),
+  });
   await settingsChanged(changes, areaName);
   return notice.style.display;
 };
@@ -85,6 +99,21 @@ test("no refresh notice when no page is open", async () => {
 test("refresh notice when a page was left open through an update", async () => {
   const tabs = [{ id: 1 }, { id: 2, leftOpenThroughUpdate: true }];
   assert.equal(await noticeAfterChange(tabs, settingChange), "block");
+});
+
+test("no refresh notice for a page that answers once it has loaded", async () => {
+  const tabs = [{ id: 1, status: "loading" }];
+  assert.equal(await noticeAfterChange(tabs, settingChange), "none");
+});
+
+test("refresh notice when a page left open through an update is still loading", async () => {
+  const tabs = [{ id: 1, status: "loading", leftOpenThroughUpdate: true }];
+  assert.equal(await noticeAfterChange(tabs, settingChange), "block");
+});
+
+test("no refresh notice for a page closed before it answered", async () => {
+  const tabs = [{ id: 1, leftOpenThroughUpdate: true, closed: true }];
+  assert.equal(await noticeAfterChange(tabs, settingChange), "none");
 });
 
 test("no refresh notice for storage writes that are not settings", async () => {
