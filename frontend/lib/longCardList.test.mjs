@@ -41,14 +41,14 @@ const {
   distributionsToCards,
 } = require("../components/distributionsToCards.jsx");
 
-const renderList = (length) => {
+const renderList = (length, terms = []) => {
   const distributions = Array.from({ length }, (_, i) => ({
     id: i + 1,
     title: `TEST ${i + 1}`,
     href: `/class/TEST${i + 1}`,
     students: 10,
     grades: { A: 6, B: 4 },
-    terms: [],
+    terms,
   }));
   return renderToString(
     createElement(
@@ -78,4 +78,20 @@ test("a short list has no Show more control", () => {
   const html = renderList(25);
   assert.equal(new Set(html.match(/href="\/class\/TEST\d+"/g)).size, 25);
   assert.doesNotMatch(html, /Show charts for/);
+});
+
+test("each expand button names its own card and reports that it is closed", () => {
+  const terms = [1213, 1219].map((term) => ({
+    term,
+    students: 5,
+    grades: { A: 3, B: 2 },
+  }));
+  const buttons = renderList(3, terms).match(
+    /<button[^>]*aria-expanded[^>]*>/g
+  );
+  assert.deepEqual(
+    buttons.map((button) => button.match(/aria-label="([^"]*)"/)[1]),
+    ["TEST 1", "TEST 2", "TEST 3"].map((title) => `Show terms for ${title}`)
+  );
+  buttons.forEach((button) => assert.match(button, /aria-expanded="false"/));
 });
