@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/router";
 
 const isServer = typeof window === "undefined";
@@ -36,8 +37,27 @@ export default function HydrateWhenVisible({ children }) {
       },
       { rootMargin: ROOT_MARGIN }
     );
-    observer.observe(ref.current);
-    return () => observer.disconnect();
+    const element = ref.current;
+    observer.observe(element);
+    // Focus can jump to a card that is not near the viewport yet. Taking the
+    // card over replaces its nodes, so hand focus to the matching new node.
+    const hydrateFocused = (event) => {
+      const indexPath = [];
+      for (let node = event.target; node !== element; node = node.parentNode) {
+        indexPath.unshift(
+          Array.prototype.indexOf.call(node.parentNode.children, node)
+        );
+      }
+      flushSync(() => setIsHydrated(true));
+      indexPath
+        .reduce((node, index) => node?.children[index], element)
+        ?.focus({ preventScroll: true });
+    };
+    element.addEventListener("focusin", hydrateFocused);
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("focusin", hydrateFocused);
+    };
   }, [isHydrated]);
 
   if (isHydrated) {
