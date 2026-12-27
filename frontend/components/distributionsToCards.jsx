@@ -22,6 +22,7 @@ import {
 } from "@chakra-ui/icons";
 import Stats from "./Stats";
 import Card, { CARD_PADDING_X } from "./Card";
+import HydrateWhenVisible from "./HydrateWhenVisible";
 import { letterToColor, RMPToColor, termToName } from "../lib/letterTo";
 import { count } from "../lib/count.mjs";
 import { byAverageGPA } from "../lib/sortDistributions.mjs";
@@ -311,10 +312,7 @@ export const distributionsToCards = (
         ...Stats({ distribution, isMobile }),
       }))
   ).map((dist) => (
-    <SingleDistribution
-      key={dist.id ?? dist.title}
-      dist={dist}
-      isMobile={isMobile}
-      isStatic={isStatic}
-    />
+    <HydrateWhenVisible key={dist.id ?? dist.title}>
+      <SingleDistribution dist={dist} isMobile={isMobile} isStatic={isStatic} />
+    </HydrateWhenVisible>
   ));
