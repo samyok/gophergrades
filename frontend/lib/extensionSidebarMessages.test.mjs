@@ -10,7 +10,8 @@ const sidebarScript = readFileSync(
 
 // Runs the Schedule Builder content script on a stub page signed in as
 // fakeid01, delivers one message to it, and returns what it posts back and
-// the URLs it opens in a new tab.
+// the URLs it opens in a new tab. The page holds two grade frames, 110px tall:
+// the first shows the page the message comes from.
 const deliver = (message) => {
   const listeners = {};
   const elements = {
@@ -19,6 +20,14 @@ const deliver = (message) => {
   };
   const replies = [];
   const opened = [];
+  const source = {
+    postMessage: ({ email }, targetOrigin) =>
+      replies.push({ email, targetOrigin }),
+  };
+  const frames = [source, {}].map((contentWindow) => ({
+    contentWindow,
+    style: { height: "110px" },
+  }));
   const window = {
     addEventListener: (type, listener) => {
       listeners[type] = listener;
@@ -37,23 +46,29 @@ const deliver = (message) => {
     },
     document: {
       querySelector: (selector) => elements[selector],
-      querySelectorAll: () => [],
+      querySelectorAll: (selector) =>
+        selector === ".gopher-grades-container"
+          ? frames.map((frame) => ({
+              shadowRoot: { querySelector: () => frame },
+            }))
+          : [],
     },
     MutationObserver: function MutationObserver() {
       this.observe = () => {};
     },
   });
 
-  const source = {
-    postMessage: ({ email }, targetOrigin) =>
-      replies.push({ email, targetOrigin }),
-  };
   listeners.message({ ...message, source });
-  return { replies, opened };
+  return {
+    replies,
+    opened,
+    frameHeights: frames.map((frame) => frame.style.height),
+  };
 };
 
 const repliesTo = (message) => deliver(message).replies;
 const tabsOpenedBy = (message) => deliver(message).opened;
+const frameHeightsAfter = (message) => deliver(message).frameHeights;
 
 test("answers the site's request for the internet ID once, to the site only", () => {
   assert.deepEqual(
@@ -112,4 +127,32 @@ test("does not open a URL that points away from the site", () => {
       []
     );
   });
+});
+
+test("makes a frame as tall as the page in it reports, and no other frame", () => {
+  assert.deepEqual(
+    frameHeightsAfter({ origin: "https://umn.lol", data: { height: 161 } }),
+    ["161px", "110px"]
+  );
+});
+
+test("does not resize a frame for another origin", () => {
+  assert.deepEqual(
+    frameHeightsAfter({
+      origin: "https://evil.example",
+      data: { height: 5000 },
+    }),
+    ["110px", "110px"]
+  );
+});
+
+test("does not resize a frame to something that is not a height", () => {
+  ["161", 0, -20, NaN, Infinity, null, { valueOf: () => 161 }].forEach(
+    (height) => {
+      assert.deepEqual(
+        frameHeightsAfter({ origin: "https://umn.lol", data: { height } }),
+        ["110px", "110px"]
+      );
+    }
+  );
 });

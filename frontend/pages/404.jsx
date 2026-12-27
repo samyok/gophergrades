@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import PageLayout from "../components/Layout/PageLayout";
 import { reporterFromMessage } from "../lib/reporterFromMessage.mjs";
 import { sendReport } from "../lib/sendReport.mjs";
+import { useEmbedHeight } from "../lib/useEmbedHeight";
 
 const BUTTON_LABELS = {
   sent: "Reported",
@@ -22,6 +23,7 @@ export default function NotFound() {
   const [status, setStatus] = useState("idle");
   const [reason, setReason] = useState(REASONS.default);
   const [email, setEmail] = useState("");
+  const embedRef = useEmbedHeight();
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -65,6 +67,7 @@ export default function NotFound() {
         background={"rgba(255,255,255,0.8)"}
       >
         <Flex
+          ref={embedRef}
           flex={1}
           my={"auto"}
           direction={["column", "row"]}
