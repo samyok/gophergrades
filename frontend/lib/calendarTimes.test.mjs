@@ -61,11 +61,11 @@ const cases = [
   ],
 ];
 
-for (const [name, timeRange, start, end] of cases) {
+cases.forEach(([name, timeRange, start, end]) => {
   test(`${name} class "${timeRange}" exports ${start} to ${end}`, () => {
     assert.deepEqual(getTimes(timeRange), [start, end]);
   });
-}
+});
 
 test("a weekly class across midnight ends on the next day", () => {
   assert.deepEqual(

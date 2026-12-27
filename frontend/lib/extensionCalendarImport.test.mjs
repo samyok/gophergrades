@@ -101,6 +101,7 @@ const importClasses = async ({
       RRule: class {
         static parseString() {}
 
+        // eslint-disable-next-line class-methods-use-this -- stands in for rrule's instance method
         toText() {
           return "every week";
         }
@@ -110,8 +111,7 @@ const importClasses = async ({
       runtime: {},
       storage: {
         local: {
-          get: (keys, callback) =>
-            setImmediate(() => callback({ cal })),
+          get: (keys, callback) => setImmediate(() => callback({ cal })),
         },
       },
       identity: { getAuthToken: (options, callback) => callback(token) },
