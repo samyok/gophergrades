@@ -14,7 +14,7 @@ function log(message) {
  */
 function debug(message) {
   //uncomment for debugging lol
-  console.debug("[GG/plotter] " + message)
+  // console.debug("[GG/plotter] " + message)
 }
 
 /**
