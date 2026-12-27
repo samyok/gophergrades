@@ -91,7 +91,12 @@ const importClasses = async ({
       title: "Add to Calendar",
       querySelector: element,
       createElement: () => ({
-        content: { firstChild: { querySelectorAll: () => [] } },
+        content: {
+          firstChild: {
+            style: { setProperty: () => {} },
+            querySelectorAll: () => [],
+          },
+        },
         set innerHTML(html) {
           cards.push(html);
         },

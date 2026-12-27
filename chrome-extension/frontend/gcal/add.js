@@ -114,6 +114,16 @@ const meetingTime = (meeting) => {
 };
 
 /**
+ * Paints a card in an event colour, with the text colour that is readable on it
+ * @param {HTMLElement} card
+ * @param {{background: string, foreground: string}} color
+ */
+const setCardColor = (card, color) => {
+  card.style.setProperty("--event-color", color.background);
+  card.style.setProperty("--event-text-color", color.foreground);
+};
+
+/**
  * Takes a bundle for a course, then returns a new card HTMLElement for that course
  * @param {Array<classObj>} bundle
  * @param {string} courseNum
@@ -132,9 +142,9 @@ const createCardElement = (bundle, courseNum) => {
         ? new rrule.RRule(rrule.RRule.parseString(rRule)).toText()
         : `on ${SINGLE_DATE.format(rrToDate(dtStart))}`;
 
-      return `<p class="event-time"><b style="font-weight: 500">${
+      return `<p class="event-time"><b style="font-weight: 600">${
         meeting.meetingType
-      }</b>: ${meetingTime(meeting)} ${when} in <b style="font-weight: 400">${
+      }</b>: ${meetingTime(meeting)} ${when} in <b style="font-weight: 500">${
         meeting.room
       }</b></p>`;
     })
@@ -145,9 +155,7 @@ const createCardElement = (bundle, courseNum) => {
 
   // convert the html string into an actual html element
   let htmlText = `
-    <div class="event card" style="--event-color: ${
-      color.background
-    }" id="${cardId}-card">
+    <div class="event card" id="${cardId}-card">
         <div class="title">
             <h2 class="event-title">${courseName}: ${prettyName}</h2>
             <div class="color-switcher-container">
@@ -163,14 +171,12 @@ const createCardElement = (bundle, courseNum) => {
         ${infoSection}
     </div>`;
   const el = htmlToElement(htmlText);
+  setCardColor(el, color);
   // add event listeners to the color picker
   el.querySelectorAll(".color-picker .color").forEach((colorEl) => {
     colorEl.addEventListener("change", () => {
       const selectedId = parseInt(colorEl.value);
-      el.style.setProperty(
-        "--event-color",
-        colors.event[selectedId].background
-      );
+      setCardColor(el, colors.event[selectedId]);
       bundleColors[courseNum] = selectedId;
     });
   });
