@@ -2,7 +2,7 @@ import argparse
 import pandas as pd
 from db.Models import Session, Professor, DepartmentDistribution
 
-from src.generation.process import Process, TAKE_WRITE_LOCK
+from src.generation.process import Process
 from src.enhance.courseInfo import CourseInfoEnhance
 from src.rmp.rmp import RMP
 from src.srt.srt import SRT
@@ -33,7 +33,6 @@ if __name__ == "__main__":
     df["NAME"] = df["NAME"].map(Process.process_profs(df["NAME"].unique()))
 
     session = Session()
-    session.execute(TAKE_WRITE_LOCK)
     if session.query(Professor).filter(Professor.name == "Unknown Instructor").first() == None:
         session.add(Professor(name="Unknown Instructor"))
         session.commit()

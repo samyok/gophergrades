@@ -2,7 +2,6 @@ import re
 import unicodedata
 
 import pandas as pd
-from sqlalchemy import text
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
 from collections import Counter
 from collections.abc import Iterable
@@ -20,10 +19,6 @@ PARTICLES = set(CONSTANTS.prefixes) | set(CONSTANTS.conjunctions) | {"den", "ten
 # Capitals that are not a name: degrees and generational suffixes ("Larson DDS", "III Berini"),
 # and the registrar's "first name unknown".
 NOT_NAMES = set(CONSTANTS.suffix_acronyms) | set(CONSTANTS.suffix_not_acronyms) | {"fnu", "licsw"}
-# Run first in a transaction that reads before it writes. It makes the transaction the database's only writer,
-# so two imports running at once take turns instead of both storing what neither saw.
-TAKE_WRITE_LOCK = text("BEGIN IMMEDIATE")
-
 class Process:
     @staticmethod
     def process_new_terms(df: pd.DataFrame) -> None:
@@ -33,7 +28,6 @@ class Process:
         """
         for term, term_rows in df.groupby("TERM"):
             with Session() as session, session.begin():
-                session.execute(TAKE_WRITE_LOCK)
                 if session.query(TermDistribution).filter(TermDistribution.term == int(term)).first():
                     continue
                 for _, class_rows in term_rows.groupby(["NAME", "FULL_NAME", "CAMPUS"]):
@@ -156,7 +150,6 @@ class Process:
         A new name is stored in name case and without punctuation before it.
         """
         session = Session()
-        session.execute(TAKE_WRITE_LOCK)
         stored_spellings = {}
         for professor in session.query(Professor).order_by(Professor.id):
             stored_spellings.setdefault(professor.name.casefold(), professor.name)
@@ -184,20 +177,17 @@ class Process:
             raise ValueError(f"[DEPT Error] Campus {campus} not found in department mapping.")
         if dept_abbr not in dept_mapping[campus]:
             raise ValueError(f"[DEPT Error] Department {dept_abbr} not found for campus {campus} in department mapping.")
-        with Session() as session, session.begin():
-            session.execute(TAKE_WRITE_LOCK)
-            # Another import may have added the department since the caller looked.
-            if session.get(DepartmentDistribution, (campus, dept_abbr)):
-                return
-            dept = DepartmentDistribution(campus=campus, dept_abbr=dept_abbr,dept_name=dept_mapping[campus][dept_abbr])
-            session.add(dept)
-            print(f"[DEPT Create] Added New Department {dept.dept_name} ({dept.dept_abbr}) for {dept.campus}.")
+        session = Session()
+        dept = DepartmentDistribution(campus=campus, dept_abbr=dept_abbr,dept_name=dept_mapping[campus][dept_abbr])
+        session.add(dept)
+        session.commit()
+        print(f"[DEPT Create] Added New Department {dept.dept_name} ({dept.dept_abbr}) for {dept.campus}.")
+        session.close()
     
     @staticmethod
     def process_libeds() -> None:
         """ Adds all libeds as defined in libed_mapping to the database if they do not already exist."""
         session = Session()
-        session.execute(TAKE_WRITE_LOCK)
         stored = {libed.name for libed in session.query(Libed)}
         session.add_all([Libed(name=libed) for libed in sorted(set(libed_mapping.values()) - stored)])
         session.commit()

@@ -1,7 +1,7 @@
 import html
 import re
 
-from sqlalchemy import Column, ForeignKeyConstraint, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_, event
+from sqlalchemy import Column, ForeignKeyConstraint, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship, sessionmaker, validates
 from mapping.mappings import term_to_name
@@ -436,8 +436,7 @@ class DepartmentDistribution(Base):
         return retVal
 
 
-# A writer waits up to ten minutes for its turn; storing a term takes about half a minute.
-engine = create_engine("sqlite:///../ProcessedData.db",echo=False,future=True,connect_args={"timeout": 600})
+engine = create_engine("sqlite:///../ProcessedData.db",echo=False,future=True)
 if __name__ == "__main__":
     Base.metadata.drop_all(engine)
 Base.metadata.create_all(engine)
