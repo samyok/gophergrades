@@ -138,7 +138,6 @@ const loadCourseSchedule = (courseSchedule) => {
   ).map((tr) => ({
     courseId: tr.innerText.trim().split(":")[0]?.replaceAll(" ", ""),
     courseName: tr.innerText.trim(),
-    tr,
   }));
 
   for (let i = 0; i < courses.length; i++) {
