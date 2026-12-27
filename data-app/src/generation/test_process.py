@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, one_writer_at_a_time
 from mapping.mappings import libed_mapping
 from src.generation.process import Process
 
@@ -232,7 +232,7 @@ class OverlappingImportTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        engine = create_engine(f"sqlite:///{folder.name}/grades.db")
+        engine = one_writer_at_a_time(create_engine(f"sqlite:///{folder.name}/grades.db"))
         self.addCleanup(engine.dispose)
         Base.metadata.create_all(engine)
         self.Session = sessionmaker(bind=engine, autoflush=False)
@@ -263,6 +263,31 @@ class OverlappingImportTest(unittest.TestCase):
         with self.Session() as session:
             self.assertEqual(session.query(ClassDistribution).one().total_students, 24)
             self.assertEqual(session.query(TermDistribution).count(), 2)
+
+
+    def test_instructors_being_added_by_another_import_are_not_stored_twice(self):
+        name_case = Process.name_case
+        second_import = threading.Thread(target=Process.process_profs, args=(["Di Dahl"],))
+
+        def start_a_second_import_midway(name):
+            if not second_import.ident:
+                second_import.start()
+                time.sleep(0.5)
+            return name_case(name)
+
+        with patch.object(Process, "name_case", start_a_second_import_midway):
+            Process.process_profs(["Di Dahl"])
+            second_import.join()
+
+        with self.Session() as session:
+            self.assertEqual(session.query(Professor).filter(Professor.name == "Di Dahl").count(), 1)
+
+    def test_a_department_added_by_another_import_is_not_added_again(self):
+        Process.process_dept(("UMNTC", "CSCI"))
+        Process.process_dept(("UMNTC", "CSCI"))
+
+        with self.Session() as session:
+            self.assertEqual(session.query(DepartmentDistribution).filter_by(dept_abbr="CSCI").count(), 1)
 
 
 class DepartmentTest(unittest.TestCase):

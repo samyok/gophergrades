@@ -2,8 +2,6 @@ import re
 import unicodedata
 
 import pandas as pd
-from contextlib import contextmanager
-from sqlalchemy import text
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
 from collections import Counter
 from collections.abc import Iterable
@@ -30,23 +28,11 @@ class Process:
         A term is stored whole or not at all, so a term cut short by a run that stopped is loaded by the next run.
         """
         for term, term_rows in df.groupby("TERM"):
-            with Process.sole_writer() as session:
+            with Session() as session, session.begin():
                 if session.query(TermDistribution).filter(TermDistribution.term == int(term)).first():
                     continue
                 for _, class_rows in term_rows.groupby(["NAME", "FULL_NAME", "CAMPUS"]):
                     Process.process_dist(class_rows, session)
-
-    @staticmethod
-    @contextmanager
-    def sole_writer():
-        """
-        A transaction that is the database's only writer from its start to its commit, so what it reads cannot
-        change before it writes. Waits its turn behind an import that is already writing.
-        """
-        with Session() as session:
-            session.execute(text("BEGIN IMMEDIATE"))
-            yield session
-            session.commit()
 
     @staticmethod
     def process_dist(x: pd.DataFrame, session) -> None:
@@ -192,12 +178,13 @@ class Process:
             raise ValueError(f"[DEPT Error] Campus {campus} not found in department mapping.")
         if dept_abbr not in dept_mapping[campus]:
             raise ValueError(f"[DEPT Error] Department {dept_abbr} not found for campus {campus} in department mapping.")
-        session = Session()
-        dept = DepartmentDistribution(campus=campus, dept_abbr=dept_abbr,dept_name=dept_mapping[campus][dept_abbr])
-        session.add(dept)
-        session.commit()
-        print(f"[DEPT Create] Added New Department {dept.dept_name} ({dept.dept_abbr}) for {dept.campus}.")
-        session.close()
+        with Session() as session, session.begin():
+            # Another import may have added the department since the caller looked.
+            if session.get(DepartmentDistribution, (campus, dept_abbr)):
+                return
+            dept = DepartmentDistribution(campus=campus, dept_abbr=dept_abbr,dept_name=dept_mapping[campus][dept_abbr])
+            session.add(dept)
+            print(f"[DEPT Create] Added New Department {dept.dept_name} ({dept.dept_abbr}) for {dept.campus}.")
     
     @staticmethod
     def process_libeds() -> None:

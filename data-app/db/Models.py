@@ -1,7 +1,7 @@
 import html
 import re
 
-from sqlalchemy import Column, ForeignKeyConstraint, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
+from sqlalchemy import Column, ForeignKeyConstraint, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_, event
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship, sessionmaker, validates
 from mapping.mappings import term_to_name
@@ -436,8 +436,24 @@ class DepartmentDistribution(Base):
         return retVal
 
 
-# An import started while another is storing a term waits for it for up to ten minutes; a term takes about half a minute.
-engine = create_engine("sqlite:///../ProcessedData.db",echo=False,future=True,connect_args={"timeout": 600})
+def one_writer_at_a_time(engine):
+    """
+    Makes every transaction on `engine` hold SQLite's write lock from its start, so what it reads cannot change
+    before it writes: two imports running at once take turns instead of both storing what neither saw.
+    """
+    @event.listens_for(engine, "connect")
+    def leave_begin_to_sqlalchemy(dbapi_connection, _):
+        dbapi_connection.isolation_level = None
+
+    @event.listens_for(engine, "begin")
+    def begin_as_writer(connection):
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+
+    return engine
+
+
+# A transaction waits up to ten minutes for its turn; storing a term takes about half a minute.
+engine = one_writer_at_a_time(create_engine("sqlite:///../ProcessedData.db",echo=False,future=True,connect_args={"timeout": 600}))
 if __name__ == "__main__":
     Base.metadata.drop_all(engine)
 Base.metadata.create_all(engine)
