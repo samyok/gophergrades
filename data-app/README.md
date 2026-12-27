@@ -1,29 +1,77 @@
 # Data Application
 
-This document details the functions and reasons regarding each file present here in the folder including how to (re)generate data for the frontend application.
+The Python pipeline that turns the grade files the University gives us into `ProcessedData.db`, the SQLite database the frontend reads. Every command below is run from this `data-app` folder: the database path (`../ProcessedData.db`) is relative to it.
 
-## clean_initial.py
-This file's primary purpose is to cut down the information stored in a CSV to the following column names:
+## Setup
 
-| Column Name    |                                                                                                    Description |
-|:---------------|---------------------------------------------------------------------------------------------------------------:|
-| TERM           |                 The Term ID Refering to the grade term. Can be found on [Classinfo](http://classinfo.umn.edu/) |
-| SUBJECT        |                                                           The department from which this class is offered from |
-| CATALOG_NBR    |                                                               The specific course number refering to the class |
-| CLASS_SECTION  |                 The specific section for which this data is associated with, used only to traceback professors |
-| DESCR          |                                The default - often abbreviated - class name which is expanded in `dist_gen.py` |
-| CRSE_GRADE_OFF |                                                                                 The grade given for that class |
-| GRADE_HDCNT    |                                      The number of students that recieved the grade listed in `CRSE_GRADE_OFF` |
-| HR_NAME        |      The instructor name for that set of grades, keep in mind this is not always the professor and may be a TA |
-| FULL_NAME      | This should be data engineered by the file by concatinating the values of `SUBJECT` and `CATALOG_NBR` together |
+```bash
+pipenv install        # installs the versions locked in Pipfile.lock
+pipenv shell          # or prefix each command below with `pipenv run`
+```
 
-When you have these, and only these column names you can combine it with old data using [`pandas.concat()`](https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.concat.html).
+## Adding a term
 
-## getRMP.py
-This files primary purpose is to fetch RateMyProfessor, henceafter refered to as RMP, information from their api and provide the function `getRMP(name)` to help query for information regarding a professor. This is often inaccurate as many professors are not listed on RMP or are listed under an alternate or misspelled name. Most of these issues are beyond the scope of any cleaning algorithm and we request that people who notice a mismatch submit a correction to RMP.
+A new term is a raw CSV from the registrar, saved in `CLASS_DATA/`. It goes through two steps.
 
-## gen_srt.py
-Accumulates SRT data by class name and performes averages on them returning this as a dataframe. It may be better to only display most recent data, however, this is a point of contention to be better ideated upon.
+### 1. Clean the raw file (`src/clean`)
 
-## dist_gen.py
-The most vital file that handles data insertion into the database. `process_class` does initial insertion of distributions into the database. `srt_updating` associates SRT data with their corresponding class should it exist. `fetch_better_title` searches through classinfo to find non abbreviated names of classes. Lastly we fetch ASR information which gives us data regarding credits, onestop links, class name, and if the class satisfies some libed requirement.
+```bash
+python src/clean <raw_csv> <cleaned_csv> <term>
+# e.g. python src/clean CLASS_DATA/SPR26_raw_data.csv CLASS_DATA/SPR26_cleaned_data.csv 1263
+```
+
+`<term>` is the term ID used on [Classinfo](http://classinfo.umn.edu/): the year minus 1900, then `3` for spring, `5` for summer or `9` for fall (`1263` is Spring 2026).
+
+The step drops the columns we do not use and the `NR` grade rows, pads `CLASS_SECTION` to three digits, rewrites instructor names from `Last,First` to `First Last`, and looks up sections with no instructor on [Schedule Builder](https://schedulebuilder.umn.edu) (`Unknown Instructor` when it has none). The cleaned file has these columns:
+
+| Column Name    | Description                                                                                    |
+|:---------------|:-----------------------------------------------------------------------------------------------|
+| TERM           | The term ID of the grade term                                                                  |
+| INSTITUTION    | The institution the class belongs to, sent to Schedule Builder with `CAMPUS`                   |
+| CAMPUS         | The campus the class is offered on, such as `UMNTC`                                            |
+| SUBJECT        | The department the class is offered from                                                       |
+| CATALOG_NBR    | The course number of the class                                                                 |
+| CLASS_SECTION  | The section this data belongs to, used only to trace back instructors                          |
+| DESCR          | The class name, often abbreviated; the full title is filled in by the CourseInfo step          |
+| CRSE_GRADE_OFF | The grade given for that class                                                                 |
+| GRADE_HDCNT    | The number of students that received the grade listed in `CRSE_GRADE_OFF`                      |
+| NAME           | The instructor for that set of grades; this is not always the professor and may be a TA        |
+| INTERNET_ID    | The instructor's x500                                                                          |
+| FULL_NAME      | `SUBJECT` and `CATALOG_NBR` joined by a space, such as `CSCI 2011`                             |
+
+### 2. Load it into the database (`main.py`)
+
+```bash
+python main.py <cleaned_csv> [-dr] [-ds] [-dc]
+# e.g. python main.py CLASS_DATA/SPR26_cleaned_data.csv -dr -ds -dc
+```
+
+`main.py` adds the instructors, departments and grade distributions in the file (`src/generation/process.py`), then runs three updates over the whole database. Each has a flag that skips it:
+
+| Flag  | Skips |
+|:------|:------|
+| `-dc` | CourseInfo (`src/enhance`): full class titles, descriptions, credits, catalog links and liberal education requirements from [courses.umn.edu](https://courses.umn.edu) |
+| `-dr` | RateMyProfessor (`src/rmp`): each instructor's rating, difficulty and profile link |
+| `-ds` | Student Rating of Teaching (`src/srt`): response-weighted averages per class from `SRT_DATA/main.csv` (see [SRT_DATA/README.md](SRT_DATA/README.md)) |
+
+Things to know:
+
+- Only terms that are not in the database yet are loaded, so running a file twice adds nothing.
+- A department missing from `dept_mapping` in `mapping/mappings.py` stops the run; add its full name there first.
+- CourseInfo and RateMyProfessor call live services and are slow on the full database. RateMyProfessor often has no match, as many instructors are not listed or are listed under another spelling; those are for RateMyProfessor to correct.
+
+## Changing data that is already in the database
+
+`ProcessedData.db` is committed, so a fix to stored data (a renamed department, merged instructors) is an [Alembic](https://alembic.sqlalchemy.org) migration in `alembic/versions`, with the tables defined in `db/Models.py`:
+
+```bash
+alembic current        # the revision the database is at
+alembic upgrade head   # apply the migrations it does not have yet
+```
+
+## Tests
+
+```bash
+pip install pytest     # not in the Pipfile
+PYTHONPATH=src/clean python -m pytest
+```
