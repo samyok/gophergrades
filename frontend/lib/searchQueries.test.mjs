@@ -585,3 +585,19 @@ test("classes holding the search as typed stay ahead of those with its words", a
 test("a search of one word still finds it anywhere in a title", async () => {
   assert.ok((await classNames("ructures")).includes("CSCI 4041"));
 });
+
+test("a hyphen typed between two words finds them apart in a title", async () => {
+  // CEGE 1101 is stored with "Geo- Engineering".
+  assert.ok(
+    (await classNames("geo-engineering society")).includes("CEGE 1101")
+  );
+});
+
+test("a class is found by its code with words of its title", async () => {
+  assert.deepEqual(await classNames("CSCI 4041 algorithms data"), [
+    "CSCI 4041",
+  ]);
+  assert.equal((await classNames("psy intro"))[0], "PSY 1001");
+  // A code typed alone still shows the classes it showed, in their order.
+  assert.deepEqual((await classNames("csci 4041")).slice(0, 1), ["CSCI 4041"]);
+});

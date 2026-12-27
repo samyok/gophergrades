@@ -155,13 +155,13 @@ const CLASS_MATCHES_SEARCH = `(
           OR ${CLASS_MATCHES_CODE_WITH_TITLE}
         )`;
 
-// A title is often typed with its words shortened, apart or in another order,
-// so a search of several words also finds the titles in which every one of
-// them starts a word: "intro to psych" finds Introduction to Psychology and
-// "data structures algorithms" finds Algorithms and Data Structures.
-// Punctuation typed between the words counts as a space, and a word of a title
-// also starts after a hyphen, a slash, a bracket, a quote, a colon or a comma.
-export const toClassWordsText = (text) => text.replace(/[,:;()"/]/g, " ");
+// A class is often typed with the words of its title shortened, apart or in
+// another order, so a search of several words also finds the classes in which
+// every one of them starts a word of the title: "intro to psych" finds
+// Introduction to Psychology. Punctuation typed between the words counts as a
+// space, and a word of a title also starts after a hyphen, a slash, a bracket,
+// a quote, a colon or a comma.
+export const toClassWordsText = (text) => text.replace(/[-,:;()"/]/g, " ");
 
 const classTitleWords = (title) =>
   ["-", "/", "(", ")", '"', ":", ","].reduce(
@@ -169,7 +169,10 @@ const classTitleWords = (title) =>
     title
   );
 
-// Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest.
+// Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
+// the classes in plain_names get a second look. A class whose whole code was
+// typed is also found with the words of that code among those of its title:
+// "csci 4041 data algorithms" finds CSCI 4041, Algorithms and Data Structures.
 const CLASS_HAS_EVERY_WORD = `(
           json_array_length($word_searches) > 1
           AND (
@@ -182,6 +185,14 @@ const CLASS_HAS_EVERY_WORD = `(
               SELECT id
               FROM plain_names
               WHERE ${hasEveryTypedWord(classTitleWords("name"))}
+            )
+            OR (
+              INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
+              AND ${hasEveryTypedWord(
+                `dept_abbr || ' ' || course_num || ' ' || ${classTitleWords(
+                  CLASS_PLAIN_NAME
+                )}`
+              )}
             )
           )
         )`;
