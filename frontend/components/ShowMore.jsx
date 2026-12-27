@@ -6,24 +6,50 @@ import { disabledPages } from "../lib/config";
 import { count, formatNumber } from "../lib/count.mjs";
 import { COVID_NOTE, hasCovidNote } from "../lib/covidNote.mjs";
 import { letterToColor } from "../lib/letterTo";
+import { keyBeforeLoadHere } from "../lib/scrollRestoration.mjs";
 
 const PAGE_SIZE = 25;
 
 // How many items are showing is kept per browser history entry, so going back
-// to a page restores its list (and scroll position), while a fresh visit
-// starts at the first page.
+// to a page or loading it again restores its list (and scroll position), while
+// a fresh visit starts at the first page.
 const shownByHistoryEntry = new Map();
 const listeners = new Set();
 const historyKey = () => window.history.state?.key;
+const storageKey = (entryKey) => `shown:${entryKey}`;
+const stored = (entryKey) => {
+  try {
+    return (
+      entryKey && Number(window.sessionStorage.getItem(storageKey(entryKey)))
+    );
+  } catch {
+    return 0;
+  }
+};
+const remember = (shown) => {
+  shownByHistoryEntry.set(historyKey(), shown);
+  try {
+    window.sessionStorage.setItem(storageKey(historyKey()), shown);
+  } catch {
+    // Without storage the list starts at the first page after a page load.
+  }
+};
 const shownStore = {
   subscribe: (listener) => {
     listeners.add(listener);
     return () => listeners.delete(listener);
   },
-  get: () => shownByHistoryEntry.get(historyKey()) ?? PAGE_SIZE,
+  get: () => {
+    const entryKey = historyKey();
+    if (!shownByHistoryEntry.has(entryKey)) {
+      // Next gives the entry a new key on a page load: its list moves to it.
+      remember(stored(keyBeforeLoadHere()) || PAGE_SIZE);
+    }
+    return shownByHistoryEntry.get(entryKey);
+  },
   getOnServer: () => PAGE_SIZE,
   set: (shown) => {
-    shownByHistoryEntry.set(historyKey(), shown);
+    remember(shown);
     listeners.forEach((listener) => listener());
   },
 };
