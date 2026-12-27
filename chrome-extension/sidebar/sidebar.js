@@ -21,8 +21,10 @@ window.addEventListener("message", (event) => {
   if (Number.isFinite(height) && height > 0) resizeFrame(event.source, height);
 });
 
-// no card is near this tall: a page reporting more is not sized to it
-const MAX_FRAME_HEIGHT = 600;
+// an instructor frame shows every instructor of the class with that last name,
+// stacked: the most today is six, about 1000px in a narrow frame. A page
+// reporting more than twice that is not sized to it.
+const MAX_FRAME_HEIGHT = 2000;
 
 // make the grade frame showing the page in `source` as tall as that page;
 // a window that is not one of the frames created here is ignored

@@ -169,9 +169,16 @@ test("does not resize a frame for a umn.lol window that is not a grade frame", (
   );
 });
 
-test("does not make a frame taller than 600px", () => {
+test("fits a frame to six stacked instructor cards", () => {
+  assert.deepEqual(
+    frameHeightsAfter({ origin: "https://umn.lol", data: { height: 991 } }),
+    ["991px", "110px"]
+  );
+});
+
+test("does not make a frame taller than 2000px", () => {
   assert.deepEqual(
     frameHeightsAfter({ origin: "https://umn.lol", data: { height: 50000 } }),
-    ["600px", "110px"]
+    ["2000px", "110px"]
   );
 });
