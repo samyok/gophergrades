@@ -1,4 +1,5 @@
 import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
+import NextLink from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import PageLayout from "../components/Layout/PageLayout";
@@ -18,12 +19,17 @@ const REASONS = {
   default: "No GopherGrades data here :(",
 };
 
+// The extension's embeds are at most 200px tall. Matching their height gives
+// them the right layout on the first paint, before `standalone` is known.
+const EMBED_HEIGHT = "@media (max-height: 200px)";
+
 export default function NotFound() {
   const router = useRouter();
   const [status, setStatus] = useState("idle");
   const [reason, setReason] = useState(REASONS.default);
   const [email, setEmail] = useState("");
   const embedRef = useEmbedHeight();
+  const [standalone, setStandalone] = useState(false);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -31,7 +37,10 @@ export default function NotFound() {
     if (r) setReason(r);
 
     // only the extension's embed knows who is reporting
-    if (window.parent === window) return undefined;
+    if (window.parent === window) {
+      setStandalone(true);
+      return undefined;
+    }
 
     const onMessage = (event) => {
       const reporter = reporterFromMessage(event, window.parent);
@@ -53,6 +62,9 @@ export default function NotFound() {
     setStatus(sent ? "sent" : "failed");
   };
 
+  const embedStyles = (styles) =>
+    standalone ? {} : { [EMBED_HEIGHT]: styles };
+
   return (
     <PageLayout
       footer={false}
@@ -62,45 +74,89 @@ export default function NotFound() {
       <Flex
         position={"fixed"}
         inset={0}
-        px={2}
+        px={[4, 5, 10]}
         overflowY={"auto"}
-        background={"rgba(255,255,255,0.8)"}
+        sx={embedStyles({ px: 2, background: "rgba(255,255,255,0.8)" })}
       >
         <Flex
           ref={embedRef}
           flex={1}
           my={"auto"}
-          direction={["column", "row"]}
-          justifyContent={"space-between"}
-          alignItems={["stretch", "center"]}
-          gap={[3, 4]}
+          py={8}
+          direction={"column"}
+          alignItems={"center"}
+          textAlign={"center"}
+          gap={8}
+          sx={embedStyles({
+            py: 0,
+            flexDirection: ["column", "row"],
+            justifyContent: "space-between",
+            alignItems: ["stretch", "center"],
+            textAlign: "left",
+            gap: [3, 4],
+          })}
         >
           <Box>
-            <Heading as={"h1"} mb={1} fontSize={"lg"}>
+            <Heading
+              as={"h1"}
+              mb={4}
+              maxW={"900px"}
+              fontSize={["3xl", "5xl", "6xl"]}
+              sx={{
+                textWrap: "balance",
+                ...embedStyles({
+                  mb: 1,
+                  maxW: "none",
+                  fontSize: "lg",
+                  textWrap: "wrap",
+                }),
+              }}
+            >
               {reason}
             </Heading>
             {status === "failed" ? (
-              <Text fontSize={"sm"} color={"red.600"} role={"alert"}>
+              <Text
+                sx={embedStyles({ fontSize: "sm" })}
+                color={"red.600"}
+                role={"alert"}
+              >
                 We couldn&apos;t send your report. Please try again.
               </Text>
             ) : (
-              <Text fontSize={"sm"}>
+              <Text sx={embedStyles({ fontSize: "sm" })}>
                 Please click the report button if this is a mistake, and
                 we&apos;ll be pinged on Discord.
               </Text>
             )}
           </Box>
-          <Button
-            width={["100%", "150px"]}
+          <Flex
+            direction={["column", "row"]}
+            width={["100%", "auto"]}
             flexShrink={0}
-            isLoading={status === "sending"}
-            variant={status === "sent" ? "solid" : "outline"}
-            colorScheme={"red"}
-            disabled={status === "sent"}
-            onClick={onClick}
+            gap={3}
           >
-            {BUTTON_LABELS[status] ?? "Report"}
-          </Button>
+            <Button
+              as={NextLink}
+              href={"/"}
+              width={["100%", "150px"]}
+              variant={"outline"}
+              colorScheme={"blackAlpha"}
+              color={"rgb(91, 0, 19)"}
+              sx={embedStyles({ display: "none" })}
+            >
+              Search grades
+            </Button>
+            <Button
+              width={["100%", "150px"]}
+              isLoading={status === "sending"}
+              variant={status === "sent" ? "solid" : "outline"}
+              colorScheme={"red"}
+              disabled={status === "sent"}
+              onClick={onClick}
+            >
+              {BUTTON_LABELS[status] ?? "Report"}
+            </Button>
+          </Flex>
         </Flex>
       </Flex>
     </PageLayout>

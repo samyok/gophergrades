@@ -71,6 +71,7 @@ const runContentScript = async (
     },
     document: {
       body: {},
+      documentElement: { dataset: { ggCampus: "UMNTC" } },
       createElement: () => template,
       getElementsByClassName: (name) =>
         name === "row"

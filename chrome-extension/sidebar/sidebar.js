@@ -63,6 +63,13 @@ const getInternetId = () => {
   return internetId;
 };
 
+// the campus the page is showing and the institution it belongs to, as
+// sidebar/campus.js reads them from Schedule Builder
+const getCampus = () => {
+  const { ggCampus, ggInstitution } = document.documentElement.dataset;
+  return { campus: ggCampus, institution: ggInstitution };
+};
+
 // code to turn template string into an actual html element
 const htmlToElement = (html) => {
   const template = document.createElement("template");
@@ -180,6 +187,9 @@ let displayGraphsInline;
 
 const onAppChange = () => {
   if (!displayGraphsInline) return;
+  // umn.lol only has Twin Cities classes; other campuses use the same codes
+  // for different classes (Duluth's SOC 1101 is not Twin Cities')
+  if (getCampus().campus !== "UMNTC") return;
 
   const courseList = document.querySelector(".course-list-results");
   const courseInfo = document.querySelector("#crse-info");
