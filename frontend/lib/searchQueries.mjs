@@ -355,8 +355,10 @@ export const toDistinctWords = (text) => [
 // characters in all (see CLASS_HAS_EVERY_WORD).
 const MAX_CLASS_WORDS_LENGTH = 274;
 
+// A period that ends a word is left out, as in "intro. psych."; one inside a
+// word stays, as in "U.S".
 const toTypedClassWords = (text) =>
-  withSingleSpaces(text.replace(/[-,:;()"'/]/g, " ")).split(" ");
+  withSingleSpaces(text.replace(/[-,:;()"'/]|\.(?=\s|$)/g, " ")).split(" ");
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
@@ -383,3 +385,14 @@ export const toClassCodeWords = (text) =>
   toClassWords(text).length > 0
     ? toDistinctWords(toTypedClassWords(text).join(" "))
     : [];
+
+// One word typed again and again with spaces between is searched for as that
+// word: "calculus calculus" finds what "calculus" does. No title repeats a word
+// that way, so no search loses the title it was typed for.
+export const withoutRepeatedWord = (text) => {
+  const [word, ...others] = withSingleSpaces(text).split(" ");
+  const isRepeated = others.every(
+    (other) => other.toLowerCase() === word.toLowerCase()
+  );
+  return isRepeated ? word : text;
+};

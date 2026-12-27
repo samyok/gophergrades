@@ -17,6 +17,7 @@ import {
   toPlainNames,
   toPlainText,
   withSingleSpaces,
+  withoutRepeatedWord,
   withStraightApostrophes,
   withoutInvisibleCharacters,
   withoutSpaces,
@@ -71,13 +72,14 @@ const instructorNames = async (text) => {
   return rows.map((row) => row.name);
 };
 
-const classNames = async (text) => {
+const classNames = async (search) => {
+  const text = withoutRepeatedWord(search);
   const typed = withoutSpaces(toPlainText(text));
   const rows = await query(CLASS_SEARCH_SQL, {
     $search: `%${typed}%`,
     $class_typed: toClassSearchText(typed),
     $class_search: `%${toClassSearchText(typed)}%`,
-    $typed_search: `%${withoutInvisibleCharacters(text)}%`,
+    $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
     $word_searches: JSON.stringify(
       toClassWords(toPlainText(text)).map((word) => `%${word}%`)
@@ -576,6 +578,8 @@ test("a word after punctuation starts a word of a title", async () => {
     await classNames("'race' brazil"),
     await classNames("race brazil")
   );
+  // A period typed at the end of a shortened word is not part of it.
+  assert.equal((await classNames("Intro. Psych."))[0], "PSY 1001");
   // 'Immigration Law: Asylum, Removal, and "Crimmigration"'
   assert.deepEqual(await classNames("crimmigration asylum"), ["LAW 6872"]);
 });
@@ -629,8 +633,12 @@ test("a code is found next to a word of the title that it starts", async () => {
 test("a word typed twice finds what it finds typed once", async () => {
   assert.deepEqual(toClassWords("intro, Intro"), ["intro"]);
   assert.ok((await classNames("intro, intro")).includes("PSY 1001"));
-  // MATH 1271 is "Calculus I".
-  assert.ok((await classNames("Calculus  calculus")).includes("MATH 1271"));
+  // "Precalculus" holds "calculus" without starting with it.
+  assert.deepEqual(
+    await classNames("Calculus  calculus"),
+    await classNames("Calculus")
+  );
+  assert.deepEqual(await classNames("csci CSCI"), await classNames("csci"));
   assert.deepEqual(
     await classNames("psych intro to intro psych"),
     await classNames("psych intro to")
