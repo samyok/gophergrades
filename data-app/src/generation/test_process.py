@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, one_writer_at_a_time
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution
 from mapping.mappings import libed_mapping
 from src.generation.process import Process
 
@@ -232,7 +232,7 @@ class OverlappingImportTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        engine = one_writer_at_a_time(create_engine(f"sqlite:///{folder.name}/grades.db"))
+        engine = create_engine(f"sqlite:///{folder.name}/grades.db")
         self.addCleanup(engine.dispose)
         Base.metadata.create_all(engine)
         self.Session = sessionmaker(bind=engine, autoflush=False)
