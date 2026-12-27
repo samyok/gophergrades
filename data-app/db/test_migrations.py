@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words
-from mapping.mappings import professor_name_variants
+from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
 SHIPPED_DATABASE = Path(__file__).parent.parent.parent / "ProcessedData.db"
@@ -542,6 +542,30 @@ class MergeProfessorsSplitByMiddleNameTest(unittest.TestCase):
             self.assertEqual(session.query(TermDistribution).count(), 8)
 
 
+class AddMorrisDanceAndGermanDepartmentsTest(unittest.TestCase):
+    def test_the_departments_are_added_once_and_others_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            session.add_all(
+                [
+                    DepartmentDistribution(campus="UMNMO", dept_abbr="FREN", dept_name="French"),
+                    DepartmentDistribution(campus="UMNMO", dept_abbr="GER", dept_name="German"),
+                    DepartmentDistribution(campus="UMNTC", dept_abbr="DNCE", dept_name="Dance"),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "e5a9c2d7f416_add_morris_dance_and_german_departments.py")
+
+        with Session(engine) as session:
+            stored = sorted((dept.campus, dept.dept_abbr, dept.dept_name) for dept in session.query(DepartmentDistribution))
+        self.assertEqual(
+            stored,
+            [("UMNMO", "DNCE", "Dance"), ("UMNMO", "FREN", "French"), ("UMNMO", "GER", "German"), ("UMNTC", "DNCE", "Dance")],
+        )
+
+
 class ShippedDatabaseTest(unittest.TestCase):
     def test_no_listed_name_variant_is_stored_next_to_the_kept_name(self):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
@@ -550,6 +574,21 @@ class ShippedDatabaseTest(unittest.TestCase):
         self.assertEqual([variant for variant in professor_name_variants if variant.casefold() in stored], [])
         self.assertEqual([kept_name for kept_name in professor_name_variants.values() if kept_name.casefold() not in stored], [])
 
+
+    def test_no_corrected_name_is_stored_as_the_source_files_spell_it(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {name for (name,) in connection.execute("SELECT name FROM professor")}
+
+        self.assertEqual([name for name in professor_name_corrections if name in stored], [])
+        self.assertEqual([name for name in professor_name_corrections.values() if name not in stored], [])
+
+    def test_every_class_has_a_department_the_import_knows(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            of_classes = set(connection.execute("SELECT DISTINCT campus, dept_abbr FROM classdistribution"))
+            stored = set(connection.execute("SELECT campus, dept_abbr FROM departmentdistribution"))
+
+        self.assertEqual(sorted(of_classes - stored), [])
+        self.assertEqual(sorted(dept for dept in of_classes if dept[1] not in dept_mapping.get(dept[0], {})), [])
 
     def test_no_listed_word_is_stored_with_its_question_mark(self):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
