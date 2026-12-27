@@ -7,13 +7,12 @@ import { detectExtensionBrowser } from "../lib/extensionBrowser.mjs";
 const voidFunc = () => {};
 const ChromeExtensionBanner = ({ setShowAlert = voidFunc }) => {
   if (typeof window === "undefined") return null;
-  const detectedBrowser = detectExtensionBrowser(navigator.userAgent);
-  const isFirefox = detectedBrowser === "firefox";
-  const isMicrosoftEdge = detectedBrowser === "edge";
-  const isChrome = detectedBrowser === "chrome";
+  const browser = detectExtensionBrowser(navigator.userAgent);
+  if (!browser) return null;
+  const isFirefox = browser === "firefox";
+  const isMicrosoftEdge = browser === "edge";
+  const isChrome = browser === "chrome";
   const colorScheme = isFirefox ? "orange" : "green";
-
-  const browser = detectedBrowser ?? "Chrome";
 
   const browserName = browser.charAt(0).toUpperCase() + browser.slice(1);
 
