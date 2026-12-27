@@ -6,6 +6,10 @@ import { gradeHoverText } from "../../lib/gradeHoverText.mjs";
 import { SHRINK_TO_FIT } from "./shrinkToFit";
 import { TRAFFIC_LIGHT_ID } from "./TrafficLightGradient";
 
+// The site's secondary text grey (Chakra gray.600): at least 4.5:1 on a card
+// over any part of the page background, and quieter than the S N W labels.
+const AXIS_LABEL_COLOR = "#4A5568";
+
 // Coordinates are printed for every chart on the page, so drop the float
 // noise: seven decimals is the shortest form that still draws the same pixels.
 const round = (value) => Math.round(value * 1e7) / 1e7;
@@ -146,8 +150,8 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
             textAnchor: "middle",
             fontSize: 9,
             userSelect: "none",
-            fontWeight: "bold",
-            fill: "rgba(128, 128, 128, 0.5)",
+            fontWeight: 500,
+            fill: AXIS_LABEL_COLOR,
           }}
         >
           {grade}
