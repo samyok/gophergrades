@@ -57,6 +57,17 @@
       "rules": {
         "@typescript-eslint/explicit-module-boundary-types": "off"
       }
+    },
+    {
+      "files": [
+        "*.mjs"
+      ],
+      "rules": {
+        "import/extensions": [
+          "error",
+          "ignorePackages"
+        ]
+      }
     }
   ],
   "parser": "@typescript-eslint/parser",

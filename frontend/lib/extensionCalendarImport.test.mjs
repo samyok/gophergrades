@@ -101,8 +101,10 @@ const importClasses = async ({
       RRule: class {
         static parseString() {}
 
+        text = "every week";
+
         toText() {
-          return "every week";
+          return this.text;
         }
       },
     },
@@ -110,8 +112,7 @@ const importClasses = async ({
       runtime: {},
       storage: {
         local: {
-          get: (keys, callback) =>
-            setImmediate(() => callback({ cal })),
+          get: (keys, callback) => setImmediate(() => callback({ cal })),
         },
       },
       identity: { getAuthToken: (options, callback) => callback(token) },
