@@ -598,6 +598,11 @@ test("a class is found by its code with words of its title", async () => {
     "CSCI 4041",
   ]);
   assert.equal((await classNames("psy intro"))[0], "PSY 1001");
+  assert.deepEqual(await classNames("csci4041 data"), ["CSCI 4041"]);
+  // The "w" of "writing" does not make the code that of JOUR 3101W.
+  assert.deepEqual(await classNames("JOUR 3101 writing reporting"), [
+    "JOUR 3101",
+  ]);
   // A code typed alone still shows the classes it showed, in their order.
   assert.deepEqual((await classNames("csci 4041")).slice(0, 1), ["CSCI 4041"]);
 });

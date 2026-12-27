@@ -169,10 +169,17 @@ const classTitleWords = (title) =>
     title
   );
 
+const isTypedWord = (word) => `EXISTS (
+                SELECT 1
+                FROM typed_words
+                WHERE LOWER(at_start) = '% ' || LOWER(${word}) || '%'
+              )`;
+
 // Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
-// the classes in plain_names get a second look. A class whose whole code was
-// typed is also found with the words of that code among those of its title:
-// "csci 4041 data algorithms" finds CSCI 4041, Algorithms and Data Structures.
+// the classes in plain_names get a second look. A class whose whole code is
+// among the typed words, in one piece or two, is also found with the code
+// among the words of its title: "csci 4041 data algorithms" and
+// "csci4041 data" find CSCI 4041, Algorithms and Data Structures.
 const CLASS_HAS_EVERY_WORD = `(
           json_array_length($word_searches) > 1
           AND (
@@ -187,9 +194,15 @@ const CLASS_HAS_EVERY_WORD = `(
               WHERE ${hasEveryTypedWord(classTitleWords("name"))}
             )
             OR (
-              INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
+              (
+                ${isTypedWord(CLASS_CODE)}
+                OR (
+                  ${isTypedWord("course_num")}
+                  AND ${isTypedWord("dept_abbr")}
+                )
+              )
               AND ${hasEveryTypedWord(
-                `dept_abbr || ' ' || course_num || ' ' || ${classTitleWords(
+                `dept_abbr || ' ' || course_num || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWords(
                   CLASS_PLAIN_NAME
                 )}`
               )}
