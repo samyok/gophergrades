@@ -5,11 +5,19 @@ import { restoreScrollOnHistoryNavigation } from "./scrollRestoration.mjs";
 
 // A browser tab on a Next page: a history of keyed entries, and a router that
 // scrolls to the top once the page of an entry has rendered, as Next does.
+// The page on screen is `shownHeight` tall and cannot be scrolled past that.
 const openTab = () => {
   const entries = [{ key: "entry0", height: 14000 }];
   const stored = new Map();
   const win = new EventEmitter();
+  const resizeObservers = new Set();
   let index = 0;
+  let shownHeight = entries[0].height;
+  const resize = (height) => {
+    shownHeight = height;
+    win.scrollTo(win.scrollX, win.scrollY);
+    resizeObservers.forEach((notify) => notify());
+  };
   Object.assign(win, {
     addEventListener: win.on,
     removeEventListener: win.off,
@@ -26,11 +34,27 @@ const openTab = () => {
     scrollY: 0,
     scrollTo(x, y) {
       win.scrollX = x;
-      win.scrollY = y;
+      win.scrollY = Math.min(y, shownHeight);
+    },
+    document: { documentElement: {} },
+    ResizeObserver: class {
+      constructor(notify) {
+        this.notify = notify;
+      }
+
+      observe() {
+        resizeObservers.add(this.notify);
+      }
+
+      disconnect() {
+        resizeObservers.delete(this.notify);
+      }
     },
   });
   const routerEvents = new EventEmitter();
-  const render = () => {
+  // `height` is what the page renders with before anything it loads arrives.
+  const render = (height = entries[index].height) => {
+    resize(height);
     win.scrollTo(0, 0);
     routerEvents.emit("routeChangeComplete");
   };
@@ -39,6 +63,7 @@ const openTab = () => {
   return {
     win,
     stop,
+    resize,
     follow(height) {
       routerEvents.emit("routeChangeStart");
       entries.splice(index + 1, Infinity, {
@@ -48,14 +73,13 @@ const openTab = () => {
       index += 1;
       render();
     },
-    traverse(delta) {
-      const shownHeight = entries[index].height;
+    traverse(delta, renderedHeight) {
       index += delta;
       win.emit("popstate");
       // The browser restores against the page still on screen.
-      win.scrollTo(0, Math.min(win.scrollY, shownHeight));
+      win.scrollTo(0, 3000);
       routerEvents.emit("routeChangeStart");
-      render();
+      render(renderedHeight);
     },
   };
 };
@@ -90,6 +114,43 @@ test("a page reached by a link opens at the top, also after Back", () => {
   tab.traverse(-1);
 
   tab.follow(2000);
+
+  assert.equal(tab.win.scrollY, 0);
+});
+
+test("Back waits for a page that loads its results after rendering", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  tab.follow(2000);
+
+  tab.traverse(-1, 400);
+  assert.equal(tab.win.scrollY, 400);
+  tab.resize(14000);
+
+  assert.equal(tab.win.scrollY, 3000);
+});
+
+test("a reader who scrolls while the results load is left alone", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  tab.follow(2000);
+  tab.traverse(-1, 400);
+
+  tab.win.emit("wheel");
+  tab.win.scrollTo(0, 100);
+  tab.resize(14000);
+
+  assert.equal(tab.win.scrollY, 100);
+});
+
+test("a position that was never reached is dropped on the next page", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  tab.follow(2000);
+  tab.traverse(-1, 400);
+
+  tab.follow(400);
+  tab.resize(14000);
 
   assert.equal(tab.win.scrollY, 0);
 });
