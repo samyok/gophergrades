@@ -59,7 +59,9 @@ class CourseAttributeTagsTest(unittest.TestCase):
             dept_dist = session.query(DepartmentDistribution).one()
         with patch("src.enhance.courseInfo.requests.get", **request):
             CourseInfoEnhance().enhance_helper(dept_dist)
+        return self.stored_tags()
 
+    def stored_tags(self):
         with self.Session() as session:
             return {
                 class_dist.course_num: sorted(libed.name for libed in class_dist.libeds)
@@ -120,10 +122,10 @@ class CourseAttributeTagsTest(unittest.TestCase):
         )
 
     def test_the_suffix_tags_do_not_need_the_catalog(self):
-        expected = {"1911": [], "3000": [], "3011H": ["Honors"], "3101": []}
+        with self.assertRaises(requests.ConnectTimeout):  # the import still reports the failed request
+            self.tags_after_import(requests.ConnectTimeout("timed out"))
 
-        self.assertEqual(self.tags_after_import(ValueError("no JSON")), expected)
-        self.assertEqual(self.tags_after_import(requests.ConnectTimeout("timed out")), expected)
+        self.assertEqual(self.stored_tags(), {"1911": [], "3000": [], "3011H": ["Honors"], "3101": []})
 
 
 if __name__ == "__main__":

@@ -41,16 +41,21 @@ class CourseInfoEnhance(EnhanceBase):
         if campus_str not in ["UMNTC", "UMNRO"]:
             return
         
+        # Before the catalog is asked, so these tags do not depend on its answer; a class it lists is retagged below.
+        if campus_str == "UMNTC":
+            self._tag_never_listed_classes_by_suffix(dept_dist)
+
         current_term = self._calculate_current_term()
         link = f"https://courses.umn.edu/campuses/{campus_str.lower()}/terms/{current_term}/courses.json?q=subject_id={dept}"
 
-        try:
-            with requests.get(link) as url:
-                courses = url.json().get("courses", [])
-        except (requests.RequestException, ValueError) as e:
-            print("[CI Enhance] Catalog Error:", e)
-            courses = []
-
+        with requests.get(link) as url:
+            try:
+                req = url.json()
+                courses = req.get("courses", [])
+            except ValueError as e:
+                print("[CI Enhance] JSON Error:", e)
+                return
+            
         for course in courses:
             course_nbr = course["catalog_number"]
             session = Session()
@@ -88,9 +93,6 @@ class CourseInfoEnhance(EnhanceBase):
                 print(f"[CI Enhance] Updated [{class_dist.campus}] {class_dist.dept_abbr} {class_dist.course_num} : Libeds: ({class_dist.libeds})")
             session.commit()
             session.close()
-
-        if campus_str == "UMNTC":
-            self._tag_never_listed_classes_by_suffix(dept_dist)
 
     def _tag_never_listed_classes_by_suffix(self, dept_dist: DepartmentDistribution) -> None:
         """
