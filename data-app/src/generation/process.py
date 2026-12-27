@@ -102,7 +102,7 @@ class Process:
             return word if folded in PARTICLES else word.capitalize()
         # Decomposed, so an accented vowel ("JÖRG") counts as its base letter.
         letters = unicodedata.normalize("NFD", folded)
-        # Capitals without a vowel ("CJ Sinner") or two that open with one ("AK Wright") are initials.
+        # Capitals without a vowel ("JB Shank") or two that open with one ("AK Wright") are initials.
         initials = not VOWELS & set(letters) or (len(word) == 2 and letters[0] in VOWELS)
         if word.isupper() and len(word) > 1 and not initials and folded not in NOT_NAMES:
             return word.capitalize()

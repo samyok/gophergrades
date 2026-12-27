@@ -73,6 +73,11 @@ const nextConfig = {
         permanent: false,
       },
       {
+        source: "/images/advert-small.png",
+        destination: "/images/share-preview.png",
+        permanent: false,
+      },
+      {
         source: "/prof/:profCode*",
         destination: "/inst/:profCode*",
         permanent: false,

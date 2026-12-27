@@ -17,22 +17,37 @@ import React, { useEffect, useRef, useState } from "react";
 import { FaGithub, FaHome, FaLinkedinIn } from "react-icons/fa";
 import LinkButton from "../LinkButton";
 import { footerOverrides } from "../../lib/config";
+import { initials, placeholderColors } from "../../lib/avatarPlaceholder.mjs";
 import { avatarUrl } from "../../lib/avatarUrl.mjs";
 import { getContributors } from "../../lib/contributors.mjs";
-import trackEvent from "../../lib/track";
 
 const SMALL_AVATAR_PX = 48;
 const BIG_AVATAR_PX = 96;
 // How close the footer gets to the screen before its avatar images load.
 const LOAD_MARGIN = "600px";
 
-const GithubAvatar = ({ name, ...props }) => (
-  <WrapItem>
-    <Tooltip label={name} placement={"top"} hasArrow>
-      <Avatar size={"md"} name={name} {...props} />
-    </Tooltip>
-  </WrapItem>
-);
+const GithubAvatar = ({ name, displayName, ...props }) => {
+  const { background, color } = placeholderColors(name);
+  return (
+    <WrapItem>
+      <Tooltip label={name} placement={"top"} hasArrow>
+        <Avatar
+          size={"md"}
+          name={name}
+          getInitials={() => initials(displayName)}
+          color={color}
+          transitionDuration={"200ms"}
+          // the picture is dimmed until hovered; the initials never are
+          sx={{
+            "&:not([data-loaded])": { bg: background },
+            "&[data-loaded]:not(:hover)": { opacity: 0.7 },
+          }}
+          {...props}
+        />
+      </Tooltip>
+    </WrapItem>
+  );
+};
 
 const ContributorGroup = () => {
   const [contributors, setContributors] = useState([]);
@@ -99,11 +114,6 @@ const ContributorGroup = () => {
                     <IconButton
                       href={c.linkedin}
                       target={"_blank"}
-                      onClick={() => {
-                        trackEvent(`button.${c.login}.linkedin.click`, {
-                          type: "footer",
-                        });
-                      }}
                       as={"a"}
                       size={"sm"}
                       aria-label={"LinkedIn"}
@@ -114,11 +124,6 @@ const ContributorGroup = () => {
                     <IconButton
                       href={c.website}
                       target={"_blank"}
-                      onClick={() => {
-                        trackEvent(`button.${c.login}.website.click`, {
-                          type: "footer",
-                        });
-                      }}
                       as={"a"}
                       size={"sm"}
                       aria-label={"Website"}
@@ -129,11 +134,6 @@ const ContributorGroup = () => {
                     <IconButton
                       href={c.github}
                       target={"_blank"}
-                      onClick={() => {
-                        trackEvent(`button.${c.login}.github.click`, {
-                          type: "footer",
-                        });
-                      }}
                       as={"a"}
                       size={"sm"}
                       aria-label={"Github"}
@@ -151,6 +151,7 @@ const ContributorGroup = () => {
           <GithubAvatar
             key={c.login}
             name={c.name ? `${c.name} (${c.login})` : c.login}
+            displayName={c.name || c.login}
             src={
               isNearScreen
                 ? avatarUrl(c.avatar_url, SMALL_AVATAR_PX)
@@ -158,17 +159,7 @@ const ContributorGroup = () => {
             }
             href={c.html_url}
             as={"a"}
-            onClick={() => {
-              trackEvent(`avatar.${c.login}.click`, {
-                type: "footer",
-              });
-            }}
             target={"_blank"}
-            opacity={0.7}
-            transitionDuration={"200ms"}
-            _hover={{
-              opacity: 1,
-            }}
           />
         ))}
       </Wrap>
@@ -178,11 +169,6 @@ const ContributorGroup = () => {
         variant={"outline"}
         as={"a"}
         target={"_blank"}
-        onClick={() => {
-          trackEvent(`button.github_contribute.click`, {
-            type: "footer",
-          });
-        }}
         href={"https://github.com/samyok/gophergrades"}
       >
         Contribute on our Github

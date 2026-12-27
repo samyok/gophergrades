@@ -55,7 +55,7 @@ dept_mapping = {
         "CDED": "Continuing Dental Education",
         "CEGE": "Civil, Environmental, and Geo-Engineering",
         "CESP": "Community Engagement Scholars Program",
-        "CFAN": "Col of Food, Agr & Nat Res Sci",
+        "CFAN": "College of Food, Agricultural and Natural Resource Sciences",
         "CGSC": "Cognitive Science",
         "CHEM": "Chemistry",
         "CHEN": "Chemical Engineering",
@@ -75,7 +75,7 @@ dept_mapping = {
         "CNRC": "Classical and Near Eastern Religions and Cultures",
         "COMM": "Communication Studies",
         "CONS": "Conservation Sciences",
-        "COP": "Cellular/Organismal Physiology",
+        "COP": "Cellular and Organismal Physiology",
         "CPMS": "Clinical Physiology and Movement Science",
         "CPSY": "Child Psychology",
         "CSCI": "Computer Science",
@@ -101,7 +101,7 @@ dept_mapping = {
         "ECDR": "Ecuador",
         "ECON": "Economics",
         "ECP": "Experimental and Clinical Pharmacology",
-        "EDHD": "Educational/Human Development",
+        "EDHD": "Education and Human Development",
         "EDUC": "Education",
         "EE": "Electrical and Computer Engineering",
         "EEB": "Ecology, Evolution, and Behavior",
@@ -205,7 +205,7 @@ dept_mapping = {
         "MBA": "Master of Business Administration",
         "MBS": "Master of Biological Sciences",
         "MBT": "Master of Business Taxation",
-        "MCDG": "Mol Cell Devlpmental Biol/Gene",
+        "MCDG": "Molecular, Cellular, Developmental Biology and Genetics",
         "MCOM": "Managerial Communications",
         "MDI": "Medical Device Innovation",
         "MDP": "Master of Development Practice",
@@ -223,7 +223,7 @@ dept_mapping = {
         "MIMB": "Medical Industry MBA",
         "MIMS": "Moving Image Studies",
         "MKTG": "Marketing",
-        "MLK": "Martin Luther King, Jr Program",
+        "MLK": "Rev. Dr. Martin Luther King, Jr. Program",
         "MLSP": "Medical Laboratory Sciences Program",
         "MM": "Manufacturing Operations Management",
         "MNMD": "Collaborative Medicine",
@@ -297,7 +297,7 @@ dept_mapping = {
         "RUSS": "Russian",
         "SACP": "Social, Administrative, and Clinical Pharmacy",
         "SAGR": "Sustainable Agricultural Syst",
-        "SAPH": "Social/Administrative Pharmacy",
+        "SAPH": "Social and Administrative Pharmacy",
         "SCAN": "Scandinavian",
         "SCB": "Stem Cell Biology",
         "SCIC": "Scientific Computation",
@@ -740,7 +740,12 @@ def term_to_name(term: int):
 # under. First the names with and without a middle name: both names of a pair carry the same
 # INTERNET_ID in the files. Then the names cleaned files from before the cleaner kept first names
 # hold without the first name or with a degree in its place: the registrar file names that one
-# person for every class section stored under the name.
+# person for every class section stored under the name. Then the names cleaned files from before
+# the cleaner kept a first name that is also a title ("Suen,King Yiu") hold with the second given
+# name in its place. Last the names that differ only in accents or punctuation, each mapped to the
+# spelling of the latest file (Wook-Jin Seong keeps the hyphen, which a search for either half of
+# the name needs): the registrar file names no other person for a class section stored under
+# either name.
 professor_name_variants = {
     "Ariel Pino": "Ariel Ibarra Pino",
     "Ayca Atabay": "Ayca Ozdogan Atabay",
@@ -815,7 +820,7 @@ professor_name_variants = {
     "II Haynes": "David Haynes",
     "Hozalski": "Raymond Hozalski",
     "Inoue": "Yuhei Inoue",
-    "Jehangir": "Rashne Jehangir",
+    "Jehangir": "Rashné Jehangir",
     "PharmD Jensen": "Paul Jensen",
     "Ji": "Li Ji",
     "Johnson": "L'Aurelle Johnson",
@@ -935,6 +940,18 @@ professor_name_variants = {
     "Xiong": "Zha Xiong",
     "Young": "Victor Young",
     "Zuiker": "Virginia Zuiker",
+    "Yiu Suen": "King Suen",
+    "Ki Cheung": "Hon Cheung",
+    "Yuon Kim": "Do Kim",
+    "CJ Sinner": "C.J. Sinner",
+    "Cléa Caussé": "Clea Causse",
+    "Daniel Escobar-Naranjo": "Daniel Escobar Naranjo",
+    "David Rodriguez-Martinez": "David Rodríguez Martínez",
+    "Melissa Vélez": "Melissa Velez",
+    "Milagros Gómez": "Milagros Gomez",
+    "Rashne Jehangir": "Rashné Jehangir",
+    "Vivian Franco Diaz": "Vivian Franco Díaz",
+    "WookJin Seong": "Wook-Jin Seong",
 }
 
 # Names the source files spell differently from the database, where they were corrected by hand:

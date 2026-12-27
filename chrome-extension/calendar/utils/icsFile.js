@@ -44,7 +44,7 @@ function formatDateWithTime(hour, min, date) {
 }
 
 /**
- * Formats datetime as YYYYMMDDTHHMMSS
+ * Formats datetime as YYYYMMDDTHHMMSSZ (UTC)
  * @param {Date} datetime
  * @returns {string}
  */
@@ -55,7 +55,7 @@ function formatDatetime(datetime) {
     )}` +
     `T${pad(datetime.getUTCHours())}${pad(datetime.getUTCMinutes())}${pad(
       datetime.getUTCSeconds()
-    )}`
+    )}Z`
   );
 }
 
@@ -206,14 +206,79 @@ const recurringGetTimes = (timeRange, day) => {
 const isEarlier = (time, other) =>
   time.hour * 60 + time.min < other.hour * 60 + other.min;
 
-const icsHeader = `BEGIN:VCALENDAR
-PRODID:-//GopherGrades//Classes//EN
-VERSION:1.0
-CALSCALE:GREGORIAN
-METHOD:PUBLISH
-X-WR-CALNAME: Class Calendar
-X-WR-TIMEZONE:America/Chicago
-`;
+const icsHeader = [
+  "BEGIN:VCALENDAR",
+  "PRODID:-//GopherGrades//Classes//EN",
+  "VERSION:2.0",
+  "CALSCALE:GREGORIAN",
+  "METHOD:PUBLISH",
+  "X-WR-CALNAME:Class Calendar",
+  "X-WR-TIMEZONE:America/Chicago",
+  "BEGIN:VTIMEZONE",
+  "TZID:America/Chicago",
+  // US daylight saving rules before the 2007 change
+  "BEGIN:DAYLIGHT",
+  "TZOFFSETFROM:-0600",
+  "TZOFFSETTO:-0500",
+  "TZNAME:CDT",
+  "DTSTART:19870405T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=1SU;UNTIL=20060402T080000Z",
+  "END:DAYLIGHT",
+  "BEGIN:STANDARD",
+  "TZOFFSETFROM:-0500",
+  "TZOFFSETTO:-0600",
+  "TZNAME:CST",
+  "DTSTART:19871025T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU;UNTIL=20061029T070000Z",
+  "END:STANDARD",
+  // US daylight saving rules since 2007
+  "BEGIN:DAYLIGHT",
+  "TZOFFSETFROM:-0600",
+  "TZOFFSETTO:-0500",
+  "TZNAME:CDT",
+  "DTSTART:20070311T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU",
+  "END:DAYLIGHT",
+  "BEGIN:STANDARD",
+  "TZOFFSETFROM:-0500",
+  "TZOFFSETTO:-0600",
+  "TZNAME:CST",
+  "DTSTART:20071104T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU",
+  "END:STANDARD",
+  "END:VTIMEZONE",
+];
+
+/**
+ * Escapes text for an .ics TEXT value such as SUMMARY or LOCATION
+ * @param {string} text
+ * @returns {string}
+ */
+const escapeIcsText = (text) =>
+  String(text)
+    .replace(/[\\;,]/g, (character) => `\\${character}`)
+    .replace(/\r?\n/g, "\\n");
+
+/**
+ * The lines of one .ics event, with its times in Chicago time
+ * @param {Object} meeting a course or additional meeting from `dataToExportJSON()`
+ * @returns {Array<string>}
+ */
+const meetingToIcsLines = (meeting) => {
+  const { dtStart, dtEnd, uID } = meeting.calendarStrings;
+  return [
+    "BEGIN:VEVENT",
+    `DTSTART;TZID=America/Chicago:${dtStart}`,
+    `DTEND;TZID=America/Chicago:${dtEnd}`,
+    ...calendarRecurrence(meeting.calendarStrings),
+
+    `LOCATION:${escapeIcsText(meeting.room)}`,
+    `SUMMARY:${escapeIcsText(`${meeting.courseName} ${meeting.meetingType}`)}`,
+    `DTSTAMP:${formatDatetime(new Date())}`,
+    `UID:${uID}`,
+    "END:VEVENT",
+  ];
+};
 
 /**
  * Turns scrapeASemester output into a big JSON object containing all the data for easy future use
@@ -237,36 +302,12 @@ const dataToExportJSON = (scrapedData) => {
 //  * @return {string} The full .ics file text
 //  */
 function portableToIcsBlob(portable) {
-  portable = JSON.parse(JSON.stringify(portable)); // make clone because i HATE MUTABILITY
   console.log("[GG] Started portableToIcsBlob");
-  let blob = icsHeader.slice();
-  
-  // regular vevents (includes excluded dates)
-  for (const course of portable.courses) {
-    blob += `BEGIN:VEVENT
-DTSTART:${course.calendarStrings.dtStart}
-DTEND:${course.calendarStrings.dtEnd}
-RRULE:${course.calendarStrings.rRule}
-${course.calendarStrings.exDates.map((exDate) => `EXDATE:${exDate}`).join("\n")}
-LOCATION:${course.room}
-SUMMARY:${course.courseName} ${course.meetingType}
-DTSTAMP:${formatDatetime(new Date())}
-UID:${createUniqueId(course.term, course.courseNum)}
-END:VEVENT
-`;
-  }
-  // additional meetings
-  for (const additionalMeeting of portable.additionalMeetings) {
-      blob += `BEGIN:VEVENT
-DTSTART:${additionalMeeting.calendarStrings.dtStart}
-DTEND:${additionalMeeting.calendarStrings.dtEnd}
-LOCATION:${additionalMeeting.room}
-SUMMARY:${additionalMeeting.courseName + " " + additionalMeeting.meetingType}
-DTSTAMP:${formatDatetime(new Date())}
-UID:${createUniqueId(additionalMeeting.term, additionalMeeting.courseNum)}
-END:VEVENT
-`;
-  }
-  blob += "END:VCALENDAR"
-  return blob;
+  return [
+    ...icsHeader,
+    ...portable.courses.flatMap(meetingToIcsLines),
+    ...portable.additionalMeetings.flatMap(meetingToIcsLines),
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
 }

@@ -155,3 +155,23 @@ const chicagoToUtcString = (dateString) => {
   const utc = new Date(clockTime - chicagoUtcOffset(new Date(guess)));
   return utc.toISOString().replace(/[-:]|\.\d{3}/g, "");
 };
+
+/**
+ * The recurrence lines of a meeting, shared by the .ics file and Google Calendar
+ * @param {Object} calendarStrings from `dataToExportJSON()`
+ * @returns {Array<string>} empty for a meeting that does not repeat
+ */
+const calendarRecurrence = ({ rRule, exDates = [] }) => {
+  if (!rRule) return [];
+  // UNTIL has to be in UTC when the start names a time zone
+  const utcRule = rRule.replace(
+    /UNTIL=(\d{8}T\d{6})(?!Z)/,
+    (match, until) => `UNTIL=${chicagoToUtcString(until)}`
+  );
+  return [
+    `RRULE:${utcRule}`,
+    ...(exDates.length > 0
+      ? [`EXDATE;TZID=America/Chicago:${exDates.join(",")}`]
+      : []),
+  ];
+};
