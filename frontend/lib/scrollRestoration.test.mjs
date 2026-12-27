@@ -73,12 +73,16 @@ const openTab = () => {
       index += 1;
       render();
     },
-    traverse(delta, renderedHeight) {
+    // The entry changes and the browser restores against the page on screen.
+    pop(delta) {
       index += delta;
       win.emit("popstate");
-      // The browser restores against the page still on screen.
       win.scrollTo(0, 3000);
       routerEvents.emit("routeChangeStart");
+    },
+    render,
+    traverse(delta, renderedHeight) {
+      this.pop(delta);
       render(renderedHeight);
     },
   };
@@ -128,6 +132,38 @@ test("Back waits for a page that loads its results after rendering", () => {
   tab.resize(14000);
 
   assert.equal(tab.win.scrollY, 3000);
+});
+
+test("Back keeps its place when the page grows after it was reached", () => {
+  const tab = openTab();
+  tab.resize(900);
+  tab.win.scrollTo(0, 500);
+  tab.follow(2000);
+  tab.traverse(-1, 400);
+  tab.resize(900);
+  assert.equal(tab.win.scrollY, 500);
+
+  // Results arriving above the part on screen push the page down.
+  tab.win.scrollY = 5000;
+  tab.resize(14000);
+
+  assert.equal(tab.win.scrollY, 500);
+});
+
+test("Back pressed twice before a page renders keeps the first position", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 1200);
+  tab.follow(5000);
+  tab.follow(5000);
+
+  tab.pop(-1);
+  tab.pop(-1);
+  tab.render();
+  assert.equal(tab.win.scrollY, 1200);
+  tab.traverse(1);
+  tab.traverse(1);
+
+  assert.equal(tab.win.scrollY, 0);
 });
 
 test("a reader who scrolls while the results load is left alone", () => {

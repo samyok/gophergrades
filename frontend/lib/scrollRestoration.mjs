@@ -11,8 +11,8 @@ const USER_SCROLL_EVENTS = ["wheel", "touchstart", "keydown", "mousedown"];
  * to the top when it renders the new one. So the position of each history
  * entry is remembered here and applied after the render. A page that loads
  * part of itself after rendering (search results) is too short at first: the
- * position is applied again as the page grows, until it is reached or the
- * reader scrolls. Page loads (reload, returning from another site) are left to
+ * position is applied again whenever the page changes height, until the
+ * reader touches the page or leaves it. Page loads (reload, returning from another site) are left to
  * the browser.
  *
  * @param win the browser window
@@ -25,8 +25,11 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
   let shownKey = entryKey();
   let poppedKey = null;
 
+  // Once a page is being left the browser may already have moved it.
+  let leaving = false;
   const save = () => {
-    if (!shownKey) return;
+    if (leaving || !shownKey) return;
+    leaving = true;
     try {
       win.sessionStorage.setItem(
         storageKey(shownKey),
@@ -46,14 +49,9 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
 
   let stopApplying = () => {};
   const apply = (position) => {
-    const scroll = () => {
-      win.scrollTo(position.x, position.y);
-      return position.y - win.scrollY < 1;
-    };
-    if (scroll()) return;
-    const observer = new win.ResizeObserver(() => {
-      if (scroll()) stopApplying();
-    });
+    const scroll = () => win.scrollTo(position.x, position.y);
+    scroll();
+    const observer = new win.ResizeObserver(scroll);
     stopApplying = () => {
       observer.disconnect();
       USER_SCROLL_EVENTS.forEach((type) =>
@@ -75,10 +73,11 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
   };
   const onRouteChangeStart = () => {
     stopApplying();
-    if (poppedKey === null) save();
+    save();
   };
   const onRouteChangeComplete = () => {
     shownKey = entryKey();
+    leaving = false;
     const position =
       poppedKey !== null && poppedKey === shownKey && saved(shownKey);
     poppedKey = null;
@@ -86,7 +85,9 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
   };
   // Back or Forward within one page: the browser's own restore is right.
   const onHashChangeComplete = () => {
+    stopApplying();
     shownKey = entryKey();
+    leaving = false;
     poppedKey = null;
   };
 
