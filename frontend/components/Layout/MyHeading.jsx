@@ -9,7 +9,7 @@ const DEFAULT_DESC = "View grades for past classes, professors, and more.";
 const MyHeading = ({
   title,
   description = DEFAULT_DESC,
-  imageURL = shareImageUrl("/images/advert-small.png"),
+  imageURL = shareImageUrl("/images/share-preview.png"),
   url,
 }) => {
   const { asPath } = useRouter();
