@@ -1,5 +1,4 @@
 const storageKey = (entryKey) => `scroll:${entryKey}`;
-const USER_SCROLL_EVENTS = ["wheel", "touchstart", "keydown", "mousedown"];
 
 /**
  * Puts a page back where it was scrolled to when Back or Forward returns to
@@ -12,7 +11,7 @@ const USER_SCROLL_EVENTS = ["wheel", "touchstart", "keydown", "mousedown"];
  * entry is remembered here and applied after the render. A page that loads
  * part of itself after rendering (search results) is too short at first: the
  * position is applied again whenever the page changes height, until the
- * reader touches the page or leaves it. Page loads (reload, returning from
+ * reader scrolls or leaves it. Page loads (reload, returning from
  * another site) are left to the browser.
  *
  * @param win the browser window
@@ -46,20 +45,29 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
 
   let stopApplying = () => {};
   const apply = (position) => {
-    const scroll = () => win.scrollTo(position.x, position.y);
+    // Where the page ended up, which is short of the position on a page that
+    // is still too short for it.
+    let applied;
+    const scroll = () => {
+      win.scrollTo(position.x, position.y);
+      applied = { x: win.scrollX, y: win.scrollY };
+    };
+    // A scroll that ends anywhere else was not made here: the reader's.
+    const onScroll = () => {
+      const moved =
+        Math.abs(win.scrollX - applied.x) > 1 ||
+        Math.abs(win.scrollY - applied.y) > 1;
+      if (moved) stopApplying();
+    };
     scroll();
     const observer = new win.ResizeObserver(scroll);
     stopApplying = () => {
       observer.disconnect();
-      USER_SCROLL_EVENTS.forEach((type) =>
-        win.removeEventListener(type, stopApplying)
-      );
+      win.removeEventListener("scroll", onScroll);
       stopApplying = () => {};
     };
     observer.observe(win.document.documentElement);
-    USER_SCROLL_EVENTS.forEach((type) =>
-      win.addEventListener(type, stopApplying, { passive: true })
-    );
+    win.addEventListener("scroll", onScroll, { passive: true });
   };
 
   // The position has to be read before the browser moves the page being left,
