@@ -46,9 +46,12 @@ class CourseAttributeTagsTest(unittest.TestCase):
         Process.process_libeds()
 
     def tags_after_import(self, courses):
-        """The tags of each stored class once the catalog lists these courses for the current term."""
+        """The tags of each stored class once the catalog lists these courses for the current term (None: it cannot be read)."""
         response = MagicMock()
-        response.__enter__.return_value.json.return_value = {"courses": courses}
+        if courses is None:
+            response.__enter__.return_value.json.side_effect = ValueError("no JSON")
+        else:
+            response.__enter__.return_value.json.return_value = {"courses": courses}
 
         with self.Session() as session:
             dept_dist = session.query(DepartmentDistribution).one()
@@ -113,6 +116,11 @@ class CourseAttributeTagsTest(unittest.TestCase):
                 "3215W": [],
             },
         )
+
+    def test_the_suffix_tags_do_not_need_the_catalog(self):
+        tags = self.tags_after_import(None)
+
+        self.assertEqual(tags, {"1911": [], "3000": [], "3011H": ["Honors"], "3101": []})
 
 
 if __name__ == "__main__":

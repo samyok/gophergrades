@@ -50,7 +50,7 @@ class CourseInfoEnhance(EnhanceBase):
                 courses = req.get("courses", [])
             except ValueError as e:
                 print("[CI Enhance] JSON Error:", e)
-                return
+                courses = []
             
         for course in courses:
             course_nbr = course["catalog_number"]
@@ -90,7 +90,7 @@ class CourseInfoEnhance(EnhanceBase):
             session.commit()
             session.close()
 
-        if campus_str == "UMNTC" and "courses" in req:
+        if campus_str == "UMNTC":
             self._tag_never_listed_classes_by_suffix(dept_dist)
 
     def _tag_never_listed_classes_by_suffix(self, dept_dist: DepartmentDistribution) -> None:
