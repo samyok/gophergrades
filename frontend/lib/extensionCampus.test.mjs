@@ -15,10 +15,9 @@ const settled = () =>
   });
 
 // Runs the Schedule Builder content script on a stub course list holding one
-// class, SOC 1101, and returns the URLs of the grade frames it embeds.
-// `breadcrumb` is the page's first breadcrumb and `stored` what Schedule
-// Builder keeps in localStorage.
-const framesEmbedded = async ({ breadcrumb, stored }) => {
+// class, SOC 1101, at a campus and returns the URLs of the grade frames it
+// embeds.
+const framesEmbedded = async (campus) => {
   const frames = [];
   const panelBody = {
     querySelector: () => (frames.length ? {} : null),
@@ -30,7 +29,6 @@ const framesEmbedded = async ({ breadcrumb, stored }) => {
   };
   const elements = {
     "#app-container": {},
-    ".app-crumbs .breadcrumb li": breadcrumb && { innerText: breadcrumb },
     ".course-list-results": {
       querySelectorAll: () => [{ parentElement: course }],
     },
@@ -42,9 +40,6 @@ const framesEmbedded = async ({ breadcrumb, stored }) => {
     console: { log: () => {} },
     setTimeout: () => {},
     clearTimeout: () => {},
-    localStorage: {
-      getItem: () => (stored ? JSON.stringify(stored) : null),
-    },
     chrome: {
       runtime: { getURL: (path) => path },
       storage: {
@@ -55,6 +50,7 @@ const framesEmbedded = async ({ breadcrumb, stored }) => {
       },
     },
     document: {
+      documentElement: { dataset: { ggCampus: campus } },
       createElement: () => {
         const frame = {};
         const container = {
@@ -76,46 +72,49 @@ const framesEmbedded = async ({ breadcrumb, stored }) => {
   return frames;
 };
 
-const twinCitiesGrades = ["https://umn.lol/class/SOC1101?static=all"];
-
 test("Twin Cities classes get their grades", async () => {
-  assert.deepEqual(
-    await framesEmbedded({ breadcrumb: "Twin Cities" }),
-    twinCitiesGrades
-  );
+  assert.deepEqual(await framesEmbedded("UMNTC"), [
+    "https://umn.lol/class/SOC1101?static=all",
+  ]);
 });
 
 test("a class at another campus does not get the Twin Cities class with its code", async () => {
   const frames = await Promise.all(
-    ["Duluth", "Morris", "Crookston", "Rochester"].map((breadcrumb) =>
-      framesEmbedded({ breadcrumb })
-    )
+    ["UMNDL", "UMNMO", "UMNCR", "UMNRO"].map(framesEmbedded)
   );
 
   assert.deepEqual(frames, [[], [], [], []]);
 });
 
-test("a narrow page, whose breadcrumbs do not name the campus, uses the stored one", async () => {
-  const stored = { campus: "UMNDL", institution: "UMNDL" };
+const campusScript = readFileSync(
+  new URL("../../chrome-extension/sidebar/campus.js", import.meta.url),
+  "utf8"
+);
 
-  assert.deepEqual(
-    await framesEmbedded({ breadcrumb: "Subjects", stored }),
-    []
-  );
-  assert.deepEqual(await framesEmbedded({ stored }), []);
-});
+test("the page's campus is published, and again when Schedule Builder changes it", () => {
+  const dataset = {};
+  const listeners = {};
+  const Application = {
+    campus: "UMNRO",
+    on: (event, listener) => {
+      listeners[event] = listener;
+    },
+  };
+  vm.runInNewContext(campusScript, {
+    document: { documentElement: { dataset } },
+    SB2: {
+      Application,
+      campuses: {
+        UMNRO: { institution: "UMNTC" },
+        UMNDL: { institution: "UMNDL" },
+      },
+    },
+  });
+  assert.deepEqual(dataset, { ggCampus: "UMNRO", ggInstitution: "UMNTC" });
 
-test("the breadcrumb wins over a stored campus the page has moved on from", async () => {
-  const stored = { campus: "UMNTC", institution: "UMNTC" };
-
-  assert.deepEqual(await framesEmbedded({ breadcrumb: "Duluth", stored }), []);
-});
-
-test("a first visit, with nothing stored, is Twin Cities", async () => {
-  assert.deepEqual(
-    await framesEmbedded({ breadcrumb: "Subjects" }),
-    twinCitiesGrades
-  );
+  Application.campus = "UMNDL";
+  listeners.campus();
+  assert.deepEqual(dataset, { ggCampus: "UMNDL", ggInstitution: "UMNDL" });
 });
 
 const monday = {

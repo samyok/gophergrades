@@ -15,6 +15,16 @@
         "https://schedulebuilder.umn.edu/*",
         "https://*.schedulebuilder.umn.edu/*"
       ],
+      "js": [
+        "sidebar/campus.js"
+      ],
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://schedulebuilder.umn.edu/*",
+        "https://*.schedulebuilder.umn.edu/*"
+      ],
       "css": [
         "sidebar/sidebar.css"
       ],

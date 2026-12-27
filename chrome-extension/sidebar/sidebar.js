@@ -47,30 +47,11 @@ const getInternetId = () => {
   return internetId;
 };
 
-// Schedule Builder's campuses, by the name it shows for each
-const CAMPUSES = {
-  "Twin Cities": { campus: "UMNTC", institution: "UMNTC" },
-  Rochester: { campus: "UMNRO", institution: "UMNTC" },
-  Duluth: { campus: "UMNDL", institution: "UMNDL" },
-  Morris: { campus: "UMNMO", institution: "UMNMO" },
-  Crookston: { campus: "UMNCR", institution: "UMNCR" },
-};
-
-// the campus the page is showing. Wide screens name it in the first
-// breadcrumb; otherwise it is the one Schedule Builder stored for its next
-// visit, and Twin Cities when it has stored none.
+// the campus the page is showing and the institution it belongs to, as
+// sidebar/campus.js reads them from Schedule Builder
 const getCampus = () => {
-  const shown = document
-    .querySelector(".app-crumbs .breadcrumb li")
-    ?.innerText.trim();
-  if (CAMPUSES[shown]) return CAMPUSES[shown];
-  const stored = JSON.parse(
-    localStorage.getItem("SB2_the_search_for_more_storage")
-  )?.campus;
-  return (
-    Object.values(CAMPUSES).find(({ campus }) => campus === stored) ??
-    CAMPUSES["Twin Cities"]
-  );
+  const { ggCampus, ggInstitution } = document.documentElement.dataset;
+  return { campus: ggCampus, institution: ggInstitution };
 };
 
 // code to turn template string into an actual html element

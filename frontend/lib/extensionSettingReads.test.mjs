@@ -38,7 +38,6 @@ const runContentScript = async (
       },
     },
     setTimeout: () => {},
-    localStorage: { getItem: () => null },
     clearTimeout: () => {},
     chrome: {
       runtime: { getURL: (path) => path },
@@ -59,6 +58,7 @@ const runContentScript = async (
     },
     document: {
       body: {},
+      documentElement: { dataset: { ggCampus: "UMNTC" } },
       createElement: () => template,
       getElementsByClassName: (name) =>
         name === "row"
