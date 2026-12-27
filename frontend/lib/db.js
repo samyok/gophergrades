@@ -28,7 +28,6 @@ import {
   toPlainNames,
   toPlainText,
   withSingleSpaces,
-  withoutRepeatedWord,
   withStraightApostrophes,
   withoutInvisibleCharacters,
   withoutSpaces,
@@ -285,6 +284,7 @@ export const getSearch = async (search) => {
   const plainSearch = toPlainText(search);
   const typed = withoutSpaces(plainSearch);
   const typedName = withSingleSpaces(plainSearch);
+  const classTyped = toClassSearchText(typed);
   const instructorText = toInstructorSearchText(plainSearch);
   const instructorTyped = withoutSpaces(instructorText);
   const instructorTypedName = withSingleSpaces(instructorText);
@@ -306,21 +306,14 @@ export const getSearch = async (search) => {
     $typed: typed,
     $typed_name: typedName,
   });
-  const classSearch = withoutRepeatedWord(search);
-  const classPlainSearch = toPlainText(classSearch);
-  const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
   const classes = await promisedQuery(CLASS_SEARCH_SQL, {
-    $search: toContainsPattern(withoutSpaces(classPlainSearch)),
-    $escape: LIKE_ESCAPE,
-    $typed_search: toContainsPattern(
-      withoutSpaces(withoutInvisibleCharacters(classSearch))
-    ),
+    ...nameParams,
     $class_typed: classTyped,
     $class_search: toContainsPattern(classTyped),
     $word_searches: JSON.stringify(
-      toClassWords(classPlainSearch).map(toContainsPattern)
+      toClassWords(plainSearch).map(toContainsPattern)
     ),
-    $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
+    $code_words: JSON.stringify(toClassCodeWords(plainSearch)),
     $plain_names: plainClassNames,
   });
   // A search of nothing but punctuation that names are found without would

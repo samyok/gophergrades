@@ -160,9 +160,9 @@ const CLASS_MATCHES_SEARCH = `(
 // every one of them starts a word of the title: "intro to psych" finds
 // Introduction to Psychology. Punctuation typed between the words counts as a
 // space (see toClassWords), and a word of a title also starts after a hyphen, a slash, a bracket,
-// a quote, an apostrophe, a colon, a comma or a period.
+// a quote, an apostrophe, a colon or a comma.
 const classTitleWords = (title) =>
-  ["-", "/", "(", ")", '"', "''", ":", ",", "."].reduce(
+  ["-", "/", "(", ")", '"', "''", ":", ","].reduce(
     (words, mark) => `REPLACE(${words}, '${mark}', ' ')`,
     title
   );
@@ -351,32 +351,30 @@ export const toDistinctWords = (text) => [
   ...new Set(text.toLowerCase().split(" ")),
 ];
 
-// A title has at most 21 words and 100 characters, and a code adds four words
-// of 19 characters in all (see CLASS_HAS_EVERY_WORD).
-const MAX_CLASS_WORDS = 32;
-const MAX_CLASS_WORDS_LENGTH = 160;
+// A title holds 255 characters at most, and a code adds four words of 19
+// characters in all (see CLASS_HAS_EVERY_WORD).
+const MAX_CLASS_WORDS_LENGTH = 274;
 
 const toTypedClassWords = (text) =>
-  withSingleSpaces(text.replace(/[-,.:;()"'/]/g, " ")).split(" ");
+  withSingleSpaces(text.replace(/[-,:;()"'/]/g, " ")).split(" ");
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
 // "intro" does not. Each word left then needs a word of its own in a class, so
-// more or longer words than a class has find none, and none are looked up. One
-// word alone is already found as typed.
+// words longer in all than a class can be find none, and none are looked up.
+// One word alone is already found as typed, unless it was typed twice.
 export const toClassWords = (text) => {
-  const typedWords = toDistinctWords(toTypedClassWords(text).join(" "));
-  const sorted = [...typedWords].sort();
+  const typedWords = toTypedClassWords(text);
+  const distinctWords = toDistinctWords(typedWords.join(" "));
+  const sorted = [...distinctWords].sort();
   const words = new Set(
     sorted.filter((word, index) => !sorted[index + 1]?.startsWith(word))
   );
   const isFoundAsTyped = typedWords.length === 1;
-  const fitInAClass =
-    words.size <= MAX_CLASS_WORDS &&
-    [...words].join("").length <= MAX_CLASS_WORDS_LENGTH;
+  const fitInAClass = [...words].join("").length <= MAX_CLASS_WORDS_LENGTH;
   return isFoundAsTyped || !fitInAClass
     ? []
-    : typedWords.filter((word) => words.has(word));
+    : distinctWords.filter((word) => words.has(word));
 };
 
 // Every typed word that can be part of a class code, when classes are looked
@@ -385,13 +383,3 @@ export const toClassCodeWords = (text) =>
   toClassWords(text).length > 0
     ? toDistinctWords(toTypedClassWords(text).join(" "))
     : [];
-
-// One word typed again and again is searched for as that word: "calculus
-// calculus" finds what "calculus" does.
-export const withoutRepeatedWord = (text) => {
-  const [word, ...others] = toTypedClassWords(text);
-  const isRepeated =
-    others.length > 0 &&
-    others.every((other) => other.toLowerCase() === word.toLowerCase());
-  return isRepeated ? word : text;
-};
