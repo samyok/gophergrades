@@ -8,7 +8,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
@@ -283,6 +283,58 @@ class RepairLostLettersAndDashesTest(unittest.TestCase):
                 ("MUS", "4502"): classes[("MUS", "4502")],
                 ("PUBH", "3202"): classes[("PUBH", "3202")],
                 ("STAT", "3011"): classes[("STAT", "3011")],
+            },
+        )
+
+
+class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
+    def test_quotation_marks_and_dashes_are_restored_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("BIOL", "1012"): (
+                "In ?What makes humans unique??, we will consider\nLastly, in ?How does a unique individual develop from a single cell?, we will examine\n"
+                "About ? of the course grade will be based on exams."
+            ),
+            ("SPAN", "3211"): "But, for whom was this a ?Golden Age?? In this class",
+            ("GEOG", "3331"): "reminded that ?stuff??food, medicines; disrupt the virus? pathways of diffusion",
+            ("ARTH", "3933"): "interested in the field, ?What Art Historians Do? serves as",
+            ("ARTH", "3335"): "the center of Baroque culture?Rome?as a city",
+            ("MUS", "4502"): "the late Baroque period (approximately 1700?1750)",
+            ("SW", "3601"): "But, do we do nothing?In this course",
+            ("PUBH", "3202"): "Who is to blame?\nWhy? Can we fix it?",
+            ("STAT", "3011"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, "e3a7c94f1b26_repair_question_mark_quotes_and_dashes.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("BIOL", "1012"): (
+                    "In \u201cWhat makes humans unique?\u201d, we will consider\n"
+                    "Lastly, in \u201cHow does a unique individual develop from a single cell\u201d, we will examine\n"
+                    "About ? of the course grade will be based on exams."
+                ),
+                ("SPAN", "3211"): "But, for whom was this a \u201cGolden Age\u201d? In this class",
+                ("GEOG", "3331"): "reminded that \u201cstuff\u201d\u2014food, medicines; disrupt the virus\u2019 pathways of diffusion",
+                ("ARTH", "3933"): "interested in the field, \u201cWhat Art Historians Do\u201d serves as",
+                ("ARTH", "3335"): "the center of Baroque culture\u2014Rome\u2014as a city",
+                ("MUS", "4502"): "the late Baroque period (approximately 1700\u20131750)",
+                ("SW", "3601"): descriptions[("SW", "3601")],
+                ("PUBH", "3202"): descriptions[("PUBH", "3202")],
+                ("STAT", "3011"): None,
             },
         )
 
@@ -734,6 +786,12 @@ class ShippedDatabaseTest(unittest.TestCase):
             texts = [text for row in connection.execute("SELECT class_desc, onestop_desc FROM classdistribution") for text in row if text]
 
         self.assertEqual([text for text in texts if repair_lost_words(text) != text], [])
+
+    def test_no_description_is_stored_with_punctuation_the_importer_repairs(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            descriptions = [text for (text,) in connection.execute("SELECT onestop_desc FROM classdistribution WHERE onestop_desc IS NOT NULL")]
+
+        self.assertEqual([text for text in descriptions if repair_punctuation(text) != text], [])
 
 
 class UseFullDepartmentNamesTest(unittest.TestCase):
