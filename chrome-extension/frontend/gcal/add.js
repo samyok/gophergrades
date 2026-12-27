@@ -319,19 +319,7 @@ const addToGoogleCalendar = async () => {
         `Adding classes to calendar... (${i + 1}/${classes.length})`
       );
       // a single-date meeting (e.g. an exam) has no rRule and does not repeat
-      const { rRule, exDates } = events[j].calendarStrings;
-      const recurrences = [];
-      if (rRule) {
-        recurrences.push(
-          `RRULE:${rRule.replace(
-            /UNTIL=([0-9]{8}T[0-9]{6})(?!Z)/,
-            (match, until) => `UNTIL=${chicagoToUtcString(until)}`
-          )}`
-        );
-        if (exDates.length > 0) {
-          recurrences.push(`EXDATE;TZID=America/Chicago:${exDates.join(",")}`);
-        }
-      }
+      const recurrences = calendarRecurrence(events[j].calendarStrings);
       const event = {
         start: {
           dateTime: rrToDate(events[j].calendarStrings.dtStart)
