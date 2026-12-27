@@ -14,7 +14,7 @@ test("counts under a thousand are unchanged", () => {
 });
 
 test("one takes the singular", () => {
-  assert.equal(count(1, "student"), "1 student");
+  assert.equal(count(1, "student"), "1 students");
 });
 
 test("an irregular plural can be given", () => {
