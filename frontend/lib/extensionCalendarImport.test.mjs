@@ -554,6 +554,12 @@ test("the .ics file puts class times in Chicago time", () => {
   assert.ok(lines.indexOf("END:VTIMEZONE") < lines.indexOf("BEGIN:VEVENT"));
 });
 
+test("the .ics file keeps each meeting's saved UID", () => {
+  const { exported, ics } = exportedClass(SCHEDULES["a fall evening class"]);
+
+  assert.ok(icsLines(ics).includes(`UID:${exported.calendarStrings.uID}`));
+});
+
 test("the .ics file dates daylight saving by the rules of each era", () => {
   const { ics } = exportedClass(SCHEDULES["a fall evening class"]);
   const lines = icsLines(ics);

@@ -265,31 +265,19 @@ const escapeIcsText = (text) =>
  * @returns {Array<string>}
  */
 const meetingToIcsLines = (meeting) => {
-  const { dtStart, dtEnd, rRule, exDates = [] } = meeting.calendarStrings;
-  const lines = [
+  const { dtStart, dtEnd, uID } = meeting.calendarStrings;
+  return [
     "BEGIN:VEVENT",
     `DTSTART;TZID=America/Chicago:${dtStart}`,
     `DTEND;TZID=America/Chicago:${dtEnd}`,
-  ];
-  if (rRule) {
-    // UNTIL has to be in UTC when the start names a time zone
-    const utcRule = rRule.replace(
-      /UNTIL=(\d{8}T\d{6})(?!Z)/,
-      (match, until) => `UNTIL=${chicagoToUtcString(until)}`
-    );
-    lines.push(`RRULE:${utcRule}`);
-  }
-  if (exDates.length > 0) {
-    lines.push(`EXDATE;TZID=America/Chicago:${exDates.join(",")}`);
-  }
-  lines.push(
+    ...calendarRecurrence(meeting.calendarStrings),
+
     `LOCATION:${escapeIcsText(meeting.room)}`,
     `SUMMARY:${escapeIcsText(`${meeting.courseName} ${meeting.meetingType}`)}`,
     `DTSTAMP:${formatDatetime(new Date())}`,
-    `UID:${createUniqueId(meeting.term, meeting.courseNum)}`,
-    "END:VEVENT"
-  );
-  return lines;
+    `UID:${uID}`,
+    "END:VEVENT",
+  ];
 };
 
 /**
