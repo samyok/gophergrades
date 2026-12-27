@@ -19,8 +19,7 @@
         "sidebar/sidebar.css"
       ],
       "js": [
-        "sidebar/sidebar.js",
-        "ping.js"
+        "sidebar/sidebar.js"
       ]
     },
     {
@@ -58,8 +57,7 @@
         "calendar/utils/date.js",
         "calendar/utils/icsFile.js",
         "calendar/utils/scraper.js",
-        "calendar/calendar.js",
-        "ping.js"
+        "calendar/calendar.js"
       ]
     }
   ],
