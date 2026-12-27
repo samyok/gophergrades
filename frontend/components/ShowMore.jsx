@@ -1,8 +1,10 @@
+import { InfoOutlineIcon } from "@chakra-ui/icons";
 import { Box, Button, Flex, HStack, Text } from "@chakra-ui/react";
 import Link from "next/link";
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { disabledPages } from "../lib/config";
 import { count, formatNumber } from "../lib/count.mjs";
+import { COVID_NOTE, hasCovidNote } from "../lib/covidNote.mjs";
 import { letterToColor } from "../lib/letterTo";
 
 const PAGE_SIZE = 25;
@@ -58,6 +60,7 @@ const compactListStyles = {
   },
   "& b": { flex: "1 1 16em" },
   "& span": { ...tagStyles, px: 2, py: 1, borderRadius: "md", fontWeight: 500 },
+  "& i": { display: "flex", fontSize: "xs", color: "blackAlpha.800" },
   "& small": {
     ...tagStyles,
     px: 1,
@@ -86,6 +89,11 @@ const CompactCard = ({ dist }) => {
           ? `${grade} Average (${dist.averageGPA})`
           : `Most Common: ${grade} (${dist.mostStudentsPercent}%)`}
       </span>
+      {hasCovidNote(dist) && (
+        <i role={"img"} aria-label={COVID_NOTE} title={COVID_NOTE}>
+          <InfoOutlineIcon />
+        </i>
+      )}
       <small>{count(dist.students, "student")}</small>
     </>
   );
