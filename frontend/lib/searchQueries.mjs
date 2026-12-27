@@ -356,10 +356,13 @@ export const toDistinctWords = (text) => [
 // characters in all (see CLASS_HAS_EVERY_WORD).
 const MAX_CLASS_WORDS_LENGTH = 274;
 
-// A period that ends a word is left out, as in "intro. psych."; one inside a
-// word stays, as in "U.S".
+// A period that ends a word is left out, as in "intro. psych.", and so is one
+// between the letters and the number of a code, as in "csci.4041"; any other
+// inside a word stays, as in "U.S".
 const toTypedClassWords = (text) =>
-  withSingleSpaces(text.replace(/[-,:;()"'/?!]|\.(?=\s|$)/g, " ")).split(" ");
+  withSingleSpaces(
+    text.replace(/[-,:;()"'/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
+  ).split(" ");
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that

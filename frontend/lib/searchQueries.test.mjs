@@ -455,6 +455,10 @@ test("a class is found by a code typed with a period or a colon", async () => {
   assert.deepEqual(await classNames("CSCI:1133"), classes);
   assert.deepEqual(await classNames("csci.1133h"), ["CSCI 1133H"]);
   assert.deepEqual(await classNames("csci.1133 intro"), ["CSCI 1133"]);
+  assert.deepEqual(await classNames("csci.4041 data algorithms"), [
+    "CSCI 4041",
+  ]);
+  assert.deepEqual(await classNames("algorithms csci:4041"), ["CSCI 4041"]);
   assert.deepEqual(await classNames("CSCI 1133: Introduction"), ["CSCI 1133"]);
 });
 
