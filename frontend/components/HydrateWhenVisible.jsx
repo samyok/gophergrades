@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/router";
 
 const isServer = typeof window === "undefined";
-const useIsomorphicLayoutEffect = isServer ? useEffect : useLayoutEffect;
+const subscribeToNothing = () => () => {};
 
 // Hydrate a screen ahead, so a card is interactive before it scrolls into view.
 const ROOT_MARGIN = "100% 0px";
@@ -20,16 +20,18 @@ export default function HydrateWhenVisible({ children }) {
   const ref = useRef(null);
   const path = useRouter().asPath.split(/[?#]/)[0];
   const [serverPath] = useState(path);
-  const [isHydrated, setIsHydrated] = useState(isServer);
+  // Only a card in the page the server sent has HTML to keep. One added later
+  // (a client-side navigation, Show more) renders in full from the start.
+  const isAddedLater = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
+  const [isHydrated, setIsHydrated] = useState(isServer || isAddedLater);
 
   // The kept HTML belongs to the page the server sent: a wrapper the next page
   // reuses must render that page's data, and keep rendering from then on.
   if (!isHydrated && path !== serverPath) setIsHydrated(true);
-
-  // On a client-side navigation there is no server HTML to keep.
-  useIsomorphicLayoutEffect(() => {
-    if (!ref.current.hasChildNodes()) setIsHydrated(true);
-  }, []);
 
   useEffect(() => {
     if (isHydrated) return undefined;

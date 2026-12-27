@@ -13,7 +13,7 @@ import {
   useDisclosure,
   VStack,
 } from "@chakra-ui/react";
-import React, { Fragment, useState } from "react";
+import React, { useState } from "react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -297,6 +297,13 @@ const SingleDistribution = ({
   );
 };
 
+// ShowMore reads `dist` from these to draw the ones it keeps compact.
+const ListCard = ({ dist, isMobile }) => (
+  <HydrateWhenVisible>
+    <SingleDistribution dist={dist} isMobile={isMobile} />
+  </HydrateWhenVisible>
+);
+
 export const distributionsToCards = (
   array,
   isMobile,
@@ -313,14 +320,16 @@ export const distributionsToCards = (
       }))
   ).map((dist) => {
     const key = dist.id ?? dist.title;
-    const card = (
-      <SingleDistribution dist={dist} isMobile={isMobile} isStatic={isStatic} />
-    );
     // The summary card heads the page and an embed shows only a few cards:
     // they are in view from the start, so there is nothing to defer.
     return dist.isSummary || isStatic ? (
-      <Fragment key={key}>{card}</Fragment>
+      <SingleDistribution
+        key={key}
+        dist={dist}
+        isMobile={isMobile}
+        isStatic={isStatic}
+      />
     ) : (
-      <HydrateWhenVisible key={key}>{card}</HydrateWhenVisible>
+      <ListCard key={key} dist={dist} isMobile={isMobile} />
     );
   });
