@@ -96,6 +96,26 @@ export const DEPARTMENT_SEARCH_SQL = `
         dept_abbr
       LIMIT 10`;
 
+// The words of a search, for the names looked for word by word.
+// $word_searches holds a "contains" pattern for each word, and the pattern
+// for a word at the start of one is made by putting a space before the word.
+// A hyphen counts as a space in the typed words and in the names, so a typed
+// one stands for any character where a word is looked for anywhere.
+const TYPED_WORDS_SQL = `,
+      typed_words(anywhere, at_start) AS MATERIALIZED (
+        SELECT
+          REPLACE(value, '-', '_'),
+          '% ' || REPLACE(SUBSTR(value, 2), '-', ' ')
+        FROM json_each($word_searches)
+      )`;
+
+// nameWords is the name as SQL, with a space wherever a word starts.
+const hasEveryTypedWord = (nameWords) => `NOT EXISTS (
+            SELECT 1
+            FROM typed_words
+            WHERE ' ' || ${nameWords} NOT LIKE at_start ESCAPE $escape
+          )`;
+
 // A hyphen typed inside the class code a search starts with is ignored, so that
 // "csci-1133" finds CSCI 1133. One later on, as in "COVID-19", is part of a title.
 export const toClassSearchText = (text) =>
@@ -129,20 +149,59 @@ const CLASS_MATCHES_CODE_WITH_TITLE = `(
           )
         )`;
 
+const CLASS_MATCHES_SEARCH = `(
+          ${CLASS_MATCHES_CODE_OR_TITLE}
+          OR ${CLASS_CODE} LIKE $class_search ESCAPE $escape
+          OR ${CLASS_MATCHES_CODE_WITH_TITLE}
+        )`;
+
+// A title is often typed with its words shortened, apart or in another order,
+// so a search of several words also finds the titles in which every one of
+// them starts a word: "intro to psych" finds Introduction to Psychology and
+// "data structures algorithms" finds Algorithms and Data Structures.
+// Punctuation typed between the words counts as a space, and a word of a title
+// also starts after a hyphen, a slash, a bracket or a quote.
+export const toClassWordsText = (text) => text.replace(/[,:;()"/]/g, " ");
+
+const classTitleWords = (title) =>
+  ["-", "/", "(", '"'].reduce(
+    (words, mark) => `REPLACE(${words}, '${mark}', ' ')`,
+    title
+  );
+
+// Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest.
+const CLASS_HAS_EVERY_WORD = `(
+          json_array_length($word_searches) > 1
+          AND (
+            (
+              class_desc
+                LIKE (SELECT anywhere FROM typed_words LIMIT 1) ESCAPE $escape
+              AND ${hasEveryTypedWord(classTitleWords("class_desc"))}
+            )
+            OR id IN (
+              SELECT id
+              FROM plain_names
+              WHERE ${hasEveryTypedWord(classTitleWords("name"))}
+            )
+          )
+        )`;
+
 // Classes found by their code or their title as typed come first, as they did
-// before a hyphen in a code was ignored and a search could hold both.
-export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}
+// before a hyphen in a code was ignored and a search could hold both. Those
+// found only by the words of their title come last, so the classes a search
+// already showed keep their order.
+export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
         (
-          ${CLASS_MATCHES_CODE_OR_TITLE}
-          OR ${CLASS_CODE} LIKE $class_search ESCAPE $escape
-          OR ${CLASS_MATCHES_CODE_WITH_TITLE}
+          ${CLASS_MATCHES_SEARCH}
+          OR ${CLASS_HAS_EVERY_WORD}
         )
       ORDER BY
         ${matchesAsTyped("class_desc")} DESC,
         ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
+        ${CLASS_MATCHES_SEARCH} DESC,
         total_students DESC
       LIMIT 10`;
 
@@ -187,25 +246,8 @@ const INSTRUCTOR_STUDENTS_SQL = `(
 // name first, so a search of several words also finds the names in which every
 // one of them starts a word: "Sarah Smith" finds Sarah Wojnicki Smith. A single
 // word that starts a word of a name is found in it as typed.
-// $word_searches holds a "contains" pattern for each word, and the pattern
-// for a word at the start of one is made by putting a space before the word.
-// A hyphen counts as a space in the typed words and in the names, so a typed
-// one stands for any character where a word is looked for anywhere.
-const TYPED_WORDS_SQL = `,
-      typed_words(anywhere, at_start) AS MATERIALIZED (
-        SELECT
-          REPLACE(value, '-', '_'),
-          '% ' || REPLACE(SUBSTR(value, 2), '-', ' ')
-        FROM json_each($word_searches)
-      )`;
-
-const hasEveryTypedWord = (name) => `NOT EXISTS (
-            SELECT 1
-            FROM typed_words
-            WHERE
-              ' ' || REPLACE(${withoutNamePunctuation(name)}, '-', ' ')
-                NOT LIKE at_start ESCAPE $escape
-          )`;
+const instructorNameWords = (name) =>
+  `REPLACE(${withoutNamePunctuation(name)}, '-', ' ')`;
 
 // Few names hold any one typed word, so one is looked for before the rest: a
 // subquery for every name would double the time a search takes. Like
@@ -216,12 +258,12 @@ const INSTRUCTOR_HAS_EVERY_WORD = `(
             (
               ${withoutNamePunctuation("name")}
                 LIKE (SELECT anywhere FROM typed_words LIMIT 1) ESCAPE $escape
-              AND ${hasEveryTypedWord("name")}
+              AND ${hasEveryTypedWord(instructorNameWords("name"))}
             )
             OR id IN (
               SELECT id
               FROM plain_names
-              WHERE ${hasEveryTypedWord("name")}
+              WHERE ${hasEveryTypedWord(instructorNameWords("name"))}
             )
           )
         )`;

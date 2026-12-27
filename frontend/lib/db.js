@@ -21,6 +21,7 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toClassWordsText,
   toDistinctWords,
   toInstructorSearchText,
   toPlainNames,
@@ -308,6 +309,11 @@ export const getSearch = async (search) => {
     ...nameParams,
     $class_typed: classTyped,
     $class_search: toContainsPattern(classTyped),
+    $word_searches: JSON.stringify(
+      toDistinctWords(withSingleSpaces(toClassWordsText(plainSearch))).map(
+        toContainsPattern
+      )
+    ),
     $plain_names: plainClassNames,
   });
   // A search of nothing but punctuation that names are found without would

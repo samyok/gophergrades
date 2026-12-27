@@ -10,6 +10,7 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toClassWordsText,
   toDistinctWords,
   toInstructorSearchText,
   toPlainNames,
@@ -77,6 +78,11 @@ const classNames = async (text) => {
     $class_search: `%${toClassSearchText(typed)}%`,
     $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
+    $word_searches: JSON.stringify(
+      toDistinctWords(
+        withSingleSpaces(toClassWordsText(toPlainText(text)))
+      ).map((word) => `%${word}%`)
+    ),
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
   });
   return rows.map((row) => row.class_name);
@@ -530,4 +536,48 @@ test("a name typed with its apostrophe still shows those names first", async () 
 test("a search of only punctuation finds no instructor", async () => {
   assert.deepEqual(await instructorNames("."), []);
   assert.deepEqual(await instructorNames("', ."), []);
+});
+
+test("a class is found by the words of its title, shortened or apart", async () => {
+  // PSY 1001 is "Introduction to Psychology".
+  assert.equal((await classNames("intro to psych"))[0], "PSY 1001");
+  // CSCI 4041 is "Algorithms and Data Structures".
+  assert.equal(
+    (await classNames("data structures algorithms"))[0],
+    "CSCI 4041"
+  );
+  // CSCI 1913 is "Introduction to Algorithms, Data Structures, and Program
+  // Development".
+  assert.deepEqual(await classNames("intro algorithms, program development"), [
+    "CSCI 1913",
+  ]);
+});
+
+test("every typed word has to start a word of a class title", async () => {
+  // "Calculus" holds "us", and no title has a word that starts with "zzz".
+  assert.deepEqual(await classNames("calculus us zzz"), []);
+  assert.ok(!(await classNames("structures ata")).includes("CSCI 4041"));
+});
+
+test("a word after a hyphen, slash, bracket or quote starts a word of a title", async () => {
+  // "Regulatory Management in Long-Term Care"
+  assert.ok((await classNames("term care regulatory")).includes("PUBH 7587"));
+  // "Business Associations/Corporations"
+  assert.ok((await classNames("corporations business")).includes("LAW 6051"));
+  // "Geographical Information Systems (GIS) for Natural Resources"
+  assert.ok((await classNames("gis natural resources")).includes("FNRM 3131"));
+  // 'Immigration Law: Asylum, Removal, and "Crimmigration"'
+  assert.deepEqual(await classNames("crimmigration asylum"), ["LAW 6872"]);
+});
+
+test("classes holding the search as typed stay ahead of those with its words", async () => {
+  const names = await classNames("world history");
+  // The three titles that hold "World History", in the order they had.
+  assert.deepEqual(names.slice(0, 3), ["HIST 1011W", "HIST 3413", "AFRO 3103"]);
+  // "Global History of World War II" holds the words apart.
+  assert.ok(names.indexOf("HIST 1362") > 2);
+});
+
+test("a search of one word still finds it anywhere in a title", async () => {
+  assert.ok((await classNames("ructures")).includes("CSCI 4041"));
 });
