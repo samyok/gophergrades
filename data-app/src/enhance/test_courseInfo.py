@@ -80,11 +80,18 @@ class CourseAttributeTagsTest(unittest.TestCase):
             },
         )
 
-    def test_classes_the_catalog_no_longer_lists_are_tagged_by_their_suffix(self):
+    def test_classes_the_catalog_has_never_listed_are_tagged_by_their_suffix(self):
         with self.Session() as session:
             session.add_all(
                 ClassDistribution(campus="UMNTC", dept_abbr="HIST", course_num=course_num, class_desc="History", total_students=0, total_grades={})
                 for course_num in ("3211W", "3212H", "3213V", "3214W")
+            )
+            # listed without the writing intensive attribute by an earlier import
+            session.add(
+                ClassDistribution(
+                    campus="UMNTC", dept_abbr="HIST", course_num="3215W", class_desc="History", total_students=0, total_grades={},
+                    onestop="https://umtc.catalog.prod.coursedog.com/courses/0000001",
+                )
             )
             session.commit()
 
@@ -103,6 +110,7 @@ class CourseAttributeTagsTest(unittest.TestCase):
                 "3212H": ["Honors"],
                 "3213V": ["Honors", "Writing Intensive"],
                 "3214W": ["Historical Perspectives"],  # listed, so it has what the catalog says
+                "3215W": [],
             },
         )
 

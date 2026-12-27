@@ -90,20 +90,20 @@ class CourseInfoEnhance(EnhanceBase):
             session.commit()
             session.close()
 
-        if campus_str == "UMNTC":
-            self._tag_unlisted_classes_by_suffix(dept_dist, {course["catalog_number"] for course in courses})
+        if campus_str == "UMNTC" and "courses" in req:
+            self._tag_never_listed_classes_by_suffix(dept_dist)
 
-    def _tag_unlisted_classes_by_suffix(self, dept_dist: DepartmentDistribution, listed_course_nums: set[str]) -> None:
+    def _tag_never_listed_classes_by_suffix(self, dept_dist: DepartmentDistribution) -> None:
         """
-        Tags the classes the catalog does not list for the current term, which have no attributes to read,
-        with what their suffix says. A listed class keeps exactly what the catalog gives it.
+        Tags the classes no import has found in the catalog, which have no attributes to read, with what their
+        suffix says. A class the catalog has listed, now or in an earlier import, keeps exactly what it was given.
         """
         with Session() as session:
             libeds = {libed.name: libed for libed in session.query(Libed)}
-            class_dists = session.query(ClassDistribution).filter(and_(ClassDistribution.dept_abbr == dept_dist.dept_abbr, ClassDistribution.campus == dept_dist.campus))
-            for class_dist in class_dists:
-                if class_dist.course_num in listed_course_nums:
-                    continue
+            never_listed = session.query(ClassDistribution).filter(
+                and_(ClassDistribution.dept_abbr == dept_dist.dept_abbr, ClassDistribution.campus == dept_dist.campus, ClassDistribution.onestop.is_(None))
+            )
+            for class_dist in never_listed:
                 for libed_name in SUFFIX_LIBEDS.get(class_dist.course_num[-1], []):
                     if libeds[libed_name] not in class_dist.libeds:
                         class_dist.libeds.append(libeds[libed_name])
