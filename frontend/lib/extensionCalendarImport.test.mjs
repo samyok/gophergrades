@@ -101,10 +101,9 @@ const importClasses = async ({
       RRule: class {
         static parseString() {}
 
-        text = "every week";
-
+        // eslint-disable-next-line class-methods-use-this -- stands in for rrule's instance method
         toText() {
-          return this.text;
+          return "every week";
         }
       },
     },
