@@ -24,10 +24,23 @@ const runContentScript = async (
   script,
   { settings, elements = {}, storageAnswers }
 ) => {
-  const page = { storageReads: 0, logs: 0, queries: [], observers: [] };
+  const page = {
+    storageReads: 0,
+    logs: 0,
+    queries: [],
+    observers: [],
+    timers: [],
+  };
   let settingsChanged;
   const template = {
-    content: { firstChild: { querySelectorAll: () => [] } },
+    content: {
+      firstChild: {
+        childNodes: [],
+        querySelector: () => ({}),
+        querySelectorAll: () => [],
+        attachShadow: () => ({ append: () => {} }),
+      },
+    },
   };
 
   vm.runInNewContext(script, {
@@ -37,7 +50,7 @@ const runContentScript = async (
         page.logs += 1;
       },
     },
-    setTimeout: () => {},
+    setTimeout: (callback, delay) => page.timers.push({ callback, delay }),
     clearTimeout: () => {},
     chrome: {
       runtime: { getURL: (path) => path },
@@ -58,6 +71,7 @@ const runContentScript = async (
     },
     document: {
       body: {},
+      documentElement: { dataset: { ggCampus: "UMNTC" } },
       createElement: () => template,
       getElementsByClassName: (name) =>
         name === "row"
@@ -67,6 +81,7 @@ const runContentScript = async (
         page.queries.push(selector);
         return elements[selector];
       },
+      querySelectorAll: (selector) => elements[selector] ?? [],
     },
     MutationObserver: function MutationObserver(callback) {
       this.observe = () => page.observers.push(callback);
@@ -141,6 +156,25 @@ test("MyU: the calendar button follows the setting", async () => {
   assert.equal(page.storageReads, 1);
 });
 
+test("MyU: turning the setting off removes the calendar button at once", async () => {
+  const { elements } = schedulePage();
+  let removed = false;
+  elements["#gg_gcal_btn_group"] = {
+    remove: () => {
+      removed = true;
+    },
+  };
+  const page = await runContentScript(calendarScript, {
+    settings: { "myu:addToCalendarButton": true },
+    elements,
+  });
+  assert.equal(removed, false);
+
+  page.changeSettings({ "myu:addToCalendarButton": false });
+
+  assert.equal(removed, true);
+});
+
 test("Schedule Builder: the setting is read once, however often the page changes", async () => {
   const page = await runContentScript(sidebarScript, {
     settings: { "sb:displayGraphsInline": true },
@@ -165,6 +199,59 @@ test("Schedule Builder: graphs follow the setting", async () => {
   await page.changeDom();
   assert.ok(page.queries.includes(".course-list-results"));
   assert.equal(page.storageReads, 1);
+});
+
+test("Schedule Builder: turning the setting off removes the graphs at once", async () => {
+  const removed = [];
+  const graph = (name) => ({ remove: () => removed.push(name) });
+  const page = await runContentScript(sidebarScript, {
+    settings: { "sb:displayGraphsInline": true },
+    elements: {
+      "#app-container": {},
+      ".gopher-grades-container, .gopher-grades-portal": [
+        graph("search result"),
+        graph("scheduled course"),
+      ],
+    },
+  });
+  assert.deepEqual(removed, []);
+
+  page.changeSettings({ "sb:displayGraphsInline": false });
+
+  assert.deepEqual(removed, ["search result", "scheduled course"]);
+});
+
+test("Schedule Builder: graphs turned off stay off when the delayed second look runs", async () => {
+  let graphsAdded = 0;
+  const panelBody = {
+    querySelector: () => undefined,
+    prepend: () => {
+      graphsAdded += 1;
+    },
+  };
+  const course = {
+    querySelector: (selector) =>
+      selector === ".panel-body"
+        ? panelBody
+        : { getAttribute: () => "CSCI1133" },
+  };
+  const page = await runContentScript(sidebarScript, {
+    settings: { "sb:displayGraphsInline": true },
+    elements: {
+      ".course-list-results": {
+        querySelectorAll: () => [{ parentElement: course }],
+      },
+    },
+  });
+  assert.equal(graphsAdded, 1);
+
+  page.changeSettings({ "sb:displayGraphsInline": false });
+  // the debounce window closes, then the second look scheduled at load runs
+  page.timers
+    .sort((a, b) => a.delay - b.delay)
+    .forEach(({ callback }) => callback());
+
+  assert.equal(graphsAdded, 1);
 });
 
 test("a change made while the first read is pending is not overwritten by it", async () => {

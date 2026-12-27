@@ -27,7 +27,10 @@ const firefoxManifest = {
     scripts: ['background.js'],
   }, browser_specific_settings: {
     gecko: {
-      id: "firefox@umn.lol"
+      id: "firefox@umn.lol",
+      // the first Firefox that runs a content script in the page's own world,
+      // which sidebar/campus.js needs
+      strict_min_version: "128.0"
     }
   }
 }

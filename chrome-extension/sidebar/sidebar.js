@@ -47,6 +47,13 @@ const getInternetId = () => {
   return internetId;
 };
 
+// the campus the page is showing and the institution it belongs to, as
+// sidebar/campus.js reads them from Schedule Builder
+const getCampus = () => {
+  const { ggCampus, ggInstitution } = document.documentElement.dataset;
+  return { campus: ggCampus, institution: ggInstitution };
+};
+
 // code to turn template string into an actual html element
 const htmlToElement = (html) => {
   const template = document.createElement("template");
@@ -92,6 +99,9 @@ const appendFrame = (url, elem) => prependFrame(url, elem, "append");
 
 // find courses in the course list
 const debouncedFindCourses = debounce((courseList) => {
+  // the delayed second look may come after the option was turned off
+  if (!displayGraphsInline) return;
+
   // list all ".panel" elements in the course list
   const coursePanels = courseList.querySelectorAll(".panel");
   Array.from(coursePanels).map((coursePanel) => {
@@ -161,6 +171,9 @@ let displayGraphsInline;
 
 const onAppChange = () => {
   if (!displayGraphsInline) return;
+  // umn.lol only has Twin Cities classes; other campuses use the same codes
+  // for different classes (Duluth's SOC 1101 is not Twin Cities')
+  if (getCampus().campus !== "UMNTC") return;
 
   const courseList = document.querySelector(".course-list-results");
   const courseInfo = document.querySelector("#crse-info");
@@ -174,6 +187,11 @@ const onAppChange = () => {
 
 const applySettings = (settings) => {
   displayGraphsInline = Boolean(settings?.["sb:displayGraphsInline"]);
+  if (!displayGraphsInline) {
+    document
+      .querySelectorAll(".gopher-grades-container, .gopher-grades-portal")
+      .forEach((graph) => graph.remove());
+  }
   onAppChange();
 };
 

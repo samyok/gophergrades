@@ -3,6 +3,7 @@
   "description": "Now you can view directly from the course catalog!",
   "version": "2.1.1",
   "manifest_version": 3,
+  "minimum_chrome_version": "111",
   "background": {
     "service_worker": "background.js"
   },
@@ -10,6 +11,16 @@
     "keyword": "gg"
   },
   "content_scripts": [
+    {
+      "matches": [
+        "https://schedulebuilder.umn.edu/*",
+        "https://*.schedulebuilder.umn.edu/*"
+      ],
+      "js": [
+        "sidebar/campus.js"
+      ],
+      "world": "MAIN"
+    },
     {
       "matches": [
         "https://schedulebuilder.umn.edu/*",

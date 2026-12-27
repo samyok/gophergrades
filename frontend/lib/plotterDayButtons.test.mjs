@@ -24,7 +24,10 @@ const loadPlotter = () => {
   let buttons = {};
   const context = vm.createContext({
     chrome: {
-      storage: { sync: { get: async () => ({ settings: {} }) } },
+      storage: {
+        sync: { get: async () => ({ settings: {} }) },
+        onChanged: { addListener: () => {} },
+      },
       runtime: { getURL: (path) => path },
     },
     MutationObserver: function MutationObserver() {
