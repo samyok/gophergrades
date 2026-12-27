@@ -119,6 +119,20 @@ class ClassPunctuationTest(unittest.TestCase):
             "the world of Film Noir??black cinema??that distinctive": "the world of Film Noir\u2014\u201cblack cinema\u201d\u2014that distinctive",
             "disrupt the virus? pathways of diffusion": "disrupt the virus\u2019 pathways of diffusion",
             "are we polarized?issues? identity??and how": "are we polarized\u2014issues? identity?\u2014and how",
+            # A fresh import still has both words in "?", the shipped database already has their quotation marks.
+            "?tyranny?, ?authority?? and indeed ?politics? itself? derive from ancient sources": (
+                "\u201ctyranny\u201d, \u201cauthority\u201d\u2014 and indeed \u201cpolitics\u201d itself\u2014 derive from ancient sources"
+            ),
+            "\u201cauthority\u201d\u2014 and indeed \u201cpolitics\u201d itself? derive from ancient sources": (
+                "\u201cauthority\u201d\u2014 and indeed \u201cpolitics\u201d itself\u2014 derive from ancient sources"
+            ),
+            # The catalog never closed these two quotations: they end where the question and the cited definition do.
+            "address the question ?What is the history of higher education, and what are the reasons for pursuing a degree? Unit II explores:": (
+                "address the question \u201cWhat is the history of higher education, and what are the reasons for pursuing a degree?\u201d Unit II explores:"
+            ),
+            "locates family as, ?a group of individuals. Society relies on the family group, especially children and the elderly (1984, 2003).": (
+                "locates family as, \u201ca group of individuals. Society relies on the family group, especially children and the elderly\u201d (1984, 2003)."
+            ),
         }
         for served, expected in descriptions.items():
             with self.subTest(served=served):
