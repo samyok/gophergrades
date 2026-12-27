@@ -45,13 +45,8 @@ class CourseAttributeTagsTest(unittest.TestCase):
             session.commit()
         Process.process_libeds()
 
-    def test_topics_and_freshman_seminar_attributes_tag_the_class(self):
-        courses = [
-            catalog_course("1911", [("FSEM", "FR SEMINAR")]),
-            catalog_course("3000", [("TOP", "TOPICS"), ("DELM", "08")]),
-            catalog_course("3011H", [("HON", "HON"), ("CLE", "HIS"), ("CLE", "WI")]),
-            catalog_course("3101", [("ONL", "ONLINE")]),
-        ]
+    def tags_after_import(self, courses):
+        """The tags of each stored class once the catalog lists these courses for the current term."""
         response = MagicMock()
         response.__enter__.return_value.json.return_value = {"courses": courses}
 
@@ -61,10 +56,20 @@ class CourseAttributeTagsTest(unittest.TestCase):
             CourseInfoEnhance().enhance_helper(dept_dist)
 
         with self.Session() as session:
-            tags = {
+            return {
                 class_dist.course_num: sorted(libed.name for libed in class_dist.libeds)
                 for class_dist in session.query(ClassDistribution)
             }
+
+    def test_topics_and_freshman_seminar_attributes_tag_the_class(self):
+        courses = [
+            catalog_course("1911", [("FSEM", "FR SEMINAR")]),
+            catalog_course("3000", [("TOP", "TOPICS"), ("DELM", "08")]),
+            catalog_course("3011H", [("HON", "HON"), ("CLE", "HIS"), ("CLE", "WI")]),
+            catalog_course("3101", [("ONL", "ONLINE")]),
+        ]
+        tags = self.tags_after_import(courses)
+
         self.assertEqual(
             tags,
             {
@@ -72,6 +77,32 @@ class CourseAttributeTagsTest(unittest.TestCase):
                 "3000": ["Topics Course"],
                 "3011H": ["Historical Perspectives", "Honors", "Writing Intensive"],
                 "3101": [],
+            },
+        )
+
+    def test_classes_the_catalog_no_longer_lists_are_tagged_by_their_suffix(self):
+        with self.Session() as session:
+            session.add_all(
+                ClassDistribution(campus="UMNTC", dept_abbr="HIST", course_num=course_num, class_desc="History", total_students=0, total_grades={})
+                for course_num in ("3211W", "3212H", "3213V", "3214W")
+            )
+            session.commit()
+
+        courses = [catalog_course("3214W", [("CLE", "HIS")])]
+        self.tags_after_import(courses)
+        tags = self.tags_after_import(courses)  # a second import keeps them
+
+        self.assertEqual(
+            tags,
+            {
+                "1911": [],
+                "3000": [],
+                "3011H": ["Honors"],
+                "3101": [],
+                "3211W": ["Writing Intensive"],
+                "3212H": ["Honors"],
+                "3213V": ["Honors", "Writing Intensive"],
+                "3214W": ["Historical Perspectives"],  # listed, so it has what the catalog says
             },
         )
 

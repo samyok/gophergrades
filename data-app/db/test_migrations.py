@@ -15,10 +15,15 @@ VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
 SHIPPED_DATABASE = Path(__file__).parent.parent.parent / "ProcessedData.db"
 
 
-def upgrade(engine, filename):
+def load_migration(filename):
     spec = importlib.util.spec_from_file_location(Path(filename).stem, VERSIONS / filename)
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)
+    return migration
+
+
+def upgrade(engine, filename):
+    migration = load_migration(filename)
     with engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
         migration.upgrade()
 
@@ -757,7 +762,82 @@ class GiveSurnameOnlyProfessorsTheirFirstNameTest(unittest.TestCase):
             self.assertEqual(session.query(TermDistribution).count(), 8)
 
 
+class TagWritingIntensiveAndHonorsClassesBySuffixTest(unittest.TestCase):
+    def test_the_listed_classes_get_the_tag_of_their_suffix(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(campus, dept_abbr, course_num, libeds=()):
+            return ClassDistribution(
+                campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="Class", total_students=0, total_grades={}, libeds=list(libeds)
+            )
+
+        with Session(engine) as session:
+            writing_intensive, literature = Libed(name="Writing Intensive"), Libed(name="Literature")
+            session.add_all(
+                [
+                    DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr)
+                    for campus, dept_abbr in (("UMNTC", "MGMT"), ("UMNTC", "JOUR"), ("UMNTC", "ALL"), ("UMNMO", "MGMT"))
+                ]
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "MGMT", "3033W"),
+                    new_class("UMNTC", "MGMT", "1005H"),
+                    new_class("UMNTC", "JOUR", "3004V", [writing_intensive]),  # already tagged as writing intensive
+                    new_class("UMNTC", "ALL", "3441W", [literature]),
+                    new_class("UMNTC", "MGMT", "3001"),
+                    new_class("UMNTC", "MGMT", "3010W"),  # not listed
+                    new_class("UMNMO", "MGMT", "3033W"),  # listed on UMNTC only
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "f7c2b8d14e96_tag_writing_intensive_and_honors_classes_by_suffix.py")
+        upgrade(engine, "f7c2b8d14e96_tag_writing_intensive_and_honors_classes_by_suffix.py")
+
+        with Session(engine) as session:
+            tags = {
+                (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): sorted(libed.name for libed in class_dist.libeds)
+                for class_dist in session.query(ClassDistribution)
+            }
+            libed_names = sorted(libed.name for libed in session.query(Libed))
+        self.assertEqual(libed_names, ["Honors", "Literature", "Writing Intensive"])
+        self.assertEqual(
+            tags,
+            {
+                ("UMNTC", "MGMT", "3033W"): ["Writing Intensive"],
+                ("UMNTC", "MGMT", "1005H"): ["Honors"],
+                ("UMNTC", "JOUR", "3004V"): ["Honors", "Writing Intensive"],
+                ("UMNTC", "ALL", "3441W"): ["Literature", "Writing Intensive"],
+                ("UMNTC", "MGMT", "3001"): [],
+                ("UMNTC", "MGMT", "3010W"): [],
+                ("UMNMO", "MGMT", "3033W"): [],
+            },
+        )
+
+
 class ShippedDatabaseTest(unittest.TestCase):
+    def test_every_class_listed_for_a_suffix_tag_has_it(self):
+        listed = load_migration("f7c2b8d14e96_tag_writing_intensive_and_honors_classes_by_suffix.py").TAGGED_CLASSES
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            tagged = set(
+                connection.execute(
+                    "SELECT libed.name, dept_abbr, course_num FROM classdistribution"
+                    " JOIN libedAssociationTable ON right_id = classdistribution.id JOIN libed ON libed.id = left_id"
+                    " WHERE campus = 'UMNTC'"
+                )
+            )
+
+        untagged = [
+            (name, dept_abbr, course_num)
+            for name, classes in listed.items()
+            for dept_abbr, course_nums in classes.items()
+            for course_num in course_nums.split()
+            if (name, dept_abbr, course_num) not in tagged
+        ]
+        self.assertEqual(untagged, [])
+
     def test_no_listed_name_variant_is_stored_next_to_the_kept_name(self):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
             stored = {name.casefold() for (name,) in connection.execute("SELECT name FROM professor")}

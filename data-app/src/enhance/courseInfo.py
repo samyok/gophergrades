@@ -7,6 +7,9 @@ import requests
 import datetime
 from mapping.mappings import libed_mapping, catalog_mapping
 
+# The attributes a Twin Cities course number carries in its last letter.
+SUFFIX_LIBEDS = {"W": ["Writing Intensive"], "H": ["Honors"], "V": ["Writing Intensive", "Honors"]}
+
 
 class CourseInfoEnhance(EnhanceBase):
     
@@ -86,3 +89,22 @@ class CourseInfoEnhance(EnhanceBase):
                 print(f"[CI Enhance] Updated [{class_dist.campus}] {class_dist.dept_abbr} {class_dist.course_num} : Libeds: ({class_dist.libeds})")
             session.commit()
             session.close()
+
+        if campus_str == "UMNTC":
+            self._tag_unlisted_classes_by_suffix(dept_dist, {course["catalog_number"] for course in courses})
+
+    def _tag_unlisted_classes_by_suffix(self, dept_dist: DepartmentDistribution, listed_course_nums: set[str]) -> None:
+        """
+        Tags the classes the catalog does not list for the current term, which have no attributes to read,
+        with what their suffix says. A listed class keeps exactly what the catalog gives it.
+        """
+        with Session() as session:
+            libeds = {libed.name: libed for libed in session.query(Libed)}
+            class_dists = session.query(ClassDistribution).filter(and_(ClassDistribution.dept_abbr == dept_dist.dept_abbr, ClassDistribution.campus == dept_dist.campus))
+            for class_dist in class_dists:
+                if class_dist.course_num in listed_course_nums:
+                    continue
+                for libed_name in SUFFIX_LIBEDS.get(class_dist.course_num[-1], []):
+                    if libeds[libed_name] not in class_dist.libeds:
+                        class_dist.libeds.append(libeds[libed_name])
+            session.commit()
