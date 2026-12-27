@@ -297,9 +297,23 @@ const SingleDistribution = ({
   );
 };
 
+// Stands in for a card that is far from the viewport: the same frame, title
+// and link, without the tags and charts that make a card costly to draw.
+const CardPlaceholder = ({ dist }) => (
+  <Card href={dist.href}>
+    <b style={{ fontSize: "var(--chakra-fontSizes-lg)" }}>{dist.title}</b>
+  </Card>
+);
+// How tall most cards are, for a card that has not been drawn yet.
+const LIKELY_CARD_HEIGHT = { desktop: 111, mobile: 190 };
+
 // ShowMore reads `dist` from these to draw the ones it keeps compact.
-const ListCard = ({ dist, isMobile }) => (
-  <HydrateWhenVisible>
+const ListCard = ({ id, dist, isMobile }) => (
+  <HydrateWhenVisible
+    id={id}
+    placeholder={<CardPlaceholder dist={dist} />}
+    likelyHeight={LIKELY_CARD_HEIGHT[isMobile ? "mobile" : "desktop"]}
+  >
     <SingleDistribution dist={dist} isMobile={isMobile} />
   </HydrateWhenVisible>
 );
@@ -330,6 +344,6 @@ export const distributionsToCards = (
         isStatic={isStatic}
       />
     ) : (
-      <ListCard key={key} dist={dist} isMobile={isMobile} />
+      <ListCard key={key} id={key} dist={dist} isMobile={isMobile} />
     );
   });

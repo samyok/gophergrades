@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/router";
 
@@ -10,28 +16,126 @@ const ROOT_MARGIN = "100% 0px";
 // A mouse click is dispatched with the release, a tap's click up to 300ms later.
 const CLICK_DELAY_MS = 350;
 
+// How tall each card was when last drawn, so a card that is not drawn yet
+// takes up the room it had and the page keeps its length and scroll position.
+const drawnHeights = new Map();
+const drawnHeightOf = (id) => {
+  const drawn = drawnHeights.get(id);
+  return drawn?.viewportWidth === window.innerWidth ? drawn.height : undefined;
+};
+
+const isNearViewport = (element) => {
+  const { top, bottom } = element.getBoundingClientRect();
+  return bottom > -window.innerHeight && top < 2 * window.innerHeight;
+};
+
+// Remembers the height of a card for as long as it is on the page in full.
+function useDrawnHeight(ref, id, isDrawn) {
+  useEffect(() => {
+    if (!isDrawn) return undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      const { height } = entry.target.getBoundingClientRect();
+      // A hidden card (the page collapsed behind search results) has none.
+      if (height > 0) {
+        drawnHeights.set(id, { height, viewportWidth: window.innerWidth });
+      }
+    });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [ref, id, isDrawn]);
+}
+
+/**
+ * A card added in the browser (a client-side navigation, Show more) has no
+ * server HTML to keep: it shows its cheap `placeholder`, which carries the
+ * card's link, until it nears the viewport, and is drawn in full from then on.
+ * Until then it is as tall as it was when last drawn, or else `likelyHeight`.
+ */
+function DrawWhenVisible({ id, placeholder, likelyHeight, children }) {
+  const ref = useRef(null);
+  const hadFocus = useRef(false);
+  const [isDrawn, setIsDrawn] = useState(false);
+  const [drawnHeight] = useState(() => drawnHeightOf(id));
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (isDrawn) {
+      // Drawing the card replaced the placeholder that had focus.
+      if (hadFocus.current) {
+        element.querySelector("a, button")?.focus({ preventScroll: true });
+      }
+      return undefined;
+    }
+    // A card already in view is drawn before the browser paints.
+    if (isNearViewport(element)) {
+      setIsDrawn(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setIsDrawn(true);
+      },
+      { rootMargin: ROOT_MARGIN }
+    );
+    observer.observe(element);
+    // A printed page shows every card, however far down it is.
+    const drawForPrint = () => flushSync(() => setIsDrawn(true));
+    window.addEventListener("beforeprint", drawForPrint);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("beforeprint", drawForPrint);
+    };
+  }, [isDrawn]);
+
+  useDrawnHeight(ref, id, isDrawn);
+
+  if (isDrawn) {
+    return (
+      <div ref={ref} style={{ width: "100%" }}>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <div
+      ref={ref}
+      style={{
+        display: "grid",
+        width: "100%",
+        ...(drawnHeight
+          ? { height: drawnHeight, overflow: "hidden" }
+          : { minHeight: likelyHeight }),
+      }}
+      // The keyboard can move focus to a card that is not near the viewport
+      // yet. A pressed card is left alone: replacing it would lose the click.
+      onFocus={(event) => {
+        if (!event.target.matches(":focus-visible")) return;
+        hadFocus.current = true;
+        setIsDrawn(true);
+      }}
+    >
+      {placeholder}
+    </div>
+  );
+}
+
 /**
  * Server-renders its children in full, but leaves that HTML untouched in the
  * browser until it nears the viewport, and only then lets React take it over.
  * A long list is complete in the page source and on screen without the
  * browser paying to hydrate rows nobody has scrolled to.
  */
-export default function HydrateWhenVisible({ children }) {
+function HydrateServerHtmlWhenVisible({ id, path, children }) {
   const ref = useRef(null);
-  const path = useRouter().asPath.split(/[?#]/)[0];
   const [serverPath] = useState(path);
-  // Only a card in the page the server sent has HTML to keep. One added later
-  // (a client-side navigation, Show more) renders in full from the start.
-  const isAddedLater = useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false
-  );
-  const [isHydrated, setIsHydrated] = useState(isServer || isAddedLater);
+  const [isHydrated, setIsHydrated] = useState(isServer);
 
   // The kept HTML belongs to the page the server sent: a wrapper the next page
   // reuses must render that page's data, and keep rendering from then on.
   if (!isHydrated && path !== serverPath) setIsHydrated(true);
+
+  // The kept HTML is the card in full, so its height counts from the start.
+  useDrawnHeight(ref, id, true);
 
   useEffect(() => {
     if (isHydrated) return undefined;
@@ -139,5 +243,41 @@ export default function HydrateWhenVisible({ children }) {
       // eslint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: "" }}
     />
+  );
+}
+
+/**
+ * Wraps a card of a long list so the browser only pays for the cards near the
+ * viewport, whether the card came in the server's HTML or was added later.
+ * `id` names the card among the cards of its page. A card added later shows
+ * `placeholder`, `likelyHeight` pixels tall, until it nears the viewport.
+ */
+export default function HydrateWhenVisible({
+  id,
+  placeholder,
+  likelyHeight,
+  children,
+}) {
+  // Only a card in the page the server sent has HTML to keep.
+  const isAddedLater = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
+  const [wasAddedLater] = useState(isAddedLater);
+  const path = useRouter().asPath.split(/[?#]/)[0];
+  const idOnSite = `${path} ${id}`;
+  return wasAddedLater ? (
+    <DrawWhenVisible
+      id={idOnSite}
+      placeholder={placeholder}
+      likelyHeight={likelyHeight}
+    >
+      {children}
+    </DrawWhenVisible>
+  ) : (
+    <HydrateServerHtmlWhenVisible id={idOnSite} path={path}>
+      {children}
+    </HydrateServerHtmlWhenVisible>
   );
 }
