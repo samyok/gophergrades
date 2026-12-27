@@ -2,8 +2,7 @@ import html
 import re
 
 from sqlalchemy import Column, ForeignKeyConstraint, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import relationship, sessionmaker, validates
+from sqlalchemy.orm import declarative_base, relationship, sessionmaker, validates
 from mapping.mappings import term_to_name
 
 """
