@@ -174,6 +174,11 @@ const onAppChange = () => {
 
 const applySettings = (settings) => {
   displayGraphsInline = Boolean(settings?.["sb:displayGraphsInline"]);
+  if (!displayGraphsInline) {
+    document
+      .querySelectorAll(".gopher-grades-container, .gopher-grades-portal")
+      .forEach((graph) => graph.remove());
+  }
   onAppChange();
 };
 

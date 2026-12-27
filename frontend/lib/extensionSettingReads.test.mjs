@@ -67,6 +67,7 @@ const runContentScript = async (
         page.queries.push(selector);
         return elements[selector];
       },
+      querySelectorAll: (selector) => elements[selector] ?? [],
     },
     MutationObserver: function MutationObserver(callback) {
       this.observe = () => page.observers.push(callback);
@@ -141,6 +142,25 @@ test("MyU: the calendar button follows the setting", async () => {
   assert.equal(page.storageReads, 1);
 });
 
+test("MyU: turning the setting off removes the calendar button at once", async () => {
+  const { elements } = schedulePage();
+  let removed = false;
+  elements["#gg_gcal_btn_group"] = {
+    remove: () => {
+      removed = true;
+    },
+  };
+  const page = await runContentScript(calendarScript, {
+    settings: { "myu:addToCalendarButton": true },
+    elements,
+  });
+  assert.equal(removed, false);
+
+  page.changeSettings({ "myu:addToCalendarButton": false });
+
+  assert.equal(removed, true);
+});
+
 test("Schedule Builder: the setting is read once, however often the page changes", async () => {
   const page = await runContentScript(sidebarScript, {
     settings: { "sb:displayGraphsInline": true },
@@ -165,6 +185,26 @@ test("Schedule Builder: graphs follow the setting", async () => {
   await page.changeDom();
   assert.ok(page.queries.includes(".course-list-results"));
   assert.equal(page.storageReads, 1);
+});
+
+test("Schedule Builder: turning the setting off removes the graphs at once", async () => {
+  const removed = [];
+  const graph = (name) => ({ remove: () => removed.push(name) });
+  const page = await runContentScript(sidebarScript, {
+    settings: { "sb:displayGraphsInline": true },
+    elements: {
+      "#app-container": {},
+      ".gopher-grades-container, .gopher-grades-portal": [
+        graph("search result"),
+        graph("scheduled course"),
+      ],
+    },
+  });
+  assert.deepEqual(removed, []);
+
+  page.changeSettings({ "sb:displayGraphsInline": false });
+
+  assert.deepEqual(removed, ["search result", "scheduled course"]);
 });
 
 test("a change made while the first read is pending is not overwritten by it", async () => {
