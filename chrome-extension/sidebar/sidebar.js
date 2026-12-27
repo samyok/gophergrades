@@ -58,7 +58,7 @@ const htmlToElement = (html) => {
 const iframeTemplate = `
 <div class="gopher-grades-container">
 <link rel="stylesheet" href="${chrome.runtime.getURL("sidebar/sidebar.css")}">
-<iframe class="gopher-grades-result-iframe" referrerpolicy="unsafe-url"></iframe>
+<iframe class="gopher-grades-result-iframe" referrerpolicy="unsafe-url" loading="lazy"></iframe>
 </div>
 `;
 
