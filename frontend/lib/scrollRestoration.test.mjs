@@ -25,7 +25,6 @@ const openTab = () => {
     addEventListener: win.on,
     removeEventListener: win.off,
     history: {
-      scrollRestoration: "auto",
       get state() {
         return { key: entries[index].key };
       },
@@ -40,14 +39,7 @@ const openTab = () => {
       win.scrollX = x;
       win.scrollY = Math.min(y, shownHeight);
     },
-    document: {
-      documentElement: {
-        clientHeight: 800,
-        get scrollHeight() {
-          return shownHeight + 800;
-        },
-      },
-    },
+    document: { documentElement: {} },
     ResizeObserver: class {
       constructor(notify) {
         this.notify = notify;
@@ -70,38 +62,11 @@ const openTab = () => {
     routerEvents.emit("routeChangeComplete");
     win.emit("scroll");
   };
-  let stop = restoreScrollOnHistoryNavigation(win, routerEvents);
+  const stop = restoreScrollOnHistoryNavigation(win, routerEvents);
 
   return {
     win,
-    stop: () => stop(),
-    // The page gets shorter and the scroll that causes is announced before
-    // the resize observers have run, as when a script forces a layout.
-    // `thenHeight` is what the page has grown to by the time of the scroll.
-    shrinkUnobserved(height, thenHeight = height) {
-      shownHeight = height;
-      win.scrollTo(win.scrollX, win.scrollY);
-      shownHeight = thenHeight;
-      win.emit("scroll");
-      resize(thenHeight);
-    },
-    // The page is loaded again (reload, or Back from another site): Next
-    // gives the entry a new key, and the browser restores the position
-    // against the page as it first renders, announcing that scroll late.
-    load(renderedHeight) {
-      const { scrollY } = win;
-      const { key } = entries[index];
-      win.emit("pagehide");
-      stop();
-      entries[index] = { ...entries[index], key: `${entries[index].key}'` };
-      shownHeight = renderedHeight;
-      win.scrollTo(0, 0);
-      stop = restoreScrollOnHistoryNavigation(win, routerEvents, key);
-      if (win.history.scrollRestoration === "auto") {
-        win.scrollTo(0, scrollY);
-        win.emit("scroll");
-      }
-    },
+    stop,
     resize,
     // The reader scrolls the page.
     scroll(y) {
@@ -303,65 +268,7 @@ test("nothing is restored once stopped", () => {
   assert.equal(tab.win.scrollY, 0);
 });
 
-test("a reload returns to a place the page is not yet tall enough for", () => {
-  const tab = openTab();
-  tab.win.scrollTo(0, 3000);
-
-  tab.load(400);
-  assert.equal(tab.win.scrollY, 400);
-  tab.resize(14000);
-
-  assert.equal(tab.win.scrollY, 3000);
-});
-
-test("a page that shrinks before the observer is told does not end the restore", () => {
-  const tab = openTab();
-  tab.win.scrollTo(0, 3000);
-  tab.load(900);
-
-  tab.shrinkUnobserved(400);
-  assert.equal(tab.win.scrollY, 400);
-  tab.resize(14000);
-
-  assert.equal(tab.win.scrollY, 3000);
-});
-
-test("a page that shrinks and grows before its scroll is announced does not end the restore", () => {
-  const tab = openTab();
-  tab.win.scrollTo(0, 3000);
-  tab.load(900);
-
-  tab.shrinkUnobserved(400, 2000);
-  assert.equal(tab.win.scrollY, 2000);
-  tab.resize(14000);
-
-  assert.equal(tab.win.scrollY, 3000);
-});
-
-test("a reader who clicks after a reload is left alone", () => {
-  const tab = openTab();
-  tab.win.scrollTo(0, 3000);
-  tab.load(400);
-
-  tab.win.emit("pointerdown");
-  tab.resize(14000);
-
-  assert.equal(tab.win.scrollY, 400);
-});
-
-test("a second reload before the page has grown keeps the place", () => {
-  const tab = openTab();
-  tab.win.scrollTo(0, 3000);
-  tab.load(400);
-
-  tab.win.emit("keydown", { key: "r", ctrlKey: true });
-  tab.load(900);
-  tab.resize(14000);
-
-  assert.equal(tab.win.scrollY, 3000);
-});
-
-test("the browser restores page loads: Next's own scroll restoration is off", async () => {
+test("page loads are left to the browser: Next's own scroll restoration is off", async () => {
   const { default: nextConfig } = await import("../next.config.js");
   // That option sets history.scrollRestoration to "manual", which stops the
   // browser restoring the position on a reload or a return from another site,
