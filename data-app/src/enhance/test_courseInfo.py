@@ -49,10 +49,7 @@ class CourseAttributeTagsTest(unittest.TestCase):
     def tags_after_import(self, courses):
         """The tags of each stored class once the catalog lists these courses for the current term, or fails with this error."""
         response = MagicMock()
-        if isinstance(courses, ValueError):
-            response.__enter__.return_value.json.side_effect = courses
-        else:
-            response.__enter__.return_value.json.return_value = {"courses": courses}
+        response.__enter__.return_value.json.return_value = {"courses": courses}
         request = {"side_effect": courses} if isinstance(courses, requests.RequestException) else {"return_value": response}
 
         with self.Session() as session:
