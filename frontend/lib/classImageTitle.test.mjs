@@ -14,6 +14,6 @@ const classData = {
 test("titles the preview image from the class API response", () => {
   assert.equal(
     classImageTitle(classData),
-    "CSCI1133: Introduction to Computing and Programming Concepts"
+    "CSCI 1133: Introduction to Computing and Programming Concepts"
   );
 });
