@@ -60,10 +60,14 @@ const weekToJSON = async (dateString = "today") => {
       continue;
     }
 
-    let classDetails = meetingEl
-      .querySelector(".myu_calendar-class-details")
-      .innerHTML.replace(/\n/g, "") // get rid of random newlines that are in there for some reason
-      .replace(/<br>/g, "\n");
+    // the text of the details, one line per <br>. (read from the nodes: `innerHTML` would give "&" as "&amp;")
+    let classDetails = Array.from(
+      meetingEl.querySelector(".myu_calendar-class-details").childNodes,
+      (node) =>
+        node.nodeName === "BR"
+          ? "\n"
+          : node.textContent.replace(/\n/g, "") // get rid of random newlines that are in there for some reason
+    ).join("");
     let courseTitleScrape = meetingEl.querySelector(
       ".myu_calendar-class-name"
     ).innerText;
