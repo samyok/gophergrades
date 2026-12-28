@@ -1,6 +1,6 @@
 """
 This file has constant definitions for mappings from deptartment abbreviations to their actual name,
-libed mapping from their abbreviations to actual name, and grade mapping from letters to GPA.
+and libed mapping from their abbreviations to actual name.
 These may need to be edited manually on the creation of new departments, or changes to libed names but
 these are infrequent and can be done by hand.
 """
