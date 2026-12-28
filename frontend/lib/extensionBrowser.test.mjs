@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { detectExtensionBrowser } from "./extensionBrowser.mjs";
+import { runInNewContext } from "node:vm";
+import {
+  detectExtensionBrowser,
+  EXTENSION_BROWSERS,
+  extensionBrowserScript,
+  TOUCH_ONLY_QUERY,
+} from "./extensionBrowser.mjs";
 
 const EDGE =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
@@ -73,4 +79,45 @@ test("a touch-only Windows tablet can still install the extension", () => {
   assert.equal(detectExtensionBrowser(CHROME, true), "chrome");
   assert.equal(detectExtensionBrowser(EDGE, true), "edge");
   assert.equal(detectExtensionBrowser(FIREFOX, true), "firefox");
+});
+
+// Runs the inlined script as a browser would; the browser it names on <html>.
+const namedByScript = (userAgent, isTouchOnly) => {
+  const attributes = {};
+  runInNewContext(extensionBrowserScript, {
+    navigator: { userAgent },
+    matchMedia: (query) => ({
+      matches: query === TOUCH_ONLY_QUERY && isTouchOnly,
+    }),
+    document: {
+      documentElement: {
+        setAttribute: (name, value) => {
+          attributes[name] = value;
+        },
+      },
+    },
+  });
+  return attributes["data-extension-browser"] ?? null;
+};
+
+test("the inlined script names the same browser as detectExtensionBrowser", () => {
+  [EDGE, EDGE_LEGACY, CHROME, FIREFOX, CHROME_LINUX, SAFARI]
+    .concat(Object.values(MOBILE))
+    .forEach((userAgent) => {
+      [false, true].forEach((isTouchOnly) => {
+        assert.equal(
+          namedByScript(userAgent, isTouchOnly),
+          detectExtensionBrowser(userAgent, isTouchOnly),
+          userAgent
+        );
+      });
+    });
+  assert.equal(namedByScript(FIREFOX, false), "firefox");
+  assert.equal(namedByScript(SAFARI, false), null);
+});
+
+test("every detectable browser has a banner", () => {
+  [EDGE, CHROME, FIREFOX].forEach((userAgent) => {
+    assert.ok(EXTENSION_BROWSERS.includes(detectExtensionBrowser(userAgent)));
+  });
 });
