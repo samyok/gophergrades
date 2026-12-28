@@ -259,7 +259,8 @@ function setDayButtonSelected(activeDay) {
  */
 function describeMap(day, sections) {
   const stops = sections.map(section => section.location.location)
-  if (stops.length === 0) return `Map of ${day}: no classes`
+  // an empty map is also what a failed request or unmapped buildings leave
+  if (stops.length === 0) return `Map of ${day}: no classes on the map`
   if (stops.length === 1) return `Map of ${day}: ${stops[0]}`
   return `Map of ${day}, ${stops.length} stops in order: ${stops.join(", ")}`
 }

@@ -59,10 +59,13 @@ const openMap = (campus) => {
   const distance = {};
   const report = {};
   const mapsLink = {};
+  let canvasLabel;
   const elements = {
     "#gg-plotter-map": {
       getContext: () => canvasContext,
-      setAttribute: () => {},
+      setAttribute: (name, value) => {
+        if (name === "aria-label") canvasLabel = value;
+      },
     },
     "#gg-plotter-distance": distance,
     "#gg-plotter-report": report,
@@ -119,6 +122,7 @@ const openMap = (campus) => {
     link: mapsLink.href,
     circles: drawn.circles,
     text: drawn.text,
+    label: canvasLabel,
   });
   const show = async (sections, highlighted) => {
     buildings = sections.map(([, building]) => building);
@@ -239,4 +243,33 @@ test("the map asks Schedule Builder for sections of the page's campus", async ()
   assert.deepEqual(rochester.requests, [
     "?type=sections&institution=UMNTC&campus=UMNRO&term=1273&class_nbrs=46031",
   ]);
+});
+
+test("the map names the day's stops in the order they are attended", async () => {
+  const { show } = openMap();
+  const map = await show(threeInOrder);
+  assert.equal(
+    map.label,
+    "Map of Monday, 3 stops in order: Walter Library, Ford Hall, Coffman Memorial Union"
+  );
+});
+
+test("a day with one class on the map names its building", async () => {
+  const { show } = openMap();
+  const map = await show([
+    [201, "Walter Library"],
+    [301, "Online Only"],
+  ]);
+  assert.equal(map.label, "Map of Monday: Walter Library");
+});
+
+test("a map with nothing drawn does not claim the day has no classes", async () => {
+  const { show, network } = openMap();
+  await show(allWithRooms);
+  const online = await show(onlineOnly);
+  assert.equal(online.label, "Map of Monday: no classes on the map");
+
+  network.fail();
+  const failed = await show(threeInOrder);
+  assert.equal(failed.label, "Map of Monday: no classes on the map");
 });

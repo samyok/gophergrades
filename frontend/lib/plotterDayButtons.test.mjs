@@ -19,6 +19,7 @@ const days = [
 // with only the parts of the page that the day buttons touch.
 const loadPlotter = () => {
   let buttons = {};
+  let markup;
   const context = vm.createContext({
     chrome: {
       storage: {
@@ -33,7 +34,10 @@ const loadPlotter = () => {
     MutationObserver: function MutationObserver() {
       this.observe = () => {};
     },
-    htmlToElement: () => ({ style: {} }),
+    htmlToElement: (html) => {
+      markup = html;
+      return { style: {} };
+    },
     debug: () => {},
     document: {
       body: { appendChild: () => {} },
@@ -51,7 +55,12 @@ const loadPlotter = () => {
     buttons = Object.fromEntries(
       days.map((day) => [
         `#gg-plotter-${day}-btn`,
-        { className: "btn btn-default", setAttribute: () => {} },
+        {
+          className: "btn btn-default",
+          setAttribute(name, value) {
+            this[name] = String(value);
+          },
+        },
       ])
     );
     vm.runInContext("createUI()", context);
@@ -61,10 +70,18 @@ const loadPlotter = () => {
     days.filter((day) =>
       buttons[`#gg-plotter-${day}-btn`].className.includes("active")
     );
+  const ariaPressed = () =>
+    days.map((day) => buttons[`#gg-plotter-${day}-btn`]["aria-pressed"]);
   // declared with let, so it is not a property of the context
   const daySelected = () => vm.runInContext("daySelected", context);
 
-  return { createUI, activeDays, daySelected };
+  return {
+    createUI,
+    activeDays,
+    ariaPressed,
+    daySelected,
+    markup: () => markup,
+  };
 };
 
 test("the map opens with Monday highlighted", () => {
@@ -84,4 +101,46 @@ test("the highlighted day is still the drawn day after a view switch", async () 
 
   assert.equal(plotter.daySelected(), "Wednesday");
   assert.deepEqual(plotter.activeDays(), ["wednesday"]);
+});
+
+test("only the highlighted day's button is pressed for screen readers", async () => {
+  const plotter = loadPlotter();
+  const buttons = plotter.createUI();
+  assert.deepEqual(plotter.ariaPressed(), [
+    "false",
+    "true",
+    "false",
+    "false",
+    "false",
+    "false",
+    "false",
+  ]);
+
+  await buttons["#gg-plotter-wednesday-btn"].onclick();
+  assert.deepEqual(plotter.ariaPressed(), [
+    "false",
+    "false",
+    "false",
+    "true",
+    "false",
+    "false",
+    "false",
+  ]);
+});
+
+test("the map is built as an image named after the day it draws", async () => {
+  const plotter = loadPlotter();
+  const buttons = plotter.createUI();
+  assert.equal(
+    plotter.markup().match(/<button[^>]*aria-pressed="false"/g).length,
+    7
+  );
+  assert.match(
+    plotter.markup(),
+    /<canvas id="gg-plotter-map" role="img" aria-label="Map of Monday"/
+  );
+
+  await buttons["#gg-plotter-wednesday-btn"].onclick();
+  plotter.createUI();
+  assert.match(plotter.markup(), /role="img" aria-label="Map of Wednesday"/);
 });
