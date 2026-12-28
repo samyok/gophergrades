@@ -7,6 +7,9 @@ import requests
 import datetime
 from mapping.mappings import libed_mapping, catalog_mapping
 
+# The attributes a Twin Cities course number carries in its last letter.
+SUFFIX_LIBEDS = {"W": ["Writing Intensive"], "H": ["Honors"], "V": ["Writing Intensive", "Honors"]}
+
 
 class CourseInfoEnhance(EnhanceBase):
     
@@ -86,3 +89,25 @@ class CourseInfoEnhance(EnhanceBase):
                 print(f"[CI Enhance] Updated [{class_dist.campus}] {class_dist.dept_abbr} {class_dist.course_num} : Libeds: ({class_dist.libeds})")
             session.commit()
             session.close()
+
+        # Only once the catalog has been read: a class it lists must keep what it says, not what its suffix says.
+        if campus_str == "UMNTC":
+            self._tag_never_listed_classes_by_suffix(dept_dist)
+
+    def _tag_never_listed_classes_by_suffix(self, dept_dist: DepartmentDistribution) -> None:
+        """
+        Tags the classes no import has found in the catalog, which have no attributes to read, with what their
+        suffix says. A class the catalog has listed, now or in an earlier import, keeps exactly what it was given.
+        """
+        with Session() as session:
+            never_listed = session.query(ClassDistribution).filter(
+                and_(ClassDistribution.dept_abbr == dept_dist.dept_abbr, ClassDistribution.campus == dept_dist.campus, ClassDistribution.onestop.is_(None))
+            )
+            libeds = {}
+            for class_dist in never_listed:
+                for libed_name in SUFFIX_LIBEDS.get(class_dist.course_num[-1], []):
+                    if libed_name not in libeds:
+                        libeds[libed_name] = session.query(Libed).filter(Libed.name == libed_name).one()
+                    if libeds[libed_name] not in class_dist.libeds:
+                        class_dist.libeds.append(libeds[libed_name])
+            session.commit()

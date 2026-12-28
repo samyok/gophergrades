@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
+import requests
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -45,6 +46,26 @@ class CourseAttributeTagsTest(unittest.TestCase):
             session.commit()
         Process.process_libeds()
 
+    def tags_after_import(self, courses):
+        """The tags of each stored class once the catalog lists these courses for the current term."""
+        response = MagicMock()
+        response.__enter__.return_value.json.return_value = {"courses": courses}
+
+        with patch("src.enhance.courseInfo.requests.get", return_value=response):
+            CourseInfoEnhance().enhance_helper(self.department())
+        return self.stored_tags()
+
+    def department(self):
+        with self.Session() as session:
+            return session.query(DepartmentDistribution).one()
+
+    def stored_tags(self):
+        with self.Session() as session:
+            return {
+                class_dist.course_num: sorted(libed.name for libed in class_dist.libeds)
+                for class_dist in session.query(ClassDistribution)
+            }
+
     def test_topics_and_freshman_seminar_attributes_tag_the_class(self):
         courses = [
             catalog_course("1911", [("FSEM", "FR SEMINAR")]),
@@ -52,19 +73,8 @@ class CourseAttributeTagsTest(unittest.TestCase):
             catalog_course("3011H", [("HON", "HON"), ("CLE", "HIS"), ("CLE", "WI")]),
             catalog_course("3101", [("ONL", "ONLINE")]),
         ]
-        response = MagicMock()
-        response.__enter__.return_value.json.return_value = {"courses": courses}
+        tags = self.tags_after_import(courses)
 
-        with self.Session() as session:
-            dept_dist = session.query(DepartmentDistribution).one()
-        with patch("src.enhance.courseInfo.requests.get", return_value=response):
-            CourseInfoEnhance().enhance_helper(dept_dist)
-
-        with self.Session() as session:
-            tags = {
-                class_dist.course_num: sorted(libed.name for libed in class_dist.libeds)
-                for class_dist in session.query(ClassDistribution)
-            }
         self.assertEqual(
             tags,
             {
@@ -74,6 +84,48 @@ class CourseAttributeTagsTest(unittest.TestCase):
                 "3101": [],
             },
         )
+
+    def test_classes_the_catalog_has_never_listed_are_tagged_by_their_suffix(self):
+        with self.Session() as session:
+            session.add_all(
+                ClassDistribution(campus="UMNTC", dept_abbr="HIST", course_num=course_num, class_desc="History", total_students=0, total_grades={})
+                for course_num in ("3211W", "3212H", "3213V", "3214W")
+            )
+            # listed without the writing intensive attribute by an earlier import
+            session.add(
+                ClassDistribution(
+                    campus="UMNTC", dept_abbr="HIST", course_num="3215W", class_desc="History", total_students=0, total_grades={},
+                    onestop="https://umtc.catalog.prod.coursedog.com/courses/0000001",
+                )
+            )
+            session.commit()
+
+        courses = [catalog_course("3214W", [("CLE", "HIS")])]
+        self.tags_after_import(courses)
+        tags = self.tags_after_import(courses)  # a second import keeps them
+
+        self.assertEqual(
+            tags,
+            {
+                "1911": [],
+                "3000": [],
+                "3011H": ["Honors"],
+                "3101": [],
+                "3211W": ["Writing Intensive"],
+                "3212H": ["Honors"],
+                "3213V": ["Honors", "Writing Intensive"],
+                "3214W": ["Historical Perspectives"],  # listed, so it has what the catalog says
+                "3215W": [],
+            },
+        )
+
+    def test_a_failed_catalog_request_tags_nothing_by_suffix(self):
+        """Unread, the catalog may list the class without the attribute, so the import fails without guessing."""
+        with patch("src.enhance.courseInfo.requests.get", side_effect=requests.ConnectTimeout("timed out")):
+            with self.assertRaises(requests.ConnectTimeout):
+                CourseInfoEnhance().enhance_helper(self.department())
+
+        self.assertEqual(self.stored_tags(), {"1911": [], "3000": [], "3011H": [], "3101": []})
 
 
 if __name__ == "__main__":
