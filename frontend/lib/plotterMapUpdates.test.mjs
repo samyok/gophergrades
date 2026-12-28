@@ -64,6 +64,28 @@ test("map updates that overlap share one request for a schedule's sections", asy
   assert.deepEqual(requests, ["101,102"]);
 });
 
+test("a map update that starts as the response arrives does not ask again", async () => {
+  const { load, answer, requests } = openApi();
+  let done = false;
+  const updates = [
+    load(101).finally(() => {
+      done = true;
+    }),
+  ];
+  answer();
+  const updateUntilDone = async () => {
+    if (done) return;
+    updates.push(load(101));
+    await null;
+    await updateUntilDone();
+  };
+  await updateUntilDone();
+  answer();
+
+  await Promise.all(updates);
+  assert.deepEqual(requests, ["101"]);
+});
+
 test("another schedule does not wait for the previous one's request", async () => {
   const { load, answer, requests } = openApi();
   const updates = [load(101, 102), load(101, 103)];

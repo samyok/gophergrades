@@ -18,10 +18,10 @@ class SBAPI {
   static #cache = new Map()
 
   /**
-   * requests still waiting for their response, by URL, so that map updates in
-   * quick succession share one instead of each sending their own
+   * requests whose sections are not in the cache yet, by URL, so that map
+   * updates in quick succession share one instead of each sending their own
    *
-   * @type {Map<string, Promise<Object[]>>}
+   * @type {Map<string, Promise<void>>}
    */
   static #pending = new Map()
 
@@ -49,16 +49,17 @@ class SBAPI {
       if (!SBAPI.#pending.has(url)) {
         SBAPI.#pending.set(url, fetch(url)
             .then((response) => response.json())
+            .then((data) => {
+              //add fetchSections to cache
+              //a class number the API does not know comes back as an invalid row with no id
+              data.filter(s => s.valid !== false).forEach(s => {
+                const section_data = this.#constructSectionFromData(s)
+                SBAPI.#cache.set(key(s.id), section_data)
+              })
+            })
             .finally(() => SBAPI.#pending.delete(url)))
       }
-      const data = await SBAPI.#pending.get(url)
-
-      //add fetchSections to cache
-      //a class number the API does not know comes back as an invalid row with no id
-      data.filter(s => s.valid !== false).forEach(s => {
-        const section_data = this.#constructSectionFromData(s)
-        SBAPI.#cache.set(key(s.id), section_data)
-      })
+      await SBAPI.#pending.get(url)
     }
 
     return sections.map(s => SBAPI.#cache.get(key(s))).filter(Boolean)
