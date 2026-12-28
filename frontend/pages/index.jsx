@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   Box,
   chakra,
@@ -14,6 +14,7 @@ import SearchBar from "../components/Search/SearchBar";
 import SearchResults from "../components/Search/SearchResults";
 import { useSearch } from "../components/Search/useSearch";
 import { searchDurations } from "../lib/config";
+import { HERO_CLASS, showHero } from "../lib/searchLinkHero.mjs";
 
 const ChromeExtensionBanner = dynamic(
   import("../components/ChromeExtensionBanner"),
@@ -29,6 +30,9 @@ const Home = () => {
   } = useSearch();
 
   const showPage = rawShowPage && !search;
+
+  // also when leaving for another page before the hero has collapsed
+  useEffect(() => showHero, []);
 
   return (
     <PageLayout>
@@ -47,6 +51,9 @@ const Home = () => {
             in={showPage}
             startingHeight={0.01}
             animateOpacity
+            // A search link keeps its hero out of the first paint (see
+            // searchLinkHero); once this has collapsed it, the page owns it.
+            onAnimationComplete={showHero}
             transition={{
               exit: { duration: searchDurations.exit },
               enter: { duration: searchDurations.enter },
@@ -57,6 +64,7 @@ const Home = () => {
               fontSize={["50px", "55px", "90px"]}
               paddingTop={[0, 10, "calc(50vh - 185px)"]}
               textAlign={["center", "left", "left"]}
+              className={HERO_CLASS}
             >
               Gopher Grades!
             </Heading>
@@ -68,6 +76,7 @@ const Home = () => {
               textAlign={["center", "left", "left"]}
               py={[8, 10, 2]}
               fontWeight={300}
+              className={HERO_CLASS}
             >
               View all the past grades for classes taken at the University of
               Minnesota, Twin Cities.
@@ -82,7 +91,9 @@ const Home = () => {
             <SearchBar value={search} onChange={handleChange} />
           </Box>
           <Collapse in={showPage} animateOpacity>
-            <ChromeExtensionBanner />
+            <Box className={HERO_CLASS}>
+              <ChromeExtensionBanner />
+            </Box>
           </Collapse>
         </VStack>
         <Box ml={[0, -200, -75]} zIndex={-1} alignSelf={"center"}>
@@ -107,6 +118,7 @@ const Home = () => {
                 aspectRatio: "1762/1403",
               }}
               alignSelf={"center"}
+              className={HERO_CLASS}
             >
               <chakra.img
                 src={"images/Goldy.webp"}

@@ -27,14 +27,15 @@ export const useSearch = () => {
   const [showPage, setShowPage] = useState(!query);
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
 
-  const debouncedSearch = useRef(
-    debounce((text) => {
-      fetch(getSearchUrl(text))
-        .then((r) => r.json())
-        .catch(() => null)
-        .then(latestSearch.start());
-    }, 500)
-  ).current;
+  const runSearch = useRef((text) => {
+    fetch(getSearchUrl(text))
+      .then((r) => r.json())
+      .catch(() => null)
+      .then(latestSearch.start());
+  }).current;
+
+  // typing waits for a pause; a search from the address is already complete
+  const debouncedSearch = useRef(debounce(runSearch, 500)).current;
 
   // the search this hook last put in the address, so that only a search
   // arriving from the address (a link, Back or Forward) is run from there
@@ -100,7 +101,8 @@ export const useSearch = () => {
       setSearchResults(null);
       setShowPage(false);
       latestSearch.cancel();
-      debouncedSearch(query);
+      debouncedSearch.cancel();
+      runSearch(query);
     } else {
       setSearch("");
       setShowPage(true);

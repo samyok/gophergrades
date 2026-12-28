@@ -1,5 +1,6 @@
 import { extendTheme } from "@chakra-ui/react";
 import { IBM_Plex_Sans, Inter } from "next/font/google";
+import { searchLinkStyles } from "./lib/searchLinkHero.mjs";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -16,6 +17,9 @@ export default extendTheme({
   fonts: {
     body: `${inter.style.fontFamily}, sans-serif`,
     heading: `${ibmPlexSans.style.fontFamily}, sans-serif`,
+  },
+  styles: {
+    global: searchLinkStyles,
   },
   components: {
     Heading: {
