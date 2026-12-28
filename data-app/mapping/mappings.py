@@ -742,10 +742,13 @@ def term_to_name(term: int):
 # hold without the first name or with a degree in its place: the registrar file names that one
 # person for every class section stored under the name. Then the names cleaned files from before
 # the cleaner kept a first name that is also a title ("Suen,King Yiu") hold with the second given
-# name in its place. Last the names that differ only in accents or punctuation, each mapped to the
+# name in its place. Then the names that differ only in accents or punctuation, each mapped to the
 # spelling of the latest file (Wook-Jin Seong keeps the hyphen, which a search for either half of
 # the name needs): the registrar file names no other person for a class section stored under
-# either name.
+# either name. Last the nickname or earlier surname of a person, mapped to the name of the latest
+# file: both names carry the same INTERNET_ID, which no third name and neither name's other rows
+# carry, they share a first or last name, and the registrar file names no other person for a class
+# section stored under either name.
 professor_name_variants = {
     "Ariel Pino": "Ariel Ibarra Pino",
     "Ayca Atabay": "Ayca Ozdogan Atabay",
@@ -952,6 +955,45 @@ professor_name_variants = {
     "Rashne Jehangir": "Rashné Jehangir",
     "Vivian Franco Diaz": "Vivian Franco Díaz",
     "WookJin Seong": "Wook-Jin Seong",
+    "Aalayha Robb": "Aalayha Traub",
+    "Abolaji Akinyemi": "Abolaji Akinyemi-Pavick",
+    "Annie Montemayor": "Annie Vangsnes",
+    "Berglind Halldorsdottir": "Berglind Birkland",
+    "Carrie DeNiel": "Carrie Olagbaiye",
+    "Casey Norton": "Casey Norton-Pitera",
+    "Christine Schilling": "Christine Schilling-Louzek",
+    "Crystal Thao": "Crystal Lee-Thao",
+    "Danae Seyffer": "Danae Kotula",
+    "Danelle Dunphy": "Dani Dunphy",
+    "Deborah Braun St Anthony": "Debbie St Anthony",
+    "Erin Jerabek": "Erin Heelan",
+    "G. Narayanaraj": "Ganapathy Narayanaraj",
+    "Geoffrey Maas": "Geoff Maas",
+    "Gregory Evans": "Greg Evans",
+    "Jess Glover": "Jess King",
+    "Joseph Krienke": "Joe Krienke",
+    "Joshua Berg": "Josh Berg",
+    "Karen Schaffhausen": "Karen Drake",
+    "Kathleen Petersen": "Kate Petersen",
+    "Kenosha Davenport": "Kenosha Alexander",
+    "Kevin Gahona": "Kevin Gahona Garcia",
+    "Krysten Plautz": "Krysten Dorman",
+    "Lisa Martin": "Lisa Martin Rennicke",
+    "Margaret Snook": "Peggy Snook",
+    "Matthew Evans": "Matt Evans",
+    "Matthew Hodapp": "Matthew Buck",
+    "Maxwell Kramer": "Max Kramer",
+    "Michelle Pasco": "Michelle Pasco Celaya",
+    "Milpha Thomas": "Milpha Blamo",
+    "Noeline Prins": "Noeline Prins-Horton",
+    "Olivia Comstock": "O.M. Comstock",
+    "Paul Rouzer": "Morgan Rouzer",
+    "Quinessa Stibbins": "Quinessa Stibbins Pierce",
+    "Randi Lassiter": "Randi Green",
+    "Ronda Chakolis": "Ronda Chakolis-Hassan",
+    "Savanna Westrom Sanders": "Savanna Westrom",
+    "Tony Cui": "Haitao Cui",
+    "Yu Cao": "Kevin Cao",
 }
 
 # Names the source files spell differently from the database, where they were corrected by hand:
