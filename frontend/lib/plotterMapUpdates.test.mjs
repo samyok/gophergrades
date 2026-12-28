@@ -12,7 +12,9 @@ const settled = () =>
   });
 
 // The Schedule Builder API on a network where a request waits for `answer` or
-// `fail`. `requests` are the section numbers each request made asks for.
+// `fail`. `requests` are the section numbers each request made asks for, and
+// `UNKNOWN` is one the API does not know.
+const UNKNOWN = 999;
 const openApi = () => {
   const requests = [];
   let waiting = [];
@@ -23,9 +25,13 @@ const openApi = () => {
         requests.push(nbrs);
         const sections = nbrs
           .split(",")
-          .map((id) => ({ id: Number(id), meetings: [] }));
+          .map(Number)
+          .map((id) =>
+            id === UNKNOWN ? { valid: false } : { id, meetings: [] }
+          );
         waiting.push({
           answer: () => resolve({ json: async () => sections }),
+          answerBadly: () => resolve({ json: async () => ({ error: "busy" }) }),
           fail: () => reject(new Error("Failed to fetch")),
         });
       }),
@@ -46,6 +52,7 @@ const openApi = () => {
       return Array.from(sections, ({ id }) => id);
     },
     answer: () => settle("answer"),
+    answerBadly: () => settle("answerBadly"),
     fail: () => settle("fail"),
   };
 };
@@ -107,6 +114,30 @@ test("sections whose shared request failed are asked for again", async () => {
     results.map(({ status }) => status),
     ["rejected", "rejected"]
   );
+
+  const retry = load(101);
+  answer();
+  assert.deepEqual(await retry, [101]);
+  assert.deepEqual(requests, ["101", "101"]);
+});
+
+test("a section the API does not know is asked for once", async () => {
+  const { load, answer, requests } = openApi();
+  const update = load(101, UNKNOWN);
+  answer();
+  assert.deepEqual(await update, [101]);
+
+  const redraw = load(101, UNKNOWN);
+  answer();
+  assert.deepEqual(await redraw, [101]);
+  assert.deepEqual(requests, ["101,999"]);
+});
+
+test("a response that is not a section list does not count as an answer", async () => {
+  const { load, answer, answerBadly, requests } = openApi();
+  const update = load(101);
+  answerBadly();
+  await assert.rejects(update);
 
   const retry = load(101);
   answer();
@@ -262,6 +293,8 @@ test("after a failed load any page change tries again, once per cool-down", asyn
   network.down = true;
   assert.equal(await change("childList", "sectionList"), 1);
   assert.equal(await change("attributes", "header"), 0);
+  // nor does the row highlight, with nothing on the map to highlight
+  assert.equal(await change("attributes", "cell"), 0);
   clock.now += 5000;
   assert.equal(await change("attributes", "header"), 1);
   assert.equal(await change("attributes", "header"), 0);
@@ -273,4 +306,5 @@ test("after a failed load any page change tries again, once per cool-down", asyn
   assert.equal(await change("attributes", "header"), 1);
   clock.now += 5000;
   assert.equal(await change("attributes", "header"), 0);
+  assert.equal(await change("attributes", "cell"), 1);
 });

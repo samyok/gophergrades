@@ -69,7 +69,10 @@ async function onChange(mutations) {
  * @returns {boolean}
  */
 function changesMap({type, target}) {
-  if (type === "attributes") return target.matches("html, #schedule-courses td")
+  if (type === "attributes") {
+    // a map left empty by a failed load has nothing to color or highlight
+    return target.matches(retryMapAt === Infinity ? "html, #schedule-courses td" : "html")
+  }
 
   return Array.from(document.querySelectorAll("#schedule-courses, .app-crumbs, #gg-plotter-map"))
       .some(node => node.contains(target) || target.contains(node))
@@ -307,6 +310,8 @@ async function updateMap() {
   //fetch data from api
   //this await is necessary despite saying it's not idk it's async bro
   const update = ++latestMapUpdate
+  // while this one loads, the row highlight counts again
+  retryMapAt = Infinity
   let retryAt = Infinity
   // if the request fails the map is drawn empty rather than left on the previous schedule
   const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
