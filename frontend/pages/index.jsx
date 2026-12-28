@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Box,
   chakra,
@@ -6,6 +6,7 @@ import {
   Flex,
   Heading,
   Text,
+  useSafeLayoutEffect,
   VStack,
 } from "@chakra-ui/react";
 import dynamic from "next/dynamic";
@@ -14,6 +15,7 @@ import SearchBar from "../components/Search/SearchBar";
 import SearchResults from "../components/Search/SearchResults";
 import { useSearch } from "../components/Search/useSearch";
 import { searchDurations } from "../lib/config";
+import { HERO_CLASS, showHero } from "../lib/searchLinkHero.mjs";
 
 const ChromeExtensionBanner = dynamic(
   import("../components/ChromeExtensionBanner"),
@@ -29,6 +31,17 @@ const Home = () => {
   } = useSearch();
 
   const showPage = rawShowPage && !search;
+
+  // A search link keeps its hero out of the first paint (see searchLinkHero)
+  // until the page has collapsed it. A hero that reopens before that must be
+  // back in the layout before its height is measured for the animation.
+  const collapsing = useRef(false);
+  useSafeLayoutEffect(() => {
+    if (!showPage) collapsing.current = true;
+    else if (collapsing.current) showHero();
+  }, [showPage]);
+  // also when leaving for another page before the hero has collapsed
+  useEffect(() => showHero, []);
 
   return (
     <PageLayout>
@@ -47,6 +60,7 @@ const Home = () => {
             in={showPage}
             startingHeight={0.01}
             animateOpacity
+            onAnimationComplete={showHero}
             transition={{
               exit: { duration: searchDurations.exit },
               enter: { duration: searchDurations.enter },
@@ -57,6 +71,7 @@ const Home = () => {
               fontSize={["50px", "55px", "90px"]}
               paddingTop={[0, 10, "calc(50vh - 185px)"]}
               textAlign={["center", "left", "left"]}
+              className={HERO_CLASS}
             >
               Gopher Grades!
             </Heading>
@@ -68,6 +83,7 @@ const Home = () => {
               textAlign={["center", "left", "left"]}
               py={[8, 10, 2]}
               fontWeight={300}
+              className={HERO_CLASS}
             >
               View all the past grades for classes taken at the University of
               Minnesota, Twin Cities.
@@ -82,7 +98,9 @@ const Home = () => {
             <SearchBar value={search} onChange={handleChange} />
           </Box>
           <Collapse in={showPage} animateOpacity>
-            <ChromeExtensionBanner />
+            <Box className={HERO_CLASS}>
+              <ChromeExtensionBanner />
+            </Box>
           </Collapse>
         </VStack>
         <Box ml={[0, -200, -75]} zIndex={-1} alignSelf={"center"}>
@@ -107,6 +125,7 @@ const Home = () => {
                 aspectRatio: "1762/1403",
               }}
               alignSelf={"center"}
+              className={HERO_CLASS}
             >
               <chakra.img
                 src={"images/Goldy.webp"}
