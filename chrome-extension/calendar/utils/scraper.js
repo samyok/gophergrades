@@ -370,14 +370,35 @@ const scraperSecondPass = (weeks, coursesInfo) => {
   return additionalMeetings;
 };
 
+// The part of the year every session of a term falls in, as [month, day] of its first and last day,
+// by the last digit of the term code. (Spring is `3`, summer `5` and fall `9`.)
+const TERM_SEASONS = {
+  3: [[1, 10], [5, 20]],
+  5: [[5, 10], [8, 31]],
+  9: [[8, 25], [12, 24]],
+};
+
+/**
+ * The dates between which a term's classes can meet. Sessions of one term can be weeks apart
+ * (e.g. the May session and the second half of summer), so its classes do not always lead to each other
+ * @param {string} term // format `1yys`, e.g. "1275" is summer (`5`) of 2027
+ * @returns {Array<Date>} [firstDay, lastDay], or [] for a term code of another form
+ */
+const termDateRange = (term) => {
+  const season = TERM_SEASONS[term.slice(3)];
+  if (!/^\d{4}$/.test(term) || !season) return [];
+  const year = 1900 + Number(term.slice(0, 3));
+  return season.map(([month, day]) => new Date(Date.UTC(year, month - 1, day)));
+};
+
 // BEGIN ZONE OF EXTRA JANK
 
 // Scraping up all meeting times, including catching when classes are canceled for holidays
 // General game plan:
 // 1. pick a sample week, then grab all the course numbers in it
 // 2. Then get the general course info for each of those course numbers, store it somewhere
-// 3. Then scrape every week those courses span, plus a week either side. A course found there that is new
-//    (one that does not meet in the sample week, e.g. a half-semester course) goes back through 2 and 3
+// 3. Then scrape every week of the term, and every week those courses span plus a week either side. A course
+//    found there that is new (one that does not meet in the sample week, e.g. a half-semester course) goes back through 2 and 3
 // 4. Finally compare every week with the courses to find when a class should appear but it doesn't
 
 /**
@@ -439,6 +460,10 @@ const scrapeASemester = async (sampleDateString = "today") => {
       Math.max(...coursesInfo.map((course) => course.dateRange[1]))
     );
     endDate.setUTCDate(endDate.getUTCDate() + 7);
+    // and the whole term, for a course that is weeks away from every other one
+    const [termStart = startDate, termEnd = endDate] = termDateRange(term);
+    if (termStart < startDate) startDate.setTime(termStart.getTime());
+    if (termEnd > endDate) endDate.setTime(termEnd.getTime());
 
     // `date` is the sunday of the week of interest. step size is one week
     const newWeeksPromises = [];

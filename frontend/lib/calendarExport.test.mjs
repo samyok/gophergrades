@@ -50,7 +50,12 @@ const detailsElement = (detailLines) => ({
 // The parts of a MyU `.myu_calendar-class` element that the scraper reads.
 const meetingElement = (
   detailLines,
-  { courseNum = "12345", name = "CSCI 8970", fullDate = "20250908" } = {}
+  {
+    courseNum = "12345",
+    name = "CSCI 8970",
+    fullDate = "20250908",
+    term = "1259",
+  } = {}
 ) => {
   const children = {
     ".myu_calendar-class-details": detailsElement(detailLines),
@@ -58,7 +63,7 @@ const meetingElement = (
     ".myu_calendar-class-name-color-referencer": { innerText: name },
   };
   const attributes = {
-    "data-strm": "1259",
+    "data-strm": term,
     "data-class-nbr": courseNum,
     "data-fulldate": fullDate,
   };
@@ -205,8 +210,8 @@ test("the first class repeats until its own last day, not a week later", async (
 
 test("scraping and exporting a schedule creates no global variables", async () => {
   // One course listed for Wednesdays whose only scraped meeting is a Monday:
-  // each of the four scraped weeks has an additional meeting, and the one
-  // Wednesday within the course's dates is excluded.
+  // each of the 18 scraped weeks of the fall term has an additional meeting,
+  // and the one Wednesday within the course's dates is excluded.
   const cells = {
     "Days and Times": "---W--- 09:05 AM - 09:55 AM",
     "Meeting Dates": "09/08/2025 - 09/15/2025",
@@ -245,7 +250,7 @@ test("scraping and exporting a schedule creates no global variables", async () =
   );
 
   const [excludedDates, additionalMeetings] = exported;
-  assert.deepEqual([excludedDates, additionalMeetings], [1, 4]);
+  assert.deepEqual([excludedDates, additionalMeetings], [1, 18]);
   assert.deepEqual(Object.keys(context), globalsBefore);
 });
 
@@ -567,6 +572,46 @@ test("two half-semester classes with no week in common both export", async () =>
     await exportSchedule([FIRST_HALF, SECOND_HALF], "2025-11-03"),
     halves
   );
+});
+
+// A summer schedule with five weeks between its two classes: the May session
+// and the second half of the summer session belong to one term.
+const MAY_SESSION = {
+  term: "1275",
+  courseNum: "81007",
+  name: "PE 1007",
+  days: [1, 2, 3, 4, 5],
+  daysAndTimes: "-MTWThF- 09:05 AM - 11:00 AM",
+  weekTime: "09:05 - 11:00 AM",
+  dates: ["05/17/2027", "06/04/2027"],
+};
+const SECOND_HALF_OF_SUMMER = {
+  term: "1275",
+  courseNum: "81271",
+  name: "MATH 1271",
+  days: [1, 2, 3, 4],
+  daysAndTimes: "-MTWTh-- 01:25 PM - 03:20 PM",
+  weekTime: "01:25 - 03:20 PM",
+  dates: ["07/06/2027", "07/29/2027"],
+};
+
+test("classes of one term with weeks of no meetings between them both export", async () => {
+  const bothSessions = {
+    recurring: {
+      "PE 1007": [
+        "20270517T090500",
+        "FREQ=WEEKLY;WKST=SU;UNTIL=20270604T235900;BYDAY=MO,TU,WE,TH,FR",
+      ],
+      "MATH 1271": [
+        "20270706T132500",
+        "FREQ=WEEKLY;WKST=SU;UNTIL=20270729T235900;BYDAY=MO,TU,WE,TH",
+      ],
+    },
+    oneOffEvents: 0,
+  };
+  const schedule = [MAY_SESSION, SECOND_HALF_OF_SUMMER];
+  assert.deepEqual(await exportSchedule(schedule, "2027-05-24"), bothSessions);
+  assert.deepEqual(await exportSchedule(schedule, "2027-07-12"), bothSessions);
 });
 
 // MyU writes the days as one letter each, except "Th" and, by the scraper's
