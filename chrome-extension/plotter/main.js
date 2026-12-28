@@ -128,15 +128,11 @@ function toggleMap() {
   plotterPresented = !plotterPresented
   const plotter = document.querySelector("#gg-plotter")
   // const map = document.querySelector("#gg-plotter-map")
-  const button = document.querySelector("div#rightside div.btn-group")
-      .children[2].children[0]
-  if (plotterPresented) {
-    plotter.style.display = "block";
-    button.className = "btn btn-default active"
-  } else {
-    plotter.style.display = "none";
-    button.className = "btn btn-default"
-  }
+  plotter.style.display = plotterPresented ? "block" : "none"
+  // the page shows one of its two button bars, depending on the window width
+  document.querySelectorAll("#gg-map-btn-btn").forEach(button => {
+    button.classList.toggle("active", plotterPresented)
+  })
 
   //todo: consider map an option like the schedule and agenda?
   // as in: replace the agenda/schedule when the map button is pressed
