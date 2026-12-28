@@ -7,8 +7,12 @@
  */
 const SEARCH_LINK_ATTRIBUTE = "data-search-link";
 
+export const HERO_IMAGE = "/images/Goldy.webp";
+
 // Mirrors useSearch: the first `q` of the home page, unless it is blank.
-export const searchLinkScript = `if(location.pathname==="/"&&(new URLSearchParams(location.search).get("q")||"").trim())document.documentElement.setAttribute("${SEARCH_LINK_ATTRIBUTE}","")`;
+// The hero image is lazy so that a search link never downloads it; the plain
+// home page preloads it here, as early as the browser found it in the HTML.
+export const searchLinkScript = `if(location.pathname==="/"){if((new URLSearchParams(location.search).get("q")||"").trim())document.documentElement.setAttribute("${SEARCH_LINK_ATTRIBUTE}","");else{var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";l.href="${HERO_IMAGE}";document.head.appendChild(l)}}`;
 
 export const HERO_CLASS = "home-hero";
 

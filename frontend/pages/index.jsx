@@ -15,7 +15,7 @@ import SearchBar from "../components/Search/SearchBar";
 import SearchResults from "../components/Search/SearchResults";
 import { useSearch } from "../components/Search/useSearch";
 import { searchDurations } from "../lib/config";
-import { HERO_CLASS, showHero } from "../lib/searchLinkHero.mjs";
+import { HERO_CLASS, HERO_IMAGE, showHero } from "../lib/searchLinkHero.mjs";
 
 const ChromeExtensionBanner = dynamic(
   import("../components/ChromeExtensionBanner"),
@@ -77,8 +77,9 @@ const Home = () => {
               className={HERO_CLASS}
             >
               <chakra.img
-                src={"images/Goldy.webp"}
+                src={HERO_IMAGE}
                 alt={""}
+                loading={"lazy"}
                 style={{
                   aspectRatio: "1762/1403",
                 }}
