@@ -90,11 +90,16 @@ const iframePortalTemplate = (iframeId, courseName) => `
 </div>
 `;
 
-const appendPortal = (iframeId, target, courseName) => {
+// the card of a class on a built schedule: the one already there, or a new one
+// placed after `previous`, the card of the class above it in the schedule
+const placePortal = (iframeId, target, courseName, previous) => {
   const alreadyExists = document.querySelector(`#${iframeId}`);
   if (alreadyExists) return alreadyExists;
   const portal = htmlToElement(iframePortalTemplate(iframeId, courseName));
-  target.append(portal);
+  const first = target.querySelector(".gopher-grades-portal");
+  if (previous) previous.after(portal);
+  else if (first) first.before(portal);
+  else target.append(portal);
   return portal;
 };
 
@@ -156,22 +161,29 @@ const loadCourseInfo = (courseInfo) => {
   });
 };
 
-// if we're on a built schedule, load the schedule
-const loadCourseSchedule = (courseSchedule) => {
+// if we're on a built schedule, show one card per class in it, in its order
+const loadCourseSchedule = () => {
   const courses = Array.from(
     document.querySelectorAll("#schedule-courses tr:has(h4)")
   ).map((tr) => ({
     courseId: tr.innerText.trim().split(":")[0]?.replaceAll(" ", ""),
     courseName: tr.innerText.trim(),
   }));
+  const iframeTarget = document.querySelector("#app-main .col-xs-12");
 
-  for (let i = 0; i < courses.length; i++) {
-    const { courseId, courseName } = courses[i];
-    const iframeTarget = document.querySelector("#app-main .col-xs-12");
-    const portal = appendPortal(courseId, iframeTarget, courseName);
-    const url = `${BASE_URL}/class/${courseId}?static=all`;
-    appendFrame(url, portal);
-  }
+  // Next and Previous swap the schedule in place, so the cards of the last
+  // one are still here: drop those of classes this one does not have
+  const courseIds = courses.map(({ courseId }) => courseId);
+  iframeTarget.querySelectorAll(".gopher-grades-portal").forEach((portal) => {
+    if (!courseIds.includes(portal.id)) portal.remove();
+  });
+
+  let previous;
+  courses.forEach(({ courseId, courseName }) => {
+    const portal = placePortal(courseId, iframeTarget, courseName, previous);
+    appendFrame(`${BASE_URL}/class/${courseId}?static=all`, portal);
+    previous = portal;
+  });
 };
 
 // whether the option to load the graphs inline is on; undefined until it is known
@@ -190,7 +202,7 @@ const onAppChange = () => {
   // determine which page we're on and load the appropriate data.
   if (courseList) loadCourses(courseList);
   else if (courseInfo) loadCourseInfo(courseInfo);
-  else if (courseSchedule) loadCourseSchedule(courseSchedule);
+  else if (courseSchedule) loadCourseSchedule();
 };
 
 const applySettings = (settings) => {
