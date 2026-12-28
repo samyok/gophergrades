@@ -136,7 +136,7 @@ const element = (parent, ...selectors) => {
 // Runs the map content script on a stub Schedule Builder page showing a built
 // schedule. `change` reports one page change to the script and says how many
 // times the map was updated for it; while `network.down`, loading the sections
-// fails.
+// fails. The script reads the time from `clock`.
 const openSchedule = async () => {
   const html = element(null, "html");
   const main = element(html);
@@ -163,6 +163,7 @@ const openSchedule = async () => {
   };
   const all = Object.values(elements);
   const network = { down: false };
+  const clock = { now: 0 };
   let updates = 0;
   let pageChanged;
   const context = vm.createContext({
@@ -176,6 +177,7 @@ const openSchedule = async () => {
     // main.js takes these from sidebar/sidebar.js and the plotter scripts
     htmlToElement: () => plotter,
     log: () => {},
+    Date: { now: () => clock.now },
     getTermStrm: () => SPRING_2027,
     getCampus: () => twinCities,
     SBAPI: {
@@ -213,6 +215,7 @@ const openSchedule = async () => {
   };
   return {
     network,
+    clock,
     pressMap: () => updatesDuring(() => context.toggleMap()),
     change: (type, name) =>
       updatesDuring(() => pageChanged([{ type, target: elements[name] }])),
@@ -252,15 +255,22 @@ test("the map is not redrawn for the rest of the page", async () => {
   assert.equal(await change("childList", "plotter"), 0);
 });
 
-test("after a failed load the next page change of any kind tries again", async () => {
-  const { pressMap, change, network } = await openSchedule();
+test("after a failed load any page change tries again, once per cool-down", async () => {
+  const { pressMap, change, network, clock } = await openSchedule();
   await pressMap();
 
   network.down = true;
   assert.equal(await change("childList", "sectionList"), 1);
+  assert.equal(await change("attributes", "header"), 0);
+  clock.now += 5000;
   assert.equal(await change("attributes", "header"), 1);
+  assert.equal(await change("attributes", "header"), 0);
+  // a new schedule does not wait
+  assert.equal(await change("childList", "sectionList"), 1);
 
   network.down = false;
+  clock.now += 5000;
   assert.equal(await change("attributes", "header"), 1);
+  clock.now += 5000;
   assert.equal(await change("attributes", "header"), 0);
 });
