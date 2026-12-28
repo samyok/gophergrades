@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Box,
   chakra,
@@ -6,6 +6,7 @@ import {
   Flex,
   Heading,
   Text,
+  useSafeLayoutEffect,
   VStack,
 } from "@chakra-ui/react";
 import dynamic from "next/dynamic";
@@ -31,6 +32,14 @@ const Home = () => {
 
   const showPage = rawShowPage && !search;
 
+  // A search link keeps its hero out of the first paint (see searchLinkHero)
+  // until the page has collapsed it. A hero that reopens before that must be
+  // back in the layout before its height is measured for the animation.
+  const collapsing = useRef(false);
+  useSafeLayoutEffect(() => {
+    if (!showPage) collapsing.current = true;
+    else if (collapsing.current) showHero();
+  }, [showPage]);
   // also when leaving for another page before the hero has collapsed
   useEffect(() => showHero, []);
 
@@ -51,8 +60,6 @@ const Home = () => {
             in={showPage}
             startingHeight={0.01}
             animateOpacity
-            // A search link keeps its hero out of the first paint (see
-            // searchLinkHero); once this has collapsed it, the page owns it.
             onAnimationComplete={showHero}
             transition={{
               exit: { duration: searchDurations.exit },
