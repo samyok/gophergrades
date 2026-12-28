@@ -21,6 +21,8 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toClassTitleStart,
+  toJoinedClassTitleStart,
   toClassCodeWords,
   toClassWords,
   toDistinctWords,
@@ -309,6 +311,7 @@ export const getSearch = async (search) => {
   const classSearch = withoutRepeatedWord(search);
   const classPlainSearch = toPlainText(classSearch);
   const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
+  const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
   const classes = await promisedQuery(CLASS_SEARCH_SQL, {
     $search: toContainsPattern(withoutSpaces(classPlainSearch)),
     $escape: LIKE_ESCAPE,
@@ -317,6 +320,13 @@ export const getSearch = async (search) => {
     ),
     $class_typed: classTyped,
     $class_search: toContainsPattern(classTyped),
+    $title_start_search: toContainsPattern(
+      ` ${toClassTitleStart(classPlainSearch)}`
+    ),
+    $joined_title_start_search:
+      joinedTitleStart === null
+        ? null
+        : toContainsPattern(` ${joinedTitleStart}`),
     $word_searches: JSON.stringify(
       toClassWords(classPlainSearch).map(toContainsPattern)
     ),
