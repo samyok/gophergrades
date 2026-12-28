@@ -55,7 +55,8 @@ function DrawWhenVisible({ id, placeholder, likelyHeight, children }) {
   const ref = useRef(null);
   const hadFocus = useRef(false);
   // "unplaced" until the card is on the page and knows how far away it is.
-  const [stage, setStage] = useState("unplaced");
+  // A card with no placeholder has nothing to show meanwhile: it is drawn.
+  const [stage, setStage] = useState(placeholder ? "unplaced" : "drawn");
   const [drawnHeight] = useState(() => drawnHeightOf(id));
   const isDrawn = stage === "drawn";
 
@@ -265,6 +266,7 @@ export default function HydrateWhenVisible({
 }) {
   // Only a card in the page the server sent has HTML to keep.
   const isAddedLater = useSyncExternalStore(
+ * Without a `placeholder` it is drawn in full at once.
     subscribeToNothing,
     () => true,
     () => false

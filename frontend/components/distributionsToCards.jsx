@@ -308,15 +308,20 @@ const CardPlaceholder = ({ dist }) => (
 const LIKELY_CARD_HEIGHT = { desktop: 111, mobile: 190 };
 
 // ShowMore reads `dist` from these to draw the ones it keeps compact.
-const ListCard = ({ id, dist, isMobile }) => (
-  <HydrateWhenVisible
-    id={id}
-    placeholder={<CardPlaceholder dist={dist} />}
-    likelyHeight={LIKELY_CARD_HEIGHT[isMobile ? "mobile" : "desktop"]}
-  >
-    <SingleDistribution dist={dist} isMobile={isMobile} />
-  </HydrateWhenVisible>
-);
+const ListCard = ({ id, dist, isMobile }) => {
+  // The link is what keeps a placeholder reachable by keyboard, so a card
+  // that is not a link gets none.
+  const isLink = Boolean(dist.href) && !disabledPages.includes(dist.href);
+  return (
+    <HydrateWhenVisible
+      id={id}
+      placeholder={isLink ? <CardPlaceholder dist={dist} /> : undefined}
+      likelyHeight={LIKELY_CARD_HEIGHT[isMobile ? "mobile" : "desktop"]}
+    >
+      <SingleDistribution dist={dist} isMobile={isMobile} />
+    </HydrateWhenVisible>
+  );
+};
 
 export const distributionsToCards = (
   array,
