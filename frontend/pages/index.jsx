@@ -84,9 +84,11 @@ const Home = () => {
               className={HERO_CLASS}
             >
               <chakra.img
+                // before `src`: React sets them in order, and an image
+                // created in the browser is requested as its `src` is set
+                loading={"lazy"}
                 src={HERO_IMAGE}
                 alt={""}
-                loading={"lazy"}
                 style={{
                   aspectRatio: "1762/1403",
                 }}

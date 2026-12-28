@@ -5,6 +5,8 @@
  * `searchLinkStyles` keeps the hero out of a marked page, and the home page
  * calls `showHero` once it has collapsed the hero itself.
  */
+import { isBlankSearch } from "./blankSearch.mjs";
+
 const SEARCH_LINK_ATTRIBUTE = "data-search-link";
 
 export const HERO_IMAGE = "/images/Goldy.webp";
@@ -32,9 +34,10 @@ export const showHero = () =>
 
 /**
  * Arriving from another page skips `searchLinkScript`, so the home page asks
- * for the hero image as it mounts, as early as an image that is not lazy.
+ * for the hero image as it mounts, as early as an image that is not lazy,
+ * unless it arrives on a search, which hides the hero.
  */
 export const preloadHero = () => {
-  if (!document.documentElement.hasAttribute(SEARCH_LINK_ATTRIBUTE))
-    new Image().src = HERO_IMAGE;
+  const search = new URLSearchParams(window.location.search).get("q") ?? "";
+  if (isBlankSearch(search)) new Image().src = HERO_IMAGE;
 };

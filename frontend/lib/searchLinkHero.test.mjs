@@ -62,28 +62,27 @@ test("only a home page that shows its hero preloads the hero image", () => {
   assert.deepEqual(load("/class/CSCI1133").headLinks, []);
 });
 
-test("arriving from another page requests the hero image unless a search link hid the hero", (t) => {
+test("arriving from another page requests the hero image unless it arrives on a search", (t) => {
   const requested = [];
-  const page = (searchLink) => {
-    globalThis.document = {
-      documentElement: { hasAttribute: () => searchLink },
-    };
-    globalThis.Image = class {
-      set src(url) {
+  globalThis.Image = function Image() {
+    Object.defineProperty(this, "src", {
+      set: (url) => {
         requested.push(url);
-      }
-    };
+      },
+    });
   };
   t.after(() => {
-    delete globalThis.document;
+    delete globalThis.window;
     delete globalThis.Image;
   });
+  const arrive = (search) => {
+    requested.length = 0;
+    globalThis.window = { location: { search } };
+    preloadHero();
+    return [...requested];
+  };
 
-  page(true);
-  preloadHero();
-  assert.deepEqual(requested, []);
-
-  page(false);
-  preloadHero();
-  assert.deepEqual(requested, [HERO_IMAGE]);
+  assert.deepEqual(arrive(""), [HERO_IMAGE]);
+  assert.deepEqual(arrive("?q=%20"), [HERO_IMAGE]);
+  assert.deepEqual(arrive("?q=csci"), []);
 });
