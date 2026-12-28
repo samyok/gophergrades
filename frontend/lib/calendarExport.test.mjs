@@ -113,7 +113,7 @@ test("a meeting with no type line still exports, without a type", async () => {
   assert.equal(await scrapedMeetingType(detailLinesFor("").slice(1)), "");
 });
 
-test("a one-off meeting exports \"&\", \"<\" and \">\" as plain text", async () => {
+test('a one-off meeting exports "&", "<" and ">" as plain text', async () => {
   const { meeting, context } = await scrapeMeeting([
     "Lab & Field <Exam>",
     "06:00 - 08:00 PM",

@@ -516,7 +516,7 @@ test("exams on a single date reach Google Calendar as they do the .ics file", as
   assert.match(cards[0], /06:00 PM - 08:00 PM on Thu, Apr 1 in /);
 });
 
-test("class text with \"&\" and markup is shown and sent as text, not HTML", async () => {
+test('class text with "&" and markup is shown and sent as text, not HTML', async () => {
   const events = [];
   const cards = [];
   await importClasses({
