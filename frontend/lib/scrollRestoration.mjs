@@ -90,7 +90,11 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
     stopApplying();
     if (poppedKey === null) save();
   };
-  const onRouteChangeComplete = () => {
+  // Next still renders a page the reader left before it rendered (Back right
+  // after a click), and reports it complete: it is not the page of the
+  // current entry, whose address Next keeps in the entry.
+  const onRouteChangeComplete = (url) => {
+    if (url !== win.history.state?.as) return;
     shownKey = entryKey();
     const position =
       poppedKey !== null && poppedKey === shownKey && saved(shownKey);

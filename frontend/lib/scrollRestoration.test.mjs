@@ -3,13 +3,14 @@ import { EventEmitter } from "node:events";
 import { test } from "node:test";
 import { restoreScrollOnHistoryNavigation } from "./scrollRestoration.mjs";
 
-// A browser tab on a Next page: a history of keyed entries, and a router that
-// scrolls to the top once the page of an entry has rendered, as Next does.
+// A browser tab on a Next page: a history of keyed entries, each holding the
+// address Next stored for it, and a router that scrolls to the top once the
+// page of an entry has rendered, as Next does.
 // The page on screen is `shownHeight` tall and cannot be scrolled past that.
 // As in a browser, a scroll event follows the scroll that caused it, after the
 // resize observers have run.
 const openTab = () => {
-  const entries = [{ key: "entry0", height: 14000 }];
+  const entries = [{ key: "entry0", as: "/page0", height: 14000 }];
   const stored = new Map();
   const win = new EventEmitter();
   const resizeObservers = new Set();
@@ -26,7 +27,7 @@ const openTab = () => {
     removeEventListener: win.off,
     history: {
       get state() {
-        return { key: entries[index].key };
+        return { key: entries[index].key, as: entries[index].as };
       },
     },
     sessionStorage: {
@@ -56,10 +57,12 @@ const openTab = () => {
   });
   const routerEvents = new EventEmitter();
   // `height` is what the page renders with before anything it loads arrives.
-  const render = (height = entries[index].height) => {
-    resize(height);
+  // `entry` is the page being rendered, which is not the current one when the
+  // reader has moved on before it rendered.
+  const render = (height, entry = entries[index]) => {
+    resize(height ?? entry.height);
     win.scrollTo(0, 0);
-    routerEvents.emit("routeChangeComplete");
+    routerEvents.emit("routeChangeComplete", entry.as);
     win.emit("scroll");
   };
   const stop = restoreScrollOnHistoryNavigation(win, routerEvents);
@@ -77,14 +80,21 @@ const openTab = () => {
     click() {
       routerEvents.emit("routeChangeStart");
     },
-    follow(height) {
+    // A link is followed as far as its history entry: its page has not
+    // rendered yet. Returns the function that renders it.
+    push(height) {
       this.click();
-      entries.splice(index + 1, Infinity, {
+      const entry = {
         key: `entry${entries.length}`,
+        as: `/page${entries.length}`,
         height,
-      });
+      };
+      entries.splice(index + 1, Infinity, entry);
       index += 1;
-      render();
+      return () => render(undefined, entry);
+    },
+    follow(height) {
+      this.push(height)();
     },
     // The entry changes and the browser restores against the page on screen.
     pop(delta) {
@@ -175,6 +185,30 @@ test("Back pressed twice before a page renders keeps the first position", () => 
   assert.equal(tab.win.scrollY, 1200);
   tab.traverse(1);
   tab.traverse(1);
+
+  assert.equal(tab.win.scrollY, 0);
+});
+
+test("Back pressed before the followed page renders returns to the position", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  const renderFollowed = tab.push(2000);
+
+  tab.pop(-1);
+  // Next still renders the page that was left, then the one gone back to.
+  renderFollowed();
+  tab.render();
+
+  assert.equal(tab.win.scrollY, 3000);
+});
+
+test("a page left before it rendered is not given the position of another", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  const renderFollowed = tab.push(5000);
+
+  tab.pop(-1);
+  renderFollowed();
 
   assert.equal(tab.win.scrollY, 0);
 });
