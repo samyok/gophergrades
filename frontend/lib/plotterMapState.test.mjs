@@ -193,6 +193,28 @@ test("a day with a single class shows no distance", async () => {
   assert.equal(map.distance, "");
 });
 
+test("a day with every class in one building shows no distance", async () => {
+  const { show } = openMap();
+  await show(allWithRooms);
+  const map = await show([
+    [501, "Walter Library"],
+    [502, "Walter Library"],
+  ]);
+  assert.equal(map.circles, 2);
+  assert.equal(map.distance, "");
+  assert.equal(map.linkShown, true);
+});
+
+test("leaving a building and coming back to it still shows the walk", async () => {
+  const { show } = openMap();
+  const map = await show([
+    [601, "Walter Library"],
+    [602, "Ford Hall"],
+    [603, "Walter Library"],
+  ]);
+  assert.match(map.distance, /^Distance: >0\.\d+ miles$/);
+});
+
 test("a day with no classes does not offer Google Maps, a day with one does", async () => {
   const { show } = openMap();
   assert.equal((await show(allWithRooms)).linkShown, true);
