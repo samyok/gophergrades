@@ -267,3 +267,11 @@ test("nothing is restored once stopped", () => {
 
   assert.equal(tab.win.scrollY, 0);
 });
+
+test("page loads are left to the browser: Next's own scroll restoration is off", async () => {
+  const { default: nextConfig } = await import("../next.config.js");
+  // That option sets history.scrollRestoration to "manual", which stops the
+  // browser restoring the position on a reload or a return from another site,
+  // and Next itself only restores on Back and Forward within the site.
+  assert.notEqual(nextConfig.experimental?.scrollRestoration, true);
+});
