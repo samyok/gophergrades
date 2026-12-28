@@ -100,6 +100,8 @@ const openSchedule = async () => {
         if (selector === "#gg-map-btn") return mapButtons()[0];
         if (selector === "div#rightside div.btn-group") return wide;
         if (selector.startsWith("#button-bar >")) return narrow;
+        // nothing to draw on: these tests are about the buttons
+        if (selector === "#gg-plotter-map") return null;
         // the day buttons inside the map
         return element();
       },

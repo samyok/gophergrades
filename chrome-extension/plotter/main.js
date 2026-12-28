@@ -34,13 +34,9 @@ async function onChange(mutations) {
   // update button only when necessary
   // (changes to DOM structure, e.g. button is removed)
   let doUpdateButton = mutations.find(m => m.type === "childList")
-  //update map when DOM changes or attributes change
-  // (for color hover """"feature"""")
-  let doUpdateMap =
-      doUpdateButton || mutations.find(m => m.type === "attributes");
 
   if (doUpdateButton) updateButton();
-  if (doUpdateMap && plotterPresented) await updateMap();
+  if (plotterPresented && mutations.some(changesMap)) await updateMap();
 
   mutations.forEach(mutation => {
     switch (mutation.type) {
@@ -56,6 +52,21 @@ async function onChange(mutations) {
         break;
     }
   })
+}
+
+/**
+ * tells whether a page change can alter what the map draws: the section list
+ * (whose cells also carry the class colors and the hover highlight), the term
+ * in the breadcrumbs, the campus on the root element, or the canvas itself
+ *
+ * @param mutation{MutationRecord}
+ * @returns {boolean}
+ */
+function changesMap({type, target}) {
+  if (type === "attributes") return target.matches("html, #schedule-courses td")
+
+  return Array.from(document.querySelectorAll("#schedule-courses, .app-crumbs, #gg-plotter-map"))
+      .some(node => node.contains(target) || target.contains(node))
 }
 
 /**
@@ -134,6 +145,7 @@ function toggleMap() {
     button.classList.toggle("active", plotterPresented)
     button.setAttribute("aria-pressed", plotterPresented)
   })
+  if (plotterPresented) updateMap()
 
   //todo: consider map an option like the schedule and agenda?
   // as in: replace the agenda/schedule when the map button is pressed

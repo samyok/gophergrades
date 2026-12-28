@@ -1,0 +1,214 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import vm from "node:vm";
+import { readExtensionScript } from "./extensionScript.mjs";
+import { loadPlotter, twinCities } from "./plotterPage.mjs";
+
+const SPRING_2027 = 1273;
+
+const settled = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+
+// The Schedule Builder API on a network where a request waits for `answer` or
+// `fail`. `requests` are the section numbers each request made asks for.
+const openApi = () => {
+  const requests = [];
+  let waiting = [];
+  const context = loadPlotter({
+    fetch: (url) =>
+      new Promise((resolve, reject) => {
+        const nbrs = new URL(url).searchParams.get("class_nbrs");
+        requests.push(nbrs);
+        const sections = nbrs
+          .split(",")
+          .map((id) => ({ id: Number(id), meetings: [] }));
+        waiting.push({
+          answer: () => resolve({ json: async () => sections }),
+          fail: () => reject(new Error("Failed to fetch")),
+        });
+      }),
+  });
+  const api = vm.runInContext("SBAPI", context);
+  const settle = (how) => {
+    waiting.forEach((request) => request[how]());
+    waiting = [];
+  };
+  return {
+    requests,
+    load: async (...nbrs) => {
+      const sections = await api.fetchSectionInformation(
+        nbrs,
+        SPRING_2027,
+        twinCities
+      );
+      return Array.from(sections, ({ id }) => id);
+    },
+    answer: () => settle("answer"),
+    fail: () => settle("fail"),
+  };
+};
+
+test("map updates that overlap share one request for a schedule's sections", async () => {
+  const { load, answer, requests } = openApi();
+  const updates = [load(101, 102), load(101, 102), load(101, 102)];
+  answer();
+
+  assert.deepEqual(await Promise.all(updates), [
+    [101, 102],
+    [101, 102],
+    [101, 102],
+  ]);
+  assert.deepEqual(await load(101, 102), [101, 102]);
+  assert.deepEqual(requests, ["101,102"]);
+});
+
+test("another schedule does not wait for the previous one's request", async () => {
+  const { load, answer, requests } = openApi();
+  const updates = [load(101, 102), load(101, 103)];
+  answer();
+
+  assert.deepEqual(await Promise.all(updates), [
+    [101, 102],
+    [101, 103],
+  ]);
+  assert.deepEqual(requests, ["101,102", "101,103"]);
+});
+
+test("sections whose shared request failed are asked for again", async () => {
+  const { load, answer, fail, requests } = openApi();
+  const updates = [load(101), load(101)];
+  fail();
+  const results = await Promise.allSettled(updates);
+  assert.deepEqual(
+    results.map(({ status }) => status),
+    ["rejected", "rejected"]
+  );
+
+  const retry = load(101);
+  answer();
+  assert.deepEqual(await retry, [101]);
+  assert.deepEqual(requests, ["101", "101"]);
+});
+
+// A page element with the parts of the DOM the script looks at: its ancestors
+// and the selectors that find it.
+const element = (parent, ...selectors) => {
+  const node = {
+    parent,
+    style: {},
+    children: [],
+    classList: { toggle: () => {} },
+    setAttribute: () => {},
+    insertBefore: () => {},
+    contains: (other) =>
+      other === node || Boolean(other?.parent && node.contains(other.parent)),
+    is: (selector) => selectors.includes(selector),
+    matches: (list) => list.split(", ").some(node.is),
+  };
+  return node;
+};
+
+// Runs the map content script on a stub Schedule Builder page showing a built
+// schedule. `change` reports one page change to the script and says how many
+// times the map was updated for it.
+const openSchedule = async () => {
+  const html = element(null, "html");
+  const main = element(html);
+  const crumbs = element(html, ".app-crumbs");
+  const sectionList = element(main, "#schedule-courses");
+  const cell = element(sectionList, "#schedule-courses td");
+  const rightside = element(main, "#rightside");
+  const plotter = element(rightside, "#gg-plotter");
+  const elements = {
+    html,
+    main,
+    crumbs,
+    term: element(crumbs),
+    header: element(html),
+    sectionList,
+    cell,
+    preferred: element(cell),
+    unscheduled: element(main),
+    rightside,
+    calendar: element(rightside, "#schedule-main"),
+    plotter,
+    canvas: element(plotter, "#gg-plotter-map"),
+    mapButton: element(rightside, "#gg-map-btn-btn", "#gg-map-btn"),
+  };
+  const all = Object.values(elements);
+  let pageChanged;
+  const context = vm.createContext({
+    chrome: {
+      runtime: { getURL: (path) => path },
+      storage: {
+        sync: { get: async () => ({ settings: undefined }) },
+        onChanged: { addListener: () => {} },
+      },
+    },
+    // main.js takes these from sidebar/sidebar.js and plotter/util.js
+    htmlToElement: () => plotter,
+    log: () => {},
+    document: {
+      body: { appendChild: () => {} },
+      querySelector: (selector) =>
+        all.find((node) => node.is(selector)) ?? element(plotter),
+      querySelectorAll: (list) => all.filter((node) => node.matches(list)),
+    },
+    MutationObserver: function MutationObserver(callback) {
+      pageChanged = callback;
+      this.observe = () => {};
+    },
+  });
+  vm.runInContext(readExtensionScript("plotter/main.js"), context);
+  await settled();
+
+  let updates = 0;
+  context.updateMap = async () => {
+    updates += 1;
+  };
+  const updatesDuring = async (action) => {
+    updates = 0;
+    await action();
+    return updates;
+  };
+  return {
+    pressMap: () => updatesDuring(() => context.toggleMap()),
+    change: (type, name) =>
+      updatesDuring(() => pageChanged([{ type, target: elements[name] }])),
+  };
+};
+
+test("opening the map draws it once, closing it does not", async () => {
+  const { pressMap, change } = await openSchedule();
+  assert.equal(await pressMap(), 1);
+  assert.equal(await change("attributes", "mapButton"), 0);
+  assert.equal(await pressMap(), 0);
+  assert.equal(await change("childList", "sectionList"), 0);
+});
+
+test("the map is redrawn when what it draws changes", async () => {
+  const { pressMap, change } = await openSchedule();
+  await pressMap();
+  // the next schedule, a view switch, the row highlight, the term, the campus
+  assert.equal(await change("childList", "sectionList"), 1);
+  assert.equal(await change("childList", "cell"), 1);
+  assert.equal(await change("childList", "main"), 1);
+  assert.equal(await change("childList", "rightside"), 1);
+  assert.equal(await change("attributes", "cell"), 1);
+  assert.equal(await change("childList", "term"), 1);
+  assert.equal(await change("attributes", "html"), 1);
+});
+
+test("the map is not redrawn for the rest of the page", async () => {
+  const { pressMap, change } = await openSchedule();
+  await pressMap();
+  // scrolling, a Preferred dropdown, the unscheduled list, the calendar
+  assert.equal(await change("attributes", "header"), 0);
+  assert.equal(await change("attributes", "preferred"), 0);
+  assert.equal(await change("childList", "unscheduled"), 0);
+  assert.equal(await change("childList", "calendar"), 0);
+  assert.equal(await change("attributes", "calendar"), 0);
+  assert.equal(await change("childList", "plotter"), 0);
+});

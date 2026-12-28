@@ -18,6 +18,14 @@ class SBAPI {
   static #cache = new Map()
 
   /**
+   * requests still waiting for their response, by URL, so that map updates in
+   * quick succession share one instead of each sending their own
+   *
+   * @type {Map<string, Promise<Object[]>>}
+   */
+  static #pending = new Map()
+
+  /**
    * @param sections{int[]} section numbers
    * @param semesterStrm{int} strm number for user's current semester
    * @param campus{string} code of the campus the schedule is for
@@ -31,14 +39,19 @@ class SBAPI {
     if (fetchSections.length !== 0) {
       let requestNbrs = fetchSections.join("%2C")
       //todo there's a proper way to form api requests using js objects
-      const data = await fetch("https://schedulebuilder.umn.edu/api.php" +
+      const url = "https://schedulebuilder.umn.edu/api.php" +
           "?type=sections" +
           "&institution=" + institution +
           "&campus=" + campus +
           // todo use the right term/semester
           "&term=" + semesterStrm +
-          "&class_nbrs=" + requestNbrs)
-          .then((response) => response.json())
+          "&class_nbrs=" + requestNbrs
+      if (!SBAPI.#pending.has(url)) {
+        SBAPI.#pending.set(url, fetch(url)
+            .then((response) => response.json())
+            .finally(() => SBAPI.#pending.delete(url)))
+      }
+      const data = await SBAPI.#pending.get(url)
 
       //add fetchSections to cache
       //a class number the API does not know comes back as an invalid row with no id
