@@ -3,18 +3,13 @@ import { Alert, Badge, HStack, Text, VStack } from "@chakra-ui/react";
 import { AiOutlineChrome } from "react-icons/ai";
 import { BsBrowserEdge, BsBrowserFirefox } from "react-icons/bs";
 import {
-  detectExtensionBrowser,
-  TOUCH_ONLY_QUERY,
+  EXTENSION_BROWSERS,
+  extensionBannerDisplay,
 } from "../lib/extensionBrowser.mjs";
 
 const voidFunc = () => {};
-const ChromeExtensionBanner = ({ setShowAlert = voidFunc }) => {
-  if (typeof window === "undefined") return null;
-  const browser = detectExtensionBrowser(
-    navigator.userAgent,
-    window.matchMedia(TOUCH_ONLY_QUERY).matches
-  );
-  if (!browser) return null;
+
+const BrowserBanner = ({ browser, setShowAlert }) => {
   const isFirefox = browser === "firefox";
   const isMicrosoftEdge = browser === "edge";
   const isChrome = browser === "chrome";
@@ -34,6 +29,7 @@ const ChromeExtensionBanner = ({ setShowAlert = voidFunc }) => {
       href={isFirefox ? "/firefox" : "/chrome"}
       target={"_blank"}
       rel={"noopener"}
+      sx={extensionBannerDisplay(browser, "flex")}
       onClick={() => {
         setShowAlert(false);
         window.localStorage.setItem("downloadedChromeExtension", "true");
@@ -70,5 +66,16 @@ const ChromeExtensionBanner = ({ setShowAlert = voidFunc }) => {
     </Alert>
   );
 };
+
+// One banner per browser, so the static HTML holds the visitor's: see
+// extensionBannerDisplay.
+const ChromeExtensionBanner = ({ setShowAlert = voidFunc }) =>
+  EXTENSION_BROWSERS.map((browser) => (
+    <BrowserBanner
+      key={browser}
+      browser={browser}
+      setShowAlert={setShowAlert}
+    />
+  ));
 
 export default ChromeExtensionBanner;

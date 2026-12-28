@@ -9,18 +9,13 @@ import {
   useSafeLayoutEffect,
   VStack,
 } from "@chakra-ui/react";
-import dynamic from "next/dynamic";
+import ChromeExtensionBanner from "../components/ChromeExtensionBanner";
 import PageLayout from "../components/Layout/PageLayout";
 import SearchBar from "../components/Search/SearchBar";
 import SearchResults from "../components/Search/SearchResults";
 import { useSearch } from "../components/Search/useSearch";
 import { searchDurations } from "../lib/config";
 import { HERO_CLASS, showHero } from "../lib/searchLinkHero.mjs";
-
-const ChromeExtensionBanner = dynamic(
-  import("../components/ChromeExtensionBanner"),
-  { ssr: false }
-);
 
 const Home = () => {
   const {
