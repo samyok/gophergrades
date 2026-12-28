@@ -13,9 +13,9 @@ class RMP(AbstractRMP):
         letters = unicodedata.normalize("NFD", name)
         return " ".join("".join(letter for letter in letters if not unicodedata.combining(letter)).casefold().split())
 
-    def exact_matches(self, name: str) -> list[dict] | None:
+    def name_matches(self, name: str) -> list[dict] | None:
         """
-        Returns the RMP profiles under exactly this name at any school, or None when a search failed.
+        Returns the RMP profiles under this name at any school, or None when a search failed.
         RMP keeps a name as the profile's author typed it ("Gregory  Pawloski", "Colin Deyoung"), so
         without a profile spelled as the name is, the ones differing only in spacing, letter case or
         accents are returned.
@@ -36,7 +36,7 @@ class RMP(AbstractRMP):
         # searched when the stored name finds nobody. Names are compared as the import compares them.
         names = [prof.name, *(variant for variant, kept_name in professor_name_variants.items() if kept_name.casefold() == prof.name.casefold())]
         for name in names:
-            profMatches = self.exact_matches(name)
+            profMatches = self.name_matches(name)
             if profMatches is None:
                 print(f"[RMP Fail] Search failed for {prof.name}, keeping their stored RMP values")
                 return
@@ -52,7 +52,7 @@ class RMP(AbstractRMP):
             }
             print(f"[RMP Update] Gave {prof.name} an RMP score of {RMP_Prof['avgRating']}")
         else:
-            # Without a unique exact match, values stored by an earlier run belong to someone else.
+            # Without a unique profile under their name, values stored by an earlier run belong to someone else.
             rmpValues = {Professor.RMP_score: None, Professor.RMP_diff: None, Professor.RMP_link: None}
             if len(profMatches) == 0:
                 print(f"[RMP Fail] Failed to find {prof.name}")
