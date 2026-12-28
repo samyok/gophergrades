@@ -160,10 +160,14 @@ const loadCourseInfo = (courseInfo) => {
 const loadCourseSchedule = (courseSchedule) => {
   const courses = Array.from(
     document.querySelectorAll("#schedule-courses tr:has(h4)")
-  ).map((tr) => ({
-    courseId: tr.innerText.trim().split(":")[0]?.replaceAll(" ", ""),
-    courseName: tr.innerText.trim(),
-  }));
+  ).map((tr) => {
+    // the row also holds the course's preference menu, the heading only its name
+    const courseName = tr.querySelector("h4").innerText.trim();
+    return {
+      courseId: courseName.split(":")[0].replaceAll(" ", ""),
+      courseName,
+    };
+  });
 
   for (let i = 0; i < courses.length; i++) {
     const { courseId, courseName } = courses[i];
