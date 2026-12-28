@@ -15,7 +15,12 @@ import SearchBar from "../components/Search/SearchBar";
 import SearchResults from "../components/Search/SearchResults";
 import { useSearch } from "../components/Search/useSearch";
 import { searchDurations } from "../lib/config";
-import { HERO_CLASS, HERO_IMAGE, showHero } from "../lib/searchLinkHero.mjs";
+import {
+  HERO_CLASS,
+  HERO_IMAGE,
+  preloadHero,
+  showHero,
+} from "../lib/searchLinkHero.mjs";
 
 const ChromeExtensionBanner = dynamic(
   import("../components/ChromeExtensionBanner"),
@@ -31,6 +36,8 @@ const Home = () => {
   } = useSearch();
 
   const showPage = rawShowPage && !search;
+
+  useSafeLayoutEffect(preloadHero, []);
 
   // A search link keeps its hero out of the first paint (see searchLinkHero)
   // until the page has collapsed it. A hero that reopens before that must be

@@ -29,3 +29,12 @@ export const searchLinkStyles = {
 
 export const showHero = () =>
   document.documentElement.removeAttribute(SEARCH_LINK_ATTRIBUTE);
+
+/**
+ * Arriving from another page skips `searchLinkScript`, so the home page asks
+ * for the hero image as it mounts, as early as an image that is not lazy.
+ */
+export const preloadHero = () => {
+  if (!document.documentElement.hasAttribute(SEARCH_LINK_ATTRIBUTE))
+    new Image().src = HERO_IMAGE;
+};

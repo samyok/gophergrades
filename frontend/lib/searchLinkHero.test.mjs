@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import { HERO_IMAGE, searchLinkScript } from "./searchLinkHero.mjs";
+import {
+  HERO_IMAGE,
+  preloadHero,
+  searchLinkScript,
+} from "./searchLinkHero.mjs";
 
 // Runs the script as the browser would for `url`.
 const load = (url) => {
@@ -56,4 +60,30 @@ test("only a home page that shows its hero preloads the hero image", () => {
   assert.deepEqual(load("/?q=%20").headLinks, [preload]);
   assert.deepEqual(load("/?q=csci").headLinks, []);
   assert.deepEqual(load("/class/CSCI1133").headLinks, []);
+});
+
+test("arriving from another page requests the hero image unless a search link hid the hero", (t) => {
+  const requested = [];
+  const page = (searchLink) => {
+    globalThis.document = {
+      documentElement: { hasAttribute: () => searchLink },
+    };
+    globalThis.Image = class {
+      set src(url) {
+        requested.push(url);
+      }
+    };
+  };
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.Image;
+  });
+
+  page(true);
+  preloadHero();
+  assert.deepEqual(requested, []);
+
+  page(false);
+  preloadHero();
+  assert.deepEqual(requested, [HERO_IMAGE]);
 });
