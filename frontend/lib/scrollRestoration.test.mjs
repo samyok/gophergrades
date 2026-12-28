@@ -266,6 +266,19 @@ test("a reader who scrolls while the results load is left alone", () => {
   assert.equal(tab.win.scrollY, 100);
 });
 
+test("a reader who drags the scrollbar while the page grows is left alone", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  tab.follow(2000);
+  tab.traverse(-1, 9000);
+
+  tab.win.emit("pointerdown");
+  tab.win.scrollY = 6000;
+  tab.resizeMeasured(14000);
+
+  assert.equal(tab.win.scrollY, 6000);
+});
+
 test("a reader who tries to scroll a page that cannot move is left alone", () => {
   const tab = openTab();
   tab.win.scrollTo(0, 3000);

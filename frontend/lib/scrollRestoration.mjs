@@ -1,7 +1,14 @@
 const storageKey = (entryKey) => `scroll:${entryKey}`;
 // The reader acting on the page or resizing the window: from then on the place
-// to keep is the one the browser shows them.
-const READER_EVENTS = ["wheel", "touchmove", "keydown", "resize"];
+// to keep is the one the browser shows them. A press is how a drag of the
+// scrollbar starts.
+const READER_EVENTS = [
+  "wheel",
+  "touchmove",
+  "keydown",
+  "pointerdown",
+  "resize",
+];
 
 /**
  * Puts a page back where it was scrolled to when Back or Forward returns to
