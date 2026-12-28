@@ -15,7 +15,12 @@ import SearchBar from "../components/Search/SearchBar";
 import SearchResults from "../components/Search/SearchResults";
 import { useSearch } from "../components/Search/useSearch";
 import { searchDurations } from "../lib/config";
-import { HERO_CLASS, showHero } from "../lib/searchLinkHero.mjs";
+import {
+  HERO_CLASS,
+  HERO_IMAGE,
+  preloadHero,
+  showHero,
+} from "../lib/searchLinkHero.mjs";
 
 const Home = () => {
   const {
@@ -26,6 +31,8 @@ const Home = () => {
   } = useSearch();
 
   const showPage = rawShowPage && !search;
+
+  useSafeLayoutEffect(preloadHero, []);
 
   // A search link keeps its hero out of the first paint (see searchLinkHero)
   // until the page has collapsed it. A hero that reopens before that must be
@@ -72,7 +79,10 @@ const Home = () => {
               className={HERO_CLASS}
             >
               <chakra.img
-                src={"images/Goldy.webp"}
+                // before `src`: React sets them in order, and an image
+                // created in the browser is requested as its `src` is set
+                loading={"lazy"}
+                src={HERO_IMAGE}
                 alt={""}
                 style={{
                   aspectRatio: "1762/1403",
