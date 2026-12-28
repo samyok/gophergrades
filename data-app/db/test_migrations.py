@@ -886,6 +886,88 @@ class MergeProfessorsSplitByAccentsOrPunctuationTest(unittest.TestCase):
             self.assertEqual(session.query(TermDistribution).count(), 8)
 
 
+class MergeProfessorsSplitByNicknameOrChangedSurnameTest(unittest.TestCase):
+    def test_the_listed_names_become_the_kept_name_with_every_term(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(course_num):
+            return ClassDistribution(campus="UMNTC", dept_abbr="ANSC", course_num=course_num, class_desc="Animal Science", total_students=0, total_grades={})
+
+        def taught(class_dist, terms):
+            return Distribution(
+                classdist=class_dist,
+                term_dists=[TermDistribution(term=term, students=sum(grades.values()), grades=grades) for term, grades in terms.items()],
+            )
+
+        rmp = "https://www.ratemyprofessors.com/professor/"
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="ANSC", dept_name="Animal Science"))
+            shared, seminar, survey = new_class("2015"), new_class("3007"), new_class("1101")
+            session.add_all(
+                [
+                    # A nickname: the rating of the page that goes moves to the unrated page that stays.
+                    Professor(
+                        id=1,
+                        name="Geoffrey Maas",
+                        RMP_score=4.8,
+                        RMP_diff=4.0,
+                        RMP_link=rmp + "1",
+                        dists=[taught(shared, {1179: {"A": 10}, 1233: {"A": 2}}), taught(seminar, {1189: {"B": 6}})],
+                    ),
+                    Professor(id=2, name="Geoff Maas", dists=[taught(shared, {1233: {"A": 7, "B": 1}})]),
+                    # A changed surname: the rated page is the kept one, so it keeps its own rating.
+                    Professor(id=3, name="Paul Rouzer", RMP_score=1.5, RMP_link=rmp + "3", dists=[taught(survey, {1243: {"A": 3}})]),
+                    Professor(id=4, name="Morgan Rouzer", RMP_score=4.0, RMP_link=rmp + "4", dists=[taught(survey, {1253: {"A": 5}})]),
+                    # Not in the list, so they stay two professors even with a class in common.
+                    Professor(id=5, name="Rielle Swanson", dists=[taught(survey, {1189: {"B": 30}})]),
+                    Professor(id=6, name="Rielle Perttu", dists=[taught(survey, {1229: {"A": 9}})]),
+                    # The kept name is not stored yet, so the professor takes it.
+                    Professor(id=7, name="Christine Schilling", dists=[taught(survey, {1193: {"A": 4}})]),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "a3d9f6c17e42_merge_professors_split_by_nickname_or_changed_surname.py")
+
+        with Session(engine) as session:
+            professors = {
+                prof.id: (
+                    prof.name,
+                    prof.RMP_score,
+                    prof.RMP_link,
+                    {
+                        dist.classdist.course_num: {term_dist.term: (term_dist.students, term_dist.grades) for term_dist in dist.term_dists}
+                        for dist in prof.dists
+                    },
+                )
+                for prof in session.query(Professor)
+            }
+            self.assertEqual(
+                professors,
+                {
+                    2: (
+                        "Geoff Maas",
+                        4.8,
+                        rmp + "1",
+                        {"2015": {1179: (10, {"A": 10}), 1233: (10, {"A": 9, "B": 1})}, "3007": {1189: (6, {"B": 6})}},
+                    ),
+                    4: ("Morgan Rouzer", 4.0, rmp + "4", {"1101": {1243: (3, {"A": 3}), 1253: (5, {"A": 5})}}),
+                    5: ("Rielle Swanson", None, None, {"1101": {1189: (30, {"B": 30})}}),
+                    6: ("Rielle Perttu", None, None, {"1101": {1229: (9, {"A": 9})}}),
+                    7: ("Christine Schilling-Louzek", None, None, {"1101": {1193: (4, {"A": 4})}}),
+                },
+            )
+            self.assertEqual(session.query(Distribution).count(), 6)
+            self.assertEqual(session.query(TermDistribution).count(), 8)
+
+    def test_every_merged_pair_is_listed_for_the_import(self):
+        merged = load_migration("a3d9f6c17e42_merge_professors_split_by_nickname_or_changed_surname.py").NAME_VARIANTS
+
+        self.assertEqual(len(merged), 39)
+        self.assertEqual({variant: professor_name_variants.get(variant) for variant in merged}, merged)
+
+
 class TagWritingIntensiveAndHonorsClassesBySuffixTest(unittest.TestCase):
     def test_the_listed_classes_get_the_tag_of_their_suffix(self):
         engine = create_engine("sqlite://")
