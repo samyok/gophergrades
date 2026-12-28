@@ -9,6 +9,12 @@ let daySelected = "Monday"
 // counts map updates, so one that waited on the network can tell it is stale
 let latestMapUpdate = 0
 
+// how long (ms) after a failed load any page change may try it again
+const RETRY_DELAY = 5000
+
+// when (ms) that is; never, unless the last load failed
+let retryMapAt = Infinity
+
 /**
  * updates the UI to match the current state of the page
  *
@@ -34,13 +40,9 @@ async function onChange(mutations) {
   // update button only when necessary
   // (changes to DOM structure, e.g. button is removed)
   let doUpdateButton = mutations.find(m => m.type === "childList")
-  //update map when DOM changes or attributes change
-  // (for color hover """"feature"""")
-  let doUpdateMap =
-      doUpdateButton || mutations.find(m => m.type === "attributes");
 
   if (doUpdateButton) updateButton();
-  if (doUpdateMap && plotterPresented) await updateMap();
+  if (plotterPresented && (Date.now() >= retryMapAt || mutations.some(changesMap))) await updateMap();
 
   mutations.forEach(mutation => {
     switch (mutation.type) {
@@ -56,6 +58,24 @@ async function onChange(mutations) {
         break;
     }
   })
+}
+
+/**
+ * tells whether a page change can alter what the map draws: the section list
+ * (whose cells also carry the class colors and the hover highlight), the term
+ * in the breadcrumbs, the campus on the root element, or the canvas itself
+ *
+ * @param mutation{MutationRecord}
+ * @returns {boolean}
+ */
+function changesMap({type, target}) {
+  if (type === "attributes") {
+    // a map left empty by a failed load has nothing to color or highlight
+    return target.matches(retryMapAt === Infinity ? "html, #schedule-courses td" : "html")
+  }
+
+  return Array.from(document.querySelectorAll("#schedule-courses, .app-crumbs, #gg-plotter-map"))
+      .some(node => node.contains(target) || target.contains(node))
 }
 
 /**
@@ -134,6 +154,7 @@ function toggleMap() {
     button.classList.toggle("active", plotterPresented)
     button.setAttribute("aria-pressed", plotterPresented)
   })
+  if (plotterPresented) updateMap()
 
   //todo: consider map an option like the schedule and agenda?
   // as in: replace the agenda/schedule when the map button is pressed
@@ -289,14 +310,19 @@ async function updateMap() {
   //fetch data from api
   //this await is necessary despite saying it's not idk it's async bro
   const update = ++latestMapUpdate
+  // while this one loads, the row highlight counts again
+  retryMapAt = Infinity
+  let retryAt = Infinity
   // if the request fails the map is drawn empty rather than left on the previous schedule
   const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
       .catch(error => {
         log("could not load sections: " + error)
+        retryAt = Date.now() + RETRY_DELAY
         return []
       })
   // a newer update started while this one waited; the map is that one's to draw
   if (update !== latestMapUpdate) return
+  retryMapAt = retryAt
 
   const sections = getDaySections(schedule.sections, section_data, daySelected)
   //maybe this object stuff is kinda gross, where should this parsing go

@@ -18,6 +18,14 @@ class SBAPI {
   static #cache = new Map()
 
   /**
+   * requests whose sections are not in the cache yet, by URL, so that map
+   * updates in quick succession share one instead of each sending their own
+   *
+   * @type {Map<string, Promise<void>>}
+   */
+  static #pending = new Map()
+
+  /**
    * @param sections{int[]} section numbers
    * @param semesterStrm{int} strm number for user's current semester
    * @param campus{string} code of the campus the schedule is for
@@ -31,21 +39,30 @@ class SBAPI {
     if (fetchSections.length !== 0) {
       let requestNbrs = fetchSections.join("%2C")
       //todo there's a proper way to form api requests using js objects
-      const data = await fetch("https://schedulebuilder.umn.edu/api.php" +
+      const url = "https://schedulebuilder.umn.edu/api.php" +
           "?type=sections" +
           "&institution=" + institution +
           "&campus=" + campus +
           // todo use the right term/semester
           "&term=" + semesterStrm +
-          "&class_nbrs=" + requestNbrs)
-          .then((response) => response.json())
-
-      //add fetchSections to cache
-      //a class number the API does not know comes back as an invalid row with no id
-      data.filter(s => s.valid !== false).forEach(s => {
-        const section_data = this.#constructSectionFromData(s)
-        SBAPI.#cache.set(key(s.id), section_data)
-      })
+          "&class_nbrs=" + requestNbrs
+      if (!SBAPI.#pending.has(url)) {
+        SBAPI.#pending.set(url, fetch(url)
+            .then((response) => response.json())
+            .then((data) => {
+              //add fetchSections to cache
+              //a class number the API does not know comes back as an invalid row with no id
+              data.filter(s => s.valid !== false).forEach(s => {
+                const section_data = this.#constructSectionFromData(s)
+                SBAPI.#cache.set(key(s.id), section_data)
+              })
+              //cached as undefined, so that it is not asked for on every redraw
+              fetchSections.filter(s => !SBAPI.#cache.has(key(s)))
+                  .forEach(s => SBAPI.#cache.set(key(s), undefined))
+            })
+            .finally(() => SBAPI.#pending.delete(url)))
+      }
+      await SBAPI.#pending.get(url)
     }
 
     return sections.map(s => SBAPI.#cache.get(key(s))).filter(Boolean)
