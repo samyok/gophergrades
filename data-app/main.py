@@ -19,7 +19,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     clean_filename = args.clean_filename
 
-    print(f"[MAIN] Loading Data")
+    print("[MAIN] Loading Data")
     df = pd.read_csv(clean_filename, dtype={"CLASS_SECTION": str})
     print(f"[MAIN] Loaded Data from {clean_filename}")
 
@@ -52,8 +52,7 @@ if __name__ == "__main__":
             print(f"[MAIN] Processing Department: {x[0], x[1]}")
             try:
                 Process.process_dept(x)
-            except ValueError as e:
-                hasError = True
+            except ValueError:
                 missingDepts.append(x)
 
         if len(missingDepts) > 0:
