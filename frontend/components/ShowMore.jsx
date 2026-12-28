@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { disabledPages } from "../lib/config";
 import { count, formatNumber } from "../lib/count.mjs";
 import { COVID_NOTE, hasCovidNote } from "../lib/covidNote.mjs";
+import { gradeSummary } from "../lib/gradeSummary.mjs";
 import { letterToColor } from "../lib/letterTo";
 
 const PAGE_SIZE = 25;
@@ -73,8 +74,7 @@ const compactListStyles = {
 };
 
 const CompactCard = ({ dist }) => {
-  const hasAverage = dist.averageGPA > 0;
-  const grade = hasAverage ? dist.averageGradeLetter : dist.mostStudents;
+  const { grade, label } = gradeSummary(dist);
   const color = letterToColor(grade);
   const content = (
     <>
@@ -85,9 +85,7 @@ const CompactCard = ({ dist }) => {
           color: `var(--chakra-colors-${color}-800)`,
         }}
       >
-        {hasAverage
-          ? `${grade} Average (${dist.averageGPA})`
-          : `Most Common: ${grade} (${dist.mostStudentsPercent}%)`}
+        {label}
       </span>
       {hasCovidNote(dist) && (
         <i role={"img"} aria-label={COVID_NOTE} title={COVID_NOTE}>

@@ -33,6 +33,7 @@ import {
 } from "../lib/covidNote.mjs";
 import { disabledPages } from "../lib/config";
 import { hasTermRows } from "../lib/termRows.mjs";
+import { gradeSummary } from "../lib/gradeSummary.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
@@ -297,11 +298,15 @@ const SingleDistribution = ({
   );
 };
 
-// Stands in for a card that is far from the viewport: the same frame, title
-// and link, without the tags and charts that make a card costly to draw.
+// Stands in for a card that is far from the viewport: the same frame and
+// link, with the details a compact card gives (so browser find still reaches
+// them) but without the tags and charts that make a card costly to draw.
 const CardPlaceholder = ({ dist }) => (
   <Card href={dist.href}>
     <b style={{ fontSize: "var(--chakra-fontSizes-lg)" }}>{dist.title}</b>
+    <div style={{ fontSize: "var(--chakra-fontSizes-xs)" }}>
+      {gradeSummary(dist).label} · {count(dist.students, "student")}
+    </div>
   </Card>
 );
 // How tall most cards are, for a card that has not been drawn yet.
