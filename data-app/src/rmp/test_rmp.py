@@ -151,7 +151,8 @@ class UpdateProfWithRespelledNameTest(unittest.TestCase):
 
     def update_with_results(self, name, results):
         with self.Session() as session:
-            session.add(Professor(id=1, name=name, RMP_score=4.0, RMP_diff=2.0, RMP_link=self.LINK))
+            # Replaces the professor of an earlier subtest.
+            session.merge(Professor(id=1, name=name, RMP_score=4.0, RMP_diff=2.0, RMP_link=self.LINK))
             session.commit()
             prof = session.get(Professor, 1)
         rmp = RMP()
@@ -165,7 +166,6 @@ class UpdateProfWithRespelledNameTest(unittest.TestCase):
     def test_a_profile_spelled_with_other_spacing_is_kept(self):
         for first_name, last_name in [("Gregory ", "Pawloski"), (" Gregory", "Pawloski "), ("Gregory", " Pawloski")]:
             with self.subTest(first_name=first_name, last_name=last_name):
-                self.setUp()
                 self.assertEqual(self.update_with_results("Gregory Pawloski", [rmp_result(first_name, last_name)]), (4.5, 3.1, self.LINK))
 
     def test_a_profile_spelled_in_another_letter_case_is_kept(self):
@@ -199,7 +199,6 @@ class UpdateProfWithRespelledNameTest(unittest.TestCase):
             ("Paloma Gonzalez Bellido", "Paloma", "Gonzalez-Bellido"),
         ]:
             with self.subTest(name=name):
-                self.setUp()
                 self.assertEqual(self.update_with_results(name, [rmp_result(first_name, last_name)]), (None, None, None))
 
 
