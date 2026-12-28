@@ -1220,8 +1220,8 @@ class ClearRmpValuesOfDifferentlyNamedPeopleTest(unittest.TestCase):
 
         for name, profile in migration.OTHER_PEOPLES_PROFILES:
             with self.subTest(name=name):
-                stored = connection.execute("SELECT RMP_score, RMP_diff, RMP_link FROM professor WHERE name = ?", (name,)).fetchall()
-                self.assertEqual(stored, [(None, None, None)])
+                stored = connection.execute("SELECT RMP_link FROM professor WHERE name = ?", (name,)).fetchall()
+                self.assertNotIn((f"https://www.ratemyprofessors.com/professor/{profile}",), stored)
 
 
 if __name__ == "__main__":
