@@ -33,6 +33,7 @@ import {
 } from "../lib/covidNote.mjs";
 import { disabledPages } from "../lib/config";
 import { hasTermRows } from "../lib/termRows.mjs";
+import { gradeSummary } from "../lib/gradeSummary.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
@@ -297,12 +298,35 @@ const SingleDistribution = ({
   );
 };
 
-// ShowMore reads `dist` from these to draw the ones it keeps compact.
-const ListCard = ({ dist, isMobile }) => (
-  <HydrateWhenVisible>
-    <SingleDistribution dist={dist} isMobile={isMobile} />
-  </HydrateWhenVisible>
+// Stands in for a card that is far from the viewport: the same frame and
+// link, with the details a compact card gives (so browser find still reaches
+// them) but without the tags and charts that make a card costly to draw.
+const CardPlaceholder = ({ dist }) => (
+  <Card href={dist.href}>
+    <b style={{ fontSize: "var(--chakra-fontSizes-lg)" }}>{dist.title}</b>
+    <div style={{ fontSize: "var(--chakra-fontSizes-xs)" }}>
+      {gradeSummary(dist).label} · {count(dist.students, "student")}
+    </div>
+  </Card>
 );
+// How tall most cards are, for a card that has not been drawn yet.
+const LIKELY_CARD_HEIGHT = { desktop: 111, mobile: 190 };
+
+// ShowMore reads `dist` from these to draw the ones it keeps compact.
+const ListCard = ({ id, dist, isMobile }) => {
+  // The link is what keeps a placeholder reachable by keyboard, so a card
+  // that is not a link gets none.
+  const isLink = Boolean(dist.href) && !disabledPages.includes(dist.href);
+  return (
+    <HydrateWhenVisible
+      id={id}
+      placeholder={isLink ? <CardPlaceholder dist={dist} /> : undefined}
+      likelyHeight={LIKELY_CARD_HEIGHT[isMobile ? "mobile" : "desktop"]}
+    >
+      <SingleDistribution dist={dist} isMobile={isMobile} />
+    </HydrateWhenVisible>
+  );
+};
 
 export const distributionsToCards = (
   array,
@@ -330,6 +354,6 @@ export const distributionsToCards = (
         isStatic={isStatic}
       />
     ) : (
-      <ListCard key={key} dist={dist} isMobile={isMobile} />
+      <ListCard key={key} id={key} dist={dist} isMobile={isMobile} />
     );
   });
