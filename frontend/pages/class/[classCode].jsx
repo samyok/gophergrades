@@ -23,7 +23,10 @@ import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
-import { filterByInstructor } from "../../lib/instructorFilter.mjs";
+import {
+  isUnknownInstructor,
+  staticEmbedData,
+} from "../../lib/staticEmbed.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
@@ -73,10 +76,7 @@ export default function Class({ classData, staticFilter }) {
     handleChange,
   } = useSearch();
 
-  // Sections with no named instructor are filed under this placeholder.
-  const hasUnknownInstructor = distributions.some(
-    (dist) => dist.professor_name === "Unknown Instructor"
-  );
+  const hasUnknownInstructor = distributions.some(isUnknownInstructor);
 
   const totalDistributions = distributionsToCards(
     [
@@ -116,19 +116,12 @@ export default function Class({ classData, staticFilter }) {
         {totalDistributions}
       </PageLayout>
     );
-  if (staticFilter) {
-    const filtered = filterByInstructor(
-      formattedDistributions,
-      (dist) => dist.title,
-      staticFilter
-    );
-
+  if (staticFilter)
     return (
       <PageLayout {...pageLayoutProps} scriptOnly>
-        {distributionsToCards(filtered, isMobile, "NONE", true)}
+        {distributionsToCards(formattedDistributions, isMobile, "NONE", true)}
       </PageLayout>
     );
-  }
 
   const renderedDistributions = distributionsToCards(
     formattedDistributions,
@@ -249,27 +242,24 @@ export async function getServerSideProps({ res, params, query }) {
   }
 
   const distributions = await getDistribution(classCode);
+  const classData = staticFilter
+    ? staticEmbedData(info[0], distributions, staticFilter)
+    : { ...info[0], distributions };
 
-  if (staticFilter && staticFilter !== "all") {
-    const filtered = filterByInstructor(
-      distributions,
-      (dist) => dist.professor_name,
-      staticFilter
-    );
-    if (filtered.length === 0) {
-      return {
-        notFound: true,
-      };
-    }
+  if (
+    staticFilter &&
+    staticFilter !== "all" &&
+    classData.distributions.length === 0
+  ) {
+    return {
+      notFound: true,
+    };
   }
 
   res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
-      classData: {
-        ...info[0],
-        distributions,
-      },
+      classData,
       staticFilter: staticFilter ?? null,
     },
   };
