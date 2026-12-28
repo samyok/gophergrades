@@ -10,12 +10,16 @@ const settled = () =>
     setImmediate(resolve);
   });
 
-// An element that keeps `className` and `classList` in step, as a page does.
+// An element that keeps `className` and `classList` in step, as a page does,
+// and stores attribute values as strings.
 const element = (className = "") => {
   const classes = new Set(className.split(/\s+/).filter(Boolean));
+  const attributes = new Map();
   return {
     style: {},
     children: [],
+    getAttribute: (name) => attributes.get(name) ?? null,
+    setAttribute: (name, value) => attributes.set(name, String(value)),
     get className() {
       return [...classes].join(" ");
     },
@@ -51,7 +55,10 @@ const buttonBar = () => {
 const mapButton = (html) => {
   const wrapper = element();
   const pressed = /<button[^>]*class="[^"]*\bactive\b/.test(html);
-  wrapper.children = [element(`btn btn-default${pressed ? " active" : ""}`)];
+  const button = element(`btn btn-default${pressed ? " active" : ""}`);
+  const ariaPressed = /<button[^>]*aria-pressed="([^"]*)"/.exec(html);
+  if (ariaPressed) button.setAttribute("aria-pressed", ariaPressed[1]);
+  wrapper.children = [button];
   wrapper.cloneNode = () => mapButton(html);
   return wrapper;
 };
@@ -118,6 +125,10 @@ const openSchedule = async () => {
       wide: wideButton.classList.contains("active"),
       narrow: narrowButton.classList.contains("active"),
     }),
+    ariaPressed: () => ({
+      wide: wideButton.getAttribute("aria-pressed"),
+      narrow: narrowButton.getAttribute("aria-pressed"),
+    }),
   };
 };
 
@@ -164,4 +175,15 @@ test("a map opened in one bar can be closed from the other", async () => {
 
   assert.equal(page.mapShown(), false);
   assert.deepEqual(page.pressed(), RELEASED);
+});
+
+test("aria-pressed on both Map buttons follows the map", async () => {
+  const page = await openSchedule();
+  assert.deepEqual(page.ariaPressed(), { wide: "false", narrow: "false" });
+
+  page.narrowButton.onclick();
+  assert.deepEqual(page.ariaPressed(), { wide: "true", narrow: "true" });
+
+  page.wideButton.onclick();
+  assert.deepEqual(page.ariaPressed(), { wide: "false", narrow: "false" });
 });
