@@ -123,7 +123,9 @@ const openSchedulePage = async () => {
   const portals = () => column.querySelectorAll(".gopher-grades-portal");
   return {
     show: (...classes) => {
-      rows = classes.map((innerText) => ({ innerText }));
+      rows = classes.map((innerText) => ({
+        querySelector: () => ({ innerText }),
+      }));
       pageChanged([]);
     },
     cards: () => portals().map((portal) => portal.label),

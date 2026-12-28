@@ -109,7 +109,7 @@ function updateButton() {
 
   const buttonTemplate = (active) => `
   <div id="gg-map-btn" class="btn-group">
-    <button id="gg-map-btn-btn" type="button" class="btn btn-default ${active ? "active" : ""}">
+    <button id="gg-map-btn-btn" type="button" class="btn btn-default ${active ? "active" : ""}" aria-pressed="${active}">
       <i class="fa fa-map"></i> Map
     </button>
   </div>
@@ -132,6 +132,7 @@ function toggleMap() {
   // the page shows one of its two button bars, depending on the window width
   document.querySelectorAll("#gg-map-btn-btn").forEach(button => {
     button.classList.toggle("active", plotterPresented)
+    button.setAttribute("aria-pressed", plotterPresented)
   })
 
   //todo: consider map an option like the schedule and agenda?
@@ -305,7 +306,9 @@ async function updateMap() {
   if (!distNode) {
     log('distance div does not exist???????')
   } else {
-    distNode.textContent = `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
+    // a day with fewer than two stops has nothing to walk between
+    distNode.textContent = sections.length < 2 ? "" :
+        `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
   }
 
   const latLongs = pixelsToLatLong(sections);

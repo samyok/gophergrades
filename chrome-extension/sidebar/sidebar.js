@@ -165,10 +165,14 @@ const loadCourseInfo = (courseInfo) => {
 const loadCourseSchedule = () => {
   const courses = Array.from(
     document.querySelectorAll("#schedule-courses tr:has(h4)")
-  ).map((tr) => ({
-    courseId: tr.innerText.trim().split(":")[0]?.replaceAll(" ", ""),
-    courseName: tr.innerText.trim(),
-  }));
+  ).map((tr) => {
+    // the row also holds the course's preference menu, the heading only its name
+    const courseName = tr.querySelector("h4").innerText.trim();
+    return {
+      courseId: courseName.split(":")[0].replaceAll(" ", ""),
+      courseName,
+    };
+  });
   const iframeTarget = document.querySelector("#app-main .col-xs-12");
 
   // Next and Previous swap the schedule in place, so the cards of the last
