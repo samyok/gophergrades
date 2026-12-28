@@ -10,3 +10,17 @@
     background-color: rgb(242, 220, 200);
     color: rgb(80, 0, 12);
 }
+
+/* darker when pressed, as the site's own buttons are; hover sits a step
+   below it, so a click always changes the colour under the mouse */
+#gg-map-btn button:hover {
+    background-color: rgb(237, 207, 180);
+}
+
+#gg-map-btn button.active {
+    background-color: rgb(232, 194, 159);
+}
+
+#gg-map-btn button.active:hover {
+    background-color: rgb(225, 176, 131);
+}
