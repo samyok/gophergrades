@@ -47,45 +47,50 @@ function useDrawnHeight(ref, id, isDrawn) {
 
 /**
  * A card added in the browser (a client-side navigation, Show more) has no
- * server HTML to keep: it shows its cheap `placeholder`, which carries the
- * card's link, until it nears the viewport, and is drawn in full from then on.
- * Until then it is as tall as it was when last drawn, or else `likelyHeight`.
+ * server HTML to keep. It is drawn in full only once it nears the viewport;
+ * until then it shows its cheap `placeholder`, which carries the card's link,
+ * as tall as the card was when last drawn, or else `likelyHeight`.
  */
 function DrawWhenVisible({ id, placeholder, likelyHeight, children }) {
   const ref = useRef(null);
   const hadFocus = useRef(false);
-  const [isDrawn, setIsDrawn] = useState(false);
+  // "unplaced" until the card is on the page and knows how far away it is.
+  const [stage, setStage] = useState("unplaced");
   const [drawnHeight] = useState(() => drawnHeightOf(id));
+  const isDrawn = stage === "drawn";
+
+  // Decided before the browser paints, so a card in view never shows its
+  // placeholder.
+  useLayoutEffect(() => {
+    if (stage !== "unplaced") return;
+    setStage(isNearViewport(ref.current) ? "drawn" : "placeholder");
+  }, [stage]);
 
   useLayoutEffect(() => {
-    const element = ref.current;
-    if (isDrawn) {
-      // Drawing the card replaced the placeholder that had focus.
-      if (hadFocus.current) {
-        element.querySelector("a, button")?.focus({ preventScroll: true });
-      }
-      return undefined;
+    // Drawing the card replaced the placeholder that had focus.
+    if (isDrawn && hadFocus.current) {
+      ref.current.querySelector("a, button")?.focus({ preventScroll: true });
     }
-    // A card already in view is drawn before the browser paints.
-    if (isNearViewport(element)) {
-      setIsDrawn(true);
-      return undefined;
-    }
+  }, [isDrawn]);
+
+  useEffect(() => {
+    if (stage !== "placeholder") return undefined;
+    const draw = () => setStage("drawn");
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setIsDrawn(true);
+        if (entries.some((entry) => entry.isIntersecting)) draw();
       },
       { rootMargin: ROOT_MARGIN }
     );
-    observer.observe(element);
+    observer.observe(ref.current);
     // A printed page shows every card, however far down it is.
-    const drawForPrint = () => flushSync(() => setIsDrawn(true));
+    const drawForPrint = () => flushSync(draw);
     window.addEventListener("beforeprint", drawForPrint);
     return () => {
       observer.disconnect();
       window.removeEventListener("beforeprint", drawForPrint);
     };
-  }, [isDrawn]);
+  }, [stage]);
 
   useDrawnHeight(ref, id, isDrawn);
 
@@ -111,7 +116,7 @@ function DrawWhenVisible({ id, placeholder, likelyHeight, children }) {
       onFocus={(event) => {
         if (!event.target.matches(":focus-visible")) return;
         hadFocus.current = true;
-        setIsDrawn(true);
+        setStage("drawn");
       }}
     >
       {placeholder}
