@@ -1,3 +1,6 @@
+import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -6,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from db.Models import Base, DepartmentDistribution, Distribution, Libed, Professor
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution
 from mapping.mappings import libed_mapping
 from src.generation.process import Process
 
@@ -166,8 +169,7 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         rows = pd.concat([class_rows("Chelli Riddiough", 1203), class_rows("Unknown Instructor", 1203)])
         rows["NAME"] = rows["NAME"].map(Process.process_profs(rows["NAME"].unique()))
 
-        for _, group in rows.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"]):
-            Process.process_dist(group)
+        Process.process_new_terms(rows)
 
         with self.Session() as session:
             dist = session.query(Distribution).one()
@@ -178,14 +180,89 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         rows = pd.concat([class_rows("Neil McKay", 1239), class_rows("Neil Mckay", 1239)])
         rows["NAME"] = rows["NAME"].map(Process.process_profs(rows["NAME"].unique()))
 
-        for _, group in rows.groupby(["TERM", "NAME", "FULL_NAME", "CAMPUS"]):
-            Process.process_dist(group)
+        Process.process_new_terms(rows)
 
         with self.Session() as session:
             dist = session.query(Distribution).one()
             self.assertEqual(dist.prof.name, "Neil McKay")
             self.assertEqual([(term_dist.term, term_dist.students) for term_dist in dist.term_dists], [(1239, 24)])
             self.assertEqual(dist.term_dists[0].grades, {"A": 16, "B": 8})
+
+
+class InterruptedTermTest(unittest.TestCase):
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine, autoflush=False)
+        patcher = patch("src.generation.process.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        self.rows = pd.concat([class_rows(name, 1263) for name in ["Ada Ames", "Bo Berg", "Cy Cole"]])
+        self.rows["NAME"] = self.rows["NAME"].map(Process.process_profs(self.rows["NAME"].unique()))
+
+    def stored(self):
+        with self.Session() as session:
+            class_dist = session.query(ClassDistribution).one_or_none()
+            students = {dist.prof.name: term_dist.students for dist in session.query(Distribution) for term_dist in dist.term_dists}
+            return students, class_dist and class_dist.total_students
+
+    def test_a_term_cut_short_by_a_stopped_run_is_loaded_by_the_next_run(self):
+        process_dist = Process.process_dist
+
+        def stop_at_the_third_class(class_rows, *args):
+            if class_rows["NAME"].iloc[0] == "Cy Cole":
+                raise KeyboardInterrupt
+            process_dist(class_rows, *args)
+
+        with patch.object(Process, "process_dist", stop_at_the_third_class), self.assertRaises(KeyboardInterrupt):
+            Process.process_new_terms(self.rows)
+        Process.process_new_terms(self.rows)
+
+        self.assertEqual(self.stored(), ({"Ada Ames": 12, "Bo Berg": 12, "Cy Cole": 12}, 36))
+
+    def test_a_term_already_loaded_is_not_counted_twice(self):
+        Process.process_new_terms(self.rows)
+        Process.process_new_terms(self.rows)
+
+        self.assertEqual(self.stored(), ({"Ada Ames": 12, "Bo Berg": 12, "Cy Cole": 12}, 36))
+
+
+class OverlappingImportTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        engine = create_engine(f"sqlite:///{folder.name}/grades.db")
+        self.addCleanup(engine.dispose)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine, autoflush=False)
+        patcher = patch("src.generation.process.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        with self.Session() as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="DAKO", dept_name="Dakota"))
+            session.commit()
+        self.rows = pd.concat([class_rows(name, 1263) for name in ["Ada Ames", "Bo Berg"]])
+        self.rows["NAME"] = self.rows["NAME"].map(Process.process_profs(self.rows["NAME"].unique()))
+
+    def test_a_term_being_loaded_by_another_import_is_not_stored_twice(self):
+        process_dist = Process.process_dist
+        second_import = threading.Thread(target=Process.process_new_terms, args=(self.rows,))
+
+        def start_a_second_import_midway(class_rows, *args):
+            process_dist(class_rows, *args)
+            if not second_import.ident:
+                second_import.start()
+                time.sleep(0.5)
+
+        with patch.object(Process, "process_dist", start_a_second_import_midway):
+            Process.process_new_terms(self.rows)
+            second_import.join()
+
+        with self.Session() as session:
+            self.assertEqual(session.query(ClassDistribution).one().total_students, 24)
+            self.assertEqual(session.query(TermDistribution).count(), 2)
 
 
 class DepartmentTest(unittest.TestCase):

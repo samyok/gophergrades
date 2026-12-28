@@ -2,6 +2,7 @@ import re
 import unicodedata
 
 import pandas as pd
+from sqlalchemy import text
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
 from collections import Counter
 from collections.abc import Iterable
@@ -19,18 +20,31 @@ PARTICLES = set(CONSTANTS.prefixes) | set(CONSTANTS.conjunctions) | {"den", "ten
 # Capitals that are not a name: degrees and generational suffixes ("Larson DDS", "III Berini"),
 # and the registrar's "first name unknown".
 NOT_NAMES = set(CONSTANTS.suffix_acronyms) | set(CONSTANTS.suffix_not_acronyms) | {"fnu", "licsw"}
-
 class Process:
     @staticmethod
-    def process_dist(x: pd.DataFrame) -> pd.DataFrame:
+    def process_new_terms(df: pd.DataFrame) -> None:
+        """
+        Stores the grades of every term in `df` that the database has no grades for yet.
+        A term is stored whole or not at all, so a term cut short by a run that stopped is loaded by the next run.
+        """
+        for term, term_rows in df.groupby("TERM"):
+            with Session() as session, session.begin():
+                # Takes the write lock before looking, so an import running at the same time cannot store the term in between.
+                session.execute(text("BEGIN IMMEDIATE"))
+                if session.query(TermDistribution).filter(TermDistribution.term == int(term)).first():
+                    continue
+                for _, class_rows in term_rows.groupby(["NAME", "FULL_NAME", "CAMPUS"]):
+                    Process.process_dist(class_rows, session)
+
+    @staticmethod
+    def process_dist(x: pd.DataFrame, session) -> None:
         """
         On a grouped element by FULL_NAME, TERM, and NAME (individual class taught by a specific professor) it will generate
         a distribution and associate it with the appropriate class distribution and professor. Should neither of those two exist
-        then it will create them as well. If the department of the class doesn't exist then that will be created.
+        then it will create them as well. The caller commits `session`.
 
         :type x: pd.DataFrame
         """
-        session = Session()
         prof_name = x["NAME"].iloc[0]
         dept_abbr = x["SUBJECT"].iloc[0]
         catalog_num = x["CATALOG_NBR"].iloc[0]
@@ -80,15 +94,10 @@ class Process:
             session.flush()
             print(f"[DIST Create] Created New Distribution Linking {class_dist.dept_abbr} {class_dist.course_num} to {prof.name}")
 
-        if session.query(TermDistribution).filter(TermDistribution.term == term, TermDistribution.dist_id==dist.id).first() == None:
-            term_dist = TermDistribution(students=num_students,grades=grade_hash,dist_id=dist.id, term=int(term))
-            session.add(term_dist)
-            session.commit()
-            print(f"[TERM DIST Create] Added Term Distribution for {prof.name}'s {class_dist.dept_abbr} {class_dist.course_num} for {term_to_name(term)} with {term_dist.students} students.")
+        term_dist = TermDistribution(students=num_students,grades=grade_hash,dist_id=dist.id, term=int(term))
+        session.add(term_dist)
+        print(f"[TERM DIST Create] Added Term Distribution for {prof.name}'s {class_dist.dept_abbr} {class_dist.course_num} for {term_to_name(term)} with {term_dist.students} students.")
 
-        session.close()
-        return x
-    
     @staticmethod
     def word_case(word: str) -> str:
         """
