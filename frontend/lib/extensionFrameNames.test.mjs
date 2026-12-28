@@ -81,7 +81,7 @@ const section = (instructors) => {
   return { panel, table };
 };
 
-test("names the frames on a class's page after the class and each section's instructor", async () => {
+test("names the frames on a class's page after the class and the last name each one shows", async () => {
   const courseInfo = element({
     h2: { innerText: "PSY 1001: Introduction to Psychology" },
   });
@@ -98,9 +98,9 @@ test("names the frames on a class's page after the class and each section's inst
 
   assert.deepEqual(names(courseInfo, ...sections.map(({ table }) => table)), [
     "Grades for PSY 1001",
-    "Grades for PSY 1001, Liza Meredith",
-    "Grades for PSY 1001, Mariam Murad",
-    "Grades for PSY 1001, Natalie Cunningham",
+    "Grades for PSY 1001, instructors named Meredith",
+    "Grades for PSY 1001, instructors named Murad",
+    "Grades for PSY 1001, instructors named Cunningham",
   ]);
 });
 

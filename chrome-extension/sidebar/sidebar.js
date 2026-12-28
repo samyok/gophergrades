@@ -106,9 +106,12 @@ const placePortal = (iframeId, target, courseName, previous) => {
 };
 
 // the name a screen reader gives a grade frame: the class, as Schedule Builder
-// writes it ("PSY 1001"), and the instructor when the frame shows only theirs
-const frameTitle = (course, instructor) =>
-  instructor ? `Grades for ${course}, ${instructor}` : `Grades for ${course}`;
+// writes it ("PSY 1001"), and the last name when the frame shows only the
+// instructors who have it
+const frameTitle = (course, lastName) =>
+  lastName
+    ? `Grades for ${course}, instructors named ${lastName}`
+    : `Grades for ${course}`;
 
 // code to add the iframe to the page
 const prependFrame = (url, title, elem, direction = "prepend") => {
@@ -164,21 +167,17 @@ const loadCourseInfo = (courseInfo) => {
 
   // load all panels
   Array.from(document.querySelectorAll(".panel-body")).forEach((panel) => {
-    // the cell lists the section's instructors one per line; the frame shows
-    // the last one's grades
-    const instructor = panel
+    const prof = panel
       ?.querySelector("table tbody tr td:nth-of-type(4)")
       ?.innerText.trim()
-      .split("\n")
-      .pop()
-      .trim();
-    const prof = instructor?.split(" ").pop();
+      ?.split(" ")
+      ?.reverse()[0];
     if (!prof) return;
 
     const url = `${BASE_URL}/class/${courseId}?static=${prof}`;
     appendFrame(
       url,
-      frameTitle(courseId, instructor),
+      frameTitle(courseId, prof),
       panel.querySelector(".table-responsive")
     );
   });
