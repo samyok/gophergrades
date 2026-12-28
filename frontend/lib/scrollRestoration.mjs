@@ -51,16 +51,22 @@ export function restoreScrollOnHistoryNavigation(win, routerEvents) {
     // Where the page ended up, which is short of the position on a page that
     // is still too short for it.
     let applied;
+    const pageHeight = () => win.document.documentElement.scrollHeight;
     const scroll = () => {
       win.scrollTo(position.x, position.y);
-      applied = { x: win.scrollX, y: win.scrollY };
+      applied = { x: win.scrollX, y: win.scrollY, height: pageHeight() };
     };
-    // A scroll that ends anywhere else was not made here: the reader's.
+    // A scroll that ends anywhere else was not made here. On a page of the
+    // same height it is the reader's. On one that changed height it is the
+    // browser keeping what was on screen in view, reported before the resize
+    // observer when a script measured the page first.
     const onScroll = () => {
       const moved =
         Math.abs(win.scrollX - applied.x) > 1 ||
         Math.abs(win.scrollY - applied.y) > 1;
-      if (moved) stopApplying();
+      if (!moved) return;
+      if (pageHeight() === applied.height) stopApplying();
+      else scroll();
     };
     scroll();
     const observer = new win.ResizeObserver(scroll);

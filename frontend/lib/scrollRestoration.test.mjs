@@ -8,7 +8,8 @@ import { restoreScrollOnHistoryNavigation } from "./scrollRestoration.mjs";
 // page of an entry has rendered, as Next does.
 // The page on screen is `shownHeight` tall and cannot be scrolled past that.
 // As in a browser, a scroll event follows the scroll that caused it, after the
-// resize observers have run.
+// resize observers have run; `resizeMeasured` is the other order, which a
+// script that measures the page as it changes height brings about.
 const openTab = () => {
   const entries = [{ key: "entry0", as: "/page0", height: 14000 }];
   const stored = new Map();
@@ -40,7 +41,13 @@ const openTab = () => {
       win.scrollX = x;
       win.scrollY = Math.min(y, shownHeight);
     },
-    document: { documentElement: {} },
+    document: {
+      documentElement: {
+        get scrollHeight() {
+          return shownHeight;
+        },
+      },
+    },
     ResizeObserver: class {
       constructor(notify) {
         this.notify = notify;
@@ -71,6 +78,11 @@ const openTab = () => {
     win,
     stop,
     resize,
+    resizeMeasured(height) {
+      shownHeight = height;
+      win.emit("scroll");
+      resizeObservers.forEach((notify) => notify());
+    },
     // The reader scrolls the page.
     scroll(y) {
       win.scrollTo(0, y);
@@ -223,6 +235,23 @@ test("a link that never rendered does not fix the position", () => {
   tab.traverse(-1);
 
   assert.equal(tab.win.scrollY, 2500);
+});
+
+test("Back keeps its place when a script measures the page as it grows", () => {
+  const tab = openTab();
+  tab.win.scrollTo(0, 3000);
+  tab.follow(2000);
+  tab.traverse(-1, 9000);
+  assert.equal(tab.win.scrollY, 3000);
+
+  // Cards above the part on screen grow and push it down, then grow again.
+  tab.win.scrollY = 4500;
+  tab.resizeMeasured(14000);
+  assert.equal(tab.win.scrollY, 3000);
+  tab.win.scrollY = 3200;
+  tab.resize(14200);
+
+  assert.equal(tab.win.scrollY, 3000);
 });
 
 test("a reader who scrolls while the results load is left alone", () => {
