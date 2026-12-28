@@ -1,8 +1,14 @@
 from .abstract import AbstractSRT
 import pandas as pd
 from db.Models import Session, ClassDistribution
+from mapping.mappings import srt_retired_subject_codes
 
 SCORES = ["DEEP_UND", "STIM_INT", "TECH_EFF", "ACC_SUP", "EFFORT", "GRAD_STAND", "RECC"]
+CURRENT_COURSE_NAMES = {
+    f"{retired} {crse_nbr}": f"{current} {crse_nbr}"
+    for (retired, current), crse_nbrs in srt_retired_subject_codes.items()
+    for crse_nbr in crse_nbrs
+}
 
 
 class SRT(AbstractSRT):
@@ -19,7 +25,8 @@ class SRT(AbstractSRT):
             *SCORES,
             "RESP"
         ]
-        df["FULL_NAME"] = df["SUBJECT"] + " " + df["CATALOG_NBR"]
+        # Rows filed under a retired subject code are averaged with the rows of the class they belong to.
+        df["FULL_NAME"] = (df["SUBJECT"] + " " + df["CATALOG_NBR"]).replace(CURRENT_COURSE_NAMES)
         # Weight each term by its responses, leaving out terms where that score is missing.
         weights = df[SCORES].notna().mul(df["RESP"], axis=0)
         weighted_scores = df[SCORES].mul(df["RESP"], axis=0)

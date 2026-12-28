@@ -82,6 +82,32 @@ class SRTCourseMatchingTest(unittest.TestCase):
         )
         self.assertEqual(responses, {"ECON 4611H": None, "MATH 1571H": None})
 
+    def test_ratings_under_a_retired_subject_code_reach_the_class(self):
+        responses = self.responses_after_import(
+            ["SCO 4065W", "IDES 1602"],
+            "OMS,4065W,Supply Chain & Ops Strategy,Fall 2023,5,5,5,5,5,5,5,263",
+            "DHA,1602,ID Studio II,Fall 2023,5,5,5,5,5,5,5,77",
+        )
+        self.assertEqual(responses, {"SCO 4065W": 263, "IDES 1602": 77})
+
+    def test_ratings_under_both_subject_codes_are_averaged_together(self):
+        self.responses_after_import(
+            ["SCO 4065W"],
+            "OMS,4065W,Supply Chain & Ops Strategy,Fall 2020,3,3,3,3,3,3,3,30",
+            "SCO,4065W,Supply Chain & Ops Strategy,Spr 2024,6,6,6,6,6,6,6,10",
+        )
+        with self.Session() as session:
+            srt_vals = session.query(ClassDistribution).one().srt_vals
+        self.assertEqual((srt_vals["RECC"], srt_vals["RESP"]), (3.75, 40))
+
+    def test_unlisted_course_of_a_retired_subject_code_stays_unmatched(self):
+        responses = self.responses_after_import(
+            ["RM 4117W", "OLPD 5011"],
+            "DHA,4117W,Retail Env & Human Behavior,Fall 2023,5,5,5,5,5,5,5,110",
+            "BIE,5011,Foundations-ComputerAps Bus&Ed,Fall 2023,5,5,5,5,5,5,5,224",
+        )
+        self.assertEqual(responses, {"RM 4117W": 110, "OLPD 5011": None})
+
 
 if __name__ == "__main__":
     unittest.main()

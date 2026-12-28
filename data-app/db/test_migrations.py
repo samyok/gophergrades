@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words, repair_punctuation
-from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants
+from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
 SHIPPED_DATABASE = Path(__file__).parent.parent.parent / "ProcessedData.db"
@@ -1105,6 +1105,74 @@ class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
         self.assertEqual(srt_vals[("UMNTC", "4080W")]["RECC"], 5.408666666666666)
         self.assertIsNone(srt_vals[("UMNDL", "4080W")])
         self.assertEqual(srt_vals[("UMNTC", "4082W")], {"RECC": 5.5, "RESP": 271.0})
+
+
+class AddRatingsFiledUnderRetiredSubjectCodesTest(unittest.TestCase):
+    MIGRATION = "c2e8f5b7a914_add_ratings_filed_under_retired_subject_codes.py"
+    IMPORTED_SINCE = {"RECC": 5.5, "RESP": 4000.0}
+
+    def setUp(self):
+        self.migration = load_migration(self.MIGRATION)
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def new_class(campus, dept_abbr, course_num, **rated):
+            return ClassDistribution(campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="", total_students=0, total_grades={}, **rated)
+
+        partial = self.migration.PREVIOUS_SRT_VALS
+        with Session(self.engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr)
+                for campus, dept_abbr in (("UMNTC", "SCO"), ("UMNDL", "SCO"), ("UMNTC", "OLPD"))
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "SCO", "2550"),
+                    new_class("UMNTC", "SCO", "3001", srt_vals=partial[("SCO", "3001")]),
+                    new_class("UMNDL", "SCO", "3001", srt_vals={"RECC": 5.5, "RESP": 12.0}),
+                    new_class("UMNTC", "SCO", "3045", srt_vals=self.IMPORTED_SINCE),
+                    new_class("UMNTC", "SCO", "3041", srt_vals={"RECC": 5.5, "RESP": 271.0}),
+                    new_class("UMNTC", "OLPD", "5011"),
+                ]
+            )
+            session.commit()
+
+    def srt_vals(self):
+        with Session(self.engine) as session:
+            return {(c.campus, c.dept_abbr, c.course_num): c.srt_vals for c in session.query(ClassDistribution)}
+
+    def test_listed_classes_get_the_ratings_of_every_term_and_others_are_kept(self):
+        upgrade(self.engine, self.MIGRATION)
+
+        srt_vals = self.srt_vals()
+        self.assertEqual(srt_vals[("UMNTC", "SCO", "2550")]["RESP"], 2497.0)
+        self.assertEqual(srt_vals[("UMNTC", "SCO", "3001")]["RESP"], 3143.0)
+        self.assertEqual(srt_vals[("UMNDL", "SCO", "3001")], {"RECC": 5.5, "RESP": 12.0})
+        self.assertEqual(srt_vals[("UMNTC", "SCO", "3041")], {"RECC": 5.5, "RESP": 271.0})
+        self.assertIsNone(srt_vals[("UMNTC", "OLPD", "5011")])
+
+    def test_ratings_imported_since_are_kept(self):
+        upgrade(self.engine, self.MIGRATION)
+
+        self.assertEqual(self.srt_vals()[("UMNTC", "SCO", "3045")], self.IMPORTED_SINCE)
+
+    def test_downgrade_restores_what_the_classes_held(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            self.migration.downgrade()
+
+        self.assertEqual(self.srt_vals(), before)
+
+    def test_migration_covers_exactly_the_listed_classes(self):
+        listed = {
+            (current, crse_nbr)
+            for (_, current), crse_nbrs in srt_retired_subject_codes.items()
+            for crse_nbr in crse_nbrs
+        }
+        self.assertEqual(set(self.migration.SRT_VALS), listed)
+        self.assertLessEqual(set(self.migration.PREVIOUS_SRT_VALS), listed)
 
 
 if __name__ == "__main__":
