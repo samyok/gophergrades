@@ -48,8 +48,44 @@ const Home = () => {
       <Flex
         alignItems={"start"}
         justifyContent={"space-between"}
-        flexDirection={["column-reverse", "row", "row"]}
+        flexDirection={["column", "row-reverse", "row-reverse"]}
       >
+        {/* Goldy is first in the HTML, as on a phone: when it arrived after
+            the heading, a page painted in between dropped the heading. */}
+        <Box ml={[0, -200, -75]} zIndex={-1} alignSelf={"center"}>
+          <Collapse
+            in={showPage}
+            transition={{
+              exit: { duration: searchDurations.exit / 2 },
+              enter: {
+                duration: (3 * searchDurations.enter) / 4,
+                delay: searchDurations.enter / 4,
+              },
+            }}
+          >
+            <Box
+              pt={[0, 0, showPage ? "calc(50vh - 267px)" : "5px"]}
+              width={"650px"}
+              transitionDuration={"0.2s"}
+              transitionDelay={"0.2s"}
+              maxW={["75vw", "50vw", "50vw"]}
+              opacity={0.34}
+              style={{
+                aspectRatio: "1762/1403",
+              }}
+              alignSelf={"center"}
+              className={HERO_CLASS}
+            >
+              <chakra.img
+                src={"images/Goldy.webp"}
+                alt={""}
+                style={{
+                  aspectRatio: "1762/1403",
+                }}
+              />
+            </Box>
+          </Collapse>
+        </Box>
         <VStack
           alignItems={["center", "start", "start"]}
           spacing={[0, 8, 8]}
@@ -103,40 +139,6 @@ const Home = () => {
             </Box>
           </Collapse>
         </VStack>
-        <Box ml={[0, -200, -75]} zIndex={-1} alignSelf={"center"}>
-          <Collapse
-            in={showPage}
-            transition={{
-              exit: { duration: searchDurations.exit / 2 },
-              enter: {
-                duration: (3 * searchDurations.enter) / 4,
-                delay: searchDurations.enter / 4,
-              },
-            }}
-          >
-            <Box
-              pt={[0, 0, showPage ? "calc(50vh - 267px)" : "5px"]}
-              width={"650px"}
-              transitionDuration={"0.2s"}
-              transitionDelay={"0.2s"}
-              maxW={["75vw", "50vw", "50vw"]}
-              opacity={0.34}
-              style={{
-                aspectRatio: "1762/1403",
-              }}
-              alignSelf={"center"}
-              className={HERO_CLASS}
-            >
-              <chakra.img
-                src={"images/Goldy.webp"}
-                alt={""}
-                style={{
-                  aspectRatio: "1762/1403",
-                }}
-              />
-            </Box>
-          </Collapse>
-        </Box>
       </Flex>
       <SearchResults
         search={search}
