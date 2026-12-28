@@ -99,6 +99,9 @@ const Home = () => {
           alignItems={["center", "start", "start"]}
           spacing={[0, 8, 8]}
           maxW={"100%"}
+          // lets the column stay inside the row while the fallback font makes
+          // the one-line intro wider than the room next to Goldy
+          minW={{ xl: 0 }}
         >
           <Collapse
             unmountOnExit={false}
@@ -128,6 +131,9 @@ const Home = () => {
               textAlign={["center", "left", "left"]}
               py={[8, 10, 2]}
               fontWeight={300}
+              // one line from xl up in Inter; the wider fallback font must not
+              // wrap it, or the search box drops a line until Inter arrives
+              whiteSpace={{ xl: "nowrap" }}
               className={HERO_CLASS}
             >
               View all the past grades for classes taken at the University of
