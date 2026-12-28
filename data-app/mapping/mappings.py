@@ -964,3 +964,26 @@ professor_name_corrections = {
     "Chelli Riddiough": "Unknown Instructor",
     "Nick Biondich": "Unknown Instructor",
 }
+
+# Classes SRT_DATA/main.csv files under a subject code the registrar retired, by (code in the file,
+# code the class is stored under) with the course numbers the two share. Only numbers whose title in
+# the ratings file is a title the registrar gave the class are listed: the same number under the
+# other code can be a different course (BIE 5011 is not OLPD 5011).
+srt_retired_subject_codes = {
+    ("BIE", "OLPD"): ["4420"],
+    ("CE", "CEGE"): [
+        "3101", "3102", "3111", "3201", "3301", "3401", "3402", "3501", "3502", "4101W", "4102W", "4121", "4201", "4211",
+        "4301", "4401", "4411", "4412", "4501", "4502", "4511", "4561", "5180", "8401", "8422", "8504", "8505", "8511",
+    ],
+    ("DHA", "GDES"): ["1311", "1312", "1315", "2345", "3312", "3352", "3353", "4345", "5342", "8362"],
+    ("DHA", "IDES"): ["1602", "2604", "2612", "3605", "4608"],
+    ("DHA", "RM"): ["1201", "3242", "3243", "4117W"],
+    ("EDPA", "OLPD"): [
+        "3305", "5001", "5044", "5061", "5080", "5087", "5095", "5321", "5324", "5348", "5387", "5501", "8015", "8103",
+        "8595", "8596", "8702",
+    ],
+    ("GEO", "ESCI"): ["4204"],
+    ("OMS", "SCO"): ["2550", "3001", "3045", "3048", "3056", "3059", "3072", "4065W", "6041", "6072", "6081"],
+    ("PBIO", "PMB"): ["4321", "4412", "4516W"],
+    ("PSTL", "YOST"): ["3325W"],
+}
