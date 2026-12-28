@@ -996,6 +996,14 @@ class ShippedDatabaseTest(unittest.TestCase):
 
         self.assertEqual([text for text in descriptions if repair_punctuation(text) != text], [])
 
+    def test_every_professor_listed_for_a_restored_rmp_profile_has_it(self):
+        migration = load_migration(RestoreRmpValuesOfExactlyNamedProfessorsTest.MIGRATION)
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = set(connection.execute("SELECT id, RMP_link FROM professor WHERE RMP_score IS NOT NULL AND RMP_diff IS NOT NULL"))
+
+        listed = [(professor_id, f"{migration.RMP_PROFILE}{profile_id}") for professor_id, *_, profile_id in migration.RESTORED_PROFILES]
+        self.assertEqual([profile for profile in listed if profile not in stored], [])
+
 
 class UseFullDepartmentNamesTest(unittest.TestCase):
     def test_truncated_twin_cities_names_are_completed_and_other_names_are_kept(self):
@@ -1177,3 +1185,56 @@ class AddRatingsFiledUnderRetiredSubjectCodesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RestoreRmpValuesOfExactlyNamedProfessorsTest(unittest.TestCase):
+    MIGRATION = "d9a4c7e2b615_restore_rmp_values_of_exactly_named_professors.py"
+    MILONE = (4.7, 1.8, "https://www.ratemyprofessors.com/professor/2441006")
+    OTHER_PROFILE = (3.1, 2.2, "https://www.ratemyprofessors.com/professor/1")
+
+    def setUp(self):
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+        with Session(self.engine) as session:
+            session.add_all(
+                [
+                    Professor(id=621, name="Anna Milone"),
+                    Professor(id=1655, name="Corey Nelson", RMP_score=3.1, RMP_diff=2.2, RMP_link=self.OTHER_PROFILE[2]),
+                    Professor(id=685, name="Renamed Since"),
+                    Professor(id=1, name="Anthony Weinhaus"),
+                    Professor(id=2, name="Unknown Instructor"),
+                ]
+            )
+            session.commit()
+
+    def rmp_values(self):
+        with Session(self.engine) as session:
+            return {prof.id: (prof.RMP_score, prof.RMP_diff, prof.RMP_link) for prof in session.query(Professor)}
+
+    def test_a_listed_professor_without_a_profile_gets_the_listed_one(self):
+        upgrade(self.engine, self.MIGRATION)
+
+        self.assertEqual(self.rmp_values()[621], self.MILONE)
+
+    def test_a_profile_stored_since_another_name_and_unlisted_professors_are_kept(self):
+        upgrade(self.engine, self.MIGRATION)
+
+        rmp_values = self.rmp_values()
+        self.assertEqual(rmp_values[1655], self.OTHER_PROFILE)
+        self.assertEqual([rmp_values[prof_id] for prof_id in (685, 1, 2)], [(None, None, None)] * 3)
+
+    def test_no_profile_is_listed_for_two_professors(self):
+        listed = load_migration(self.MIGRATION).RESTORED_PROFILES
+
+        self.assertEqual(len({professor_id for professor_id, *_ in listed}), len(listed))
+        self.assertEqual(len({profile_id for *_, profile_id in listed}), len(listed))
+
+    def test_downgrade_clears_only_the_restored_profiles(self):
+        before = self.rmp_values()
+        upgrade(self.engine, self.MIGRATION)
+
+        migration = load_migration(self.MIGRATION)
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            migration.downgrade()
+
+        self.assertEqual(self.rmp_values(), before)
