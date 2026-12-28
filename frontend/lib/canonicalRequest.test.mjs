@@ -1,0 +1,175 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { canonicalRequest } from "./canonicalRequest.mjs";
+
+const check = (method, url, isDataRequest = false) => {
+  const { pathname, searchParams } = new URL(url, "https://umn.lol");
+  return canonicalRequest(method, pathname, searchParams, isDataRequest);
+};
+
+test("canonical read requests pass through", () => {
+  [
+    "/class/CSCI1133",
+    "/class/CSCI1133?static=all",
+    "/dept/PUBH",
+    "/inst/1000",
+    "/api/class/CSCI1133",
+    "/api/dept/PUBH",
+    "/api/prof/1000",
+    "/api/image/class/CSCI1133",
+    "/api/image/dept/PUBH",
+    "/api/image/prof/1000",
+    "/api/search?q=csci",
+    "/api/contributors",
+    "/sitemap.xml",
+  ].forEach((url) => {
+    assert.equal(check("GET", url), null, url);
+    assert.equal(check("HEAD", url), null, url);
+  });
+});
+
+test("other methods are refused on every read route", () => {
+  [
+    "/class/CSCI1133",
+    "/dept/PUBH/public-health",
+    "/inst/1000",
+    "/api/dept/PUBH",
+    "/api/prof/1000",
+    "/api/image/class/CSCI1133",
+    "/api/search?q=csci",
+    "/api/contributors",
+    "/sitemap.xml",
+  ].forEach((url) => {
+    ["POST", "PUT", "DELETE", "PATCH", "OPTIONS"].forEach((method) => {
+      assert.deepEqual(check(method, url), { status: 405 }, `${method} ${url}`);
+    });
+  });
+});
+
+test("unused query keys are dropped", () => {
+  assert.deepEqual(check("GET", "/dept/PUBH?nonce=1"), {
+    status: 308,
+    pathname: "/dept/PUBH",
+    search: "",
+  });
+  assert.deepEqual(check("GET", "/api/dept/PUBH?x=1&y=2"), {
+    status: 308,
+    pathname: "/api/dept/PUBH",
+    search: "",
+  });
+  assert.deepEqual(check("GET", "/sitemap.xml?a"), {
+    status: 308,
+    pathname: "/sitemap.xml",
+    search: "",
+  });
+  assert.deepEqual(check("GET", "/api/contributors?nonce=2"), {
+    status: 308,
+    pathname: "/api/contributors",
+    search: "",
+  });
+  assert.deepEqual(check("GET", "/api/search?q=csci&nonce=3"), {
+    status: 308,
+    pathname: "/api/search",
+    search: "?q=csci",
+  });
+  assert.deepEqual(check("GET", "/class/CSCI1133?static=all&nonce=4"), {
+    status: 308,
+    pathname: "/class/CSCI1133",
+    search: "?static=all",
+  });
+});
+
+test("repeated and empty query values collapse to one spelling", () => {
+  assert.deepEqual(check("GET", "/api/search?q=a&q=b"), {
+    status: 308,
+    pathname: "/api/search",
+    search: "?q=a",
+  });
+  assert.deepEqual(check("GET", "/class/CSCI1133?static="), {
+    status: 308,
+    pathname: "/class/CSCI1133",
+    search: "",
+  });
+});
+
+test("page slugs redirect to the bare page", () => {
+  assert.deepEqual(check("GET", "/inst/7810/devin-cache-test"), {
+    status: 308,
+    pathname: "/inst/7810",
+    search: "",
+  });
+  assert.deepEqual(check("GET", "/class/CSCI1133/a/b?static=all"), {
+    status: 308,
+    pathname: "/class/CSCI1133",
+    search: "?static=all",
+  });
+  assert.deepEqual(check("GET", "/dept/PUBH/public-health"), {
+    status: 308,
+    pathname: "/dept/PUBH",
+    search: "",
+  });
+});
+
+test("identifier aliases redirect to the stored spelling", () => {
+  [
+    ["/class/csci1133", "/class/CSCI1133"],
+    ["/class/CSCI%201133", "/class/CSCI1133"],
+    ["/class/%20CSCI1133%09", "/class/CSCI1133"],
+    ["/class/%43SCI1133", "/class/CSCI1133"],
+    ["/dept/pubh", "/dept/PUBH"],
+    ["/inst/01000", "/inst/1000"],
+    ["/inst/%201000", "/inst/1000"],
+    ["/api/class/csci%201133", "/api/class/CSCI1133"],
+    ["/api/dept/pubh", "/api/dept/PUBH"],
+    ["/api/prof/001000", "/api/prof/1000"],
+    ["/api/image/dept/pubh", "/api/image/dept/PUBH"],
+  ].forEach(([from, to]) => {
+    assert.deepEqual(
+      check("GET", from),
+      { status: 308, pathname: to, search: "" },
+      from
+    );
+  });
+});
+
+test("identifiers with no canonical spelling are left to the page", () => {
+  assert.equal(check("GET", "/inst/1e3"), null);
+  assert.equal(check("GET", "/class/%E0%A4%A"), null);
+});
+
+test("redirect targets stay on the site", () => {
+  const result = check("GET", "/class/%2F%2Fevil.example");
+  assert.equal(result.status, 308);
+  assert.equal(result.pathname, "/class/%2F%2FEVIL.EXAMPLE");
+  assert.equal(new URL(result.pathname, "https://umn.lol").host, "umn.lol");
+});
+
+test("extra API path segments are left to 404", () => {
+  assert.equal(check("GET", "/api/dept/PUBH/extra"), null);
+});
+
+test("a data request keeps the page identifier Next.js adds to its query", () => {
+  assert.equal(check("GET", "/class/CSCI1133?classCode=CSCI1133", true), null);
+  assert.equal(check("GET", "/inst/1000?profCode=1000", true), null);
+  assert.deepEqual(check("GET", "/dept/PUBH?deptCode=PUBH&nonce=1", true), {
+    status: 308,
+    pathname: "/dept/PUBH",
+    search: "?deptCode=PUBH",
+  });
+  assert.deepEqual(check("GET", "/dept/PUBH?deptCode=OTHER", true), {
+    status: 308,
+    pathname: "/dept/PUBH",
+    search: "",
+  });
+  assert.deepEqual(check("GET", "/dept/PUBH?deptCode=PUBH"), {
+    status: 308,
+    pathname: "/dept/PUBH",
+    search: "",
+  });
+});
+
+test("routes not handled here pass through", () => {
+  assert.equal(check("POST", "/api/report"), null);
+  assert.equal(check("GET", "/?q=csci&x=1"), null);
+  assert.equal(check("GET", "/class"), null);
+});
