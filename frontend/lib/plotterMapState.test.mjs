@@ -60,7 +60,10 @@ const openMap = (campus) => {
   const report = {};
   const mapsLink = {};
   const elements = {
-    "#gg-plotter-map": { getContext: () => canvasContext },
+    "#gg-plotter-map": {
+      getContext: () => canvasContext,
+      setAttribute: () => {},
+    },
     "#gg-plotter-distance": distance,
     "#gg-plotter-report": report,
     "#gg-plotter-gmaps": mapsLink,

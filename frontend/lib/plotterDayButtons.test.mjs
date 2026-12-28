@@ -51,7 +51,7 @@ const loadPlotter = () => {
     buttons = Object.fromEntries(
       days.map((day) => [
         `#gg-plotter-${day}-btn`,
-        { className: "btn btn-default" },
+        { className: "btn btn-default", setAttribute: () => {} },
       ])
     );
     vm.runInContext("createUI()", context);
