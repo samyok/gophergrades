@@ -171,12 +171,13 @@ const classTitleWords = (title) =>
   );
 
 // The search as it is looked for at the start of a word of a title: its spaces
-// stay, and its marks are spaces like those of the title.
+// stay, and its marks are spaces like those of the title. A mark typed first
+// starts no word, so "/" alone is every title rather than those with two spaces.
 export const toClassTitleStart = (text) =>
   TITLE_WORD_MARKS.reduce(
     (words, mark) => words.replaceAll(mark, " "),
     text.trim().replace(/\s+/g, " ")
-  );
+  ).trimStart();
 
 // A search that starts the code of a class or a word of its title is what was
 // most likely meant: "war" is a title about war before "Software", and "ee" the

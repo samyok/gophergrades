@@ -668,6 +668,13 @@ test("a search of words apart starts a word of a title like one typed together",
   assert.equal(toClassTitleStart("  long-term   care "), "long term care");
 });
 
+test("a search of marks alone keeps the classes with the most students", async () => {
+  // "Introduction to C/C++ Programming for Scientists and Engineers".
+  assert.equal(toClassTitleStart("/"), "");
+  assert.equal(toClassTitleStart("(c"), "c");
+  assert.ok((await classNames("/")).includes("CSCI 1113"));
+});
+
 test("a search found only in the middle of words still shows those classes", async () => {
   // No code or title word starts with "oftwar".
   assert.equal((await classNames("oftwar"))[0], "CSCI 5801");
