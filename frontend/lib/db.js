@@ -21,6 +21,7 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toClassTitleStart,
   toClassCodeWords,
   toClassWords,
   toDistinctWords,
@@ -317,6 +318,9 @@ export const getSearch = async (search) => {
     ),
     $class_typed: classTyped,
     $class_search: toContainsPattern(classTyped),
+    $title_start_search: toContainsPattern(
+      ` ${toClassTitleStart(classPlainSearch)}`
+    ),
     $word_searches: JSON.stringify(
       toClassWords(classPlainSearch).map(toContainsPattern)
     ),

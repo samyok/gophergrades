@@ -162,11 +162,41 @@ const CLASS_MATCHES_SEARCH = `(
 // Introduction to Psychology. Punctuation typed between the words counts as a
 // space (see toClassWords), and a word of a title also starts after a hyphen, a slash, a bracket,
 // a quote, an apostrophe, a colon or a comma.
+const TITLE_WORD_MARKS = ["-", "/", "(", ")", '"', "'", ":", ","];
+
 const classTitleWords = (title) =>
-  ["-", "/", "(", ")", '"', "''", ":", ","].reduce(
-    (words, mark) => `REPLACE(${words}, '${mark}', ' ')`,
+  TITLE_WORD_MARKS.reduce(
+    (words, mark) => `REPLACE(${words}, '${mark.replace("'", "''")}', ' ')`,
     title
   );
+
+// The search as it is looked for at the start of a word of a title: its spaces
+// stay, and its marks are spaces like those of the title.
+export const toClassTitleStart = (text) =>
+  TITLE_WORD_MARKS.reduce(
+    (words, mark) => words.replaceAll(mark, " "),
+    text.trim().replace(/\s+/g, " ")
+  );
+
+// A search that starts the code of a class or a word of its title is what was
+// most likely meant: "war" is a title about war before "Software", and "ee" the
+// EE and EEB classes before "Meets". $title_start_search is the pattern for
+// toClassTitleStart after a space, and $class_search without its first
+// wildcard is the pattern for the start of a code. Like nameMatchesSearch, the
+// classes in plain_names get a second look.
+// It is a CASE because, unlike OR, it stops at the first that holds when the
+// classes are sorted.
+const CLASS_STARTS_WITH_SEARCH = `CASE
+          WHEN ${CLASS_CODE} LIKE SUBSTR($class_search, 2) ESCAPE $escape THEN 1
+          WHEN ' ' || ${classTitleWords("class_desc")}
+            LIKE $title_start_search ESCAPE $escape THEN 1
+          ELSE id IN (
+            SELECT id
+            FROM plain_names
+            WHERE ' ' || ${classTitleWords("name")}
+              LIKE $title_start_search ESCAPE $escape
+          )
+        END`;
 
 // Every typed word, to look for the parts of a code among them.
 const TYPED_CODE_WORDS_SQL = `,
@@ -234,7 +264,13 @@ const CLASS_HAS_EVERY_WORD = `(
 // Classes found by their code or their title as typed come first, as they did
 // before a hyphen in a code was ignored and a search could hold both. Those
 // found only by the words of their title come last, so the classes a search
-// already showed keep their order.
+// already showed keep their order. Within each of those, the classes of the
+// department whose code is the search come first, as only 10 are shown: "me" is
+// ME before the many titles with "Medical" or "Methods". Then come the classes
+// whose code or one of whose title words starts with the search, before those
+// that hold it in the middle of a word. No class is left out.
+// A search without words to look up finds every class as typed, and the CASE
+// keeps the sort from looking again.
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
@@ -246,7 +282,12 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}${TYPED_COD
       ORDER BY
         ${matchesAsTyped("class_desc")} DESC,
         ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
-        ${CLASS_MATCHES_SEARCH} DESC,
+        CASE
+          WHEN json_array_length($word_searches) = 0 THEN 1
+          ELSE ${CLASS_MATCHES_SEARCH}
+        END DESC,
+        dept_abbr = $class_typed COLLATE NOCASE DESC,
+        ${CLASS_STARTS_WITH_SEARCH} DESC,
         total_students DESC
       LIMIT 10`;
 

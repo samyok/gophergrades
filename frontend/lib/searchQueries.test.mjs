@@ -10,6 +10,7 @@ import {
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
+  toClassTitleStart,
   toClassCodeWords,
   toClassWords,
   toDistinctWords,
@@ -79,6 +80,7 @@ const classNames = async (search) => {
     $search: `%${typed}%`,
     $class_typed: toClassSearchText(typed),
     $class_search: `%${toClassSearchText(typed)}%`,
+    $title_start_search: `% ${toClassTitleStart(toPlainText(text))}%`,
     $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
     $word_searches: JSON.stringify(
@@ -614,6 +616,61 @@ test("classes holding the search as typed stay ahead of those with its words", a
   assert.deepEqual(names.slice(0, 3), ["HIST 1011W", "HIST 3413", "AFRO 3103"]);
   // "Global History of World War II" holds the words apart.
   assert.ok(names.indexOf("HIST 1362") > 2);
+});
+
+test("a department code shows the classes of that department first", async () => {
+  // "ee" is also in "Engineering", and EEB is another department.
+  assert.ok(
+    (await classNames("ee")).every((name) => name.startsWith("EE ")),
+    "ee"
+  );
+  // FIN 1001 to 1004 are Finnish; FINA and "Finance" start with "fin" too.
+  assert.deepEqual((await classNames("fin")).slice(0, 5), [
+    "FIN 1001",
+    "FIN 1003",
+    "FIN 1002",
+    "FIN 1004",
+    "FINA 3001",
+  ]);
+  const departments = await query(
+    `SELECT DISTINCT dept_abbr FROM classdistribution WHERE campus == "UMNTC"`
+  );
+  const shown = await Promise.all(
+    departments.map(async ({ dept_abbr: code }) => [
+      code,
+      (await classNames(code))[0],
+    ])
+  );
+  assert.deepEqual(
+    shown.filter(([code, first]) => !first.startsWith(`${code} `)),
+    []
+  );
+});
+
+test("a word of a title that starts with the search comes before one that holds it", async () => {
+  // HIST 1362 is "Global History of World War II". The classes with more
+  // students that came first hold "war" in "Software".
+  const war = await classNames("war");
+  assert.ok(war.includes("HIST 1362"));
+  assert.ok(!war.includes("CSCI 5801"));
+  // ESCI 1001 is "Earth and Its Environments", with the most students of
+  // any class that holds "art".
+  const art = await classNames("art");
+  assert.equal(art[0], "CSCI 4511W");
+  assert.ok(!art.includes("ESCI 1001"));
+  // A word starts after a hyphen: "Long-Term Care" holds "term".
+  assert.ok((await classNames("term care")).includes("PUBH 7587"));
+});
+
+test("a search of words apart starts a word of a title like one typed together", async () => {
+  // "Introduction to Psychology" starts with both.
+  assert.equal((await classNames("introduction to psy"))[0], "PSY 1001");
+  assert.equal(toClassTitleStart("  long-term   care "), "long term care");
+});
+
+test("a search found only in the middle of words still shows those classes", async () => {
+  // No code or title word starts with "oftwar".
+  assert.equal((await classNames("oftwar"))[0], "CSCI 5801");
 });
 
 test("a search of one word still finds it anywhere in a title", async () => {
