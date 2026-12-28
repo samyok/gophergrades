@@ -167,7 +167,7 @@ function createUI() {
     //NOW WE'rE CODING
     return `
         <div class="btn-group">
-            <button id="gg-plotter-${day.toLowerCase()}-btn" type="button" class="btn btn-default">
+            <button id="gg-plotter-${day.toLowerCase()}-btn" type="button" class="btn btn-default" aria-pressed="false">
                 ${ day.slice(0, 3) }
             </button>
         </div>
@@ -185,7 +185,7 @@ function createUI() {
             </a>
         </div>
     </div>
-    <canvas id="gg-plotter-map" width="2304" height="1296" class="card" style="padding-top: 5px; padding-bottom: 5px;"></canvas>
+    <canvas id="gg-plotter-map" role="img" aria-label="Map of ${daySelected}" width="2304" height="1296" class="card" style="padding-top: 5px; padding-bottom: 5px;"></canvas>
 </div>
   `
   // <a id="gg-plotter-disclaimer" class="btn btn-primary" target="_blank" style="background-color: #dd4">
@@ -232,7 +232,7 @@ function createUI() {
 
 /**
  * takes the day and makes the corresponding button have the active styling
- * while inactivating all others
+ * and pressed state while inactivating all others
  *
  * @param activeDay string of day to switch to active styling
  */
@@ -242,10 +242,27 @@ function setDayButtonSelected(activeDay) {
   //reset button styling
   days.forEach(day => {
     const button = document.querySelector(`#gg-plotter-${day.toLowerCase()}-btn`)
-    if (day === activeDay) button.className = "btn btn-default active";
-    else button.className = "btn btn-default";
+    const active = day === activeDay
+    button.className = active ? "btn btn-default active" : "btn btn-default";
+    button.setAttribute("aria-pressed", active)
   })
 
+}
+
+/**
+ * says in words what the map draws for a day: its stops in the order they are
+ * attended, for readers who cannot see the canvas
+ *
+ * @param day{string} name of the day
+ * @param sections{PlotterSection[]} the day's stops, in order
+ * @returns {string}
+ */
+function describeMap(day, sections) {
+  const stops = sections.map(section => section.location.location)
+  // not "no classes": a failed request or unmapped buildings also leave no stops
+  if (stops.length === 0) return `Map of ${day}: no stops`
+  if (stops.length === 1) return `Map of ${day}: ${stops[0]}`
+  return `Map of ${day}, ${stops.length} stops in order: ${stops.join(", ")}`
 }
 
 /**
@@ -289,6 +306,7 @@ async function updateMap() {
   const ctx = canvas.getContext("2d")
   const mapper = new Mapper(ctx)
   mapper.drawMap(schedule)
+  canvas.setAttribute("aria-label", describeMap(daySelected, sections))
 
   const dist = calculateDistances(sections).toLocaleString(undefined, {maximumFractionDigits: 2})
   // determines whether or not the difference between subsequent sections is greater than 1 mile

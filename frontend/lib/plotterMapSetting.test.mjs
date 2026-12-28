@@ -69,7 +69,9 @@ const openSchedule = async ({ settings, storageAnswers }) => {
         if (selector === "#gg-map-btn") return withId("gg-map-btn")[0];
         if (selector === "#gg-plotter") return withId("gg-plotter")[0];
         // the day buttons inside the map
-        if (/^#gg-plotter-\w+-btn$/.test(selector)) return {};
+        if (/^#gg-plotter-\w+-btn$/.test(selector)) {
+          return { setAttribute: () => {} };
+        }
         return container;
       },
       querySelectorAll: (selector) =>
