@@ -262,9 +262,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    for professor_id, _name, _score, _difficulty, profile_id in RESTORED_PROFILES:
-        op.execute(
-            professor.update()
-            .where(professor.c.id == professor_id, professor.c.RMP_link == f"{RMP_PROFILE}{profile_id}")
-            .values(RMP_score=None, RMP_diff=None, RMP_link=None)
-        )
+    # The restored values are the ones the updater stores, and cannot be told from its own, so none are cleared.
+    pass

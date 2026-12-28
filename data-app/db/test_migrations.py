@@ -1183,10 +1183,6 @@ class AddRatingsFiledUnderRetiredSubjectCodesTest(unittest.TestCase):
         self.assertLessEqual(set(self.migration.PREVIOUS_SRT_VALS), listed)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RestoreRmpValuesOfExactlyNamedProfessorsTest(unittest.TestCase):
     MIGRATION = "d9a4c7e2b615_restore_rmp_values_of_exactly_named_professors.py"
     MILONE = (4.7, 1.8, "https://www.ratemyprofessors.com/professor/2441006")
@@ -1229,12 +1225,16 @@ class RestoreRmpValuesOfExactlyNamedProfessorsTest(unittest.TestCase):
         self.assertEqual(len({professor_id for professor_id, *_ in listed}), len(listed))
         self.assertEqual(len({profile_id for *_, profile_id in listed}), len(listed))
 
-    def test_downgrade_clears_only_the_restored_profiles(self):
-        before = self.rmp_values()
+    def test_downgrade_keeps_every_profile(self):
         upgrade(self.engine, self.MIGRATION)
+        upgraded = self.rmp_values()
 
         migration = load_migration(self.MIGRATION)
         with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
             migration.downgrade()
 
-        self.assertEqual(self.rmp_values(), before)
+        self.assertEqual(self.rmp_values(), upgraded)
+
+
+if __name__ == "__main__":
+    unittest.main()
