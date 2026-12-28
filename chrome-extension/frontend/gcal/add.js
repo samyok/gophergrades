@@ -19,6 +19,19 @@ const htmlToElement = (html) => {
   return template.content.firstChild;
 };
 
+/**
+ * Escapes text for use in HTML, as element content or a quoted attribute value
+ * @param {string} text
+ * @returns {string}
+ */
+const escapeHtml = (text) =>
+  String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 // #######################
 // Again, should figure out how to import properly .__.
 // #######################
@@ -130,9 +143,9 @@ const setCardColor = (card, color) => {
  * @returns {ChildNode}
  */
 const createCardElement = (bundle, courseNum) => {
-  const courseName = bundle[0].courseName;
+  const courseName = escapeHtml(bundle[0].courseName);
   const cardId = courseName.replace(/\s/g, "-");
-  const prettyName = bundle[0].prettyName;
+  const prettyName = escapeHtml(bundle[0].prettyName);
 
   // add in details for lecture AND lab/discussion if applicable (using the bundle)
   const infoSection = bundle
@@ -142,11 +155,11 @@ const createCardElement = (bundle, courseNum) => {
         ? new rrule.RRule(rrule.RRule.parseString(rRule)).toText()
         : `on ${SINGLE_DATE.format(rrToDate(dtStart))}`;
 
-      return `<p class="event-time"><b style="font-weight: 600">${
+      return `<p class="event-time"><b style="font-weight: 600">${escapeHtml(
         meeting.meetingType
-      }</b>: ${meetingTime(meeting)} ${when} in <b style="font-weight: 500">${
+      )}</b>: ${meetingTime(meeting)} ${when} in <b style="font-weight: 500">${escapeHtml(
         meeting.room
-      }</b></p>`;
+      )}</b></p>`;
     })
     .join("");
   const colorId = currentColor++ % colors.event.length;
@@ -312,7 +325,7 @@ const addToGoogleCalendar = async () => {
         },
         summary: `${courseName}: ${prettyName}`,
         description:
-          `<p><b style="font-weight: 500">${events[j].meetingType}</b>: ${meetingTime(events[j])} in <b style="font-weight: 400">${events[j].room}</b></p>` +
+          `<p><b style="font-weight: 500">${escapeHtml(events[j].meetingType)}</b>: ${meetingTime(events[j])} in <b style="font-weight: 400">${escapeHtml(events[j].room)}</b></p>` +
           EVENT_WATERMARK,
         colorId: (colorId + 1).toString(),
         ...(recurrences.length > 0 && { recurrence: recurrences }),

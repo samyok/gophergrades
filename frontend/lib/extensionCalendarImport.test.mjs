@@ -516,6 +516,40 @@ test("exams on a single date reach Google Calendar as they do the .ics file", as
   assert.match(cards[0], /06:00 PM - 08:00 PM on Thu, Apr 1 in /);
 });
 
+test("class text with \"&\" and markup is shown and sent as text, not HTML", async () => {
+  const events = [];
+  const cards = [];
+  await importClasses({
+    token: "token",
+    course: {
+      ...COURSE,
+      courseName: "FW 4102",
+      prettyName: "Fish & Wildlife <Bio>",
+      meetingType: "Lab & Field",
+      room: 'Eng. & Fisheries <a href="https://example.com">Lab</a>',
+    },
+    cards,
+    google: (url, body) => {
+      if (url.endsWith("/events")) events.push(body);
+      return jsonResponse(200, { id: "new-calendar" });
+    },
+  });
+
+  const room =
+    "Eng. &amp; Fisheries &lt;a href=&quot;https://example.com&quot;&gt;Lab&lt;/a&gt;";
+  assert.ok(cards[0].includes(`<b style="font-weight: 500">${room}</b>`));
+  assert.ok(cards[0].includes("FW 4102: Fish &amp; Wildlife &lt;Bio&gt;</h2>"));
+  assert.ok(cards[0].includes(">Lab &amp; Field</b>"));
+  assert.ok(events[0].description.includes(`>${room}</b>`));
+  assert.ok(events[0].description.includes(">Lab &amp; Field</b>"));
+  // Google reads these two fields as plain text.
+  assert.equal(events[0].summary, "FW 4102: Fish & Wildlife <Bio>");
+  assert.equal(
+    events[0].location,
+    'Eng. & Fisheries <a href="https://example.com">Lab</a>'
+  );
+});
+
 // The downloaded file's content lines, checked for the line endings RFC 5545
 // requires.
 const icsLines = (ics) => {
