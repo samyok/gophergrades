@@ -187,33 +187,36 @@ export const toJoinedClassTitleStart = (text) => {
   return joined === toClassTitleStart(text) ? null : joined;
 };
 
-const startsTitleWord = (title) => `(
-            ' ' || ${classTitleWords(title)}
-              LIKE $title_start_search ESCAPE $escape
-            OR (
-              $joined_title_start_search IS NOT NULL
-              AND ' ' || ${classTitleWords(title)}
-                LIKE $joined_title_start_search ESCAPE $escape
-            )
+const startsTitleWord = (title, search) =>
+  `' ' || ${classTitleWords(title)} LIKE ${search} ESCAPE $escape`;
+
+const plainNameStartsTitleWord = (search) => `id IN (
+            SELECT id
+            FROM plain_names
+            WHERE ${startsTitleWord("name", search)}
           )`;
 
 // A search that starts the code of a class or a word of its title is what was
 // most likely meant: "war" is a title about war before "Software", and "ee" the
 // EE and EEB classes before "Meets". $title_start_search is the pattern for
-// toClassTitleStart after a space, $joined_title_start_search the one for
-// toJoinedClassTitleStart, and $class_search without its first wildcard is the
-// pattern for the start of a code. Like nameMatchesSearch, the classes in
-// plain_names get a second look.
+// toClassTitleStart after a space, and $class_search without its first
+// wildcard is the pattern for the start of a code. Like nameMatchesSearch, the
+// classes in plain_names get a second look.
+// The words as they were typed come before the search as one word
+// ($joined_title_start_search, for toJoinedClassTitleStart): "in tr" is
+// "Economies in Transition" before "Introduction".
 // It is a CASE because, unlike OR, it stops at the first that holds when the
 // classes are sorted.
 const CLASS_STARTS_WITH_SEARCH = `CASE
-          WHEN ${CLASS_CODE} LIKE SUBSTR($class_search, 2) ESCAPE $escape THEN 1
-          WHEN ${startsTitleWord("class_desc")} THEN 1
-          ELSE id IN (
-            SELECT id
-            FROM plain_names
-            WHERE ${startsTitleWord("name")}
-          )
+          WHEN ${CLASS_CODE} LIKE SUBSTR($class_search, 2) ESCAPE $escape THEN 2
+          WHEN ${startsTitleWord("class_desc", "$title_start_search")} THEN 2
+          WHEN ${plainNameStartsTitleWord("$title_start_search")} THEN 2
+          WHEN $joined_title_start_search IS NULL THEN 0
+          WHEN ${startsTitleWord(
+            "class_desc",
+            "$joined_title_start_search"
+          )} THEN 1
+          ELSE ${plainNameStartsTitleWord("$joined_title_start_search")}
         END`;
 
 // Every typed word, to look for the parts of a code among them.

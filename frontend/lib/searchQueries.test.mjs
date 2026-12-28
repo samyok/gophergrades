@@ -675,6 +675,10 @@ test("a word typed with a space inside it starts a word of a title too", async (
   assert.equal(toJoinedClassTitleStart("w ar"), "war");
   assert.equal(toJoinedClassTitleStart("war"), null);
   assert.deepEqual(await classNames("w ar"), await classNames("war"));
+  // "Economies in Transition" has the words as typed; "Introduction" has
+  // them only as one word.
+  const typedApart = await classNames("in tr");
+  assert.ok(typedApart.includes("VMBA 5707"), typedApart.join());
 });
 
 test("a search of marks alone keeps the classes with the most students", async () => {
