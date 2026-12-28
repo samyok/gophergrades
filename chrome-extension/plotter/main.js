@@ -9,6 +9,9 @@ let daySelected = "Monday"
 // counts map updates, so one that waited on the network can tell it is stale
 let latestMapUpdate = 0
 
+// whether the map is empty because its sections could not be loaded
+let mapLoadFailed = false
+
 /**
  * updates the UI to match the current state of the page
  *
@@ -36,7 +39,8 @@ async function onChange(mutations) {
   let doUpdateButton = mutations.find(m => m.type === "childList")
 
   if (doUpdateButton) updateButton();
-  if (plotterPresented && mutations.some(changesMap)) await updateMap();
+  // after a failed load any page change is a chance to try again
+  if (plotterPresented && (mapLoadFailed || mutations.some(changesMap))) await updateMap();
 
   mutations.forEach(mutation => {
     switch (mutation.type) {
@@ -301,14 +305,17 @@ async function updateMap() {
   //fetch data from api
   //this await is necessary despite saying it's not idk it's async bro
   const update = ++latestMapUpdate
+  let failed = false
   // if the request fails the map is drawn empty rather than left on the previous schedule
   const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
       .catch(error => {
         log("could not load sections: " + error)
+        failed = true
         return []
       })
   // a newer update started while this one waited; the map is that one's to draw
   if (update !== latestMapUpdate) return
+  mapLoadFailed = failed
 
   const sections = getDaySections(schedule.sections, section_data, daySelected)
   //maybe this object stuff is kinda gross, where should this parsing go

@@ -122,6 +122,7 @@ const element = (parent, ...selectors) => {
     style: {},
     children: [],
     classList: { toggle: () => {} },
+    getContext: () => ({}),
     setAttribute: () => {},
     insertBefore: () => {},
     contains: (other) =>
@@ -134,7 +135,8 @@ const element = (parent, ...selectors) => {
 
 // Runs the map content script on a stub Schedule Builder page showing a built
 // schedule. `change` reports one page change to the script and says how many
-// times the map was updated for it.
+// times the map was updated for it; while `network.down`, loading the sections
+// fails.
 const openSchedule = async () => {
   const html = element(null, "html");
   const main = element(html);
@@ -160,6 +162,8 @@ const openSchedule = async () => {
     mapButton: element(rightside, "#gg-map-btn-btn", "#gg-map-btn"),
   };
   const all = Object.values(elements);
+  const network = { down: false };
+  let updates = 0;
   let pageChanged;
   const context = vm.createContext({
     chrome: {
@@ -169,9 +173,23 @@ const openSchedule = async () => {
         onChanged: { addListener: () => {} },
       },
     },
-    // main.js takes these from sidebar/sidebar.js and plotter/util.js
+    // main.js takes these from sidebar/sidebar.js and the plotter scripts
     htmlToElement: () => plotter,
     log: () => {},
+    getTermStrm: () => SPRING_2027,
+    getCampus: () => twinCities,
+    SBAPI: {
+      fetchSectionInformation: async () => {
+        updates += 1;
+        if (network.down) throw new Error("Failed to fetch");
+        return [];
+      },
+    },
+    Mapper: function Mapper() {
+      this.drawMap = () => {};
+    },
+    calculateDistances: () => 0,
+    pixelsToLatLong: () => [],
     document: {
       body: { appendChild: () => {} },
       querySelector: (selector) =>
@@ -186,16 +204,15 @@ const openSchedule = async () => {
   vm.runInContext(readExtensionScript("plotter/main.js"), context);
   await settled();
 
-  let updates = 0;
-  context.updateMap = async () => {
-    updates += 1;
-  };
+  // what the section list says does not matter here
+  context.getScheduleSections = () => ({ sections: [] });
   const updatesDuring = async (action) => {
     updates = 0;
     await action();
     return updates;
   };
   return {
+    network,
     pressMap: () => updatesDuring(() => context.toggleMap()),
     change: (type, name) =>
       updatesDuring(() => pageChanged([{ type, target: elements[name] }])),
@@ -233,4 +250,17 @@ test("the map is not redrawn for the rest of the page", async () => {
   assert.equal(await change("childList", "calendar"), 0);
   assert.equal(await change("attributes", "calendar"), 0);
   assert.equal(await change("childList", "plotter"), 0);
+});
+
+test("after a failed load the next page change of any kind tries again", async () => {
+  const { pressMap, change, network } = await openSchedule();
+  await pressMap();
+
+  network.down = true;
+  assert.equal(await change("childList", "sectionList"), 1);
+  assert.equal(await change("attributes", "header"), 1);
+
+  network.down = false;
+  assert.equal(await change("attributes", "header"), 1);
+  assert.equal(await change("attributes", "header"), 0);
 });
