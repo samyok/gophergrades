@@ -308,7 +308,8 @@ async function updateMap() {
   mapper.drawMap(schedule)
   canvas.setAttribute("aria-label", describeMap(daySelected, sections))
 
-  const dist = calculateDistances(sections).toLocaleString(undefined, {maximumFractionDigits: 2})
+  const miles = calculateDistances(sections)
+  const dist = miles.toLocaleString(undefined, {maximumFractionDigits: 2})
   // determines whether or not the difference between subsequent sections is greater than 1 mile
   let interCampusTravel = false
   let prev = null
@@ -324,8 +325,9 @@ async function updateMap() {
   if (!distNode) {
     log('distance div does not exist???????')
   } else {
-    // a day with fewer than two stops has nothing to walk between
-    distNode.textContent = sections.length < 2 ? "" :
+    // a day with fewer than two stops, or with every stop in one building,
+    // has nothing to walk between
+    distNode.textContent = miles === 0 ? "" :
         `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
   }
 
