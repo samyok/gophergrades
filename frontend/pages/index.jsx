@@ -66,6 +66,10 @@ const Home = () => {
             }}
           >
             <Box
+              // the ratio is Goldy's alone, so the padding above it must not
+              // count towards it: the box is then as tall before the image
+              // arrives as after
+              boxSizing={"content-box"}
               pt={[0, 0, showPage ? "calc(50vh - 267px)" : "5px"]}
               width={"650px"}
               transitionDuration={"0.2s"}
