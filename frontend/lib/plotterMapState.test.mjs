@@ -267,9 +267,9 @@ test("a map with nothing drawn does not claim the day has no classes", async () 
   const { show, network } = openMap();
   await show(allWithRooms);
   const online = await show(onlineOnly);
-  assert.equal(online.label, "Map of Monday: no classes on the map");
+  assert.equal(online.label, "Map of Monday: no stops");
 
   network.fail();
   const failed = await show(threeInOrder);
-  assert.equal(failed.label, "Map of Monday: no classes on the map");
+  assert.equal(failed.label, "Map of Monday: no stops");
 });
