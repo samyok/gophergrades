@@ -23,7 +23,7 @@ const loadCalendarScripts = ({ alert, sendMessage, document } = {}) => {
       },
     },
     document: { body: {}, querySelector: () => null, ...document },
-    fetch: async () => ({ text: async () => "" }),
+    fetch: async () => ({ ok: true, text: async () => "" }),
     alert,
   });
   [
@@ -316,7 +316,7 @@ const meetingsInWeekOf = (courses, day) => {
 const exportSchedule = async (
   courses,
   sampleDate,
-  fetchPage = async (url) => ({ text: async () => url })
+  fetchPage = async (url) => ({ ok: true, text: async () => url })
 ) => {
   const cellsOf = (course) => ({
     "Days and Times": course.daysAndTimes,
@@ -619,37 +619,14 @@ test("classes of one term with weeks of no meetings between them both export", a
   assert.deepEqual(await exportSchedule(schedule, "2027-07-12"), bothSessions);
 });
 
-// A `fetch` whose first `failures` requests for the week of `day` reject.
-const fetchFailingWeekOf = (day, failures) => {
-  let failuresLeft = failures;
-  return async (url) => {
-    if (url.endsWith(`effdt=${day}`) && failuresLeft > 0) {
-      failuresLeft -= 1;
-      throw new TypeError("Failed to fetch");
-    }
-    return { text: async () => url };
-  };
-};
-
-test("a week page that fails to load is tried again", async () => {
-  assert.deepEqual(
-    await exportSchedule(
-      [FULL_SEMESTER],
-      "2025-09-08",
-      fetchFailingWeekOf("2025-12-21", 2)
-    ),
-    await exportSchedule([FULL_SEMESTER], "2025-09-08")
-  );
-});
-
-test("a week page that keeps failing to load fails the scrape", () =>
+test("a week page that comes back as an error fails the scrape", () =>
   assert.rejects(
-    exportSchedule(
-      [FULL_SEMESTER],
-      "2025-09-08",
-      fetchFailingWeekOf("2025-12-21", 3)
-    ),
-    /Failed to fetch/
+    exportSchedule([FULL_SEMESTER], "2025-09-08", async (url) => ({
+      ok: !url.endsWith("effdt=2025-10-05"),
+      status: 503,
+      text: async () => url,
+    })),
+    /week page failed to load \(503\)/
   ));
 
 // MyU writes the days as one letter each, except "Th" and, by the scraper's
