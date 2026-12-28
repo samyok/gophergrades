@@ -4,13 +4,7 @@ import {
   getEveryProfessorCode,
 } from "../lib/db";
 import { DATA_CACHE_CONTROL } from "../lib/cacheControl.mjs";
-import {
-  classUrl,
-  deptUrl,
-  isDisabledUrl,
-  profUrl,
-  sitemapXml,
-} from "../lib/sitemapUrls.mjs";
+import { sitemapEntries, sitemapXml } from "../lib/sitemapUrls.mjs";
 
 // The response is written in getServerSideProps, so there is nothing to render.
 export default function Sitemap() {
@@ -24,16 +18,7 @@ const buildSitemap = async () => {
     getEveryDepartmentCode(),
   ]);
 
-  const entries = [
-    { url: "https://umn.lol/", changeFrequency: "monthly" },
-    ...[
-      ...courses.map(classUrl),
-      ...profs.map(profUrl),
-      ...depts.map(deptUrl),
-    ].map((url) => ({ url, changeFrequency: "yearly" })),
-  ].filter(({ url }) => !isDisabledUrl(url));
-
-  return sitemapXml(entries);
+  return sitemapXml(sitemapEntries({ courses, profs, depts }));
 };
 
 // The grade database only changes with a deployment, so the sitemap is built
