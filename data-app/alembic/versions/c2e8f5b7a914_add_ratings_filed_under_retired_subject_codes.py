@@ -5,6 +5,8 @@ Revises: f7c2b8d14e96
 Create Date: 2026-12-27 22:00:00.000000
 
 """
+import json
+
 from alembic import op
 import sqlalchemy as sa
 
@@ -24,8 +26,7 @@ classdistribution = sa.table(
 )
 
 # What the import of SRT_DATA/main.csv stores for the classes of mapping.mappings.srt_retired_subject_codes
-# now that the rows filed under the retired code count: the ratings of every term, where a class
-# held none or only those of the terms filed under its current code.
+# now that the rows filed under the retired code count: the ratings of every term.
 SRT_VALS = {
     ("CEGE", "3101"): {"DEEP_UND": 5.288167938931298, "STIM_INT": 4.878625954198474, "TECH_EFF": 5.37763358778626, "ACC_SUP": 5.245114503816794, "EFFORT": 4.813206106870229, "GRAD_STAND": 5.15118320610687, "RECC": 5.021145038167939, "RESP": 262.0},
     ("CEGE", "3102"): {"DEEP_UND": 5.005717488789238, "STIM_INT": 4.449686098654708, "TECH_EFF": 5.004215246636772, "ACC_SUP": 4.841748878923767, "EFFORT": 4.686905829596413, "GRAD_STAND": 5.078206278026906, "RECC": 4.545627802690583, "RESP": 446.0},
@@ -92,6 +93,7 @@ SRT_VALS = {
     ("PMB", "4321"): {"DEEP_UND": 5.617254901960784, "STIM_INT": 5.619934640522876, "TECH_EFF": 5.329084967320261, "ACC_SUP": 5.50718954248366, "EFFORT": 5.641633986928104, "GRAD_STAND": 5.0124836601307186, "RECC": 5.642614379084967, "RESP": 153.0},
     ("PMB", "4412"): {"DEEP_UND": 5.2, "STIM_INT": 4.886857142857143, "TECH_EFF": 5.200285714285714, "ACC_SUP": 5.313142857142857, "EFFORT": 5.430571428571429, "GRAD_STAND": 5.602571428571428, "RECC": 5.227428571428571, "RESP": 35.0},
     ("PMB", "4516W"): {"DEEP_UND": 5.479565217391304, "STIM_INT": 4.913478260869565, "TECH_EFF": 5.506086956521739, "ACC_SUP": 5.346521739130435, "EFFORT": 5.39304347826087, "GRAD_STAND": 5.5230434782608695, "RECC": 5.302608695652174, "RESP": 23.0},
+    ("PMB", "5412"): {"DEEP_UND": 5.121818181818181, "STIM_INT": 5.211818181818182, "TECH_EFF": 5.2713636363636365, "ACC_SUP": 5.136363636363637, "EFFORT": 5.591818181818183, "GRAD_STAND": 5.773181818181818, "RECC": 5.451363636363637, "RESP": 22.0},
     ("RM", "1201"): {"DEEP_UND": 5.018885941644562, "STIM_INT": 4.924164456233422, "TECH_EFF": 5.065649867374005, "ACC_SUP": 4.846127320954907, "EFFORT": 5.176657824933687, "GRAD_STAND": 4.9982493368700265, "RECC": 4.846286472148541, "RESP": 377.0},
     ("RM", "3242"): {"DEEP_UND": 5.856057692307692, "STIM_INT": 5.76625, "TECH_EFF": 5.7775961538461535, "ACC_SUP": 5.8161538461538465, "EFFORT": 5.7215384615384615, "GRAD_STAND": 5.827211538461539, "RECC": 5.846057692307692, "RESP": 104.0},
     ("RM", "3243"): {"DEEP_UND": 4.788541666666666, "STIM_INT": 4.614791666666666, "TECH_EFF": 4.435520833333333, "ACC_SUP": 4.569270833333333, "EFFORT": 4.688854166666666, "GRAD_STAND": 4.406875, "RECC": 4.394166666666666, "RESP": 96.0},
@@ -110,20 +112,90 @@ SRT_VALS = {
     ("YOST", "3325W"): {"DEEP_UND": 5.392666666666667, "STIM_INT": 5.289677419354838, "TECH_EFF": 5.499677419354839, "ACC_SUP": 5.313225806451613, "EFFORT": 5.320967741935483, "GRAD_STAND": 5.611935483870968, "RECC": 5.128387096774193, "RESP": 31.0},
 }
 
+# What the same import stored before, from the terms filed under the current code alone. The classes
+# not named here held no ratings.
+PREVIOUS_SRT_VALS = {
+    ("CEGE", "3101"): {"DEEP_UND": 3.6, "STIM_INT": 2.88, "TECH_EFF": 4.0, "ACC_SUP": 3.4, "EFFORT": 1.88, "GRAD_STAND": 2.88, "RECC": 2.6, "RESP": 25.0},
+    ("CEGE", "3102"): {"DEEP_UND": 5.72, "STIM_INT": 5.52, "TECH_EFF": 5.73, "ACC_SUP": 5.67, "EFFORT": 5.41, "GRAD_STAND": 5.69, "RECC": 5.8, "RESP": 65.0},
+    ("CEGE", "3201"): {"DEEP_UND": 5.77, "STIM_INT": 5.580000000000001, "TECH_EFF": 5.72, "ACC_SUP": 5.68, "EFFORT": 5.81, "GRAD_STAND": 5.64, "RECC": 5.79, "RESP": 48.0},
+    ("CEGE", "3301"): {"DEEP_UND": 5.08, "STIM_INT": 4.58, "TECH_EFF": 4.28, "ACC_SUP": 4.77, "EFFORT": 5.0, "GRAD_STAND": 4.7, "RECC": 4.58, "RESP": 40.0},
+    ("CEGE", "3401"): {"DEEP_UND": 5.45, "STIM_INT": 4.91, "TECH_EFF": 5.27, "ACC_SUP": 5.36, "EFFORT": 5.2, "GRAD_STAND": 5.55, "RECC": 4.91, "RESP": 11.0},
+    ("CEGE", "3402"): {"DEEP_UND": 5.25, "STIM_INT": 4.96, "TECH_EFF": 5.11, "ACC_SUP": 5.1, "EFFORT": 5.31, "GRAD_STAND": 4.98, "RECC": 5.0, "RESP": 48.0},
+    ("CEGE", "3501"): {"DEEP_UND": 5.66, "STIM_INT": 5.17, "TECH_EFF": 5.57, "ACC_SUP": 5.45, "EFFORT": 5.34, "GRAD_STAND": 4.76, "RECC": 5.41, "RESP": 29.0},
+    ("CEGE", "3502"): {"DEEP_UND": 5.09, "STIM_INT": 4.77, "TECH_EFF": 4.59, "ACC_SUP": 4.91, "EFFORT": 5.23, "GRAD_STAND": 5.05, "RECC": 4.91, "RESP": 22.0},
+    ("CEGE", "4101W"): {"DEEP_UND": 5.56, "STIM_INT": 5.28, "TECH_EFF": 5.64, "ACC_SUP": 5.58, "EFFORT": 5.79, "GRAD_STAND": 5.69, "RECC": 5.6, "RESP": 43.0},
+    ("CEGE", "4102W"): {"DEEP_UND": 5.45, "STIM_INT": 5.19, "TECH_EFF": 5.3, "ACC_SUP": 5.15, "EFFORT": 5.1, "GRAD_STAND": 5.05, "RECC": 5.47, "RESP": 21.0},
+    ("CEGE", "4121"): {"DEEP_UND": 5.22, "STIM_INT": 5.22, "TECH_EFF": 5.11, "ACC_SUP": 5.63, "EFFORT": 5.22, "GRAD_STAND": 5.11, "RECC": 5.0, "RESP": 9.0},
+    ("CEGE", "4211"): {"DEEP_UND": 5.18, "STIM_INT": 4.73, "TECH_EFF": 4.91, "ACC_SUP": 5.27, "EFFORT": 5.45, "GRAD_STAND": 4.91, "RECC": 4.82, "RESP": 11.0},
+    ("CEGE", "4301"): {"DEEP_UND": 4.23, "STIM_INT": 3.86, "TECH_EFF": 4.26, "ACC_SUP": 4.16, "EFFORT": 4.27, "GRAD_STAND": 3.86, "RECC": 3.77, "RESP": 44.0},
+    ("CEGE", "4401"): {"DEEP_UND": 5.1899999999999995, "STIM_INT": 4.69, "TECH_EFF": 5.22, "ACC_SUP": 4.84, "EFFORT": 4.58, "GRAD_STAND": 5.3100000000000005, "RECC": 5.04, "RESP": 26.0},
+    ("CEGE", "4411"): {"DEEP_UND": 5.36, "STIM_INT": 4.82, "TECH_EFF": 4.7, "ACC_SUP": 5.0, "EFFORT": 3.9100000000000006, "GRAD_STAND": 5.09, "RECC": 4.82, "RESP": 11.0},
+    ("CEGE", "4412"): {"DEEP_UND": 5.88, "STIM_INT": 5.88, "TECH_EFF": 5.75, "ACC_SUP": 5.75, "EFFORT": 5.5, "GRAD_STAND": 5.75, "RECC": 5.75, "RESP": 8.0},
+    ("CEGE", "4501"): {"DEEP_UND": 4.98, "STIM_INT": 4.78, "TECH_EFF": 4.85, "ACC_SUP": 4.83, "EFFORT": 3.76, "GRAD_STAND": 5.07, "RECC": 4.63, "RESP": 42.0},
+    ("CEGE", "4561"): {"DEEP_UND": 5.820000000000001, "STIM_INT": 5.64, "TECH_EFF": 5.55, "ACC_SUP": 5.73, "EFFORT": 5.5, "GRAD_STAND": 5.71, "RECC": 5.73, "RESP": 22.0},
+    ("CEGE", "5180"): {"DEEP_UND": 5.0, "STIM_INT": 5.57, "TECH_EFF": 5.43, "ACC_SUP": 5.14, "EFFORT": 5.86, "GRAD_STAND": 5.43, "RECC": 5.57, "RESP": 7.0},
+    ("CEGE", "8401"): {"DEEP_UND": 5.33, "STIM_INT": 5.17, "TECH_EFF": 5.5, "ACC_SUP": 5.5, "EFFORT": 5.0, "GRAD_STAND": 5.400000000000001, "RECC": 5.599999999999999, "RESP": 6.0},
+    ("CEGE", "8422"): {"DEEP_UND": 5.33, "STIM_INT": 5.44, "TECH_EFF": 5.67, "ACC_SUP": 5.67, "EFFORT": 5.11, "GRAD_STAND": 5.11, "RECC": 5.44, "RESP": 9.0},
+    ("CEGE", "8504"): {"DEEP_UND": 5.5, "STIM_INT": 5.0, "TECH_EFF": 5.43, "ACC_SUP": 4.88, "EFFORT": 4.88, "GRAD_STAND": 5.13, "RECC": 4.86, "RESP": 8.0},
+    ("GDES", "1311"): {"DEEP_UND": 4.67, "STIM_INT": 4.0, "TECH_EFF": 5.33, "ACC_SUP": 5.33, "EFFORT": 4.33, "GRAD_STAND": 4.0, "RECC": 3.33, "RESP": 3.0},
+    ("GDES", "1312"): {"DEEP_UND": 4.97, "STIM_INT": 4.58, "TECH_EFF": 5.11, "ACC_SUP": 4.91, "EFFORT": 5.15, "GRAD_STAND": 5.08, "RECC": 4.77, "RESP": 133.0},
+    ("GDES", "1315"): {"DEEP_UND": 5.6, "STIM_INT": 5.86, "TECH_EFF": 5.54, "ACC_SUP": 5.71, "EFFORT": 5.54, "GRAD_STAND": 5.46, "RECC": 5.66, "RESP": 35.0},
+    ("GDES", "2345"): {"DEEP_UND": 5.86, "STIM_INT": 5.71, "TECH_EFF": 5.71, "ACC_SUP": 5.64, "EFFORT": 5.64, "GRAD_STAND": 5.14, "RECC": 5.57, "RESP": 14.0},
+    ("GDES", "3312"): {"DEEP_UND": 5.8, "STIM_INT": 5.67, "TECH_EFF": 5.67, "ACC_SUP": 5.73, "EFFORT": 5.6, "GRAD_STAND": 5.0, "RECC": 5.53, "RESP": 15.0},
+    ("GDES", "3352"): {"DEEP_UND": 5.070000000000001, "STIM_INT": 4.929999999999999, "TECH_EFF": 5.070000000000001, "ACC_SUP": 4.87, "EFFORT": 4.53, "GRAD_STAND": 4.929999999999999, "RECC": 4.8, "RESP": 15.0},
+    ("GDES", "3353"): {"DEEP_UND": 5.68, "STIM_INT": 5.75, "TECH_EFF": 5.43, "ACC_SUP": 5.61, "EFFORT": 5.57, "GRAD_STAND": 5.39, "RECC": 5.64, "RESP": 28.0},
+    ("GDES", "4345"): {"DEEP_UND": 5.9, "STIM_INT": 5.95, "TECH_EFF": 5.47, "ACC_SUP": 5.75, "EFFORT": 5.7, "GRAD_STAND": 5.8, "RECC": 5.9, "RESP": 20.0},
+    ("IDES", "1602"): {"DEEP_UND": 5.41, "STIM_INT": 5.27, "TECH_EFF": 4.46, "ACC_SUP": 5.38, "EFFORT": 3.8799999999999994, "GRAD_STAND": 4.12, "RECC": 4.92, "RESP": 27.0},
+    ("IDES", "2604"): {"DEEP_UND": 5.48, "STIM_INT": 5.21, "TECH_EFF": 5.0, "ACC_SUP": 5.17, "EFFORT": 4.86, "GRAD_STAND": 4.9, "RECC": 5.1, "RESP": 29.0},
+    ("IDES", "2612"): {"DEEP_UND": 4.9, "STIM_INT": 4.62, "TECH_EFF": 4.76, "ACC_SUP": 4.62, "EFFORT": 4.29, "GRAD_STAND": 4.1, "RECC": 4.57, "RESP": 21.0},
+    ("IDES", "3605"): {"DEEP_UND": 5.5, "STIM_INT": 5.29, "TECH_EFF": 5.29, "ACC_SUP": 5.0, "EFFORT": 5.21, "GRAD_STAND": 4.79, "RECC": 5.36, "RESP": 14.0},
+    ("IDES", "4608"): {"DEEP_UND": 4.81, "STIM_INT": 5.0, "TECH_EFF": 4.69, "ACC_SUP": 4.94, "EFFORT": 4.56, "GRAD_STAND": 4.38, "RECC": 5.0, "RESP": 16.0},
+    ("OLPD", "3305"): {"DEEP_UND": 5.79, "STIM_INT": 5.79, "TECH_EFF": 5.86, "ACC_SUP": 5.86, "EFFORT": 5.79, "GRAD_STAND": 5.86, "RECC": 5.93, "RESP": 14.0},
+    ("OLPD", "5061"): {"DEEP_UND": 5.25, "STIM_INT": 4.75, "TECH_EFF": 6.0, "ACC_SUP": 5.5, "EFFORT": 5.5, "GRAD_STAND": 5.0, "RECC": 4.75, "RESP": 4.0},
+    ("OLPD", "5080"): {"DEEP_UND": 5.35, "STIM_INT": 5.31, "TECH_EFF": 5.0, "ACC_SUP": 5.41, "EFFORT": 5.71, "GRAD_STAND": 5.18, "RECC": 5.41, "RESP": 17.0},
+    ("OLPD", "5087"): {"DEEP_UND": 5.71, "STIM_INT": 5.57, "TECH_EFF": 5.71, "ACC_SUP": 5.71, "EFFORT": 5.71, "GRAD_STAND": 6.0, "RECC": 5.86, "RESP": 7.0},
+    ("OLPD", "5095"): {"DEEP_UND": 6.0, "STIM_INT": None, "TECH_EFF": None, "ACC_SUP": None, "EFFORT": None, "GRAD_STAND": None, "RECC": None, "RESP": 1.0},
+    ("OLPD", "5321"): {"DEEP_UND": 5.0, "STIM_INT": 5.33, "TECH_EFF": 5.0, "ACC_SUP": 5.0, "EFFORT": 4.33, "GRAD_STAND": 4.67, "RECC": 5.0, "RESP": 3.0},
+    ("OLPD", "5324"): {"DEEP_UND": 5.7128571428571435, "STIM_INT": 5.57, "TECH_EFF": 5.571428571428571, "ACC_SUP": 5.571428571428571, "EFFORT": 5.428571428571429, "GRAD_STAND": 5.285714285714286, "RECC": 5.57, "RESP": 7.0},
+    ("OLPD", "5348"): {"DEEP_UND": 5.638181818181819, "STIM_INT": 5.7272727272727275, "TECH_EFF": 5.728181818181818, "ACC_SUP": 5.7272727272727275, "EFFORT": 5.545454545454546, "GRAD_STAND": 5.456363636363637, "RECC": 5.636363636363637, "RESP": 11.0},
+    ("OLPD", "5501"): {"DEEP_UND": 5.916666666666667, "STIM_INT": 5.835000000000001, "TECH_EFF": 5.251666666666667, "ACC_SUP": 5.749166666666667, "EFFORT": 5.7475, "GRAD_STAND": 5.7475, "RECC": 5.7475, "RESP": 12.0},
+    ("OLPD", "8015"): {"DEEP_UND": 5.77, "STIM_INT": 5.62, "TECH_EFF": 5.46, "ACC_SUP": 5.6899999999999995, "EFFORT": 5.0, "GRAD_STAND": 5.3100000000000005, "RECC": 5.46, "RESP": 13.0},
+    ("OLPD", "8596"): {"DEEP_UND": 6.0, "STIM_INT": 6.0, "TECH_EFF": 6.0, "ACC_SUP": 6.0, "EFFORT": 6.0, "GRAD_STAND": 6.0, "RECC": 6.0, "RESP": 1.0},
+    ("OLPD", "8702"): {"DEEP_UND": 5.9, "STIM_INT": 5.9, "TECH_EFF": 5.5, "ACC_SUP": 5.9, "EFFORT": 5.9, "GRAD_STAND": 5.8, "RECC": 5.9, "RESP": 10.0},
+    ("RM", "1201"): {"DEEP_UND": 5.13, "STIM_INT": 5.22, "TECH_EFF": 5.47, "ACC_SUP": 5.31, "EFFORT": 5.56, "GRAD_STAND": 5.72, "RECC": 5.31, "RESP": 32.0},
+    ("RM", "3242"): {"DEEP_UND": 6.0, "STIM_INT": 5.830000000000001, "TECH_EFF": 5.830000000000001, "ACC_SUP": 6.0, "EFFORT": 6.0, "GRAD_STAND": 6.0, "RECC": 5.830000000000001, "RESP": 6.0},
+    ("RM", "4117W"): {"DEEP_UND": 5.29, "STIM_INT": 5.14, "TECH_EFF": 5.5, "ACC_SUP": 5.29, "EFFORT": 5.38, "GRAD_STAND": 5.25, "RECC": 5.14, "RESP": 8.0},
+    ("SCO", "3001"): {"DEEP_UND": 5.26, "STIM_INT": 4.81, "TECH_EFF": 5.22, "ACC_SUP": 5.23, "EFFORT": 5.35, "GRAD_STAND": 5.3, "RECC": 5.14, "RESP": 269.0},
+    ("SCO", "3045"): {"DEEP_UND": 5.4, "STIM_INT": 5.190000000000001, "TECH_EFF": 5.33, "ACC_SUP": 5.52, "EFFORT": 5.48, "GRAD_STAND": 5.07, "RECC": 5.33, "RESP": 27.0},
+    ("SCO", "3048"): {"DEEP_UND": 5.74, "STIM_INT": 5.47, "TECH_EFF": 5.61, "ACC_SUP": 5.63, "EFFORT": 5.57, "GRAD_STAND": 5.03, "RECC": 5.58, "RESP": 38.0},
+    ("SCO", "3056"): {"DEEP_UND": 5.38, "STIM_INT": 5.5, "TECH_EFF": 5.5, "ACC_SUP": 5.5, "EFFORT": 5.63, "GRAD_STAND": 5.75, "RECC": 5.38, "RESP": 8.0},
+    ("SCO", "3059"): {"DEEP_UND": 5.29, "STIM_INT": 4.79, "TECH_EFF": 5.15, "ACC_SUP": 5.5, "EFFORT": 5.0, "GRAD_STAND": 5.0, "RECC": 4.71, "RESP": 14.0},
+    ("SCO", "3072"): {"DEEP_UND": 5.44, "STIM_INT": 5.21, "TECH_EFF": 5.13, "ACC_SUP": 5.23, "EFFORT": 5.42, "GRAD_STAND": 5.13, "RECC": 5.26, "RESP": 39.0},
+    ("SCO", "4065W"): {"DEEP_UND": 5.59, "STIM_INT": 5.5, "TECH_EFF": 5.67, "ACC_SUP": 5.65, "EFFORT": 5.89, "GRAD_STAND": 5.67, "RECC": 5.730000000000001, "RESP": 46.0},
+    ("SCO", "6041"): {"DEEP_UND": 5.5, "STIM_INT": 5.64, "TECH_EFF": 5.77, "ACC_SUP": 5.77, "EFFORT": 5.86, "GRAD_STAND": 5.91, "RECC": 5.68, "RESP": 22.0},
+    ("SCO", "6072"): {"DEEP_UND": 5.71, "STIM_INT": 5.71, "TECH_EFF": 5.62, "ACC_SUP": 5.57, "EFFORT": 5.29, "GRAD_STAND": 5.29, "RECC": 5.5, "RESP": 14.0},
+    ("SCO", "6081"): {"DEEP_UND": 5.27, "STIM_INT": 5.33, "TECH_EFF": 5.6, "ACC_SUP": 5.4, "EFFORT": 5.4, "GRAD_STAND": 5.13, "RECC": 5.2, "RESP": 15.0},
+}
+
+
+def holds(dept_abbr, course_num, srt_vals):
+    stored = sa.cast(classdistribution.c.srt_vals, sa.TEXT)
+    return sa.and_(
+        classdistribution.c.campus == "UMNTC",
+        classdistribution.c.dept_abbr == dept_abbr,
+        classdistribution.c.course_num == course_num,
+        stored.is_(None) if srt_vals is None else stored == json.dumps(srt_vals),
+    )
+
 
 def upgrade() -> None:
+    # A class whose ratings a later import already replaced keeps them.
     for (dept_abbr, course_num), srt_vals in SRT_VALS.items():
-        op.execute(
-            classdistribution.update()
-            .where(
-                classdistribution.c.campus == "UMNTC",
-                classdistribution.c.dept_abbr == dept_abbr,
-                classdistribution.c.course_num == course_num,
-            )
-            .values(srt_vals=srt_vals)
-        )
+        previous = PREVIOUS_SRT_VALS.get((dept_abbr, course_num))
+        op.execute(classdistribution.update().where(holds(dept_abbr, course_num, previous)).values(srt_vals=srt_vals))
 
 
 def downgrade() -> None:
-    # The ratings belong to these classes, and the next import stores them again.
-    pass
+    for (dept_abbr, course_num), srt_vals in SRT_VALS.items():
+        previous = PREVIOUS_SRT_VALS.get((dept_abbr, course_num), sa.null())
+        op.execute(classdistribution.update().where(holds(dept_abbr, course_num, srt_vals)).values(srt_vals=previous))
