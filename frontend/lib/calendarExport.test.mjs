@@ -312,7 +312,12 @@ const meetingsInWeekOf = (courses, day) => {
 // Exports `courses` (in the order MyU lists them) from the week of `sampleDate`
 // and returns each class's recurring events, plus the number of one-off events.
 // Entries that share a `courseNum` are the rows of one class's details.
-const exportSchedule = async (courses, sampleDate) => {
+// `fetchPage` stands in for `fetch`; a page's text is the URL asked for.
+const exportSchedule = async (
+  courses,
+  sampleDate,
+  fetchPage = async (url) => ({ text: async () => url })
+) => {
   const cellsOf = (course) => ({
     "Days and Times": course.daysAndTimes,
     "Meeting Dates": course.dates.join(" - "),
@@ -341,7 +346,7 @@ const exportSchedule = async (courses, sampleDate) => {
   const context = loadCalendarScripts({
     document: { createElement: createPage },
   });
-  context.fetch = async (url) => ({ text: async () => url });
+  context.fetch = fetchPage;
 
   const exported = await vm.runInContext(
     "(date) => scrapeASemester(date).then(dataToExportJSON)",
@@ -613,6 +618,39 @@ test("classes of one term with weeks of no meetings between them both export", a
   assert.deepEqual(await exportSchedule(schedule, "2027-05-24"), bothSessions);
   assert.deepEqual(await exportSchedule(schedule, "2027-07-12"), bothSessions);
 });
+
+// A `fetch` whose first `failures` requests for the week of `day` reject.
+const fetchFailingWeekOf = (day, failures) => {
+  let failuresLeft = failures;
+  return async (url) => {
+    if (url.endsWith(`effdt=${day}`) && failuresLeft > 0) {
+      failuresLeft -= 1;
+      throw new TypeError("Failed to fetch");
+    }
+    return { text: async () => url };
+  };
+};
+
+test("a week page that fails to load is tried again", async () => {
+  assert.deepEqual(
+    await exportSchedule(
+      [FULL_SEMESTER],
+      "2025-09-08",
+      fetchFailingWeekOf("2025-12-21", 2)
+    ),
+    await exportSchedule([FULL_SEMESTER], "2025-09-08")
+  );
+});
+
+test("a week page that keeps failing to load fails the scrape", () =>
+  assert.rejects(
+    exportSchedule(
+      [FULL_SEMESTER],
+      "2025-09-08",
+      fetchFailingWeekOf("2025-12-21", 3)
+    ),
+    /Failed to fetch/
+  ));
 
 // MyU writes the days as one letter each, except "Th" and, by the scraper's
 // own day patterns, "Su" and "Sa": the day text is not always 7 characters.

@@ -20,6 +20,25 @@ const scrapeMeetingType = (classDetails) => {
   return typeLine ? typeLine.trim() : "";
 };
 
+const WEEK_LOAD_ATTEMPTS = 3;
+
+/**
+ * Loads a week's schedule page, trying again when the request fails: a semester is many weeks,
+ * and one that stays unread fails the whole scrape
+ * @param {string} url
+ * @param {number} [attemptsLeft=WEEK_LOAD_ATTEMPTS]
+ * @returns {Promise<string>} the page's HTML
+ */
+const loadWeekPage = async (url, attemptsLeft = WEEK_LOAD_ATTEMPTS) => {
+  try {
+    const response = await fetch(url);
+    return await response.text();
+  } catch (error) {
+    if (attemptsLeft <= 1) throw error;
+    return loadWeekPage(url, attemptsLeft - 1);
+  }
+};
+
 /**
  * Scrapes a list of json objects containing all the meetings in a given week
  * Json includes course name, number, date (a single date!), time, room, etc.
@@ -38,9 +57,7 @@ const weekToJSON = async (dateString = "today") => {
 
   // create a (queryable!) DOM element from the url
   var el = document.createElement("html");
-  await fetch(url)
-    .then((r) => r.text())
-    .then((r) => (el.innerHTML = r));
+  el.innerHTML = await loadWeekPage(url);
 
   // parsing begins
   var synchronousMeetings = el.querySelector(".myu_calendar"); // HTML div containing only the classes with set days and times
