@@ -63,29 +63,24 @@ function useDrawnHeight(ref, id, isDrawn) {
 function DrawWhenVisible({ id, placeholder, likelyHeight, children }) {
   const ref = useRef(null);
   const hadFocus = useRef(false);
-  // "unplaced" until the card is on the page and knows how far away it is.
   // A card with no placeholder has nothing to show meanwhile: it is drawn.
-  const [stage, setStage] = useState(placeholder ? "unplaced" : "drawn");
+  const [isDrawn, setIsDrawn] = useState(!placeholder);
   const [drawnHeight] = useState(() => drawnHeightOf(id));
-  const isDrawn = stage === "drawn";
-
-  // Decided before the browser paints, so a card in view never shows its
-  // placeholder.
-  useLayoutEffect(() => {
-    if (stage !== "unplaced") return;
-    setStage(isNearViewport(ref.current) ? "drawn" : "placeholder");
-  }, [stage]);
 
   useLayoutEffect(() => {
-    // Drawing the card replaced the placeholder that had focus.
-    if (isDrawn && hadFocus.current) {
+    if (!isDrawn) {
+      // Before the browser paints, so a card in view never shows as its
+      // placeholder.
+      if (isNearViewport(ref.current)) setIsDrawn(true);
+    } else if (hadFocus.current) {
+      // Drawing the card replaced the placeholder that had focus.
       ref.current.querySelector("a, button")?.focus({ preventScroll: true });
     }
   }, [isDrawn]);
 
   useEffect(() => {
-    if (stage !== "placeholder") return undefined;
-    const draw = () => setStage("drawn");
+    if (isDrawn) return undefined;
+    const draw = () => setIsDrawn(true);
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) draw();
@@ -100,7 +95,7 @@ function DrawWhenVisible({ id, placeholder, likelyHeight, children }) {
       observer.disconnect();
       window.removeEventListener("beforeprint", drawForPrint);
     };
-  }, [stage]);
+  }, [isDrawn]);
 
   useDrawnHeight(ref, id, isDrawn);
 
@@ -126,7 +121,7 @@ function DrawWhenVisible({ id, placeholder, likelyHeight, children }) {
       onFocus={(event) => {
         if (!event.target.matches(":focus-visible")) return;
         hadFocus.current = true;
-        setStage("drawn");
+        setIsDrawn(true);
       }}
     >
       {placeholder}
