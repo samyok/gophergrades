@@ -105,18 +105,25 @@ const placePortal = (iframeId, target, courseName, previous) => {
   return portal;
 };
 
+// the name a screen reader gives a grade frame: the class, as Schedule Builder
+// writes it ("PSY 1001"), and the instructor when the frame shows only theirs
+const frameTitle = (course, instructor) =>
+  instructor ? `Grades for ${course}, ${instructor}` : `Grades for ${course}`;
+
 // code to add the iframe to the page
-const prependFrame = (url, elem, direction = "prepend") => {
+const prependFrame = (url, title, elem, direction = "prepend") => {
   if (elem.querySelector(".gopher-grades-container")) return;
   const frameContainer = htmlToElement(iframeTemplate);
   const frame = frameContainer.querySelector("iframe");
   frameContainer.attachShadow({ mode: "open" }).append(...frameContainer.childNodes);
   frame.src = url.replace(/ /g, "");
+  frame.title = title;
   elem[direction](frameContainer);
 };
 
 // if we need to go the other way, we can use this function (append instead of prepend)
-const appendFrame = (url, elem) => prependFrame(url, elem, "append");
+const appendFrame = (url, title, elem) =>
+  prependFrame(url, title, elem, "append");
 
 // find courses in the course list
 const debouncedFindCourses = debounce((courseList) => {
@@ -128,8 +135,14 @@ const debouncedFindCourses = debounce((courseList) => {
   Array.from(coursePanels).map((coursePanel) => {
     const parentPanel = coursePanel.parentElement;
     const courseId = parentPanel.querySelector("a[name]")?.getAttribute("name");
+    // the heading reads "PSY 1001: Introduction to Psychology"
+    const course = parentPanel
+      .querySelector(".panel-heading")
+      .innerText.split(":")[0]
+      .trim();
     prependFrame(
       `${BASE_URL}/class/${courseId}?static=all`,
+      frameTitle(course),
       parentPanel.querySelector(".panel-body")
     );
   });
@@ -147,19 +160,27 @@ const loadCourseInfo = (courseInfo) => {
   const courseId = courseTitle.innerText.split(":")[0];
 
   const url = `${BASE_URL}/class/${courseId}?static=all`;
-  appendFrame(url, courseInfo);
+  appendFrame(url, frameTitle(courseId), courseInfo);
 
   // load all panels
   Array.from(document.querySelectorAll(".panel-body")).forEach((panel) => {
-    const prof = panel
+    // the cell lists the section's instructors one per line; the frame shows
+    // the last one's grades
+    const instructor = panel
       ?.querySelector("table tbody tr td:nth-of-type(4)")
       ?.innerText.trim()
-      ?.split(" ")
-      ?.reverse()[0];
+      .split("\n")
+      .pop()
+      .trim();
+    const prof = instructor?.split(" ").pop();
     if (!prof) return;
 
     const url = `${BASE_URL}/class/${courseId}?static=${prof}`;
-    appendFrame(url, panel.querySelector(".table-responsive"));
+    appendFrame(
+      url,
+      frameTitle(courseId, instructor),
+      panel.querySelector(".table-responsive")
+    );
   });
 };
 
@@ -170,8 +191,10 @@ const loadCourseSchedule = () => {
   ).map((tr) => {
     // the row also holds the course's preference menu, the heading only its name
     const courseName = tr.querySelector("h4").innerText.trim();
+    const course = courseName.split(":")[0];
     return {
-      courseId: courseName.split(":")[0].replaceAll(" ", ""),
+      course,
+      courseId: course.replaceAll(" ", ""),
       courseName,
     };
   });
@@ -187,9 +210,13 @@ const loadCourseSchedule = () => {
   });
 
   let previous;
-  courses.forEach(({ courseId, courseName }) => {
+  courses.forEach(({ course, courseId, courseName }) => {
     const portal = placePortal(courseId, iframeTarget, courseName, previous);
-    appendFrame(`${BASE_URL}/class/${courseId}?static=all`, portal);
+    appendFrame(
+      `${BASE_URL}/class/${courseId}?static=all`,
+      frameTitle(course),
+      portal
+    );
     previous = portal;
   });
 };
