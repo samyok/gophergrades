@@ -56,6 +56,9 @@ class SBAPI {
                 const section_data = this.#constructSectionFromData(s)
                 SBAPI.#cache.set(key(s.id), section_data)
               })
+              //cached as undefined, so that it is not asked for on every redraw
+              fetchSections.filter(s => !SBAPI.#cache.has(key(s)))
+                  .forEach(s => SBAPI.#cache.set(key(s), undefined))
             })
             .finally(() => SBAPI.#pending.delete(url)))
       }
