@@ -167,14 +167,22 @@ test("a schedule of online classes drops the previous route, distance and link",
   const { show } = openMap();
   const previous = await show(allWithRooms);
   assert.equal(previous.circles, 2);
-  assert.notEqual(previous.distance, "Distance: >0 miles");
+  assert.match(previous.distance, /^Distance: >0\.\d+ miles$/);
 
   const map = await show(onlineOnly);
   assert.equal(map.circles, 0);
   assert.deepEqual(map.text, ["No Classes"]);
-  assert.equal(map.distance, "Distance: >0 miles");
+  assert.equal(map.distance, "");
   assert.equal(map.link, "https://www.google.com/maps/dir/");
   assert.equal(map.warning, "Warning: 2 sections do not have a location");
+});
+
+test("a day with a single class shows no distance", async () => {
+  const { show } = openMap();
+  await show(allWithRooms);
+  const map = await show([[201, "Walter Library"]]);
+  assert.equal(map.circles, 1);
+  assert.equal(map.distance, "");
 });
 
 test("a late response for the previous schedule does not bring its route back", async () => {
@@ -187,7 +195,7 @@ test("a late response for the previous schedule does not bring its route back", 
   const map = await previous;
   assert.equal(map.circles, 0);
   assert.deepEqual(map.text, ["No Classes"]);
-  assert.equal(map.distance, "Distance: >0 miles");
+  assert.equal(map.distance, "");
   assert.equal(map.link, "https://www.google.com/maps/dir/");
   assert.equal(map.warning, "Warning: 2 sections do not have a location");
 });
@@ -201,7 +209,7 @@ test("a failed sections request leaves nothing of the previous schedule", async 
   assert.equal(map.warning, "");
   assert.equal(map.circles, 0);
   assert.deepEqual(map.text, ["No Classes"]);
-  assert.equal(map.distance, "Distance: >0 miles");
+  assert.equal(map.distance, "");
   assert.equal(map.link, "https://www.google.com/maps/dir/");
 });
 

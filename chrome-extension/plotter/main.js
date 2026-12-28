@@ -305,7 +305,9 @@ async function updateMap() {
   if (!distNode) {
     log('distance div does not exist???????')
   } else {
-    distNode.textContent = `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
+    // a day with fewer than two stops has nothing to walk between
+    distNode.textContent = sections.length < 2 ? "" :
+        `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
   }
 
   const latLongs = pixelsToLatLong(sections);
