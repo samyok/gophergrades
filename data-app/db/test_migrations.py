@@ -1225,15 +1225,28 @@ class RestoreRmpValuesOfExactlyNamedProfessorsTest(unittest.TestCase):
         self.assertEqual(len({professor_id for professor_id, *_ in listed}), len(listed))
         self.assertEqual(len({profile_id for *_, profile_id in listed}), len(listed))
 
-    def test_downgrade_keeps_every_profile(self):
-        upgrade(self.engine, self.MIGRATION)
-        upgraded = self.rmp_values()
-
+    def downgrade(self):
         migration = load_migration(self.MIGRATION)
         with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
             migration.downgrade()
 
-        self.assertEqual(self.rmp_values(), upgraded)
+    def test_downgrade_clears_only_the_restored_profiles(self):
+        before = self.rmp_values()
+        upgrade(self.engine, self.MIGRATION)
+
+        self.downgrade()
+
+        self.assertEqual(self.rmp_values(), before)
+
+    def test_downgrade_keeps_a_restored_profile_whose_ratings_were_updated_since(self):
+        upgrade(self.engine, self.MIGRATION)
+        with Session(self.engine) as session:
+            session.get(Professor, 621).RMP_score = 4.8
+            session.commit()
+
+        self.downgrade()
+
+        self.assertEqual(self.rmp_values()[621], (4.8, *self.MILONE[1:]))
 
 
 if __name__ == "__main__":

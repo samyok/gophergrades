@@ -262,5 +262,15 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # The restored values are the ones the updater stores, and cannot be told from its own, so none are cleared.
-    pass
+    # A profile whose rating or difficulty was updated since is no longer this migration's, and is kept.
+    for professor_id, _name, score, difficulty, profile_id in RESTORED_PROFILES:
+        op.execute(
+            professor.update()
+            .where(
+                professor.c.id == professor_id,
+                professor.c.RMP_score == score,
+                professor.c.RMP_diff == difficulty,
+                professor.c.RMP_link == f"{RMP_PROFILE}{profile_id}",
+            )
+            .values(RMP_score=None, RMP_diff=None, RMP_link=None)
+        )
