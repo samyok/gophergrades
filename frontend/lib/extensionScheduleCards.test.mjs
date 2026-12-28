@@ -15,6 +15,7 @@ class StubElement {
   constructor({ className = "", id = "", label = "" } = {}) {
     Object.assign(this, { className, id, label, children: [], parent: null });
     this.childNodes = [];
+    this.placements = 0;
     this.attachShadow = () => ({ append: () => {} });
   }
 
@@ -29,6 +30,12 @@ class StubElement {
     this.detach();
     parent.children.splice(index, 0, this);
     this.parent = parent;
+    this.placements += 1;
+  }
+
+  get nextElementSibling() {
+    const siblings = this.parent.children;
+    return siblings[siblings.indexOf(this) + 1] ?? null;
   }
 
   append(child) {
@@ -188,5 +195,37 @@ test("Next keeps the loaded card of a class both schedules have", async () => {
 
   page.show(CSCI1113, CSCI1913, PHYS1221);
 
+  assert.equal(page.card(PHYS1221), loaded);
+});
+
+test("Next leaves the card of a class both schedules have where it is", async () => {
+  const page = await openSchedulePage();
+  page.show(CSCI1913, MATH1001, PHYS1221);
+
+  page.show(CSCI1113, CSCI1913, PHYS1221);
+  page.show(CSCI1913, PHYS1221);
+
+  assert.equal(page.card(CSCI1913).placements, 1);
+  assert.equal(page.card(PHYS1221).placements, 1);
+});
+
+test("Next reorders the cards when the schedule reorders its classes", async () => {
+  const page = await openSchedulePage();
+  page.show(CSCI1913, MATH1001, PHYS1221);
+
+  page.show(MATH1001, PHYS1221, CSCI1913);
+
+  assert.deepEqual(page.cards(), [MATH1001, PHYS1221, CSCI1913]);
+  assert.equal(page.firstElement().className, "schedule");
+});
+
+test("a schedule whose class rows have not loaded yet keeps its cards", async () => {
+  const page = await openSchedulePage();
+  page.show(CSCI1913, MATH1001, PHYS1221);
+  const loaded = page.card(PHYS1221);
+
+  page.show();
+
+  assert.deepEqual(page.cards(), [CSCI1913, MATH1001, PHYS1221]);
   assert.equal(page.card(PHYS1221), loaded);
 });

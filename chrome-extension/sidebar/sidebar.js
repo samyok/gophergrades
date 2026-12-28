@@ -90,16 +90,18 @@ const iframePortalTemplate = (iframeId, courseName) => `
 </div>
 `;
 
-// the card of a class on a built schedule: the one already there, or a new one
-// placed after `previous`, the card of the class above it in the schedule
+// puts the card of a class on a built schedule, the one already there or a new
+// one, after `previous`, the card of the class above it in the schedule
 const placePortal = (iframeId, target, courseName, previous) => {
-  const alreadyExists = document.querySelector(`#${iframeId}`);
-  if (alreadyExists) return alreadyExists;
-  const portal = htmlToElement(iframePortalTemplate(iframeId, courseName));
+  const portal =
+    document.querySelector(`#${iframeId}`) ??
+    htmlToElement(iframePortalTemplate(iframeId, courseName));
   const first = target.querySelector(".gopher-grades-portal");
-  if (previous) previous.after(portal);
-  else if (first) first.before(portal);
-  else target.append(portal);
+  // moving a card reloads its frame, so one already in its place stays
+  if (previous) {
+    if (previous.nextElementSibling !== portal) previous.after(portal);
+  } else if (!first) target.append(portal);
+  else if (first !== portal) first.before(portal);
   return portal;
 };
 
@@ -173,6 +175,8 @@ const loadCourseSchedule = () => {
       courseName,
     };
   });
+  // no class rows yet: the schedule is still loading, its cards stay as they are
+  if (courses.length === 0) return;
   const iframeTarget = document.querySelector("#app-main .col-xs-12");
 
   // Next and Previous swap the schedule in place, so the cards of the last
