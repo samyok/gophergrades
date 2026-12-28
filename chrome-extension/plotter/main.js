@@ -337,6 +337,9 @@ async function updateMap() {
   if (gMapsNode.href !== link) {
     gMapsNode.href = link
   }
+  // a day with no stops has no route to open; hidden rather than removed,
+  // the button keeps its place and the map stays where it is
+  gMapsNode.style.visibility = sections.length === 0 ? "hidden" : ""
 }
 
 /**

@@ -58,7 +58,7 @@ const openMap = (campus) => {
   const sectionList = { children: [] };
   const distance = {};
   const report = {};
-  const mapsLink = {};
+  const mapsLink = { style: {} };
   let canvasLabel;
   const elements = {
     "#gg-plotter-map": {
@@ -120,6 +120,7 @@ const openMap = (campus) => {
     warning: report.textContent,
     distance: distance.textContent,
     link: mapsLink.href,
+    linkShown: mapsLink.style.visibility !== "hidden",
     circles: drawn.circles,
     text: drawn.text,
     label: canvasLabel,
@@ -190,6 +191,16 @@ test("a day with a single class shows no distance", async () => {
   const map = await show([[201, "Walter Library"]]);
   assert.equal(map.circles, 1);
   assert.equal(map.distance, "");
+});
+
+test("a day with no classes does not offer Google Maps, a day with one does", async () => {
+  const { show } = openMap();
+  assert.equal((await show(allWithRooms)).linkShown, true);
+  assert.equal((await show(onlineOnly)).linkShown, false);
+
+  const oneClass = await show([[201, "Walter Library"]]);
+  assert.equal(oneClass.linkShown, true);
+  assert.match(oneClass.link, /^https:\/\/www\.google\.com\/maps\/dir\/-?[\d.]+,-?[\d.]+$/);
 });
 
 test("a late response for the previous schedule does not bring its route back", async () => {
