@@ -75,8 +75,17 @@ const elementFromHtml = (html) =>
     label: html.match(/<h3[^>]*>([^<]*)<\/h3>/)?.[1],
   });
 
+// A course's header row on a built schedule, as Schedule Builder lays it out:
+// the course's name in a heading, then a menu whose button reads `preference`.
+const courseRow = (name, preference) => ({
+  innerText: `\t\n${name}\n\t\n${preference} `,
+  querySelector: (selector) =>
+    selector === "h4" ? { innerText: name } : undefined,
+});
+
 // Runs the Schedule Builder content script on a stub built schedule. `show`
-// swaps the classes of the schedule in place, as Next and Previous do, and
+// swaps the classes of the schedule in place, as Next and Previous do (a class
+// is its name, or its row when its preference matters), and
 // `cards` lists the headings of the grade cards under it, top to bottom.
 const openSchedulePage = async () => {
   const schedule = new StubElement({ className: "schedule" });
@@ -130,9 +139,9 @@ const openSchedulePage = async () => {
   const portals = () => column.querySelectorAll(".gopher-grades-portal");
   return {
     show: (...classes) => {
-      rows = classes.map((innerText) => ({
-        querySelector: () => ({ innerText }),
-      }));
+      rows = classes.map((row) =>
+        typeof row === "string" ? courseRow(row, "Preferred") : row
+      );
       pageChanged([]);
     },
     cards: () => portals().map((portal) => portal.label),
@@ -155,6 +164,25 @@ test("a built schedule gets one grade card per class, in its order", async () =>
   page.show(CSCI1913, MATH1001, PHYS1001W, PHYS1221);
 
   assert.deepEqual(page.cards(), [CSCI1913, MATH1001, PHYS1001W, PHYS1221]);
+});
+
+test("heads each grade card with the course's code and title only", async () => {
+  const page = await openSchedulePage();
+
+  page.show(
+    courseRow(
+      "CHEM 1086: Chemistry for the Life Sciences II Laboratory",
+      "Preferred"
+    ),
+    courseRow("CSCI 1933H: Honors Introduction to Algorithms", "Required"),
+    courseRow("MATH 1031: College Algebra and Probability", "Excluded")
+  );
+
+  assert.deepEqual(page.cards(), [
+    "CHEM 1086: Chemistry for the Life Sciences II Laboratory",
+    "CSCI 1933H: Honors Introduction to Algorithms",
+    "MATH 1031: College Algebra and Probability",
+  ]);
 });
 
 test("Next drops the cards of classes the new schedule does not have", async () => {
