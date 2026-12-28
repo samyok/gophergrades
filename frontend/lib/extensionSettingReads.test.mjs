@@ -259,12 +259,12 @@ test("Schedule Builder: graphs turned off stay off when the delayed second look 
       graphsAdded += 1;
     },
   };
-  const course = {
-    querySelector: (selector) =>
-      selector === ".panel-body"
-        ? panelBody
-        : { getAttribute: () => "CSCI1133" },
+  const parts = {
+    "a[name]": { getAttribute: () => "CSCI1133" },
+    ".panel-heading": { innerText: "CSCI 1133: Introduction to Computing" },
+    ".panel-body": panelBody,
   };
+  const course = { querySelector: (selector) => parts[selector] };
   const page = await runContentScript(sidebarScript, {
     settings: { "sb:displayGraphsInline": true },
     elements: {
