@@ -29,19 +29,28 @@ const isNearViewport = (element) => {
   return bottom > -window.innerHeight && top < 2 * window.innerHeight;
 };
 
-// Remembers the height of a card for as long as it is on the page in full.
+// Remembers the height of a card for as long as it is on the page in full
+// and as the page first drew it: what a reader opens inside a card (its terms)
+// is closed again when the card is redrawn, so a height from after a click in
+// it would be the wrong one to come back to.
 function useDrawnHeight(ref, id, isDrawn) {
   useEffect(() => {
     if (!isDrawn) return undefined;
-    const observer = new ResizeObserver(([entry]) => {
-      const { height } = entry.target.getBoundingClientRect();
+    const element = ref.current;
+    const observer = new ResizeObserver(() => {
+      const { height } = element.getBoundingClientRect();
       // A hidden card (the page collapsed behind search results) has none.
       if (height > 0) {
         drawnHeights.set(id, { height, viewportWidth: window.innerWidth });
       }
     });
-    observer.observe(ref.current);
-    return () => observer.disconnect();
+    observer.observe(element);
+    const stopRemembering = () => observer.disconnect();
+    element.addEventListener("click", stopRemembering, { capture: true });
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("click", stopRemembering, { capture: true });
+    };
   }, [ref, id, isDrawn]);
 }
 
@@ -257,6 +266,7 @@ function HydrateServerHtmlWhenVisible({ id, path, children }) {
  * viewport, whether the card came in the server's HTML or was added later.
  * `id` names the card among the cards of its page. A card added later shows
  * `placeholder`, `likelyHeight` pixels tall, until it nears the viewport.
+ * Without a `placeholder` it is drawn in full at once.
  */
 export default function HydrateWhenVisible({
   id,
@@ -266,7 +276,6 @@ export default function HydrateWhenVisible({
 }) {
   // Only a card in the page the server sent has HTML to keep.
   const isAddedLater = useSyncExternalStore(
- * Without a `placeholder` it is drawn in full at once.
     subscribeToNothing,
     () => true,
     () => false
