@@ -16,6 +16,5 @@ export default previewImageHandler({
     // long descriptions would wrap onto a third line and crowd the chart
     titleFontSize: classData.class_desc.length > 45 ? 48 : 65,
     grades: classData.total_grades,
-    students: classData.total_students,
   }),
 });

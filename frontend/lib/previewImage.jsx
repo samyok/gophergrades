@@ -1,7 +1,6 @@
 import { ImageResponse } from "@vercel/og";
 import Stats from "../components/Stats";
 import { DATA_CACHE_CONTROL } from "./cacheControl.mjs";
-import { gpaSummary } from "./gpa.mjs";
 import { fetchPreviewData, previewDataUrl } from "./previewData.mjs";
 
 // Make sure the font exists in the specified path:
@@ -9,22 +8,13 @@ const IBMPlexSans = fetch(
   new URL("../assets/IBMPlexSans-Bold.ttf", import.meta.url)
 ).then((res) => res.arrayBuffer());
 
-const countStudents = (grades) =>
-  Object.values(grades).reduce((acc, count) => acc + count, 0);
-
-const previewImage = async ({
-  title,
-  titleFontSize = 65,
-  grades,
-  students = countStudents(grades),
-}) => {
-  const { averageGPA, averageGradeLetter } = gpaSummary(grades);
-
+const previewImage = async ({ title, titleFontSize = 65, grades }) => {
   const stats = Stats({
-    distribution: { grades, students, isSummary: false },
+    distribution: { grades },
     isMobile: false,
     isStatic: true,
   });
+  const { averageGPA, averageGradeLetter } = stats;
   const hasGrades = !Number.isNaN(averageGPA) && averageGPA > 0;
 
   const space = <span style={{ color: "transparent" }}>i</span>;
@@ -129,8 +119,7 @@ const previewImage = async ({
  * which query parameter holds the id, how to validate it, which JSON API
  * record to read and how that record becomes a title and a grade map; the
  * lookup, the 404 and the image layout are the same for every route.
- * `describe` returns { title, grades } plus an optional titleFontSize and
- * students (the grade counts are summed when students is left out).
+ * `describe` returns { title, grades } plus an optional titleFontSize.
  */
 export const previewImageHandler =
   ({ param, kind, isId, notFound, describe }) =>
