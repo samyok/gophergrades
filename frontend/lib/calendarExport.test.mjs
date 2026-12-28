@@ -38,13 +38,9 @@ const loadCalendarScripts = ({ alert, sendMessage, document } = {}) => {
   return context;
 };
 
-const escapeHtml = (text) =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 // A MyU details element as the browser parses it: one text node per line with
-// a <br> between them. `innerHTML` is the markup, so it escapes "&", "<", ">".
+// a <br> between them.
 const detailsElement = (detailLines) => ({
-  innerHTML: detailLines.map(escapeHtml).join("<br>"),
   childNodes: detailLines.flatMap((line, i) => [
     ...(i > 0 ? [{ nodeName: "BR", textContent: "" }] : []),
     { nodeName: "#text", textContent: line },
