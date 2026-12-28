@@ -6,6 +6,7 @@ import {
   deptUrl,
   isDisabledUrl,
   profUrl,
+  sitemapEntries,
   sitemapXml,
 } from "./sitemapUrls.mjs";
 
@@ -46,6 +47,26 @@ test("isDisabledUrl matches only the disabled pages", () => {
     `https://umn.lol${page}`,
     `https://umn.lol${page}/unknown-instructor`,
   ]);
+});
+
+test("sitemapEntries lists the home, extension and privacy pages before the data pages", () => {
+  const [page] = disabledPages;
+
+  assert.deepEqual(
+    sitemapEntries({
+      courses: [{ dept_abbr: "CSCI", course_num: "2021" }],
+      profs: [{ id: 1234 }, { id: page.replace("/inst/", "") }],
+      depts: [{ dept_abbr: "CSCI" }],
+    }),
+    [
+      { url: "https://umn.lol/", changeFrequency: "monthly" },
+      { url: "https://umn.lol/extension", changeFrequency: "yearly" },
+      { url: "https://umn.lol/privacy", changeFrequency: "yearly" },
+      { url: "https://umn.lol/class/CSCI2021", changeFrequency: "yearly" },
+      { url: "https://umn.lol/inst/1234", changeFrequency: "yearly" },
+      { url: "https://umn.lol/dept/CSCI", changeFrequency: "yearly" },
+    ]
+  );
 });
 
 test("sitemapXml lists each URL with its change frequency, escaped", () => {
