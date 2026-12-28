@@ -38,13 +38,26 @@ const loadCalendarScripts = ({ alert, sendMessage, document } = {}) => {
   return context;
 };
 
+const escapeHtml = (text) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// A MyU details element as the browser parses it: one text node per line with
+// a <br> between them. `innerHTML` is the markup, so it escapes "&", "<", ">".
+const detailsElement = (detailLines) => ({
+  innerHTML: detailLines.map(escapeHtml).join("<br>"),
+  childNodes: detailLines.flatMap((line, i) => [
+    ...(i > 0 ? [{ nodeName: "BR", textContent: "" }] : []),
+    { nodeName: "#text", textContent: line },
+  ]),
+});
+
 // The parts of a MyU `.myu_calendar-class` element that the scraper reads.
 const meetingElement = (
   detailLines,
   { courseNum = "12345", name = "CSCI 8970", fullDate = "20250908" } = {}
 ) => {
   const children = {
-    ".myu_calendar-class-details": { innerHTML: detailLines.join("<br>") },
+    ".myu_calendar-class-details": detailsElement(detailLines),
     ".myu_calendar-class-name": { innerText: `${name} (001) Colloquium` },
     ".myu_calendar-class-name-color-referencer": { innerText: name },
   };
@@ -61,19 +74,25 @@ const meetingElement = (
   };
 };
 
-const scrapedMeetingType = async (detailLines) => {
+// Scrapes a week holding one meeting and returns it with the scripts' context.
+const scrapeMeeting = async (detailLines) => {
   const week = {
     querySelector: () => ({
       querySelectorAll: () => [meetingElement(detailLines)],
     }),
   };
-  const weekToJSON = vm.runInContext(
+  const context = loadCalendarScripts({
+    document: { createElement: () => week },
+  });
+  const { meetingObjects } = await vm.runInContext(
     "weekToJSON",
-    loadCalendarScripts({ document: { createElement: () => week } })
-  );
-  const { meetingObjects } = await weekToJSON("2025-09-08");
-  return meetingObjects[0].meetingType;
+    context
+  )("2025-09-08");
+  return { meeting: meetingObjects[0], context };
 };
+
+const scrapedMeetingType = async (detailLines) =>
+  (await scrapeMeeting(detailLines)).meeting.meetingType;
 
 const detailLinesFor = (type) => [
   type,
@@ -96,6 +115,30 @@ test("any other meeting type is read instead of throwing", () =>
 
 test("a meeting with no type line still exports, without a type", async () => {
   assert.equal(await scrapedMeetingType(detailLinesFor("").slice(1)), "");
+});
+
+test("a one-off meeting exports \"&\", \"<\" and \">\" as plain text", async () => {
+  const { meeting, context } = await scrapeMeeting([
+    "Lab & Field <Exam>",
+    "06:00 - 08:00 PM",
+    " Eng. & Fisheries Lab <110> ",
+  ]);
+  context.scraped = { coursesInfo: [], additionalMeetings: [meeting] };
+  const { cal, ics } = JSON.parse(
+    vm.runInContext(
+      `(() => {
+        const cal = dataToExportJSON(scraped);
+        return JSON.stringify({ cal, ics: portableToIcsBlob(cal) });
+      })()`,
+      context
+    )
+  );
+
+  // Google Calendar gets the stored room as the event's location.
+  assert.equal(cal.additionalMeetings[0].room, "Eng. & Fisheries Lab <110>");
+  assert.equal(cal.additionalMeetings[0].meetingType, "Lab & Field <Exam>");
+  assert.match(ics, /^LOCATION:Eng\. & Fisheries Lab <110>\r$/m);
+  assert.match(ics, /^SUMMARY:CSCI 8970 Lab & Field <Exam>\r$/m);
 });
 
 test("a failed scrape stops the export after the alert", async () => {
