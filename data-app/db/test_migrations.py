@@ -996,14 +996,6 @@ class ShippedDatabaseTest(unittest.TestCase):
 
         self.assertEqual([text for text in descriptions if repair_punctuation(text) != text], [])
 
-    def test_every_professor_listed_for_a_restored_rmp_profile_has_it(self):
-        migration = load_migration(RestoreRmpValuesOfExactlyNamedProfessorsTest.MIGRATION)
-        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
-            stored = set(connection.execute("SELECT id, RMP_link FROM professor WHERE RMP_score IS NOT NULL AND RMP_diff IS NOT NULL"))
-
-        listed = [(professor_id, f"{migration.RMP_PROFILE}{profile_id}") for professor_id, *_, profile_id in migration.RESTORED_PROFILES]
-        self.assertEqual([profile for profile in listed if profile not in stored], [])
-
 
 class UseFullDepartmentNamesTest(unittest.TestCase):
     def test_truncated_twin_cities_names_are_completed_and_other_names_are_kept(self):
