@@ -11,6 +11,7 @@ import {
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
   toClassTitleStart,
+  toJoinedClassTitleStart,
   toClassCodeWords,
   toClassWords,
   toDistinctWords,
@@ -76,11 +77,13 @@ const instructorNames = async (text) => {
 const classNames = async (search) => {
   const text = withoutRepeatedWord(search);
   const typed = withoutSpaces(toPlainText(text));
+  const joined = toJoinedClassTitleStart(toPlainText(text));
   const rows = await query(CLASS_SEARCH_SQL, {
     $search: `%${typed}%`,
     $class_typed: toClassSearchText(typed),
     $class_search: `%${toClassSearchText(typed)}%`,
     $title_start_search: `% ${toClassTitleStart(toPlainText(text))}%`,
+    $joined_title_start_search: joined === null ? null : `% ${joined}%`,
     $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
     $escape: "\\",
     $word_searches: JSON.stringify(
@@ -666,6 +669,12 @@ test("a search of words apart starts a word of a title like one typed together",
   // "Introduction to Psychology" starts with both.
   assert.equal((await classNames("introduction to psy"))[0], "PSY 1001");
   assert.equal(toClassTitleStart("  long-term   care "), "long term care");
+});
+
+test("a word typed with a space inside it starts a word of a title too", async () => {
+  assert.equal(toJoinedClassTitleStart("w ar"), "war");
+  assert.equal(toJoinedClassTitleStart("war"), null);
+  assert.deepEqual(await classNames("w ar"), await classNames("war"));
 });
 
 test("a search of marks alone keeps the classes with the most students", async () => {

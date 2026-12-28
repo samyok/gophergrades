@@ -179,23 +179,40 @@ export const toClassTitleStart = (text) =>
     text.trim().replace(/\s+/g, " ")
   ).trimStart();
 
+// A word is also typed with a space inside it, and the search finds it without
+// its spaces: "w ar" is "war". This is the search as one word, or null when it
+// was typed as one, which the query does not look for again.
+export const toJoinedClassTitleStart = (text) => {
+  const joined = toClassTitleStart(text.replace(/\s+/g, ""));
+  return joined === toClassTitleStart(text) ? null : joined;
+};
+
+const startsTitleWord = (title) => `(
+            ' ' || ${classTitleWords(title)}
+              LIKE $title_start_search ESCAPE $escape
+            OR (
+              $joined_title_start_search IS NOT NULL
+              AND ' ' || ${classTitleWords(title)}
+                LIKE $joined_title_start_search ESCAPE $escape
+            )
+          )`;
+
 // A search that starts the code of a class or a word of its title is what was
 // most likely meant: "war" is a title about war before "Software", and "ee" the
 // EE and EEB classes before "Meets". $title_start_search is the pattern for
-// toClassTitleStart after a space, and $class_search without its first
-// wildcard is the pattern for the start of a code. Like nameMatchesSearch, the
-// classes in plain_names get a second look.
+// toClassTitleStart after a space, $joined_title_start_search the one for
+// toJoinedClassTitleStart, and $class_search without its first wildcard is the
+// pattern for the start of a code. Like nameMatchesSearch, the classes in
+// plain_names get a second look.
 // It is a CASE because, unlike OR, it stops at the first that holds when the
 // classes are sorted.
 const CLASS_STARTS_WITH_SEARCH = `CASE
           WHEN ${CLASS_CODE} LIKE SUBSTR($class_search, 2) ESCAPE $escape THEN 1
-          WHEN ' ' || ${classTitleWords("class_desc")}
-            LIKE $title_start_search ESCAPE $escape THEN 1
+          WHEN ${startsTitleWord("class_desc")} THEN 1
           ELSE id IN (
             SELECT id
             FROM plain_names
-            WHERE ' ' || ${classTitleWords("name")}
-              LIKE $title_start_search ESCAPE $escape
+            WHERE ${startsTitleWord("name")}
           )
         END`;
 
