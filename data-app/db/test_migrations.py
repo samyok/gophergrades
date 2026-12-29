@@ -1257,6 +1257,58 @@ class AddRatingsFiledUnderRetiredSubjectCodesTest(unittest.TestCase):
         self.assertLessEqual(set(self.migration.PREVIOUS_SRT_VALS), listed)
 
 
+class RestoreRmpValuesOfExactlyNamedProfessorsTest(unittest.TestCase):
+    MIGRATION = "d9a4c7e2b615_restore_rmp_values_of_exactly_named_professors.py"
+    MILONE = (4.7, 1.8, "https://www.ratemyprofessors.com/professor/2441006")
+    OTHER_PROFILE = (3.1, 2.2, "https://www.ratemyprofessors.com/professor/1")
+
+    def setUp(self):
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+        with Session(self.engine) as session:
+            session.add_all(
+                [
+                    Professor(id=7, name="Anna Milone"),
+                    Professor(id=1655, name="Corey Nelson", RMP_score=3.1, RMP_diff=2.2, RMP_link=self.OTHER_PROFILE[2]),
+                    Professor(id=685, name="Renamed Since"),
+                    Professor(id=2, name="Unknown Instructor"),
+                ]
+            )
+            session.commit()
+
+    def rmp_values(self):
+        with Session(self.engine) as session:
+            return {prof.id: (prof.RMP_score, prof.RMP_diff, prof.RMP_link) for prof in session.query(Professor)}
+
+    def test_a_listed_professor_without_a_profile_gets_the_listed_one_under_any_id(self):
+        upgrade(self.engine, self.MIGRATION)
+
+        self.assertEqual(self.rmp_values()[7], self.MILONE)
+
+    def test_a_profile_stored_since_another_name_and_unlisted_professors_are_kept(self):
+        upgrade(self.engine, self.MIGRATION)
+
+        rmp_values = self.rmp_values()
+        self.assertEqual(rmp_values[1655], self.OTHER_PROFILE)
+        self.assertEqual([rmp_values[prof_id] for prof_id in (685, 2)], [(None, None, None)] * 2)
+
+    def test_no_profile_is_listed_for_two_professors(self):
+        listed = load_migration(self.MIGRATION).RESTORED_PROFILES
+
+        self.assertEqual(len({name for name, *_ in listed}), len(listed))
+        self.assertEqual(len({profile_id for *_, profile_id in listed}), len(listed))
+
+    def test_downgrade_keeps_every_profile(self):
+        upgrade(self.engine, self.MIGRATION)
+        upgraded = self.rmp_values()
+
+        migration = load_migration(self.MIGRATION)
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            migration.downgrade()
+
+        self.assertEqual(self.rmp_values(), upgraded)
+
+
 class ClearRmpValuesOfDifferentlyNamedPeopleTest(unittest.TestCase):
     MIGRATION = "a4d7e1c93b58_clear_rmp_values_of_differently_named_people.py"
 
