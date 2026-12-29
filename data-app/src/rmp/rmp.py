@@ -1,3 +1,5 @@
+import unicodedata
+
 from .abstract import AbstractRMP
 from db.Models import Professor, Session
 from mapping.mappings import professor_name_variants
@@ -5,22 +7,36 @@ from mapping.mappings import professor_name_variants
 class RMP(AbstractRMP):
     """Concrete implementation of the AbstractRMP interface."""
 
-    def exact_matches(self, name: str) -> list[dict] | None:
-        """Returns the RMP profiles under exactly this name at any school, or None when a search failed."""
+    @staticmethod
+    def spelling(name: str) -> str:
+        """Returns a name without its accents, in one letter case and with single spaces between its words."""
+        letters = unicodedata.normalize("NFD", name)
+        return " ".join("".join(letter for letter in letters if not unicodedata.combining(letter)).casefold().split())
+
+    def name_matches(self, name: str) -> list[dict] | None:
+        """
+        Returns the RMP profiles under this name at any school, or None when a search failed.
+        RMP keeps a name as the profile's author typed it ("Gregory  Pawloski", "Colin Deyoung"), so
+        without a profile spelled as the name is, the ones differing only in spacing, letter case or
+        accents are returned.
+        """
         matches = []
         for school in self.SCHOOLS:
             schoolMatches = self.get_prof_by_school_and_name(school, name)
             if schoolMatches is None:
                 return None
             matches.extend(schoolMatches)
-        return list(filter(lambda x: str.strip(x["node"]["firstName"] + " " + x["node"]["lastName"]) == name, matches))
+        named = [(match["node"]["firstName"] + " " + match["node"]["lastName"], match) for match in matches]
+        return [match for rmpName, match in named if rmpName.strip() == name] or [
+            match for rmpName, match in named if self.spelling(rmpName) == self.spelling(name)
+        ]
 
     def update_prof_by_name(self, prof: Professor) -> None:
         # RMP may have the professor under a name the source files also use for them, so those are
         # searched when the stored name finds nobody. Names are compared as the import compares them.
         names = [prof.name, *(variant for variant, kept_name in professor_name_variants.items() if kept_name.casefold() == prof.name.casefold())]
         for name in names:
-            profMatches = self.exact_matches(name)
+            profMatches = self.name_matches(name)
             if profMatches is None:
                 print(f"[RMP Fail] Search failed for {prof.name}, keeping their stored RMP values")
                 return
@@ -36,7 +52,7 @@ class RMP(AbstractRMP):
             }
             print(f"[RMP Update] Gave {prof.name} an RMP score of {RMP_Prof['avgRating']}")
         else:
-            # Without a unique exact match, values stored by an earlier run belong to someone else.
+            # Without a unique profile under their name, values stored by an earlier run belong to someone else.
             rmpValues = {Professor.RMP_score: None, Professor.RMP_diff: None, Professor.RMP_link: None}
             if len(profMatches) == 0:
                 print(f"[RMP Fail] Failed to find {prof.name}")
