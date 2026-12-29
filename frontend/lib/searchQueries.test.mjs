@@ -929,14 +929,14 @@ test("classes with a number as typed come before those that write it the other w
   ]);
 });
 
-test("a number after a number sign is a word of a title", async () => {
+test("a Roman numeral finds the number after a number sign", async () => {
   // EPSY 5705 is "Field Experience in a Special Education School Classroom #2".
   const search = "field experience classroom";
   assert.deepEqual(await classNames(`${search} ii`), ["EPSY 5705"]);
-  assert.deepEqual(await classNames(`${search} 2`), ["EPSY 5705"]);
   assert.deepEqual(await classNames(`${search} #2`), ["EPSY 5705"]);
-  // EPSY 5632 has a "2" of its own, and fewer students: it stays among the 10
-  // classes shown for "in 2".
+  // A typed "#2" is that of a title, and a typed "2" is a number without the
+  // sign, as before: EPSY 5632 has one, and stays among the 10 classes shown.
+  assert.deepEqual(await classNames("in #2"), ["EPSY 5705"]);
   const classes = await classNames("in 2");
   assert.ok(classes.includes("EPSY 5632"));
   assert.ok(!classes.includes("EPSY 5705"));

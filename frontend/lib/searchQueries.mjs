@@ -335,20 +335,21 @@ const CLASS_CODE_IS_TYPED = `(
               )
             )`;
 
-// A number also starts a word after a number sign: "Classroom #2" has the "2"
-// that "ii" is. The sign is a space in the typed words too (see
-// toTypedClassWords).
+// Where a typed number is looked for in its other spelling, a number sign
+// before a number is left out: "ii" is the "#2" of "Classroom #2". A "#2" is
+// still found as it is typed.
 const classNumberedTitleWords = (title) =>
   classTitleWords(`REPLACE(${title}, '#', ' ')`);
 
-const CLASS_TITLE_WORDS = classNumberedTitleWords(
-  `${CLASS_PLAIN_NAME} || ' ' || ${CLASS_UNDOTTED_NAME}`
-);
+const hasEveryTypedClassWord = (title) =>
+  hasEveryTypedWord(classTitleWords(title), classNumberedTitleWords(title));
+
+const CLASS_TITLE = `${CLASS_PLAIN_NAME} || ' ' || ${CLASS_UNDOTTED_NAME}`;
 
 // Every typed number is in the title the way it was typed, or the whole code
 // of the class is typed. Only 10 classes are shown, so those come before the
-// classes that write a number the other way or after a number sign, and a
-// search shows the classes it showed before those were the same number.
+// classes that write a number the other way, and a search shows the classes it
+// showed before the two were the same number.
 const CLASS_HAS_NUMBERS_AS_TYPED = `(
           ${CLASS_CODE_IS_TYPED}
           OR NOT EXISTS (
@@ -384,22 +385,24 @@ const CLASS_HAS_EVERY_WORD = `(
                 ),
                 '%'
               ) ESCAPE $escape
-              AND ${hasEveryTypedWord(classNumberedTitleWords("class_desc"))}
+              AND ${hasEveryTypedClassWord("class_desc")}
             )
             OR id IN (
               SELECT id
               FROM plain_names
-              WHERE ${hasEveryTypedWord(classNumberedTitleWords("name"))}
+              WHERE ${hasEveryTypedClassWord("name")}
               UNION ALL
               SELECT id
               FROM undotted_names
-              WHERE ${hasEveryTypedWord(classNumberedTitleWords("name"))}
+              WHERE ${hasEveryTypedClassWord("name")}
             )
             OR (
               ${CLASS_CODE_IS_TYPED}
               AND ${hasEveryTypedWord(
-                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${CLASS_TITLE_WORDS}`,
-                CLASS_TITLE_WORDS
+                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWords(
+                  CLASS_TITLE
+                )}`,
+                classNumberedTitleWords(CLASS_TITLE)
               )}
             )
           )
@@ -552,7 +555,7 @@ const toTypedClassWords = (text) =>
   withSingleSpaces(
     text
       .replaceAll("&", " and ")
-      .replace(/[-,:;()"'/?!#]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
+      .replace(/[-,:;()"'/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
   ).split(" ");
 
 // The words of a search that classes are looked up by.
