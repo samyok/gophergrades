@@ -341,16 +341,14 @@ const CLASS_CODE_IS_TYPED = `(
 const classNumberedTitleWords = (title) =>
   classTitleWords(`REPLACE(${title}, '#', ' ')`);
 
-const CLASS_PLAIN_TITLE_WORDS = classNumberedTitleWords(CLASS_PLAIN_NAME);
-
 const CLASS_TITLE_WORDS = classNumberedTitleWords(
   `${CLASS_PLAIN_NAME} || ' ' || ${CLASS_UNDOTTED_NAME}`
 );
 
 // Every typed number is in the title the way it was typed, or the whole code
 // of the class is typed. Only 10 classes are shown, so those come before the
-// classes that write a number the other way, and a search shows the classes it
-// showed before the two were the same number.
+// classes that write a number the other way or after a number sign, and a
+// search shows the classes it showed before those were the same number.
 const CLASS_HAS_NUMBERS_AS_TYPED = `(
           ${CLASS_CODE_IS_TYPED}
           OR NOT EXISTS (
@@ -358,7 +356,9 @@ const CLASS_HAS_NUMBERS_AS_TYPED = `(
             FROM json_each($numeral_searches) AS numeral
             WHERE
               numeral.value IS NOT NULL
-              AND ' ' || ${CLASS_PLAIN_TITLE_WORDS} NOT LIKE '% ' || SUBSTR(
+              AND ' ' || ${classTitleWords(
+                CLASS_PLAIN_NAME
+              )} NOT LIKE '% ' || SUBSTR(
                 json_extract($word_searches, '$[' || numeral.key || ']'),
                 2
               ) ESCAPE $escape

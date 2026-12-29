@@ -935,6 +935,11 @@ test("a number after a number sign is a word of a title", async () => {
   assert.deepEqual(await classNames(`${search} ii`), ["EPSY 5705"]);
   assert.deepEqual(await classNames(`${search} 2`), ["EPSY 5705"]);
   assert.deepEqual(await classNames(`${search} #2`), ["EPSY 5705"]);
+  // EPSY 5632 has a "2" of its own, and fewer students: it stays among the 10
+  // classes shown for "in 2".
+  const classes = await classNames("in 2");
+  assert.ok(classes.includes("EPSY 5632"));
+  assert.ok(!classes.includes("EPSY 5705"));
 });
 
 test("the letter of a code is not the Roman numeral of a title", async () => {
