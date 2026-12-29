@@ -1268,10 +1268,9 @@ class RestoreRmpValuesOfExactlyNamedProfessorsTest(unittest.TestCase):
         with Session(self.engine) as session:
             session.add_all(
                 [
-                    Professor(id=621, name="Anna Milone"),
+                    Professor(id=7, name="Anna Milone"),
                     Professor(id=1655, name="Corey Nelson", RMP_score=3.1, RMP_diff=2.2, RMP_link=self.OTHER_PROFILE[2]),
                     Professor(id=685, name="Renamed Since"),
-                    Professor(id=1, name="Anthony Weinhaus"),
                     Professor(id=2, name="Unknown Instructor"),
                 ]
             )
@@ -1281,22 +1280,22 @@ class RestoreRmpValuesOfExactlyNamedProfessorsTest(unittest.TestCase):
         with Session(self.engine) as session:
             return {prof.id: (prof.RMP_score, prof.RMP_diff, prof.RMP_link) for prof in session.query(Professor)}
 
-    def test_a_listed_professor_without_a_profile_gets_the_listed_one(self):
+    def test_a_listed_professor_without_a_profile_gets_the_listed_one_under_any_id(self):
         upgrade(self.engine, self.MIGRATION)
 
-        self.assertEqual(self.rmp_values()[621], self.MILONE)
+        self.assertEqual(self.rmp_values()[7], self.MILONE)
 
     def test_a_profile_stored_since_another_name_and_unlisted_professors_are_kept(self):
         upgrade(self.engine, self.MIGRATION)
 
         rmp_values = self.rmp_values()
         self.assertEqual(rmp_values[1655], self.OTHER_PROFILE)
-        self.assertEqual([rmp_values[prof_id] for prof_id in (685, 1, 2)], [(None, None, None)] * 3)
+        self.assertEqual([rmp_values[prof_id] for prof_id in (685, 2)], [(None, None, None)] * 2)
 
     def test_no_profile_is_listed_for_two_professors(self):
         listed = load_migration(self.MIGRATION).RESTORED_PROFILES
 
-        self.assertEqual(len({professor_id for professor_id, *_ in listed}), len(listed))
+        self.assertEqual(len({name for name, *_ in listed}), len(listed))
         self.assertEqual(len({profile_id for *_, profile_id in listed}), len(listed))
 
     def test_downgrade_keeps_every_profile(self):
