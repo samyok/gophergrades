@@ -136,6 +136,7 @@ test("a department is found by its full name with punctuation", async () => {
   ["speech language hearing", "SLHS"],
   ["behavior ecology", "EEB"],
   ["intercollege program", "ICP"],
+  ["speech languagehearing sciences", "SLHS"],
 ].forEach(([name, code]) => {
   test(`"${name}" finds ${code} without the punctuation of its name`, async () => {
     assert.deepEqual(await departmentCodes(name), [code]);

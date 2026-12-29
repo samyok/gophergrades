@@ -254,13 +254,37 @@ const DEPARTMENT_MATCHES_SEARCH = `(
           OR dept_abbr LIKE $search ESCAPE $escape
         )`;
 
-// The words of a name are given twice, on two lines: first with the two a
-// hyphen makes of "Inter-College", then with the one it is typed as without
-// it, "InterCollege" (see withApostropheFreeLine).
-const departmentNameWords = (name) =>
-  `${classTitleWords(name)} || ' ' || char(10) || ' ' || ${classTitleWords(
-    `REPLACE(${name}, '-', '')`
-  )}`;
+// A hyphen of a name is typed, left out or typed as a space, each one on its
+// own: "speech languagehearing" is Speech-Language-Hearing. hyphen_starts
+// holds, for a name with hyphens, the name and what follows each hyphen.
+const HYPHEN_STARTS_SQL = `
+      hyphen_starts(name, rest) AS (
+        SELECT DISTINCT dept_name, dept_name
+        FROM departmentdistribution
+        WHERE dept_name LIKE '%-%'
+        UNION
+        SELECT name, SUBSTR(rest, INSTR(rest, '-') + 1)
+        FROM hyphen_starts
+        WHERE INSTR(rest, '-') > 0
+      )`;
+
+// The words of a name are given on several lines: first with the two a hyphen
+// makes of "Inter-College", then, from the start and from each hyphen on, with
+// the one they are typed as without it, "InterCollege" (see
+// withApostropheFreeLine).
+const departmentNameWords = (name) => `${classTitleWords(name)} || COALESCE(
+            (
+              SELECT GROUP_CONCAT(
+                ' ' || char(10) || ' ' || ${classTitleWords(
+                  "REPLACE(rest, '-', '')"
+                )},
+                ''
+              )
+              FROM hyphen_starts
+              WHERE hyphen_starts.name = ${name}
+            ),
+            ''
+          )`;
 
 // A name is often typed without its punctuation or with the other spelling of
 // its "and", so a search also finds the departments in which every one of its
@@ -275,9 +299,9 @@ const DEPARTMENT_HAS_EVERY_WORD = `(
 // Only 10 are shown, so the departments found by the search as typed come
 // first, in the order they had before its words were looked for one by one:
 // exact matches, then those that start with the search.
-export const DEPARTMENT_SEARCH_SQL = `WITH ${typedWordsSql(
+export const DEPARTMENT_SEARCH_SQL = `WITH RECURSIVE ${typedWordsSql(
   `CASE value ${AND_AS_AMPERSAND} END`
-)}
+)},${HYPHEN_STARTS_SQL}
       SELECT *
       FROM departmentdistribution
       WHERE 
