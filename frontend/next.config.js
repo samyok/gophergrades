@@ -16,6 +16,11 @@ const nextConfig = {
   pageExtensions: ["js", "jsx", "ts", "tsx", "md", "mdx"],
   reactStrictMode: true,
   turbopack: {},
+  experimental: {
+    // The proxy only redirects to canonical URLs, so a link has nothing to
+    // learn from asking it ahead of the click: prefetch the page's code only.
+    proxyPrefetch: "strict",
+  },
   rewrites: async () => {
     return [
       {

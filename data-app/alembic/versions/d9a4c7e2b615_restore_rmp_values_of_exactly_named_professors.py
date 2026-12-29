@@ -1,7 +1,7 @@
 """Restore RMP values of professors with one exactly named rated profile
 
 Revision ID: d9a4c7e2b615
-Revises: c2e8f5b7a914
+Revises: a3d9f6c17e42
 Create Date: 2026-12-28 08:00:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'd9a4c7e2b615'
-down_revision = 'c2e8f5b7a914'
+down_revision = 'a3d9f6c17e42'
 branch_labels = None
 depends_on = None
 

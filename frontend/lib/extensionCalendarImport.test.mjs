@@ -45,7 +45,8 @@ const FORBIDDEN = jsonResponse(403, {
 });
 
 // Loads the "Add to Calendar" page script on a stub page holding one class,
-// clicks "Continue with Google" and returns what the page shows afterwards.
+// clicks "Continue with Google" `clicks` times before sign-in answers and
+// returns what the page shows afterwards.
 // `token` is what Google sign-in hands back; `google` answers each API call.
 // `cal` is the schedule the MyU scraper stored; `cards` collects the HTML of
 // each class card the review screen draws.
@@ -55,6 +56,7 @@ const importClasses = async ({
   course = COURSE,
   cal = { courses: [course], additionalMeetings: [] },
   cards = [],
+  clicks = 1,
 }) => {
   const elements = {};
   const element = (selector) => {
@@ -75,6 +77,7 @@ const importClasses = async ({
         elements[selector].listeners[type] = listener;
       },
       appendChild: () => {},
+      focus: () => {},
     };
     return elements[selector];
   };
@@ -119,7 +122,10 @@ const importClasses = async ({
           get: (keys, callback) => setImmediate(() => callback({ cal })),
         },
       },
-      identity: { getAuthToken: (options, callback) => callback(token) },
+      identity: {
+        getAuthToken: (options, callback) =>
+          setImmediate(() => callback(token)),
+      },
     },
     fetch: async (url, { method, body }) => {
       if (!url.startsWith("https://www.googleapis.com/")) {
@@ -132,13 +138,20 @@ const importClasses = async ({
   SCRIPTS.forEach((script) => vm.runInContext(script, context));
   await new Promise(setImmediate);
 
-  await element("#add").listeners.click({});
+  // Like a browser, a disabled button gets no click.
+  const addButton = element("#add");
+  await Promise.all(
+    Array.from({ length: clicks }, () =>
+      addButton.disabled ? undefined : addButton.listeners.click({})
+    )
+  );
 
   return {
     requests,
     openedUrl: location.href,
     reviewScreenShown: !element("#initial-screen").hidden,
     loadingScreenShown: !element("#loading-screen").hidden,
+    addButtonDisabled: Boolean(addButton.disabled),
     error: element("#add-error").hidden
       ? null
       : element("#add-error").textContent,
@@ -160,8 +173,23 @@ test("a successful import shows Done! and opens Google Calendar", async () => {
     openedUrl: "https://calendar.google.com/calendar/",
     reviewScreenShown: false,
     loadingScreenShown: true,
+    addButtonDisabled: true,
     error: null,
   });
+});
+
+test("a double click on Continue with Google imports the classes once", async () => {
+  const result = await importClasses({
+    token: "token",
+    google: () => jsonResponse(200, { id: "new-calendar" }),
+    clicks: 2,
+  });
+
+  assert.deepEqual(result.requests, [
+    "POST /calendar/v3/calendars",
+    "POST /calendar/v3/users/me/calendarList",
+    "POST /calendar/v3/calendars/new-calendar/events",
+  ]);
 });
 
 test("a failed Google request returns to the review screen with an error", async () => {
@@ -175,6 +203,7 @@ test("a failed Google request returns to the review screen with an error", async
     openedUrl: "",
     reviewScreenShown: true,
     loadingScreenShown: false,
+    addButtonDisabled: false,
     error:
       "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Insufficient authentication scopes.)",
   });
@@ -259,6 +288,7 @@ test("a cancelled sign-in stays on the review screen with an error", async () =>
     openedUrl: "",
     reviewScreenShown: true,
     loadingScreenShown: false,
+    addButtonDisabled: false,
     error:
       "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Google sign-in was cancelled.)",
   });
@@ -516,7 +546,7 @@ test("exams on a single date reach Google Calendar as they do the .ics file", as
   assert.match(cards[0], /06:00 PM - 08:00 PM on Thu, Apr 1 in /);
 });
 
-test("class text with \"&\" and markup is shown and sent as text, not HTML", async () => {
+test('class text with "&" and markup is shown and sent as text, not HTML', async () => {
   const events = [];
   const cards = [];
   await importClasses({

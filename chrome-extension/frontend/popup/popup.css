@@ -1,6 +1,19 @@
 body {
   width: 480px;
   height: 580px;
+  margin: 0 auto;
+}
+
+/* opened as the options page in a tab; the toolbar popup is never this wide */
+@media (min-width: 768px) {
+  body {
+    width: 560px;
+    height: auto;
+  }
+
+  .layout {
+    margin: 12vh 0 48px;
+  }
 }
 
 .setting {

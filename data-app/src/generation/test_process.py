@@ -146,6 +146,23 @@ class ProfessorLetterCaseTest(unittest.TestCase):
             ["Vivian Franco Díaz", "Milagros Gomez", "María Sánchez Muñiz", "C.J. Sinner", "Rashné Jehangir", "Maria Sanchez Muniz"],
         )
 
+    def test_a_nickname_or_earlier_surname_is_the_professor_it_is_listed_under(self):
+        Process.process_profs(["Geoff Maas", "Rielle Perttu"])
+        names = ["Geoffrey Maas", "PAUL ROUZER", "Christine Schilling", "Rielle Swanson"]
+
+        spellings = Process.process_profs(names)
+
+        self.assertEqual(
+            spellings,
+            {
+                "Geoffrey Maas": "Geoff Maas",
+                "PAUL ROUZER": "Morgan Rouzer",
+                "Christine Schilling": "Christine Schilling-Louzek",
+                "Rielle Swanson": "Rielle Swanson",
+            },
+        )
+        self.assertEqual(self.professor_names(), ["Geoff Maas", "Rielle Perttu", "Morgan Rouzer", "Christine Schilling-Louzek", "Rielle Swanson"])
+
     def test_a_name_corrected_in_the_database_is_stored_corrected(self):
         names = ["Challou", "Mckinley Green", "McKinley Green", "John Lapine", "Nick Biondich", "Chelli Riddiough", "Neil Mckay"]
 

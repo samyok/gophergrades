@@ -6,11 +6,61 @@ const PLACEHOLDER_LINE =
 // prereq text follows it on the same line.
 const LEADING_PLACEHOLDER = /^\(no description\)\s*/i;
 
-// The catalog description to show, without a leading placeholder.
-export const catalogDescription = (onestopDesc) => {
-  const text = (onestopDesc ?? "").trim().replace(LEADING_PLACEHOLDER, "");
+// Lowercase lines that stand on their own: "prereq: ...", "repeatable: ...",
+// "graduate prerequisite: ...".
+const LABEL_LINE = /^(?:[a-z]+ )?(?:pre-?req[a-z]*|repeatable)(?: [a-z]+)?:/;
+
+// Which lines belong to a list: those after a label line or a line ending in
+// a colon, up to the next blank line.
+const listLines = (lines) => {
+  let inList = false;
+  return lines.map((line) => {
+    const listed = inList;
+    if (line === "") inList = false;
+    else if (line.endsWith(":") || LABEL_LINE.test(line)) inList = true;
+    return listed;
+  });
+};
+
+// Joins the lines of a sentence the catalog wrapped by hand with a space.
+// Every other break stays: blank lines, bullets, label lines and list lines.
+export const joinWrappedLines = (text) => {
+  const rawLines = text.split("\n");
+  const lines = rawLines.map((line) => line.trim());
+  const listed = listLines(lines);
+  const between = (index, lineEnd, nextStart) =>
+    index >= 0 &&
+    index + 1 < lines.length &&
+    !listed[index + 1] &&
+    lineEnd.test(lines[index]) &&
+    nextStart.test(lines[index + 1]) &&
+    !LABEL_LINE.test(lines[index + 1]);
+  // The line stops on a lowercase word or a comma and the next carries on in
+  // lowercase.
+  const wraps = (index) => between(index, /[a-z,]$/, /^[a-z]/);
+  // A capital can also carry a sentence on ("the Age of / Exploration"), but
+  // only counts when the sentence is wrapped just before or after it too.
+  const wrapsAtCapital = (index) =>
+    between(index, /[a-z]$/, /^[A-Z]/) &&
+    (wraps(index - 1) || wraps(index + 1));
+  return rawLines.reduce((joined, line, index) => {
+    if (index === 0) return line;
+    return wraps(index - 1) || wrapsAtCapital(index - 1)
+      ? `${joined.trimEnd()} ${lines[index]}`
+      : `${joined}\n${line}`;
+  }, "");
+};
+
+const withoutPlaceholder = (text) => {
   const lineEnd = text.indexOf("\n");
   const firstLine = lineEnd === -1 ? text : text.slice(0, lineEnd);
   if (!PLACEHOLDER_LINE.test(firstLine.trim())) return text;
   return lineEnd === -1 ? "" : text.slice(lineEnd).trim();
+};
+
+// The catalog description to show: no leading placeholder, and hand-wrapped
+// sentences on one line.
+export const catalogDescription = (onestopDesc) => {
+  const text = (onestopDesc ?? "").trim().replace(LEADING_PLACEHOLDER, "");
+  return joinWrappedLines(withoutPlaceholder(text));
 };

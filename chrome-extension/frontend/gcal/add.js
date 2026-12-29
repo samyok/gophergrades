@@ -344,15 +344,21 @@ const addToGoogleCalendar = async () => {
   location.href = "https://calendar.google.com/calendar/";
 };
 
-document.querySelector("#add").addEventListener("click", async (e) => {
+const addButton = document.querySelector("#add");
+addButton.addEventListener("click", async () => {
   const errorMessage = document.querySelector("#add-error");
   errorMessage.classList.add("hidden");
+  // Each click starts an import, so the button takes no more clicks while one
+  // is running, including while Google sign-in is still open.
+  addButton.disabled = true;
   try {
     await addToGoogleCalendar();
   } catch (error) {
     console.error(error);
     document.querySelector("#loading-screen").classList.add("hidden");
     document.querySelector("#initial-screen").classList.remove("hidden");
+    addButton.disabled = false;
+    addButton.focus();
     errorMessage.textContent = `Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (${error.message})`;
     errorMessage.classList.remove("hidden");
   }
