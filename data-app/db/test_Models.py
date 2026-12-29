@@ -246,6 +246,8 @@ class ClassPunctuationTest(unittest.TestCase):
         descriptions = {
             "About ? of the course grade will be based on exams.": "About \u2153 of the course grade will be based on exams.",
             "to evaluate firms? M&A choices": "to evaluate firms\u2019 M&A choices",
+            # The catalog serves the quotation marks as "?" too, and they are repaired after the listed phrases.
+            "assignment for the benefit of creditors? (?ABC?) law": "assignment for the benefit of creditors\u2019 (\u201cABC\u201d) law",
             "biochemistry, or any sport? related areas.": "biochemistry, or any sport\u2011 related areas.",
             "the latest Cisco? Certified Network Associate (CCNA?) exam": "the latest Cisco\u00ae Certified Network Associate (CCNA\u00ae) exam",
             "dictatorship vis-?-vis Japanese": "dictatorship vis-\u00e0-vis Japanese",
