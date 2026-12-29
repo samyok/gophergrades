@@ -584,6 +584,67 @@ test("a class is found by the words of its title, shortened or apart", async () 
   ]);
 });
 
+test('a title is found with either spelling of its "and"', async () => {
+  // CEGE 3202 and CMGT 3202 are "Surveying & Mapping".
+  const surveying = ["CEGE 3202", "CMGT 3202"];
+  assert.deepEqual(await classNames("surveying and mapping"), surveying);
+  assert.deepEqual(await classNames("Surveying AND Mapping"), surveying);
+  assert.deepEqual(await classNames("mapping and surveying"), surveying);
+  assert.deepEqual(await classNames("and surveying mapping"), surveying);
+  assert.deepEqual(await classNames("surveying & mapping"), surveying);
+  // CSCI 4041 is "Algorithms and Data Structures".
+  // Its seven classes hold the search as typed with "and", and come in the
+  // order of their students when found by its words.
+  const algorithms = await classNames("algorithms and data structures");
+  assert.equal(algorithms.length, 7);
+  assert.equal(algorithms[0], "CSCI 4041");
+  const sameClasses = async (search) =>
+    assert.deepEqual((await classNames(search)).sort(), [...algorithms].sort());
+  await sameClasses("algorithms & data structures");
+  await sameClasses("algorithms&data structures");
+});
+
+test('only the whole word "and" is the "&" of a title', async () => {
+  assert.deepEqual(await classNames("surveying an mapping"), []);
+  assert.deepEqual(await classNames("surveying a mapping"), []);
+  assert.deepEqual(await classNames("surveying andes mapping"), []);
+  assert.deepEqual(toClassWords("an and surveying"), [
+    "an",
+    "and",
+    "surveying",
+  ]);
+  assert.deepEqual(await classNames("an and surveying mapping"), []);
+});
+
+test('a title typed with its own "and" or "&" still comes first', async () => {
+  // IDSC 3001 is "Information Systems & Digital Transformation".
+  assert.equal(
+    (await classNames("information systems & digital transformation"))[0],
+    "IDSC 3001"
+  );
+  assert.equal(
+    (await classNames("information systems and digital transformation"))[0],
+    "IDSC 3001"
+  );
+  // LAW 6825 is "Labor & Antitrust in the Gig Economy and Beyond".
+  assert.deepEqual(await classNames("labor and antitrust economy & beyond"), [
+    "LAW 6825",
+  ]);
+  // The period that ends a word before an "&" is left out as before a space.
+  assert.deepEqual(toClassWords("lit.&music"), toClassWords("lit. & music"));
+  assert.deepEqual(
+    await classNames("lit.&music"),
+    await classNames("lit. & music")
+  );
+  assert.notEqual((await classNames("lit.&music")).length, 0);
+  assert.deepEqual(toClassWords("law & crime and punishment"), [
+    "law",
+    "and",
+    "crime",
+    "punishment",
+  ]);
+});
+
 test("every typed word has to start a word of a class title", async () => {
   // "Calculus" holds "us", and no title has a word that starts with "zzz".
   assert.deepEqual(await classNames("calculus us zzz"), []);
