@@ -781,3 +781,45 @@ test("no typed word is left out of a search of many words", async () => {
   assert.deepEqual(await classNames(`intro psych ${words.join(" ")}`), []);
   assert.deepEqual(toClassWords(`intro ${"a".repeat(300)}`), []);
 });
+
+test("a class is found by an abbreviation typed without its periods", async () => {
+  const usHistory = await classNames("us history");
+  // "Topics in U.S. History" holds the search as typed, once undotted.
+  assert.ok(usHistory.includes("HIST 8910"));
+  assert.deepEqual([...usHistory].sort(), [
+    ...(await classNames("u.s. history")),
+  ].sort());
+  // "U.S. Women's Legal History", with its code and without.
+  assert.deepEqual(await classNames("us womens legal"), []);
+  assert.deepEqual(await classNames("us women's legal"), ["HIST 3349"]);
+  assert.deepEqual(await classNames("hist 3349 us legal"), ["HIST 3349"]);
+  // The five "LL.M." classes and the "M.S." ones.
+  assert.equal((await classNames("llm")).length, 5);
+  assert.deepEqual(
+    [...(await classNames("llm"))].sort(),
+    [...(await classNames("ll.m."))].sort()
+  );
+  assert.ok((await classNames("ms colloquium")).includes("DSCI 8970"));
+  // "Spanish Speakers of the U.S", stored without the last period.
+  assert.ok((await classNames("speakers of the us")).length > 0);
+  // "U.S.-China Trade War"
+  assert.ok((await classNames("us china trade")).length > 0);
+});
+
+test("a class with a dotted abbreviation is still found as it is stored", async () => {
+  assert.ok((await classNames("U.S. history")).includes("HIST 8910"));
+  assert.equal(
+    (await classNames("HIST 3349: U.S. Women's Legal History"))[0],
+    "HIST 3349"
+  );
+  assert.deepEqual(await classNames("hist 3349 u.s. legal"), ["HIST 3349"]);
+});
+
+test("only a dotted abbreviation is read without its periods", async () => {
+  // "Web 2.0: The Business of Social Media" is not "Web 20".
+  assert.deepEqual(await classNames("web 20"), []);
+  // HIST 3419 has a word that starts with "u" and one with "s", but no "U.S.".
+  assert.ok(!(await classNames("us history")).includes("HIST 3419"));
+  // "Internship at Katherine E. Nash Gallery" has an initial, not an abbreviation.
+  assert.deepEqual(await classNames("enash gallery"), []);
+});
