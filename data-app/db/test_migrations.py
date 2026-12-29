@@ -292,6 +292,42 @@ class RepairLostLettersAndDashesTest(unittest.TestCase):
         )
 
 
+class RepairPluralPossessivesTest(unittest.TestCase):
+    def test_listed_plural_possessives_get_their_apostrophe_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("SCO", "3001"): ("Sustainable Supply Chain and Operations", "to convert inputs into the firms? primary products"),
+            ("CSPH", "5708"): ("Mind-Body Science", "support their clients? or patients? journeys toward healing"),
+            ("CNRC", "1203"): ("Jesus in History", "We will build students? understanding of the writings"),
+            ("POL", "3786"): ("Media and Politics", "in support of politicians? efforts to win"),
+            ("PUBH", "3202"): ("What is Public Health?", "Who helps clients? or do they help themselves?"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "b3e7a1d94c62_repair_plural_possessives.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **classes,
+                ("SCO", "3001"): ("Sustainable Supply Chain and Operations", "to convert inputs into the firms\u2019 primary products"),
+                ("CSPH", "5708"): ("Mind-Body Science", "support their clients\u2019 or patients\u2019 journeys toward healing"),
+            },
+        )
+
+
 class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
     def test_quotation_marks_and_dashes_are_restored_and_other_question_marks_are_kept(self):
         engine = create_engine("sqlite://")

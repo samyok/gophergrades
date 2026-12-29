@@ -200,6 +200,32 @@ class ClassPunctuationTest(unittest.TestCase):
             "Victor Hugo's Les Mis\u00e9rables from 1862 to Today",
         )
 
+    def test_listed_plural_possessives_get_their_apostrophe_back(self):
+        descriptions = {
+            "to convert inputs into the firms? primary products": "to convert inputs into the firms\u2019 primary products",
+            "Students? work is evaluated on students? backgrounds": "Students\u2019 work is evaluated on students\u2019 backgrounds",
+            "support their clients? or patients? journeys toward healing": "support their clients\u2019 or patients\u2019 journeys toward healing",
+            "examine historians? and theorists? arguments about": "examine historians\u2019 and theorists\u2019 arguments about",
+            "designed to enhance students? understanding of": "designed to enhance students\u2019 understanding of",
+            "the Brothers Grimms? tales": "the Brothers Grimms\u2019 tales",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_plurals_before_a_question_mark_that_are_not_listed_are_kept(self):
+        texts = [
+            "What do we owe our clients? or our patients? journeys differ",
+            "How do we read historians? and why?",
+            # Schedule Builder has "?" in these too, so the apostrophe is not confirmed.
+            "We will build students? understanding of the writings",
+            "to explore students? relations as viewers",
+            "in support of politicians? efforts to win",
+        ]
+        for text in texts:
+            with self.subTest(text=text):
+                self.assertEqual(ClassDistribution(onestop_desc=text).onestop_desc, text)
+
     def test_question_marks_inside_words_that_are_not_listed_are_kept(self):
         texts = [
             "But, do we do nothing?In this course, we will explore",
