@@ -199,31 +199,13 @@ const CLASS_PLAIN_NAME =
 const CLASS_UNDOTTED_NAME =
   "COALESCE((SELECT name FROM undotted_names WHERE id = classdistribution.id), '')";
 
-// A possessive is often typed without its apostrophe, so a title is looked at
-// with its apostrophes and without them: "women's history" and "womens
-// history" both find "Women's History". A search typed with an apostrophe
-// finds what it did, as no title without its apostrophes holds one.
-const withoutApostrophes = (title) => `REPLACE(${title}, '''', '')`;
-
 const CLASS_MATCHES_CODE_OR_TITLE = `(
           ${CLASS_CODE} LIKE $search ESCAPE $escape
           OR ${nameMatchesSearch("class_desc")}
-          OR (
-            INSTR(class_desc, '''') > 0
-            AND REPLACE(${withoutApostrophes("class_desc")}, ' ', '')
-              LIKE $search ESCAPE $escape
-          )
           OR id IN (
             SELECT id
             FROM undotted_names
             WHERE REPLACE(name, ' ', '') LIKE $search ESCAPE $escape
-              OR REPLACE(${withoutApostrophes("name")}, ' ', '')
-                LIKE $search ESCAPE $escape
-            UNION ALL
-            SELECT id
-            FROM plain_names
-            WHERE REPLACE(${withoutApostrophes("name")}, ' ', '')
-              LIKE $search ESCAPE $escape
           )
         )`;
 
@@ -261,13 +243,19 @@ const CLASS_MATCHES_SEARCH = `(
 // a quote, an apostrophe, a colon or a comma.
 const TITLE_WORD_MARKS = ["-", "/", "(", ")", '"', "'", ":", ","];
 
+// A possessive is often typed without its apostrophe, so the words of a title
+// are looked at with its apostrophes and without them: "women's history" and
+// "womens history" both find "Women's History".
+const withoutApostrophes = (title) => `REPLACE(${title}, '''', '')`;
+
 // The words of a title with an apostrophe are given twice, on two lines: first
 // with the two the apostrophe makes of "Women's", "Women" and "s", then with
 // the one it is typed as without it, "Womens". No typed word holds a line
-// break, so none is found across the two lines.
+// break, so none is found across the two lines, and a space ends the first
+// line as it ends its other words.
 const withApostropheFreeLine = (title) => `${title} || CASE
             WHEN INSTR(${title}, '''') > 0
-              THEN char(10) || ' ' || ${withoutApostrophes(title)}
+              THEN ' ' || char(10) || ' ' || ${withoutApostrophes(title)}
             ELSE ''
           END`;
 
@@ -306,6 +294,34 @@ const otherNameStartsTitleWord = (search) => `id IN (
             FROM undotted_names
             WHERE ${startsTitleWord("name", search)}
           )`;
+
+// One word alone is not looked up by its words (see toClassWords), so a title
+// with an apostrophe is also found where it holds the search without its
+// apostrophes, at the start of a word: "womens" finds "Women's Health". Letters
+// on both sides of an apostrophe that start no word find nothing, and neither
+// does a search of marks alone, which starts every word.
+const startsWordWithoutApostrophes = (title) => `(
+            INSTR(${title}, '''') > 0
+            AND REPLACE(${withoutApostrophes(title)}, ' ', '')
+              LIKE $search ESCAPE $escape
+            AND ${startsTitleWord(
+              withoutApostrophes(title),
+              "$title_start_search"
+            )}
+          )`;
+
+const CLASS_STARTS_WORD_WITHOUT_APOSTROPHES = `(
+          ${startsWordWithoutApostrophes("class_desc")}
+          OR id IN (
+            SELECT id
+            FROM plain_names
+            WHERE ${startsWordWithoutApostrophes("name")}
+            UNION ALL
+            SELECT id
+            FROM undotted_names
+            WHERE ${startsWordWithoutApostrophes("name")}
+          )
+        )`;
 
 // A search that starts the code of a class or a word of its title is what was
 // most likely meant: "war" is a title about war before "Software", and "ee" the
@@ -454,6 +470,7 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL}${CLASS_
       WHERE campus == "UMNTC" AND 
         (
           ${CLASS_MATCHES_SEARCH}
+          OR ${CLASS_STARTS_WORD_WITHOUT_APOSTROPHES}
           OR ${CLASS_HAS_EVERY_WORD}
         )
       ORDER BY

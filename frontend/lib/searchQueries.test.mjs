@@ -1064,6 +1064,10 @@ test("a title without an apostrophe is not found as a possessive", async () => {
   // "Women in ... Societies" has "women" and a word that starts with "s".
   assert.ok((await classNames("women's s")).length > 0);
   assert.deepEqual(await classNames("womens societies"), []);
+  // "How 'Green'" holds "wg" around its apostrophe and "Goin' to" holds
+  // "into", and neither starts a word of the title.
+  assert.ok(!(await classNames("wg")).includes("HSEM 2231H"));
+  assert.ok(!(await classNames("into the u")).includes("HIST 1913"));
   // Words are not joined across the end of a title: "History" then "U.S.".
   assert.deepEqual(await classNames("historyus womens"), []);
 });
