@@ -101,11 +101,14 @@ export const DEPARTMENT_SEARCH_SQL = `
 // for a word at the start of one is made by putting a space before the word.
 // A hyphen counts as a space in the typed words and in the names, so a typed
 // one stands for any character where a word is looked for anywhere.
-const TYPED_WORDS_SQL = `,
-      typed_words(anywhere, at_start) AS MATERIALIZED (
+// numeral is, as SQL, the pattern for the other way a typed word is written,
+// or NULL (see toNumeralSearches).
+const typedWordsSql = (numeral = "NULL") => `,
+      typed_words(anywhere, at_start, numeral) AS MATERIALIZED (
         SELECT
           REPLACE(value, '-', '_'),
-          '% ' || REPLACE(SUBSTR(value, 2), '-', ' ')
+          '% ' || REPLACE(SUBSTR(value, 2), '-', ' '),
+          ${numeral}
         FROM json_each($word_searches)
       )`;
 
@@ -113,7 +116,12 @@ const TYPED_WORDS_SQL = `,
 const hasEveryTypedWord = (nameWords) => `NOT EXISTS (
             SELECT 1
             FROM typed_words
-            WHERE ' ' || ${nameWords} NOT LIKE at_start ESCAPE $escape
+            WHERE
+              ' ' || ${nameWords} NOT LIKE at_start ESCAPE $escape
+              AND (
+                numeral IS NULL
+                OR ' ' || ${nameWords} || ' ' NOT LIKE numeral ESCAPE $escape
+              )
           )`;
 
 // A hyphen, a period or a colon typed inside the class code a search starts
@@ -252,6 +260,22 @@ const CLASS_CODE_IS_TYPED = `(
               )
             )`;
 
+// The number of a title is typed as a digit where the title has a Roman
+// numeral, and the other way round: "calculus 2" is Calculus II. A typed word
+// that is such a number also finds the other one, as a whole word of a title:
+// "1" is "I" but not the "I" that starts "III". $numeral_searches holds the
+// pattern for it, or null, for each word of $word_searches.
+const CLASS_TYPED_WORDS_SQL = typedWordsSql(
+  "json_extract($numeral_searches, '$[' || key || ']')"
+);
+
+// A title can hold a typed number in its other form, so the word looked for
+// before the rest is one that is not a number, when there is one.
+const FIRST_WORD_AS_TYPED = `COALESCE(
+                (SELECT anywhere FROM typed_words WHERE numeral IS NULL LIMIT 1),
+                '%'
+              )`;
+
 // Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
 // the classes in plain_names get a second look. A class whose whole code is
 // typed is also found with the parts of the code among the words of its title:
@@ -262,8 +286,7 @@ const CLASS_HAS_EVERY_WORD = `(
           json_array_length($word_searches) > 0
           AND (
             (
-              class_desc
-                LIKE (SELECT anywhere FROM typed_words LIMIT 1) ESCAPE $escape
+              class_desc LIKE ${FIRST_WORD_AS_TYPED} ESCAPE $escape
               AND ${hasEveryTypedWord(classTitleWords("class_desc"))}
             )
             OR id IN (
@@ -292,7 +315,7 @@ const CLASS_HAS_EVERY_WORD = `(
 // that hold it in the middle of a word. No class is left out.
 // A search without words to look up finds every class as typed, and the CASE
 // keeps the sort from looking again.
-export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
+export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
@@ -377,7 +400,7 @@ const INSTRUCTOR_HAS_EVERY_WORD = `(
 
 // Names that hold the search as it was typed come first, in the order they had
 // before its words were looked for one by one.
-export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}
+export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}${typedWordsSql()}
       SELECT *
       FROM professor
       WHERE
@@ -444,6 +467,34 @@ export const toClassWords = (text) => {
     ? []
     : distinctWords.filter((word) => words.has(word));
 };
+
+// Titles count in Roman numerals up to X.
+const ROMAN_NUMERALS = [
+  "i",
+  "ii",
+  "iii",
+  "iv",
+  "v",
+  "vi",
+  "vii",
+  "viii",
+  "ix",
+  "x",
+];
+
+const NUMERAL_PAIRS = new Map(
+  ROMAN_NUMERALS.flatMap((roman, index) => [
+    [`${index + 1}`, roman],
+    [roman, `${index + 1}`],
+  ])
+);
+
+// For each word of toClassWords, the pattern for the whole word a title can
+// have in its place, or null: "ii" for "2" and "2" for "ii".
+export const toNumeralSearches = (words) =>
+  words.map((word) =>
+    NUMERAL_PAIRS.has(word) ? `% ${NUMERAL_PAIRS.get(word)} %` : null
+  );
 
 // Every typed word that can be part of a class code, when classes are looked
 // up by words: each one starts one of the words of toClassWords.

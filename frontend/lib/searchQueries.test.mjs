@@ -15,6 +15,7 @@ import {
   toClassCodeWords,
   toClassWords,
   toDistinctWords,
+  toNumeralSearches,
   toInstructorSearchText,
   toPlainNames,
   toPlainText,
@@ -88,6 +89,9 @@ const classNames = async (search) => {
     $escape: "\\",
     $word_searches: JSON.stringify(
       toClassWords(toPlainText(text)).map((word) => `%${word}%`)
+    ),
+    $numeral_searches: JSON.stringify(
+      toNumeralSearches(toClassWords(toPlainText(text)))
     ),
     $code_words: JSON.stringify(toClassCodeWords(toPlainText(text))),
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
@@ -780,4 +784,52 @@ test("no typed word is left out of a search of many words", async () => {
   assert.deepEqual(toClassWords(words.join(" ")), []);
   assert.deepEqual(await classNames(`intro psych ${words.join(" ")}`), []);
   assert.deepEqual(toClassWords(`intro ${"a".repeat(300)}`), []);
+});
+
+test("a number typed as a digit finds the Roman numeral of a title", async () => {
+  // MATH 1272 is "Calculus II" and MATH 1271 is "Calculus I".
+  assert.equal((await classNames("calculus 2"))[0], "MATH 1272");
+  assert.equal((await classNames("2 calculus"))[0], "MATH 1272");
+  assert.equal((await classNames("calc 1"))[0], "MATH 1271");
+  // CHEM 2301 is "Organic Chemistry I".
+  assert.equal((await classNames("organic chemistry 1"))[0], "CHEM 2301");
+  // ARGN 1004 is "Intermediate Spanish IV".
+  assert.deepEqual(await classNames("spanish 4"), ["ARGN 1004"]);
+  assert.equal((await classNames("physics 1")).length, 10);
+});
+
+test("a typed digit is the Roman numeral only as a whole word of a title", async () => {
+  // "1" is "I", not the "I" that starts "II", "III" or "Introduction".
+  const titles = await query(
+    `SELECT class_desc
+     FROM classdistribution
+     WHERE campus == "UMNTC" AND dept_abbr || ' ' || course_num IN (${(
+       await classNames("calculus 1")
+     )
+       .map((name) => `'${name}'`)
+       .join()})`
+  );
+  assert.ok(titles.length > 0);
+  titles.forEach(({ class_desc: title }) => assert.match(title, /\bI\b/));
+});
+
+test("a typed Roman numeral finds the digit of a title", async () => {
+  // DNCE 1101 is "Ballet Technique 1" and STAT 8102 "Theory of Statistics 2".
+  assert.ok((await classNames("ballet technique i")).includes("DNCE 1101"));
+  assert.ok((await classNames("theory statistics II")).includes("STAT 8102"));
+  // No title has a word that starts with "zzz".
+  assert.deepEqual(await classNames("zzz i"), []);
+});
+
+test("only the numbers 1 to 10 are written as Roman numerals", () => {
+  assert.deepEqual(
+    toNumeralSearches(["calculus", "2", "iv", "x", "10", "11", "2021", "0"]),
+    [null, "% ii %", "% 4 %", "% 10 %", "% x %", null, null, null]
+  );
+});
+
+test("a search with a number still finds classes by their code", async () => {
+  assert.deepEqual(await classNames("1272"), await classNames(" 1272 "));
+  assert.equal((await classNames("csci 2021"))[0], "CSCI 2021");
+  assert.deepEqual(await classNames("csci 2021"), ["CSCI 2021"]);
 });
