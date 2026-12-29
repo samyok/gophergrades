@@ -284,11 +284,12 @@ LOST_WORDS = {
         "students? well", "Students? work", "students? work", "the students? ability", "the students? understanding",
         "upon students? skills", "Wells? coverage", "workers? collective", "workers? compensation", "works? cultural", "works? musical",
         # CSPH 5322 has the "first course" sentence too, but Schedule Builder serves it with "?", so only CSPH 4311's wording is listed.
-        "Cervantes? Don Quijote", "creditors? (?ABC?)", "creditors? (\u201cABC\u201d)", "firms? M&A", "Sophocles? Oedipus", "Stockholders? Equity", "the students?  international",
+        "Cervantes? Don Quijote", "creditors? (\u201cABC\u201d)", "firms? M&A", "Sophocles? Oedipus", "Stockholders? Equity", "the students?  international",
         "first course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education & Training Sequence. Students who complete the three courses A-F or S/N may be qualified to register",
         "second course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education",
         "third course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education",
     )},
+    "creditors? (?ABC?)": "creditors\u2019 (\u201cABC\u201d)",  # LAW 6902 as the catalog serves it, quotation marks lost too
     # "?" for a symbol or a letter
     "About ? of the course grade": "About \u2153 of the course grade",
     "any sport? related": "any sport\u2011 related",
