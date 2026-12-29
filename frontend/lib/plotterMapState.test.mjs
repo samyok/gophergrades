@@ -222,7 +222,10 @@ test("a day with no classes does not offer Google Maps, a day with one does", as
 
   const oneClass = await show([[201, "Walter Library"]]);
   assert.equal(oneClass.linkShown, true);
-  assert.match(oneClass.link, /^https:\/\/www\.google\.com\/maps\/dir\/-?[\d.]+,-?[\d.]+$/);
+  assert.match(
+    oneClass.link,
+    /^https:\/\/www\.google\.com\/maps\/dir\/-?[\d.]+,-?[\d.]+$/
+  );
 });
 
 test("a late response for the previous schedule does not bring its route back", async () => {

@@ -21,10 +21,12 @@ const framesEmbedded = async (campus) => {
     querySelector: () => (frames.length ? {} : null),
     prepend: (container) => frames.push(container.frame.src),
   };
-  const course = {
-    querySelector: (selector) =>
-      selector === "a[name]" ? { getAttribute: () => "SOC1101" } : panelBody,
+  const parts = {
+    "a[name]": { getAttribute: () => "SOC1101" },
+    ".panel-heading": { innerText: "SOC 1101: Law, Crime, & Punishment" },
+    ".panel-body": panelBody,
   };
+  const course = { querySelector: (selector) => parts[selector] };
   const elements = {
     "#app-container": {},
     ".course-list-results": {

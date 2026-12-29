@@ -32,6 +32,28 @@ export const isDisabledUrl = (url) =>
       url === `${BASE_URL}${page}` || url.startsWith(`${BASE_URL}${page}/`)
   );
 
+/**
+ * Every page the sitemap lists: the hand-written pages, then one page per
+ * class, instructor and department.
+ *
+ * @param {{
+ *   courses: Parameters<typeof classUrl>[0][],
+ *   profs: Parameters<typeof profUrl>[0][],
+ *   depts: Parameters<typeof deptUrl>[0][],
+ * }} codes
+ */
+export const sitemapEntries = ({ courses, profs, depts }) =>
+  [
+    { url: `${BASE_URL}/`, changeFrequency: "monthly" },
+    ...[
+      `${BASE_URL}/extension`,
+      `${BASE_URL}/privacy`,
+      ...courses.map(classUrl),
+      ...profs.map(profUrl),
+      ...depts.map(deptUrl),
+    ].map((url) => ({ url, changeFrequency: "yearly" })),
+  ].filter(({ url }) => !isDisabledUrl(url));
+
 const XML_ENTITIES = {
   "&": "&amp;",
   "<": "&lt;",
