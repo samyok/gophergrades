@@ -518,19 +518,9 @@ export const toClassWords = (text) => {
     : distinctWords.filter((word) => words.has(word));
 };
 
-// Titles count in Roman numerals up to X.
-const ROMAN_NUMERALS = [
-  "i",
-  "ii",
-  "iii",
-  "iv",
-  "v",
-  "vi",
-  "vii",
-  "viii",
-  "ix",
-  "x",
-];
+// Titles count in Roman numerals up to VII. A longer one is not a number in
+// any of them: the "X" of "Geospatial + X" is not a 10.
+const ROMAN_NUMERALS = ["i", "ii", "iii", "iv", "v", "vi", "vii"];
 
 const NUMERAL_PAIRS = new Map(
   ROMAN_NUMERALS.flatMap((roman, index) => [

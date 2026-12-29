@@ -880,16 +880,21 @@ test("a typed Roman numeral finds the digit of a title", async () => {
   assert.deepEqual(await classNames("zzz i"), []);
 });
 
-test("only the numbers 1 to 10 are written as Roman numerals", () => {
-  assert.deepEqual(toNumeralSearches("calculus 2 iv x 10 11 0"), [
+test("only the numbers 1 to 7 are written as Roman numerals", async () => {
+  assert.deepEqual(toNumeralSearches("calculus 2 iv vii 7 x 10 8 0"), [
     null,
     "% ii %",
     "% 4 %",
-    "% 10 %",
-    "% x %",
+    "% 7 %",
+    "% vii %",
+    null,
+    null,
     null,
     null,
   ]);
+  // GEOG 5545 is "Geospatial + X".
+  assert.deepEqual(await classNames("geospatial 10"), []);
+  assert.deepEqual(await classNames("geospatial + x"), ["GEOG 5545"]);
   assert.deepEqual(toNumeralSearches("csci 2021"), [null, null]);
 });
 
