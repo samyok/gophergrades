@@ -544,7 +544,7 @@ const NUMERAL_PAIRS = new Map(
 // for a shorter typed one too, as "ii" does for the "i" of "i ii", has none:
 // a "2" is not that "i".
 export const toNumeralSearches = (text) => {
-  const typedWords = toTypedClassWords(text);
+  const typedWords = toDistinctWords(toTypedClassWords(text).join(" "));
   return toClassWords(text).map((word) => {
     const startsWithAnother = typedWords.some(
       (typed) => typed !== word && word.startsWith(typed)

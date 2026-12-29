@@ -904,6 +904,7 @@ test("a number that stands for a shorter typed word is only found as typed", asy
   assert.deepEqual(await classNames("ballet technique i ii"), []);
   assert.ok((await classNames("ballet technique ii")).includes("DNCE 1102"));
   assert.deepEqual(toNumeralSearches("calculus 1 10"), [null, null]);
+  assert.deepEqual(await classNames("ballet technique I II"), []);
 });
 
 test("classes with a number as typed come before those that write it the other way", async () => {
