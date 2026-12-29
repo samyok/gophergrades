@@ -101,29 +101,50 @@ export const DEPARTMENT_SEARCH_SQL = `
 // for a word at the start of one is made by putting a space before the word.
 // A hyphen counts as a space in the typed words and in the names, so a typed
 // one stands for any character where a word is looked for anywhere.
-// numeral is, as SQL, the pattern for the other way a typed word is written,
-// or NULL (see toNumeralSearches).
-const typedWordsSql = (numeral = "NULL") => `,
-      typed_words(anywhere, at_start, numeral) AS MATERIALIZED (
+// otherSpelling is the pattern, as SQL, for another way a name writes the word
+// held by the pattern "value", or NULL when it is only written as typed.
+const typedWordsSql = (otherSpelling = "NULL") => `,
+      typed_words(anywhere, at_start, other_spelling) AS MATERIALIZED (
         SELECT
           REPLACE(value, '-', '_'),
           '% ' || REPLACE(SUBSTR(value, 2), '-', ' '),
-          ${numeral}
+          ${otherSpelling}
         FROM json_each($word_searches)
       )`;
 
 // nameWords is the name as SQL, with a space wherever a word starts, and
-// numeralWords the part of it where a word is also found written the other way.
-const hasEveryTypedWord = (nameWords, numeralWords = nameWords) => `NOT EXISTS (
+// otherSpellingWords the part of it where a word is also found in its other
+// spelling.
+const hasEveryTypedWord = (
+  nameWords,
+  otherSpellingWords = nameWords
+) => `NOT EXISTS (
             SELECT 1
             FROM typed_words
-            WHERE
-              ' ' || ${nameWords} NOT LIKE at_start ESCAPE $escape
+            WHERE ' ' || ${nameWords} NOT LIKE at_start ESCAPE $escape
               AND (
-                numeral IS NULL
-                OR ' ' || ${numeralWords} || ' ' NOT LIKE numeral ESCAPE $escape
+                other_spelling IS NULL
+                OR ' ' || ${otherSpellingWords} || ' '
+                  NOT LIKE other_spelling ESCAPE $escape
               )
           )`;
+
+// A title writes "and" as a word or as "&", always with spaces around it, and
+// a search finds both with either: "surveying and mapping" finds Surveying &
+// Mapping. A typed "&" is the word "and" (see toClassWords), and only the whole
+// word is also looked for as "&": "an" is not.
+//
+// The number of a title is typed as a digit where the title has a Roman
+// numeral, and the other way round: "calculus 2" is Calculus II. A typed word
+// that is such a number also finds the other one, as a whole word of a title:
+// "1" is "I" but not the "I" that starts "III". $numeral_searches holds the
+// pattern for it, or null, for each word of $word_searches.
+const CLASS_TYPED_WORDS_SQL = typedWordsSql(
+  `CASE value
+            WHEN '%and%' THEN '% & %'
+            ELSE json_extract($numeral_searches, '$[' || key || ']')
+          END`
+);
 
 // A hyphen, a period or a colon typed inside the class code a search starts
 // with is ignored, so that "csci-1133" and "csci.1133" find CSCI 1133. One
@@ -261,22 +282,6 @@ const CLASS_CODE_IS_TYPED = `(
               )
             )`;
 
-// The number of a title is typed as a digit where the title has a Roman
-// numeral, and the other way round: "calculus 2" is Calculus II. A typed word
-// that is such a number also finds the other one, as a whole word of a title:
-// "1" is "I" but not the "I" that starts "III". $numeral_searches holds the
-// pattern for it, or null, for each word of $word_searches.
-const CLASS_TYPED_WORDS_SQL = typedWordsSql(
-  "json_extract($numeral_searches, '$[' || key || ']')"
-);
-
-// A title can hold a typed number in its other form, so the word looked for
-// before the rest is one that is not a number, when there is one.
-const FIRST_WORD_AS_TYPED = `COALESCE(
-                (SELECT anywhere FROM typed_words WHERE numeral IS NULL LIMIT 1),
-                '%'
-              )`;
-
 // A number also starts a word after a number sign: "Classroom #2" has the "2"
 // that "ii" is. The sign is a space in the typed words too (see
 // toTypedClassWords).
@@ -293,10 +298,13 @@ const CLASS_HAS_NUMBERS_AS_TYPED = `(
           ${CLASS_CODE_IS_TYPED}
           OR NOT EXISTS (
             SELECT 1
-            FROM typed_words
+            FROM json_each($numeral_searches) AS numeral
             WHERE
-              numeral IS NOT NULL
-              AND ' ' || ${CLASS_PLAIN_TITLE_WORDS} NOT LIKE at_start ESCAPE $escape
+              numeral.value IS NOT NULL
+              AND ' ' || ${CLASS_PLAIN_TITLE_WORDS} NOT LIKE '% ' || SUBSTR(
+                json_extract($word_searches, '$[' || numeral.key || ']'),
+                2
+              ) ESCAPE $escape
           )
         )`;
 
@@ -310,7 +318,15 @@ const CLASS_HAS_EVERY_WORD = `(
           json_array_length($word_searches) > 0
           AND (
             (
-              class_desc LIKE ${FIRST_WORD_AS_TYPED} ESCAPE $escape
+              class_desc LIKE COALESCE(
+                (
+                  SELECT anywhere
+                  FROM typed_words
+                  WHERE other_spelling IS NULL
+                  LIMIT 1
+                ),
+                '%'
+              ) ESCAPE $escape
               AND ${hasEveryTypedWord(classNumberedTitleWords("class_desc"))}
             )
             OR id IN (
@@ -469,23 +485,31 @@ const MAX_CLASS_WORDS_LENGTH = 274;
 
 // A period that ends a word is left out, as in "intro. psych.", and so is one
 // between the letters and the number of a code, as in "csci.4041"; any other
-// inside a word stays, as in "U.S".
+// inside a word stays, as in "U.S". An "&" is the word "and", with or without
+// spaces around it.
 const toTypedClassWords = (text) =>
   withSingleSpaces(
-    text.replace(/[-,:;()"'/?!#]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
+    text
+      .replaceAll("&", " and ")
+      .replace(/[-,:;()"'/?!#]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
   ).split(" ");
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
-// "intro" does not. Each word left then needs a word of its own in a class, so
-// words longer in all than a class can be find none, and none are looked up.
+// "intro" does not. One that starts "and" stays, as "and" also finds the "&"
+// of a title, which "an" does not. Each word left then needs a word of its own
+// in a class, so words longer in all than a class can be find none, and none
+// are looked up.
 // One word alone is already found as typed, unless it was typed twice.
 export const toClassWords = (text) => {
   const typedWords = toTypedClassWords(text);
   const distinctWords = toDistinctWords(typedWords.join(" "));
   const sorted = [...distinctWords].sort();
   const words = new Set(
-    sorted.filter((word, index) => !sorted[index + 1]?.startsWith(word))
+    sorted.filter((word, index) => {
+      const next = sorted[index + 1];
+      return !next?.startsWith(word) || next === "and";
+    })
   );
   const isFoundAsTyped = typedWords.length === 1;
   const fitInAClass = [...words].join("").length <= MAX_CLASS_WORDS_LENGTH;
