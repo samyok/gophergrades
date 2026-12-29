@@ -26,19 +26,13 @@ classdistribution = sa.table(
 # Each phrase is stored with "?" where Schedule Builder's description has the character on the right.
 LOST_CHARACTERS = {
     # the apostrophe of a plural possessive
-    "Cervantes? Don Quijote": "Cervantes\u2019 Don Quijote",
-    "creditors? (\u201cABC\u201d)": "creditors\u2019 (\u201cABC\u201d)",
-    "firms? M&A": "firms\u2019 M&A",
-    "Sophocles? Oedipus": "Sophocles\u2019 Oedipus",
-    "Stockholders? Equity": "Stockholders\u2019 Equity",
-    "the students?  international": "the students\u2019  international",
-    # CSPH 5322 has the "first course" sentence too, but Schedule Builder serves it with "?", so only CSPH 4311's wording is listed.
-    "first course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education & Training Sequence. Students who complete the three courses A-F or S/N may be qualified to register":
-        "first course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers\u2019 Education & Training Sequence. Students who complete the three courses A-F or S/N may be qualified to register",
-    "second course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education":
-        "second course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers\u2019 Education",
-    "third course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education":
-        "third course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers\u2019 Education",
+    **{phrase: phrase.replace("?", "\u2019") for phrase in (
+        "Cervantes? Don Quijote", "creditors? (\u201cABC\u201d)", "firms? M&A", "Sophocles? Oedipus", "Stockholders? Equity", "the students?  international",
+        # CSPH 5322 has the "first course" sentence too, but Schedule Builder serves it with "?", so only CSPH 4311's wording is listed.
+        "first course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education & Training Sequence. Students who complete the three courses A-F or S/N may be qualified to register",
+        "second course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education",
+        "third course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education",
+    )},
     # a symbol or a letter
     "About ? of the course grade": "About \u2153 of the course grade",
     "any sport? related": "any sport\u2011 related",
