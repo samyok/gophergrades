@@ -1309,5 +1309,54 @@ class RestoreRmpValuesOfExactlyNamedProfessorsTest(unittest.TestCase):
         self.assertEqual(self.rmp_values(), upgraded)
 
 
+class ClearRmpValuesOfDifferentlyNamedPeopleTest(unittest.TestCase):
+    MIGRATION = "a4d7e1c93b58_clear_rmp_values_of_differently_named_people.py"
+
+    def setUp(self):
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+    def rmp_values(self, professors):
+        with Session(self.engine) as session:
+            session.add_all(professors)
+            session.commit()
+        upgrade(self.engine, self.MIGRATION)
+        with Session(self.engine) as session:
+            return {p.name: (p.RMP_score, p.RMP_diff, p.RMP_link) for p in session.query(Professor)}
+
+    def test_listed_professors_lose_the_other_persons_profile_and_others_are_kept(self):
+        adriana_bradford = "https://www.ratemyprofessors.com/professor/709844"
+        own_profile = "https://www.ratemyprofessors.com/professor/2543210"
+
+        values = self.rmp_values(
+            [
+                Professor(name="Bradford Delapena", RMP_score=4.9, RMP_diff=2.3, RMP_link=adriana_bradford),
+                Professor(name="Gregory Pawloski", RMP_score=5.0, RMP_diff=1.4, RMP_link=own_profile),
+                Professor(name="Jung Kim", RMP_score=3.0, RMP_diff=3.0, RMP_link="https://www.ratemyprofessors.com/professor/2411797"),
+            ]
+        )
+
+        self.assertEqual(values["Bradford Delapena"], (None, None, None))
+        self.assertEqual(values["Gregory Pawloski"], (5.0, 1.4, own_profile))
+        self.assertEqual(values["Jung Kim"], (3.0, 3.0, "https://www.ratemyprofessors.com/professor/2411797"))
+
+    def test_a_listed_professor_matched_to_another_profile_since_keeps_it(self):
+        own_profile = "https://www.ratemyprofessors.com/professor/2543210"
+
+        values = self.rmp_values([Professor(name="Bradford Delapena", RMP_score=4.1, RMP_diff=3.0, RMP_link=own_profile)])
+
+        self.assertEqual(values["Bradford Delapena"], (4.1, 3.0, own_profile))
+
+    def test_the_shipped_database_holds_none_of_the_listed_profiles(self):
+        migration = load_migration(self.MIGRATION)
+        connection = sqlite3.connect(SHIPPED_DATABASE)
+        self.addCleanup(connection.close)
+
+        for name, profile in migration.OTHER_PEOPLES_PROFILES:
+            with self.subTest(name=name):
+                stored = connection.execute("SELECT RMP_link FROM professor WHERE name = ?", (name,)).fetchall()
+                self.assertNotIn((f"https://www.ratemyprofessors.com/professor/{profile}",), stored)
+
+
 if __name__ == "__main__":
     unittest.main()

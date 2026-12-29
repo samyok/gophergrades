@@ -136,5 +136,71 @@ class UpdateProfWithNameVariantTest(unittest.TestCase):
         self.assertEqual(values, (3.6, 2.9, self.LINK))
 
 
+class UpdateProfWithRespelledNameTest(unittest.TestCase):
+    """RMP spells a profile as its author typed it: "Gregory  Pawloski", "Colin Deyoung", "Vivian Franco Diaz"."""
+
+    LINK = "https://www.ratemyprofessors.com/professor/2543210"
+
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine)
+        patcher = patch("src.rmp.rmp.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def update_with_results(self, name, results):
+        with self.Session() as session:
+            # Replaces the professor of an earlier subtest.
+            session.merge(Professor(id=1, name=name, RMP_score=4.0, RMP_diff=2.0, RMP_link=self.LINK))
+            session.commit()
+            prof = session.get(Professor, 1)
+        rmp = RMP()
+        rmp.SCHOOLS = rmp.SCHOOLS[:1]
+        with patch.object(RMP, "get_prof_by_school_and_name", return_value=results):
+            rmp.update_prof_by_name(prof)
+        with self.Session() as session:
+            prof = session.get(Professor, 1)
+            return prof.RMP_score, prof.RMP_diff, prof.RMP_link
+
+    def test_a_profile_spelled_with_other_spacing_is_kept(self):
+        for first_name, last_name in [("Gregory ", "Pawloski"), (" Gregory", "Pawloski "), ("Gregory", " Pawloski")]:
+            with self.subTest(first_name=first_name, last_name=last_name):
+                self.assertEqual(self.update_with_results("Gregory Pawloski", [rmp_result(first_name, last_name)]), (4.5, 3.1, self.LINK))
+
+    def test_a_profile_spelled_in_another_letter_case_is_kept(self):
+        self.assertEqual(self.update_with_results("Colin DeYoung", [rmp_result("Colin", "Deyoung")]), (4.5, 3.1, self.LINK))
+
+    def test_a_profile_spelled_without_the_accent_is_kept(self):
+        self.assertEqual(self.update_with_results("Vivian Franco Díaz", [rmp_result("Vivian", "Franco Diaz")]), (4.5, 3.1, self.LINK))
+
+    def test_a_profile_spelled_with_a_decomposed_accent_is_kept(self):
+        self.assertEqual(self.update_with_results("Vivian Franco Díaz", [rmp_result("Vivian", "Franco Di\u0301az")]), (4.5, 3.1, self.LINK))
+
+    def test_the_profile_spelled_as_stored_comes_before_a_respelled_one(self):
+        results = [rmp_result("Colin", "Deyoung", 1), rmp_result("Colin", "DeYoung", 2)]
+        self.assertEqual(
+            self.update_with_results("Colin DeYoung", results),
+            (4.5, 3.1, "https://www.ratemyprofessors.com/professor/2"),
+        )
+
+    def test_two_respelled_profiles_are_ambiguous(self):
+        results = [rmp_result("Colin", "Deyoung", 1), rmp_result("colin", "deyoung", 2)]
+        self.assertEqual(self.update_with_results("Colin DeYoung", results), (None, None, None))
+
+    def test_a_differently_named_profile_is_not_attached(self):
+        # The profiles the shipped database held for these people before they were cleared.
+        for name, first_name, last_name in [
+            ("Bradford Delapena", "Adriana", "Bradford"),
+            ("Archelle Georgiou", "Tryphon", "Georgiou"),
+            ("Megan Gunnar", "John", "Gunnar Carlsson"),
+            ("Lepp", "Richard", "Leppert"),
+            ("Mick Kuehn", "Rose", "Kuehni"),
+            ("Paloma Gonzalez Bellido", "Paloma", "Gonzalez-Bellido"),
+        ]:
+            with self.subTest(name=name):
+                self.assertEqual(self.update_with_results(name, [rmp_result(first_name, last_name)]), (None, None, None))
+
+
 if __name__ == "__main__":
     unittest.main()
