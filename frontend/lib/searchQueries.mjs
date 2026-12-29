@@ -43,10 +43,49 @@ export const ACCENTED_INSTRUCTOR_NAMES_SQL = `
 export const toPlainNames = (rows) =>
   JSON.stringify(rows.map(({ id, name }) => [id, toPlainText(name)]));
 
+// An abbreviation is stored with its periods, as in "U.S. History" and "LL.M.
+// Contract Drafting", and often typed without them. It is one or two letters
+// and a period, once or more, then one or two letters: "Web 2.0" and the
+// initial of "Katherine E. Nash" are not one. "U. S. Foreign Relations Law"
+// has a space in it, and is one because its last letter has a period too.
+const DOTTED_ABBREVIATION =
+  /(?<![\p{L}\p{N}.])(?:(?:\p{L}{1,2}\.)+\p{L}{1,2}(?![\p{L}\p{N}])\.?|(?:\p{L}{1,2}\. ?)+\p{L}{1,2}\.(?![\p{L}\p{N}]))/gu;
+
+export const withoutAbbreviationPeriods = (text) =>
+  text.replace(DOTTED_ABBREVIATION, (abbreviation) =>
+    abbreviation.replace(/[. ]/g, "")
+  );
+
+// SQLite cannot tell an abbreviation from any other period, so the stored
+// titles with a period are read once with this, and those that hold an
+// abbreviation are given to each search without its periods as
+// $undotted_names (see toUndottedNames).
+export const DOTTED_CLASS_NAMES_SQL = `
+      SELECT id, class_desc AS name
+      FROM classdistribution
+      WHERE class_desc LIKE '%.%'`;
+
+export const toUndottedNames = (rows) =>
+  JSON.stringify(
+    rows
+      .map(({ id, name }) => [id, toPlainText(name)])
+      .filter(([, name]) => withoutAbbreviationPeriods(name) !== name)
+      .map(([id, name]) => [id, withoutAbbreviationPeriods(name)])
+  );
+
 const PLAIN_NAMES_SQL = `
       WITH plain_names(id, name) AS MATERIALIZED (
         SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]')
         FROM json_each($plain_names)
+      )`;
+
+// The search is looked for as it was typed, so a title in undotted_names is
+// looked at with its periods and without them: "U.S. history" and "us history"
+// both find "Topics in U.S. History".
+const UNDOTTED_NAMES_SQL = `,
+      undotted_names(id, name) AS MATERIALIZED (
+        SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]')
+        FROM json_each($undotted_names)
       )`;
 
 // A plain search that matches a stored name also matches its plain form, so
@@ -157,9 +196,17 @@ const CLASS_CODE = "dept_abbr || course_num";
 const CLASS_PLAIN_NAME =
   "COALESCE((SELECT name FROM plain_names WHERE id = classdistribution.id), class_desc)";
 
+const CLASS_UNDOTTED_NAME =
+  "COALESCE((SELECT name FROM undotted_names WHERE id = classdistribution.id), '')";
+
 const CLASS_MATCHES_CODE_OR_TITLE = `(
           ${CLASS_CODE} LIKE $search ESCAPE $escape
           OR ${nameMatchesSearch("class_desc")}
+          OR id IN (
+            SELECT id
+            FROM undotted_names
+            WHERE REPLACE(name, ' ', '') LIKE $search ESCAPE $escape
+          )
         )`;
 
 // A class is printed as "CSCI 1133: Title" on its page and as
@@ -171,10 +218,12 @@ const CLASS_MATCHES_CODE_WITH_TITLE = `(
           LENGTH($class_typed) <= LENGTH(${CLASS_CODE} || ':' || class_desc)
           AND INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
           AND (${["", ":", "-"]
-            .map(
-              (separator) => `
-            ${CLASS_CODE} || '${separator}' || REPLACE(${CLASS_PLAIN_NAME}, ' ', '')
+            .flatMap((separator) =>
+              [CLASS_PLAIN_NAME, CLASS_UNDOTTED_NAME].map(
+                (name) => `
+            ${CLASS_CODE} || '${separator}' || REPLACE(${name}, ' ', '')
               LIKE $class_search ESCAPE $escape`
+              )
             )
             .join(" OR ")}
           )
@@ -220,9 +269,13 @@ export const toJoinedClassTitleStart = (text) => {
 const startsTitleWord = (title, search) =>
   `' ' || ${classTitleWords(title)} LIKE ${search} ESCAPE $escape`;
 
-const plainNameStartsTitleWord = (search) => `id IN (
+const otherNameStartsTitleWord = (search) => `id IN (
             SELECT id
             FROM plain_names
+            WHERE ${startsTitleWord("name", search)}
+            UNION ALL
+            SELECT id
+            FROM undotted_names
             WHERE ${startsTitleWord("name", search)}
           )`;
 
@@ -231,7 +284,7 @@ const plainNameStartsTitleWord = (search) => `id IN (
 // EE and EEB classes before "Meets". $title_start_search is the pattern for
 // toClassTitleStart after a space, and $class_search without its first
 // wildcard is the pattern for the start of a code. Like nameMatchesSearch, the
-// classes in plain_names get a second look.
+// classes in plain_names and undotted_names get a second look.
 // The words as they were typed come before the search as one word
 // ($joined_title_start_search, for toJoinedClassTitleStart): "in tr" is
 // "Economies in Transition" before "Introduction".
@@ -240,13 +293,13 @@ const plainNameStartsTitleWord = (search) => `id IN (
 const CLASS_STARTS_WITH_SEARCH = `CASE
           WHEN ${CLASS_CODE} LIKE SUBSTR($class_search, 2) ESCAPE $escape THEN 2
           WHEN ${startsTitleWord("class_desc", "$title_start_search")} THEN 2
-          WHEN ${plainNameStartsTitleWord("$title_start_search")} THEN 2
+          WHEN ${otherNameStartsTitleWord("$title_start_search")} THEN 2
           WHEN $joined_title_start_search IS NULL THEN 0
           WHEN ${startsTitleWord(
             "class_desc",
             "$joined_title_start_search"
           )} THEN 1
-          ELSE ${plainNameStartsTitleWord("$joined_title_start_search")}
+          ELSE ${otherNameStartsTitleWord("$joined_title_start_search")}
         END`;
 
 // Every typed word, to look for the parts of a code among them.
@@ -290,6 +343,10 @@ const classNumberedTitleWords = (title) =>
 
 const CLASS_PLAIN_TITLE_WORDS = classNumberedTitleWords(CLASS_PLAIN_NAME);
 
+const CLASS_TITLE_WORDS = classNumberedTitleWords(
+  `${CLASS_PLAIN_NAME} || ' ' || ${CLASS_UNDOTTED_NAME}`
+);
+
 // Every typed number is in the title the way it was typed, or the whole code
 // of the class is typed. Only 10 classes are shown, so those come before the
 // classes that write a number the other way, and a search shows the classes it
@@ -309,11 +366,11 @@ const CLASS_HAS_NUMBERS_AS_TYPED = `(
         )`;
 
 // Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
-// the classes in plain_names get a second look. A class whose whole code is
-// typed is also found with the parts of the code among the words of its title:
-// "csci 4041 data algorithms" and "csci4041 data" find CSCI 4041, Algorithms
-// and Data Structures. No words are given when there is nothing for them to
-// find (see toClassWords).
+// the classes in plain_names and undotted_names get a second look. A class
+// whose whole code is typed is also found with the parts of the code among the
+// words of its title: "csci 4041 data algorithms" and "csci4041 data" find
+// CSCI 4041, Algorithms and Data Structures. No words are given when there is
+// nothing for them to find (see toClassWords).
 const CLASS_HAS_EVERY_WORD = `(
           json_array_length($word_searches) > 0
           AND (
@@ -333,12 +390,16 @@ const CLASS_HAS_EVERY_WORD = `(
               SELECT id
               FROM plain_names
               WHERE ${hasEveryTypedWord(classNumberedTitleWords("name"))}
+              UNION ALL
+              SELECT id
+              FROM undotted_names
+              WHERE ${hasEveryTypedWord(classNumberedTitleWords("name"))}
             )
             OR (
               ${CLASS_CODE_IS_TYPED}
               AND ${hasEveryTypedWord(
-                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${CLASS_PLAIN_TITLE_WORDS}`,
-                CLASS_PLAIN_TITLE_WORDS
+                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${CLASS_TITLE_WORDS}`,
+                CLASS_TITLE_WORDS
               )}
             )
           )
@@ -356,7 +417,7 @@ const CLASS_HAS_EVERY_WORD = `(
 // keeps the sort from looking again. Among the classes found only by their
 // words, those with every number as typed come first (see
 // CLASS_HAS_NUMBERS_AS_TYPED).
-export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
+export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL}${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
