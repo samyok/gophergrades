@@ -1016,3 +1016,70 @@ test("only a dotted abbreviation is read without its periods", async () => {
   // "Internship at Katherine E. Nash Gallery" has an initial, not an abbreviation.
   assert.deepEqual(await classNames("enash gallery"), []);
 });
+
+test("a class is found by a possessive typed without its apostrophe", async () => {
+  // "U.S. Women's Legal History", with its abbreviation typed either way.
+  assert.deepEqual(await classNames("us womens legal"), ["HIST 3349"]);
+  assert.deepEqual(await classNames("u.s. womens legal"), ["HIST 3349"]);
+  assert.deepEqual(await classNames("hist 3349 womens legal"), ["HIST 3349"]);
+  // The search as typed, in one word or several.
+  const womens = await classNames("womens");
+  assert.equal(womens.length, 10);
+  assert.ok(womens.includes("HIST 3349"));
+  assert.ok((await classNames("womens history")).includes("LAW 6034"));
+  assert.deepEqual(await classNames("childrens literature"), [
+    "CI 3401W",
+    "ENGL 3023",
+    "SCAN 3613",
+  ]);
+  // Typed with a space inside the word, or joined to the code of the class.
+  assert.deepEqual(await classNames("wom ens"), await classNames("womens"));
+  assert.deepEqual(await classNames("LAW6034Womens"), ["LAW 6034"]);
+  assert.deepEqual(await classNames("law 6034: womens legal"), ["LAW 6034"]);
+  // "T'ai Chi Ch'uan"
+  assert.deepEqual(await classNames("tai chi chuan"), ["DNCE 1335"]);
+  // "What’s Money REALLY About?", stored with a curly apostrophe.
+  assert.ok((await classNames("whats money")).includes("JOUR 1911"));
+  // "The Child's Mind, the Child's Eye", with one apostrophe typed.
+  assert.deepEqual(await classNames("childs mind child's eye"), ["HSEM 3076V"]);
+});
+
+test("a possessive is still found with its apostrophe", async () => {
+  assert.deepEqual(await classNames("us women's legal"), ["HIST 3349"]);
+  assert.deepEqual(await classNames("US Women’s legal"), ["HIST 3349"]);
+  assert.deepEqual(await classNames("women's legal history"), [
+    "HIST 3349",
+    "LAW 6034",
+  ]);
+  assert.deepEqual(await classNames("'green'"), ["HSEM 2231H"]);
+});
+
+test("a class found before is not moved by its apostrophes", async () => {
+  // "'Race' in Brazil & Latin America" starts no word with "race in" as it is
+  // written, and stays behind the titles that do.
+  const names = await classNames("race in");
+  assert.ok(names.includes("POL 4771"));
+  assert.ok(!names.includes("SPPT 3601"));
+});
+
+test("a title without an apostrophe is not found as a possessive", async () => {
+  // Every title with "womens" in it is one with "Women's".
+  const titles = await query(
+    `SELECT dept_abbr || ' ' || course_num AS class_name
+     FROM classdistribution
+     WHERE campus = 'UMNTC' AND class_desc LIKE '%women''s%'`
+  );
+  const womensTitles = new Set(titles.map((row) => row.class_name));
+  (await classNames("womens")).forEach((name) =>
+    assert.ok(womensTitles.has(name), name)
+  );
+  // "Women in ... Societies" has "women" and a word that starts with "s".
+  assert.ok((await classNames("women's s")).length > 0);
+  assert.deepEqual(await classNames("womens societies"), []);
+  // "How 'Green'" holds "wg" around its apostrophe and "Goin' to" holds
+  // "into", and neither starts a word of the title.
+  assert.ok(!(await classNames("wg")).includes("HSEM 2231H"));
+  assert.ok(!(await classNames("into the u")).includes("HIST 1913"));
+  // Words are not joined across the end of a title: "History" then "U.S.".
+  assert.deepEqual(await classNames("historyus womens"), []);
+});

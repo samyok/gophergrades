@@ -209,17 +209,28 @@ const CLASS_MATCHES_CODE_OR_TITLE = `(
           )
         )`;
 
+// A possessive is often typed without its apostrophe, so the words of a title
+// are looked at with its apostrophes and without them: "women's history" and
+// "womens history" both find "Women's History".
+const withoutApostrophes = (title) => `REPLACE(${title}, '''', '')`;
+
 // A class is printed as "CSCI 1133: Title" on its page and as
 // "CSCI 1133 - Title" in the results. Text copied from either holds the whole
 // code, followed by some of the title. A search longer than the two together
 // (a plain title is never longer than the stored one) cannot be either, and is
-// not scanned for the code.
+// not scanned for the code. The title is also the one without its apostrophes:
+// "law6034womens" is LAW 6034, "Women's Legal History".
 const CLASS_MATCHES_CODE_WITH_TITLE = `(
           LENGTH($class_typed) <= LENGTH(${CLASS_CODE} || ':' || class_desc)
           AND INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
           AND (${["", ":", "-"]
             .flatMap((separator) =>
-              [CLASS_PLAIN_NAME, CLASS_UNDOTTED_NAME].map(
+              [
+                CLASS_PLAIN_NAME,
+                CLASS_UNDOTTED_NAME,
+                withoutApostrophes(CLASS_PLAIN_NAME),
+                withoutApostrophes(CLASS_UNDOTTED_NAME),
+              ].map(
                 (name) => `
             ${CLASS_CODE} || '${separator}' || REPLACE(${name}, ' ', '')
               LIKE $class_search ESCAPE $escape`
@@ -243,11 +254,28 @@ const CLASS_MATCHES_SEARCH = `(
 // a quote, an apostrophe, a colon or a comma.
 const TITLE_WORD_MARKS = ["-", "/", "(", ")", '"', "'", ":", ","];
 
+// The words of a title with an apostrophe are given twice, on two lines: first
+// with the two the apostrophe makes of "Women's", "Women" and "s", then with
+// the one it is typed as without it, "Womens". No typed word holds a line
+// break, so none is found across the two lines, and a space ends the first
+// line as it ends its other words.
+const withApostropheFreeLine = (title) => `${title} || CASE
+            WHEN INSTR(${title}, '''') > 0
+              THEN ' ' || char(10) || ' ' || ${withoutApostrophes(title)}
+            ELSE ''
+          END`;
+
 const classTitleWords = (title) =>
   TITLE_WORD_MARKS.reduce(
     (words, mark) => `REPLACE(${words}, '${mark.replace("'", "''")}', ' ')`,
     title
   );
+
+// The words a class is found by. The classes are still sorted by the words of
+// the title as it is written (see CLASS_STARTS_WITH_SEARCH), so a search that
+// found a class before finds it at the same place.
+const classTitleWordsEitherWay = (title) =>
+  classTitleWords(withApostropheFreeLine(title));
 
 // The search as it is looked for at the start of a word of a title: its spaces
 // stay, and its marks are spaces like those of the title. A mark typed first
@@ -278,6 +306,41 @@ const otherNameStartsTitleWord = (search) => `id IN (
             FROM undotted_names
             WHERE ${startsTitleWord("name", search)}
           )`;
+
+// One word alone is not looked up by its words (see toClassWords), so a title
+// with an apostrophe is also found where it holds the search without its
+// apostrophes, at the start of a word: "womens" finds "Women's Health", and so
+// does "wom ens", typed with a space inside it (see toJoinedClassTitleStart). Letters
+// on both sides of an apostrophe that start no word find nothing, and neither
+// does a search of marks alone, which starts every word.
+const startsWordWithoutApostrophes = (title) => `(
+            INSTR(${title}, '''') > 0
+            AND REPLACE(${withoutApostrophes(title)}, ' ', '')
+              LIKE $search ESCAPE $escape
+            AND (
+              ${startsTitleWord(
+                withoutApostrophes(title),
+                "$title_start_search"
+              )}
+              OR ${startsTitleWord(
+                withoutApostrophes(title),
+                "$joined_title_start_search"
+              )}
+            )
+          )`;
+
+const CLASS_STARTS_WORD_WITHOUT_APOSTROPHES = `(
+          ${startsWordWithoutApostrophes("class_desc")}
+          OR id IN (
+            SELECT id
+            FROM plain_names
+            WHERE ${startsWordWithoutApostrophes("name")}
+            UNION ALL
+            SELECT id
+            FROM undotted_names
+            WHERE ${startsWordWithoutApostrophes("name")}
+          )
+        )`;
 
 // A search that starts the code of a class or a word of its title is what was
 // most likely meant: "war" is a title about war before "Software", and "ee" the
@@ -339,10 +402,13 @@ const CLASS_CODE_IS_TYPED = `(
 // before a number is left out: "ii" is the "#2" of "Classroom #2". A "#2" is
 // still found as it is typed.
 const classNumberedTitleWords = (title) =>
-  classTitleWords(`REPLACE(${title}, '#', ' ')`);
+  classTitleWordsEitherWay(`REPLACE(${title}, '#', ' ')`);
 
 const hasEveryTypedClassWord = (title) =>
-  hasEveryTypedWord(classTitleWords(title), classNumberedTitleWords(title));
+  hasEveryTypedWord(
+    classTitleWordsEitherWay(title),
+    classNumberedTitleWords(title)
+  );
 
 const CLASS_TITLE = `${CLASS_PLAIN_NAME} || ' ' || ${CLASS_UNDOTTED_NAME}`;
 
@@ -376,7 +442,7 @@ const CLASS_HAS_EVERY_WORD = `(
           json_array_length($word_searches) > 0
           AND (
             (
-              class_desc LIKE COALESCE(
+              ${withApostropheFreeLine("class_desc")} LIKE COALESCE(
                 (
                   SELECT anywhere
                   FROM typed_words
@@ -399,7 +465,7 @@ const CLASS_HAS_EVERY_WORD = `(
             OR (
               ${CLASS_CODE_IS_TYPED}
               AND ${hasEveryTypedWord(
-                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWords(
+                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWordsEitherWay(
                   CLASS_TITLE
                 )}`,
                 classNumberedTitleWords(CLASS_TITLE)
@@ -426,6 +492,7 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL}${CLASS_
       WHERE campus == "UMNTC" AND 
         (
           ${CLASS_MATCHES_SEARCH}
+          OR ${CLASS_STARTS_WORD_WITHOUT_APOSTROPHES}
           OR ${CLASS_HAS_EVERY_WORD}
         )
       ORDER BY
