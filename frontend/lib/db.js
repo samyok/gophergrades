@@ -17,6 +17,7 @@ import { catalogLink } from "./catalogLink.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
+  DOTTED_CLASS_NAMES_SQL,
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
@@ -28,6 +29,7 @@ import {
   toDistinctWords,
   toInstructorSearchText,
   toPlainNames,
+  toUndottedNames,
   toPlainText,
   withSingleSpaces,
   withoutRepeatedWord,
@@ -268,12 +270,15 @@ export const getInstructorClassCards = async (instructorId) => {
 
 let plainNames;
 
-// The database is read-only, so its accented names are read once.
+// The database is read-only, so its accented names and the titles with a
+// dotted abbreviation are read once.
 const getPlainNames = () => {
   plainNames ??= Promise.all(
-    [ACCENTED_CLASS_NAMES_SQL, ACCENTED_INSTRUCTOR_NAMES_SQL].map(async (sql) =>
-      toPlainNames(await promisedQuery(sql))
-    )
+    [
+      [ACCENTED_CLASS_NAMES_SQL, toPlainNames],
+      [ACCENTED_INSTRUCTOR_NAMES_SQL, toPlainNames],
+      [DOTTED_CLASS_NAMES_SQL, toUndottedNames],
+    ].map(async ([sql, toNames]) => toNames(await promisedQuery(sql)))
   ).catch((error) => {
     plainNames = undefined;
     throw error;
@@ -282,7 +287,8 @@ const getPlainNames = () => {
 };
 
 export const getSearch = async (search) => {
-  const [plainClassNames, plainInstructorNames] = await getPlainNames();
+  const [plainClassNames, plainInstructorNames, undottedClassNames] =
+    await getPlainNames();
 
   const plainSearch = toPlainText(search);
   const typed = withoutSpaces(plainSearch);
@@ -332,6 +338,7 @@ export const getSearch = async (search) => {
     ),
     $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
     $plain_names: plainClassNames,
+    $undotted_names: undottedClassNames,
   });
   // A search of nothing but punctuation that names are found without would
   // match every instructor.

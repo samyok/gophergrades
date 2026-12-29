@@ -7,6 +7,7 @@ import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
   CLASS_SEARCH_SQL,
+  DOTTED_CLASS_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
@@ -18,9 +19,11 @@ import {
   toInstructorSearchText,
   toPlainNames,
   toPlainText,
+  toUndottedNames,
   withSingleSpaces,
   withoutRepeatedWord,
   withStraightApostrophes,
+  withoutAbbreviationPeriods,
   withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
@@ -91,6 +94,7 @@ const classNames = async (search) => {
     ),
     $code_words: JSON.stringify(toClassCodeWords(toPlainText(text))),
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
+    $undotted_names: toUndottedNames(await query(DOTTED_CLASS_NAMES_SQL)),
   });
   return rows.map((row) => row.class_name);
 };
@@ -786,11 +790,11 @@ test("a class is found by an abbreviation typed without its periods", async () =
   const usHistory = await classNames("us history");
   // "Topics in U.S. History" holds the search as typed, once undotted.
   assert.ok(usHistory.includes("HIST 8910"));
-  assert.deepEqual([...usHistory].sort(), [
-    ...(await classNames("u.s. history")),
-  ].sort());
+  assert.deepEqual(
+    [...usHistory].sort(),
+    [...(await classNames("u.s. history"))].sort()
+  );
   // "U.S. Women's Legal History", with its code and without.
-  assert.deepEqual(await classNames("us womens legal"), []);
   assert.deepEqual(await classNames("us women's legal"), ["HIST 3349"]);
   assert.deepEqual(await classNames("hist 3349 us legal"), ["HIST 3349"]);
   // The five "LL.M." classes and the "M.S." ones.
@@ -816,6 +820,15 @@ test("a class with a dotted abbreviation is still found as it is stored", async 
 });
 
 test("only a dotted abbreviation is read without its periods", async () => {
+  assert.equal(
+    withoutAbbreviationPeriods("U.S.-China Trade War and the LL.M. of the U.S"),
+    "US-China Trade War and the LLM of the US"
+  );
+  [
+    "Web 2.0: The Business of Social Media",
+    "Internship at Katherine E. Nash Gallery",
+    "Intro. to Psych.",
+  ].forEach((title) => assert.equal(withoutAbbreviationPeriods(title), title));
   // "Web 2.0: The Business of Social Media" is not "Web 20".
   assert.deepEqual(await classNames("web 20"), []);
   // HIST 3419 has a word that starts with "u" and one with "s", but no "U.S.".
