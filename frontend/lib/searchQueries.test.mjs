@@ -1032,6 +1032,10 @@ test("a class is found by a possessive typed without its apostrophe", async () =
     "ENGL 3023",
     "SCAN 3613",
   ]);
+  // Typed with a space inside the word, or joined to the code of the class.
+  assert.deepEqual(await classNames("wom ens"), await classNames("womens"));
+  assert.deepEqual(await classNames("LAW6034Womens"), ["LAW 6034"]);
+  assert.deepEqual(await classNames("law 6034: womens legal"), ["LAW 6034"]);
   // "T'ai Chi Ch'uan"
   assert.deepEqual(await classNames("tai chi chuan"), ["DNCE 1335"]);
   // "What’s Money REALLY About?", stored with a curly apostrophe.
@@ -1048,6 +1052,14 @@ test("a possessive is still found with its apostrophe", async () => {
     "LAW 6034",
   ]);
   assert.deepEqual(await classNames("'green'"), ["HSEM 2231H"]);
+});
+
+test("a class found before is not moved by its apostrophes", async () => {
+  // "'Race' in Brazil & Latin America" starts no word with "race in" as it is
+  // written, and stays behind the titles that do.
+  const names = await classNames("race in");
+  assert.ok(names.includes("POL 4771"));
+  assert.ok(!names.includes("SPPT 3601"));
 });
 
 test("a title without an apostrophe is not found as a possessive", async () => {
