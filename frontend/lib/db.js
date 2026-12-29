@@ -314,6 +314,9 @@ export const getSearch = async (search) => {
     $name_search: toContainsPattern(typedName),
     $typed: typed,
     $typed_name: typedName,
+    $word_searches: JSON.stringify(
+      toClassWords(plainSearch).map(toContainsPattern)
+    ),
   });
   const classSearch = withoutRepeatedWord(search);
   const classPlainSearch = toPlainText(classSearch);
