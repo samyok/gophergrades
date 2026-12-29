@@ -828,6 +828,35 @@ test("only the numbers 1 to 10 are written as Roman numerals", () => {
   );
 });
 
+test("classes with a number as typed come before those that write it the other way", async () => {
+  // "Theory of Capital Markets II" (FINA 8803) has fewer students than STAT
+  // 8102, "Theory of Statistics 2", and only 10 classes are shown.
+  const classes = await classNames("theory ii");
+  assert.ok(classes.includes("FINA 8803"));
+  assert.ok(classes.indexOf("FINA 8803") < classes.indexOf("STAT 8102"));
+  // HIST 3721 and HIST 3722 have "World War II: 1900-45" and "1945 to present".
+  assert.deepEqual((await classNames("world war 1")).slice(0, 2), [
+    "HIST 3721",
+    "HIST 3722",
+  ]);
+});
+
+test("a number after a number sign is a word of a title", async () => {
+  // EPSY 5705 is "Field Experience in a Special Education School Classroom #2".
+  const search = "field experience classroom";
+  assert.deepEqual(await classNames(`${search} ii`), ["EPSY 5705"]);
+  assert.deepEqual(await classNames(`${search} 2`), ["EPSY 5705"]);
+  assert.deepEqual(await classNames(`${search} #2`), ["EPSY 5705"]);
+});
+
+test("the letter of a code is not the Roman numeral of a title", async () => {
+  // TH 1101V is "Honors Section: Introduction to the Theater".
+  assert.deepEqual(await classNames("th 1101v 5"), []);
+  assert.deepEqual(await classNames("th 1101 v 5"), []);
+  assert.deepEqual(await classNames("th 1101 v"), ["TH 1101V"]);
+  assert.deepEqual(await classNames("th 1101v theater"), ["TH 1101V"]);
+});
+
 test("a search with a number still finds classes by their code", async () => {
   assert.deepEqual(await classNames("1272"), await classNames(" 1272 "));
   assert.equal((await classNames("csci 2021"))[0], "CSCI 2021");

@@ -112,15 +112,16 @@ const typedWordsSql = (numeral = "NULL") => `,
         FROM json_each($word_searches)
       )`;
 
-// nameWords is the name as SQL, with a space wherever a word starts.
-const hasEveryTypedWord = (nameWords) => `NOT EXISTS (
+// nameWords is the name as SQL, with a space wherever a word starts, and
+// numeralWords the part of it where a word is also found written the other way.
+const hasEveryTypedWord = (nameWords, numeralWords = nameWords) => `NOT EXISTS (
             SELECT 1
             FROM typed_words
             WHERE
               ' ' || ${nameWords} NOT LIKE at_start ESCAPE $escape
               AND (
                 numeral IS NULL
-                OR ' ' || ${nameWords} || ' ' NOT LIKE numeral ESCAPE $escape
+                OR ' ' || ${numeralWords} || ' ' NOT LIKE numeral ESCAPE $escape
               )
           )`;
 
@@ -276,6 +277,29 @@ const FIRST_WORD_AS_TYPED = `COALESCE(
                 '%'
               )`;
 
+// A number also starts a word after a number sign: "Classroom #2" has the "2"
+// that "ii" is. The sign is a space in the typed words too (see
+// toTypedClassWords).
+const classNumberedTitleWords = (title) =>
+  classTitleWords(`REPLACE(${title}, '#', ' ')`);
+
+const CLASS_PLAIN_TITLE_WORDS = classNumberedTitleWords(CLASS_PLAIN_NAME);
+
+// Every typed number is in the title the way it was typed, or the whole code
+// of the class is typed. Only 10 classes are shown, so those come before the
+// classes that write a number the other way, and a search shows the classes it
+// showed before the two were the same number.
+const CLASS_HAS_NUMBERS_AS_TYPED = `(
+          ${CLASS_CODE_IS_TYPED}
+          OR NOT EXISTS (
+            SELECT 1
+            FROM typed_words
+            WHERE
+              numeral IS NOT NULL
+              AND ' ' || ${CLASS_PLAIN_TITLE_WORDS} NOT LIKE at_start ESCAPE $escape
+          )
+        )`;
+
 // Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
 // the classes in plain_names get a second look. A class whose whole code is
 // typed is also found with the parts of the code among the words of its title:
@@ -287,19 +311,18 @@ const CLASS_HAS_EVERY_WORD = `(
           AND (
             (
               class_desc LIKE ${FIRST_WORD_AS_TYPED} ESCAPE $escape
-              AND ${hasEveryTypedWord(classTitleWords("class_desc"))}
+              AND ${hasEveryTypedWord(classNumberedTitleWords("class_desc"))}
             )
             OR id IN (
               SELECT id
               FROM plain_names
-              WHERE ${hasEveryTypedWord(classTitleWords("name"))}
+              WHERE ${hasEveryTypedWord(classNumberedTitleWords("name"))}
             )
             OR (
               ${CLASS_CODE_IS_TYPED}
               AND ${hasEveryTypedWord(
-                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWords(
-                  CLASS_PLAIN_NAME
-                )}`
+                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${CLASS_PLAIN_TITLE_WORDS}`,
+                CLASS_PLAIN_TITLE_WORDS
               )}
             )
           )
@@ -314,7 +337,9 @@ const CLASS_HAS_EVERY_WORD = `(
 // whose code or one of whose title words starts with the search, before those
 // that hold it in the middle of a word. No class is left out.
 // A search without words to look up finds every class as typed, and the CASE
-// keeps the sort from looking again.
+// keeps the sort from looking again. Among the classes found only by their
+// words, those with every number as typed come first (see
+// CLASS_HAS_NUMBERS_AS_TYPED).
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
@@ -327,8 +352,9 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${CLASS_TYPED_WORDS_SQL}${TYP
         ${matchesAsTyped("class_desc")} DESC,
         ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
         CASE
-          WHEN json_array_length($word_searches) = 0 THEN 1
-          ELSE ${CLASS_MATCHES_SEARCH}
+          WHEN json_array_length($word_searches) = 0 THEN 2
+          WHEN ${CLASS_MATCHES_SEARCH} THEN 2
+          ELSE ${CLASS_HAS_NUMBERS_AS_TYPED}
         END DESC,
         dept_abbr = $class_typed COLLATE NOCASE DESC,
         ${CLASS_STARTS_WITH_SEARCH} DESC,
@@ -446,7 +472,7 @@ const MAX_CLASS_WORDS_LENGTH = 274;
 // inside a word stays, as in "U.S".
 const toTypedClassWords = (text) =>
   withSingleSpaces(
-    text.replace(/[-,:;()"'/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
+    text.replace(/[-,:;()"'/?!#]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
   ).split(" ");
 
 // The words of a search that classes are looked up by.
