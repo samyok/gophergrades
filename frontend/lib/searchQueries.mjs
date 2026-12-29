@@ -254,14 +254,22 @@ const DEPARTMENT_MATCHES_SEARCH = `(
           OR dept_abbr LIKE $search ESCAPE $escape
         )`;
 
+// The words of a name are given twice, on two lines: first with the two a
+// hyphen makes of "Inter-College", then with the one it is typed as without
+// it, "InterCollege" (see withApostropheFreeLine).
+const departmentNameWords = (name) =>
+  `${classTitleWords(name)} || ' ' || char(10) || ' ' || ${classTitleWords(
+    `REPLACE(${name}, '-', '')`
+  )}`;
+
 // A name is often typed without its punctuation or with the other spelling of
-// its "and", so a search of several words also finds the departments in which
-// every one of them starts a word of the name, like a class by its title (see
-// toClassWords): "ecology evolution and behavior" finds Ecology, Evolution,
-// and Behavior.
+// its "and", so a search also finds the departments in which every one of its
+// words starts a word of the name, like a class by its title (see
+// toDepartmentWords): "ecology evolution and behavior" finds Ecology,
+// Evolution, and Behavior.
 const DEPARTMENT_HAS_EVERY_WORD = `(
           json_array_length($word_searches) > 0
-          AND ${hasEveryTypedWord(classTitleWords("dept_name"))}
+          AND ${hasEveryTypedWord(departmentNameWords("dept_name"))}
         )`;
 
 // Only 10 are shown, so the departments found by the search as typed come
@@ -668,6 +676,15 @@ export const toClassWords = (text) => {
   return isFoundAsTyped || !fitInAClass
     ? []
     : distinctWords.filter((word) => words.has(word));
+};
+
+// The words of a search that departments are looked up by. One word alone is
+// looked up too: a lone "&" is the "and" of a name.
+export const toDepartmentWords = (text) => {
+  const typedWords = toTypedClassWords(text);
+  return typedWords.length === 1
+    ? toDistinctWords(typedWords[0]).filter(Boolean)
+    : toClassWords(text);
 };
 
 // Titles count in Roman numerals up to VII. A longer one is not a number in

@@ -15,6 +15,7 @@ import {
   toJoinedClassTitleStart,
   toClassCodeWords,
   toClassWords,
+  toDepartmentWords,
   toDistinctWords,
   toNumeralSearches,
   toInstructorSearchText,
@@ -53,7 +54,7 @@ const departmentCodes = async (text) => {
     $typed: typed,
     $typed_name: typedName,
     $word_searches: JSON.stringify(
-      toClassWords(toPlainText(text)).map((word) => `%${word}%`)
+      toDepartmentWords(toPlainText(text)).map((word) => `%${word}%`)
     ),
   });
   return rows.map((row) => row.dept_abbr);
@@ -134,6 +135,7 @@ test("a department is found by its full name with punctuation", async () => {
   ["english literature", "ENGL"],
   ["speech language hearing", "SLHS"],
   ["behavior ecology", "EEB"],
+  ["intercollege program", "ICP"],
 ].forEach(([name, code]) => {
   test(`"${name}" finds ${code} without the punctuation of its name`, async () => {
     assert.deepEqual(await departmentCodes(name), [code]);
@@ -147,6 +149,12 @@ test("departments holding the search as typed stay ahead of those with its words
     "AAS",
     "AMES",
   ]);
+});
+
+test("a lone & finds the names with it, then those that spell out and", async () => {
+  const codes = await departmentCodes("&");
+  assert.deepEqual(codes.slice(0, 4), ["AECM", "AMES", "CHLS", "VBS"]);
+  assert.ok(codes.includes("ACL"));
 });
 
 test("a department is still found by one word of its name", async () => {
