@@ -90,9 +90,7 @@ const classNames = async (search) => {
     $word_searches: JSON.stringify(
       toClassWords(toPlainText(text)).map((word) => `%${word}%`)
     ),
-    $numeral_searches: JSON.stringify(
-      toNumeralSearches(toClassWords(toPlainText(text)))
-    ),
+    $numeral_searches: JSON.stringify(toNumeralSearches(toPlainText(text))),
     $code_words: JSON.stringify(toClassCodeWords(toPlainText(text))),
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
   });
@@ -883,10 +881,29 @@ test("a typed Roman numeral finds the digit of a title", async () => {
 });
 
 test("only the numbers 1 to 10 are written as Roman numerals", () => {
-  assert.deepEqual(
-    toNumeralSearches(["calculus", "2", "iv", "x", "10", "11", "2021", "0"]),
-    [null, "% ii %", "% 4 %", "% 10 %", "% x %", null, null, null]
-  );
+  assert.deepEqual(toNumeralSearches("calculus 2 iv x 10 11 0"), [
+    null,
+    "% ii %",
+    "% 4 %",
+    "% 10 %",
+    "% x %",
+    null,
+    null,
+  ]);
+  assert.deepEqual(toNumeralSearches("csci 2021"), [null, null]);
+});
+
+test("a number that stands for a shorter typed word is only found as typed", async () => {
+  // "i" starts "ii", so classes are looked up by "ii" alone, and a "2" has no
+  // "I": DNCE 1102 is "Ballet Technique 2".
+  assert.deepEqual(toNumeralSearches("ballet technique i ii"), [
+    null,
+    null,
+    null,
+  ]);
+  assert.deepEqual(await classNames("ballet technique i ii"), []);
+  assert.ok((await classNames("ballet technique ii")).includes("DNCE 1102"));
+  assert.deepEqual(toNumeralSearches("calculus 1 10"), [null, null]);
 });
 
 test("classes with a number as typed come before those that write it the other way", async () => {

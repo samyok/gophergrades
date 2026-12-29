@@ -540,11 +540,20 @@ const NUMERAL_PAIRS = new Map(
 );
 
 // For each word of toClassWords, the pattern for the whole word a title can
-// have in its place, or null: "ii" for "2" and "2" for "ii".
-export const toNumeralSearches = (words) =>
-  words.map((word) =>
-    NUMERAL_PAIRS.has(word) ? `% ${NUMERAL_PAIRS.get(word)} %` : null
-  );
+// have in its place, or null: "ii" for "2" and "2" for "ii". A word that stands
+// for a shorter typed one too, as "ii" does for the "i" of "i ii", has none:
+// a "2" is not that "i".
+export const toNumeralSearches = (text) => {
+  const typedWords = toTypedClassWords(text);
+  return toClassWords(text).map((word) => {
+    const startsWithAnother = typedWords.some(
+      (typed) => typed !== word && word.startsWith(typed)
+    );
+    return NUMERAL_PAIRS.has(word) && !startsWithAnother
+      ? `% ${NUMERAL_PAIRS.get(word)} %`
+      : null;
+  });
+};
 
 // Every typed word that can be part of a class code, when classes are looked
 // up by words: each one starts one of the words of toClassWords.

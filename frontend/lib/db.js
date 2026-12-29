@@ -330,7 +330,7 @@ export const getSearch = async (search) => {
         ? null
         : toContainsPattern(` ${joinedTitleStart}`),
     $word_searches: JSON.stringify(classWords.map(toContainsPattern)),
-    $numeral_searches: JSON.stringify(toNumeralSearches(classWords)),
+    $numeral_searches: JSON.stringify(toNumeralSearches(classPlainSearch)),
     $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
     $plain_names: plainClassNames,
   });
