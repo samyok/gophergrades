@@ -1,7 +1,7 @@
 """Clear RMP values that belong to a differently named person
 
 Revision ID: a4d7e1c93b58
-Revises: c2e8f5b7a914
+Revises: a3d9f6c17e42
 Create Date: 2026-12-27 23:30:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'a4d7e1c93b58'
-down_revision = 'c2e8f5b7a914'
+down_revision = 'a3d9f6c17e42'
 branch_labels = None
 depends_on = None
 
