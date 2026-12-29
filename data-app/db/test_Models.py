@@ -239,7 +239,33 @@ class ClassPunctuationTest(unittest.TestCase):
                 self.assertEqual(ClassDistribution(onestop_desc=text).onestop_desc, text)
 
     def test_a_lost_fraction_is_not_given_a_dash(self):
-        served = "About ? of the course grade will be based on exams."
+        served = "About ? of the final grade will be based on exams."
+        self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, served)
+
+    def test_listed_symbols_letters_and_spaces_are_restored(self):
+        descriptions = {
+            "About ? of the course grade will be based on exams.": "About \u2153 of the course grade will be based on exams.",
+            "to evaluate firms? M&A choices": "to evaluate firms\u2019 M&A choices",
+            # The catalog serves the quotation marks as "?" too, and they are repaired after the listed phrases.
+            "assignment for the benefit of creditors? (?ABC?) law": "assignment for the benefit of creditors\u2019 (\u201cABC\u201d) law",
+            "biochemistry, or any sport? related areas.": "biochemistry, or any sport\u2011 related areas.",
+            "the latest Cisco? Certified Network Associate (CCNA?) exam": "the latest Cisco\u00ae Certified Network Associate (CCNA\u00ae) exam",
+            "dictatorship vis-?-vis Japanese": "dictatorship vis-\u00e0-vis Japanese",
+            "UV-VIS, ESR, M[?]ssbauer and magnetism": "UV-VIS, ESR, M[\u00f6]ssbauer and magnetism",
+            "credit was received for BA 3000.?)\n\nprereq: Carlson": "credit was received for BA 3000.\u00a0)\n\nprereq: Carlson",
+            "They explain things!?Technical communicators": "They explain things!\u2029Technical communicators",
+            "historical research.??\n\nprereq: Grad": "historical research.\u00a0\u00a0\n\nprereq: Grad",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_the_yoga_sentence_schedule_builder_serves_with_a_question_mark_is_kept(self):
+        # CSPH 5322, which differs from CSPH 4311 only in the two spaces after "qualified".
+        served = (
+            "This course is the first course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education & Training Sequence. "
+            "Students who complete the three courses A-F or S/N may be qualified  to register with Yoga Alliance"
+        )
         self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, served)
 
     def test_real_question_marks_are_kept(self):

@@ -283,7 +283,35 @@ LOST_WORDS = {
         "students? production", "students? proficiency", "students? remote", "Students? research", "students? theoretical", "students? use",
         "students? well", "Students? work", "students? work", "the students? ability", "the students? understanding",
         "upon students? skills", "Wells? coverage", "workers? collective", "workers? compensation", "works? cultural", "works? musical",
+        # CSPH 5322 has the "first course" sentence too, but Schedule Builder serves it with "?", so only CSPH 4311's wording is listed.
+        "Cervantes? Don Quijote", "creditors? (\u201cABC\u201d)", "firms? M&A", "Sophocles? Oedipus", "Stockholders? Equity", "the students?  international",
+        "first course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education & Training Sequence. Students who complete the three courses A-F or S/N may be qualified to register",
+        "second course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education",
+        "third course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education",
     )},
+    "creditors? (?ABC?)": "creditors\u2019 (\u201cABC\u201d)",  # LAW 6902 as the catalog serves it, quotation marks lost too
+    # "?" for a symbol or a letter
+    "About ? of the course grade": "About \u2153 of the course grade",
+    "any sport? related": "any sport\u2011 related",
+    "Cisco? Certified": "Cisco\u00ae Certified",
+    "(CCNA?) exam": "(CCNA\u00ae) exam",
+    "DC: 0-5? framework": "DC: 0-5\u2122 framework",
+    "describe ?[s]peculative": "describe \u201c[s]peculative",
+    "M[?]ssbauer": "M[\u00f6]ssbauer",
+    "vis-?-vis": "vis-\u00e0-vis",
+    "years ago (? 500 million": "years ago (\u00b1 500 million",
+    "your car mechanic?\n-Why": "your car mechanic\u2026\n-Why",
+    # "?" for a no-break space, an ideographic space or a paragraph separator
+    "(cohort program).?5051-5052": "(cohort program).\u00a05051-5052",
+    "(cohort program).?5053-5054": "(cohort program).\u00a05053-5054",
+    "(cohort program).?5055-5056": "(cohort program).\u00a05055-5056",
+    "BA 3000.?)": "BA 3000.\u00a0)",
+    "explain things!?Technical": "explain things!\u2029Technical",
+    "historical research.??": "historical research.\u00a0\u00a0",
+    "JPN1011).?": "JPN1011).\u3000",
+    "preparing for NAVLE.?": "preparing for NAVLE.\u00a0",
+    "various means.? Students": "various means.\u2029 Students",
+    "various means.?Students": "various means.\u2029Students",
 }
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
 
