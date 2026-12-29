@@ -108,33 +108,6 @@ const matchesAsTyped = (name) => `(
           AND REPLACE(${name}, ' ', '') LIKE $typed_search ESCAPE $escape
         )`;
 
-// A department's name is matched with the spaces as typed, so that
-// "computer science" finds Computer Science. Its code is matched with them
-// removed, like the class and instructor searches.
-// Only 10 are shown, so exact matches come first, then those that start with
-// the search.
-export const DEPARTMENT_SEARCH_SQL = `
-      SELECT *
-      FROM departmentdistribution
-      WHERE 
-        ${DEPARTMENT_HAS_CLASSES_SQL} AND
-        (
-          dept_name LIKE $name_search ESCAPE $escape
-          OR dept_abbr LIKE $search ESCAPE $escape
-        ) AND
-        campus == "UMNTC"
-      ORDER BY
-        (
-          dept_abbr = $typed COLLATE NOCASE
-          OR dept_name = $typed_name COLLATE NOCASE
-        ) DESC,
-        (
-          INSTR(UPPER(dept_abbr), UPPER($typed)) = 1
-          OR INSTR(UPPER(dept_name), UPPER($typed_name)) = 1
-        ) DESC,
-        dept_abbr
-      LIMIT 10`;
-
 // The words of a search, for the names looked for word by word.
 // $word_searches holds a "contains" pattern for each word, and the pattern
 // for a word at the start of one is made by putting a space before the word.
@@ -142,7 +115,7 @@ export const DEPARTMENT_SEARCH_SQL = `
 // one stands for any character where a word is looked for anywhere.
 // otherSpelling is the pattern, as SQL, for another way a name writes the word
 // held by the pattern "value", or NULL when it is only written as typed.
-const typedWordsSql = (otherSpelling = "NULL") => `,
+const typedWordsSql = (otherSpelling = "NULL") => `
       typed_words(anywhere, at_start, other_spelling) AS MATERIALIZED (
         SELECT
           REPLACE(value, '-', '_'),
@@ -178,9 +151,11 @@ const hasEveryTypedWord = (
 // that is such a number also finds the other one, as a whole word of a title:
 // "1" is "I" but not the "I" that starts "III". $numeral_searches holds the
 // pattern for it, or null, for each word of $word_searches.
+const AND_AS_AMPERSAND = "WHEN '%and%' THEN '% & %'";
+
 const CLASS_TYPED_WORDS_SQL = typedWordsSql(
   `CASE value
-            WHEN '%and%' THEN '% & %'
+            ${AND_AS_AMPERSAND}
             ELSE json_extract($numeral_searches, '$[' || key || ']')
           END`
 );
@@ -270,6 +245,84 @@ const classTitleWords = (title) =>
     (words, mark) => `REPLACE(${words}, '${mark.replace("'", "''")}', ' ')`,
     title
   );
+
+// A department's name is matched with the spaces as typed, so that
+// "computer science" finds Computer Science. Its code is matched with them
+// removed, like the class and instructor searches.
+const DEPARTMENT_MATCHES_SEARCH = `(
+          dept_name LIKE $name_search ESCAPE $escape
+          OR dept_abbr LIKE $search ESCAPE $escape
+        )`;
+
+// A hyphen of a name is typed, left out or typed as a space, each one on its
+// own: "speech languagehearing" is Speech-Language-Hearing. hyphen_starts
+// holds, for a name with hyphens, the name and what follows each hyphen.
+const HYPHEN_STARTS_SQL = `
+      hyphen_starts(name, rest) AS (
+        SELECT DISTINCT dept_name, dept_name
+        FROM departmentdistribution
+        WHERE dept_name LIKE '%-%'
+        UNION
+        SELECT name, SUBSTR(rest, INSTR(rest, '-') + 1)
+        FROM hyphen_starts
+        WHERE INSTR(rest, '-') > 0
+      )`;
+
+// The words of a name are given on several lines: first with the two a hyphen
+// makes of "Inter-College", then, from the start and from each hyphen on, with
+// the one they are typed as without it, "InterCollege" (see
+// withApostropheFreeLine).
+const departmentNameWords = (name) => `${classTitleWords(name)} || COALESCE(
+            (
+              SELECT GROUP_CONCAT(
+                ' ' || char(10) || ' ' || ${classTitleWords(
+                  "REPLACE(rest, '-', '')"
+                )},
+                ''
+              )
+              FROM hyphen_starts
+              WHERE hyphen_starts.name = ${name}
+            ),
+            ''
+          )`;
+
+// A name is often typed without its punctuation or with the other spelling of
+// its "and", so a search also finds the departments in which every one of its
+// words starts a word of the name, like a class by its title (see
+// toDepartmentWords): "ecology evolution and behavior" finds Ecology,
+// Evolution, and Behavior.
+const DEPARTMENT_HAS_EVERY_WORD = `(
+          json_array_length($word_searches) > 0
+          AND ${hasEveryTypedWord(departmentNameWords("dept_name"))}
+        )`;
+
+// Only 10 are shown, so the departments found by the search as typed come
+// first, in the order they had before its words were looked for one by one:
+// exact matches, then those that start with the search.
+export const DEPARTMENT_SEARCH_SQL = `WITH RECURSIVE ${typedWordsSql(
+  `CASE value ${AND_AS_AMPERSAND} END`
+)},${HYPHEN_STARTS_SQL}
+      SELECT *
+      FROM departmentdistribution
+      WHERE 
+        ${DEPARTMENT_HAS_CLASSES_SQL} AND
+        (
+          ${DEPARTMENT_MATCHES_SEARCH}
+          OR ${DEPARTMENT_HAS_EVERY_WORD}
+        ) AND
+        campus == "UMNTC"
+      ORDER BY
+        ${DEPARTMENT_MATCHES_SEARCH} DESC,
+        (
+          dept_abbr = $typed COLLATE NOCASE
+          OR dept_name = $typed_name COLLATE NOCASE
+        ) DESC,
+        (
+          INSTR(UPPER(dept_abbr), UPPER($typed)) = 1
+          OR INSTR(UPPER(dept_name), UPPER($typed_name)) = 1
+        ) DESC,
+        dept_abbr
+      LIMIT 10`;
 
 // The words a class is found by. The classes are still sorted by the words of
 // the title as it is written (see CLASS_STARTS_WITH_SEARCH), so a search that
@@ -486,7 +539,7 @@ const CLASS_HAS_EVERY_WORD = `(
 // keeps the sort from looking again. Among the classes found only by their
 // words, those with every number as typed come first (see
 // CLASS_HAS_NUMBERS_AS_TYPED).
-export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL}${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
+export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
@@ -573,7 +626,7 @@ const INSTRUCTOR_HAS_EVERY_WORD = `(
 
 // Names that hold the search as it was typed come first, in the order they had
 // before its words were looked for one by one.
-export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}${typedWordsSql()}
+export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL},${typedWordsSql()}
       SELECT *
       FROM professor
       WHERE
@@ -647,6 +700,15 @@ export const toClassWords = (text) => {
   return isFoundAsTyped || !fitInAClass
     ? []
     : distinctWords.filter((word) => words.has(word));
+};
+
+// The words of a search that departments are looked up by. One word alone is
+// looked up too: a lone "&" is the "and" of a name.
+export const toDepartmentWords = (text) => {
+  const typedWords = toTypedClassWords(text);
+  return typedWords.length === 1
+    ? toDistinctWords(typedWords[0]).filter(Boolean)
+    : toClassWords(text);
 };
 
 // Titles count in Roman numerals up to VII. A longer one is not a number in
