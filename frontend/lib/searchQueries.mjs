@@ -140,11 +140,14 @@ export const DEPARTMENT_SEARCH_SQL = `
 // for a word at the start of one is made by putting a space before the word.
 // A hyphen counts as a space in the typed words and in the names, so a typed
 // one stands for any character where a word is looked for anywhere.
-const TYPED_WORDS_SQL = `,
-      typed_words(anywhere, at_start) AS MATERIALIZED (
+// otherSpelling is the pattern, as SQL, for another way a name writes the word
+// held by the pattern "value", or NULL when it is only written as typed.
+const typedWordsSql = (otherSpelling = "NULL") => `,
+      typed_words(anywhere, at_start, other_spelling) AS MATERIALIZED (
         SELECT
           REPLACE(value, '-', '_'),
-          '% ' || REPLACE(SUBSTR(value, 2), '-', ' ')
+          '% ' || REPLACE(SUBSTR(value, 2), '-', ' '),
+          ${otherSpelling}
         FROM json_each($word_searches)
       )`;
 
@@ -153,7 +156,19 @@ const hasEveryTypedWord = (nameWords) => `NOT EXISTS (
             SELECT 1
             FROM typed_words
             WHERE ' ' || ${nameWords} NOT LIKE at_start ESCAPE $escape
+              AND (
+                other_spelling IS NULL
+                OR ' ' || ${nameWords} NOT LIKE other_spelling ESCAPE $escape
+              )
           )`;
+
+// A title writes "and" as a word or as "&", always with spaces around it, and
+// a search finds both with either: "surveying and mapping" finds Surveying &
+// Mapping. A typed "&" is the word "and" (see toClassWords), and only the whole
+// word is also looked for as "&": "an" is not.
+const CLASS_TYPED_WORDS_SQL = typedWordsSql(
+  "CASE value WHEN '%and%' THEN '% & %' END"
+);
 
 // A hyphen, a period or a colon typed inside the class code a search starts
 // with is ignored, so that "csci-1133" and "csci.1133" find CSCI 1133. One
@@ -315,8 +330,15 @@ const CLASS_HAS_EVERY_WORD = `(
           json_array_length($word_searches) > 0
           AND (
             (
-              class_desc
-                LIKE (SELECT anywhere FROM typed_words LIMIT 1) ESCAPE $escape
+              class_desc LIKE COALESCE(
+                (
+                  SELECT anywhere
+                  FROM typed_words
+                  WHERE other_spelling IS NULL
+                  LIMIT 1
+                ),
+                '%'
+              ) ESCAPE $escape
               AND ${hasEveryTypedWord(classTitleWords("class_desc"))}
             )
             OR id IN (
@@ -349,7 +371,7 @@ const CLASS_HAS_EVERY_WORD = `(
 // that hold it in the middle of a word. No class is left out.
 // A search without words to look up finds every class as typed, and the CASE
 // keeps the sort from looking again.
-export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL}${TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
+export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL}${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND 
@@ -434,7 +456,7 @@ const INSTRUCTOR_HAS_EVERY_WORD = `(
 
 // Names that hold the search as it was typed come first, in the order they had
 // before its words were looked for one by one.
-export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}${TYPED_WORDS_SQL}
+export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL}${typedWordsSql()}
       SELECT *
       FROM professor
       WHERE
@@ -477,23 +499,31 @@ const MAX_CLASS_WORDS_LENGTH = 274;
 
 // A period that ends a word is left out, as in "intro. psych.", and so is one
 // between the letters and the number of a code, as in "csci.4041"; any other
-// inside a word stays, as in "U.S".
+// inside a word stays, as in "U.S". An "&" is the word "and", with or without
+// spaces around it.
 const toTypedClassWords = (text) =>
   withSingleSpaces(
-    text.replace(/[-,:;()"'/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
+    text
+      .replaceAll("&", " and ")
+      .replace(/[-,:;()"'/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
   ).split(" ");
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
-// "intro" does not. Each word left then needs a word of its own in a class, so
-// words longer in all than a class can be find none, and none are looked up.
+// "intro" does not. One that starts "and" stays, as "and" also finds the "&"
+// of a title, which "an" does not. Each word left then needs a word of its own
+// in a class, so words longer in all than a class can be find none, and none
+// are looked up.
 // One word alone is already found as typed, unless it was typed twice.
 export const toClassWords = (text) => {
   const typedWords = toTypedClassWords(text);
   const distinctWords = toDistinctWords(typedWords.join(" "));
   const sorted = [...distinctWords].sort();
   const words = new Set(
-    sorted.filter((word, index) => !sorted[index + 1]?.startsWith(word))
+    sorted.filter((word, index) => {
+      const next = sorted[index + 1];
+      return !next?.startsWith(word) || next === "and";
+    })
   );
   const isFoundAsTyped = typedWords.length === 1;
   const fitInAClass = [...words].join("").length <= MAX_CLASS_WORDS_LENGTH;
