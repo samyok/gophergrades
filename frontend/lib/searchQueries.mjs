@@ -447,8 +447,8 @@ const MAX_CLASS_WORDS_LENGTH = 274;
 const toTypedClassWords = (text) =>
   withSingleSpaces(
     text
-      .replace(/[-,:;()"'/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
       .replaceAll("&", " and ")
+      .replace(/[-,:;()"'/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
   ).split(" ");
 
 // The words of a search that classes are looked up by.

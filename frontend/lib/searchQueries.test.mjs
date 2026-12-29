@@ -630,6 +630,13 @@ test('a title typed with its own "and" or "&" still comes first', async () => {
   assert.deepEqual(await classNames("labor and antitrust economy & beyond"), [
     "LAW 6825",
   ]);
+  // The period that ends a word before an "&" is left out as before a space.
+  assert.deepEqual(toClassWords("lit.&music"), toClassWords("lit. & music"));
+  assert.deepEqual(
+    await classNames("lit.&music"),
+    await classNames("lit. & music")
+  );
+  assert.notEqual((await classNames("lit.&music")).length, 0);
   assert.deepEqual(toClassWords("law & crime and punishment"), [
     "law",
     "and",
