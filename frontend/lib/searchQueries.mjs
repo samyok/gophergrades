@@ -184,13 +184,31 @@ const CLASS_PLAIN_NAME =
 const CLASS_UNDOTTED_NAME =
   "COALESCE((SELECT name FROM undotted_names WHERE id = classdistribution.id), '')";
 
+// A possessive is often typed without its apostrophe, so a title is looked at
+// with its apostrophes and without them: "women's history" and "womens
+// history" both find "Women's History". A search typed with an apostrophe
+// finds what it did, as no title without its apostrophes holds one.
+const withoutApostrophes = (title) => `REPLACE(${title}, '''', '')`;
+
 const CLASS_MATCHES_CODE_OR_TITLE = `(
           ${CLASS_CODE} LIKE $search ESCAPE $escape
           OR ${nameMatchesSearch("class_desc")}
+          OR (
+            INSTR(class_desc, '''') > 0
+            AND REPLACE(${withoutApostrophes("class_desc")}, ' ', '')
+              LIKE $search ESCAPE $escape
+          )
           OR id IN (
             SELECT id
             FROM undotted_names
             WHERE REPLACE(name, ' ', '') LIKE $search ESCAPE $escape
+              OR REPLACE(${withoutApostrophes("name")}, ' ', '')
+                LIKE $search ESCAPE $escape
+            UNION ALL
+            SELECT id
+            FROM plain_names
+            WHERE REPLACE(${withoutApostrophes("name")}, ' ', '')
+              LIKE $search ESCAPE $escape
           )
         )`;
 
@@ -228,10 +246,20 @@ const CLASS_MATCHES_SEARCH = `(
 // a quote, an apostrophe, a colon or a comma.
 const TITLE_WORD_MARKS = ["-", "/", "(", ")", '"', "'", ":", ","];
 
+// The words of a title with an apostrophe are given twice, on two lines: first
+// with the two the apostrophe makes of "Women's", "Women" and "s", then with
+// the one it is typed as without it, "Womens". No typed word holds a line
+// break, so none is found across the two lines.
+const withApostropheFreeLine = (title) => `${title} || CASE
+            WHEN INSTR(${title}, '''') > 0
+              THEN char(10) || ' ' || ${withoutApostrophes(title)}
+            ELSE ''
+          END`;
+
 const classTitleWords = (title) =>
   TITLE_WORD_MARKS.reduce(
     (words, mark) => `REPLACE(${words}, '${mark.replace("'", "''")}', ' ')`,
-    title
+    withApostropheFreeLine(title)
   );
 
 // The search as it is looked for at the start of a word of a title: its spaces
@@ -330,7 +358,7 @@ const CLASS_HAS_EVERY_WORD = `(
           json_array_length($word_searches) > 0
           AND (
             (
-              class_desc LIKE COALESCE(
+              ${withApostropheFreeLine("class_desc")} LIKE COALESCE(
                 (
                   SELECT anywhere
                   FROM typed_words
