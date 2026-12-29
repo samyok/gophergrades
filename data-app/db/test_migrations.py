@@ -328,6 +328,51 @@ class RepairPluralPossessivesTest(unittest.TestCase):
         )
 
 
+class RepairRemainingLostCharactersTest(unittest.TestCase):
+    def test_listed_characters_are_restored_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        yoga = "course in a sequence of three (3) courses in the University of Minnesota Yoga Teachers? Education & Training Sequence. Students who complete the three courses A-F or S/N may be qualified"
+        classes = {
+            ("BIOL", "1012"): ("Human Biology", "About ? of the course grade will be based on exams."),
+            ("MGMT", "4035"): ("Mergers and Acquisitions", "to evaluate firms? M&A choices"),
+            ("INET", "4041"): ("Networking", "the latest Cisco? Certified Network Associate (CCNA?) exam"),
+            ("BA", "2021"): ("Internship", "credit was received for BA 3000.?)\n\nprereq: Carlson"),
+            ("WRIT", "1001"): ("Technical Communication", "They explain things!?Technical communicators use various means.? Students will"),
+            ("CSPH", "4311"): ("Yoga I", f"This course is the first {yoga} to register"),
+            ("CSPH", "5322"): ("Yoga Anatomy", f"This course is the first {yoga}  to register"),
+            ("CSCL", "3212W"): ("Documentary Cinema", "to explore students? relations as viewers"),
+            ("STAT", "3021"): ("Statistics", "About ? of the final grade is homework. Is this BA 3000?"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "c5f2e8a37d41_repair_remaining_lost_characters.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **classes,
+                ("BIOL", "1012"): ("Human Biology", "About \u2153 of the course grade will be based on exams."),
+                ("MGMT", "4035"): ("Mergers and Acquisitions", "to evaluate firms\u2019 M&A choices"),
+                ("INET", "4041"): ("Networking", "the latest Cisco\u00ae Certified Network Associate (CCNA\u00ae) exam"),
+                ("BA", "2021"): ("Internship", "credit was received for BA 3000.\u00a0)\n\nprereq: Carlson"),
+                ("WRIT", "1001"): ("Technical Communication", "They explain things!\u2029Technical communicators use various means.\u2029 Students will"),
+                ("CSPH", "4311"): ("Yoga I", f"This course is the first {yoga.replace('?', chr(0x2019))} to register"),
+            },
+        )
+
+
 class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
     def test_quotation_marks_and_dashes_are_restored_and_other_question_marks_are_kept(self):
         engine = create_engine("sqlite://")
