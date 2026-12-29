@@ -806,6 +806,12 @@ test("a class is found by an abbreviation typed without its periods", async () =
   assert.ok((await classNames("ms colloquium")).includes("DSCI 8970"));
   // "Spanish Speakers of the U.S", stored without the last period.
   assert.ok((await classNames("speakers of the us")).length > 0);
+  // "U. S. Foreign Relations Law", stored with a space.
+  assert.deepEqual(await classNames("us foreign relations law"), ["LAW 6957"]);
+  // "LAW 6023: LL.M. Contract Drafting", copied from its page.
+  assert.deepEqual(await classNames("LAW 6023: LLM Contract"), ["LAW 6023"]);
+  assert.deepEqual(await classNames("LAW 6023: LLMContract"), ["LAW 6023"]);
+  assert.deepEqual(await classNames("LAW6023-LLMContract"), ["LAW 6023"]);
   // "U.S.-China Trade War"
   assert.ok((await classNames("us china trade")).length > 0);
 });
@@ -823,6 +829,10 @@ test("only a dotted abbreviation is read without its periods", async () => {
   assert.equal(
     withoutAbbreviationPeriods("U.S.-China Trade War and the LL.M. of the U.S"),
     "US-China Trade War and the LLM of the US"
+  );
+  assert.equal(
+    withoutAbbreviationPeriods("The U.S. on a Planet of U. S. Law"),
+    "The US on a Planet of US Law"
   );
   [
     "Web 2.0: The Business of Social Media",

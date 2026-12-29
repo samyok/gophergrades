@@ -46,13 +46,14 @@ export const toPlainNames = (rows) =>
 // An abbreviation is stored with its periods, as in "U.S. History" and "LL.M.
 // Contract Drafting", and often typed without them. It is one or two letters
 // and a period, once or more, then one or two letters: "Web 2.0" and the
-// initial of "Katherine E. Nash" are not one.
+// initial of "Katherine E. Nash" are not one. "U. S. Foreign Relations Law"
+// has a space in it, and is one because its last letter has a period too.
 const DOTTED_ABBREVIATION =
-  /(?<![\p{L}\p{N}.])(?:\p{L}{1,2}\.)+\p{L}{1,2}(?![\p{L}\p{N}])\.?/gu;
+  /(?<![\p{L}\p{N}.])(?:(?:\p{L}{1,2}\.)+\p{L}{1,2}(?![\p{L}\p{N}])\.?|(?:\p{L}{1,2}\. ?)+\p{L}{1,2}\.(?![\p{L}\p{N}]))/gu;
 
 export const withoutAbbreviationPeriods = (text) =>
   text.replace(DOTTED_ABBREVIATION, (abbreviation) =>
-    abbreviation.replaceAll(".", "")
+    abbreviation.replace(/[. ]/g, "")
   );
 
 // SQLite cannot tell an abbreviation from any other period, so the stored
@@ -187,10 +188,12 @@ const CLASS_MATCHES_CODE_WITH_TITLE = `(
           LENGTH($class_typed) <= LENGTH(${CLASS_CODE} || ':' || class_desc)
           AND INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
           AND (${["", ":", "-"]
-            .map(
-              (separator) => `
-            ${CLASS_CODE} || '${separator}' || REPLACE(${CLASS_PLAIN_NAME}, ' ', '')
+            .flatMap((separator) =>
+              [CLASS_PLAIN_NAME, CLASS_UNDOTTED_NAME].map(
+                (name) => `
+            ${CLASS_CODE} || '${separator}' || REPLACE(${name}, ' ', '')
               LIKE $class_search ESCAPE $escape`
+              )
             )
             .join(" OR ")}
           )
