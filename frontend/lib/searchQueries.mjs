@@ -151,14 +151,20 @@ const typedWordsSql = (otherSpelling = "NULL") => `,
         FROM json_each($word_searches)
       )`;
 
-// nameWords is the name as SQL, with a space wherever a word starts.
-const hasEveryTypedWord = (nameWords) => `NOT EXISTS (
+// nameWords is the name as SQL, with a space wherever a word starts, and
+// otherSpellingWords the part of it where a word is also found in its other
+// spelling.
+const hasEveryTypedWord = (
+  nameWords,
+  otherSpellingWords = nameWords
+) => `NOT EXISTS (
             SELECT 1
             FROM typed_words
             WHERE ' ' || ${nameWords} NOT LIKE at_start ESCAPE $escape
               AND (
                 other_spelling IS NULL
-                OR ' ' || ${nameWords} NOT LIKE other_spelling ESCAPE $escape
+                OR ' ' || ${otherSpellingWords} || ' '
+                  NOT LIKE other_spelling ESCAPE $escape
               )
           )`;
 
@@ -166,8 +172,17 @@ const hasEveryTypedWord = (nameWords) => `NOT EXISTS (
 // a search finds both with either: "surveying and mapping" finds Surveying &
 // Mapping. A typed "&" is the word "and" (see toClassWords), and only the whole
 // word is also looked for as "&": "an" is not.
+//
+// The number of a title is typed as a digit where the title has a Roman
+// numeral, and the other way round: "calculus 2" is Calculus II. A typed word
+// that is such a number also finds the other one, as a whole word of a title:
+// "1" is "I" but not the "I" that starts "III". $numeral_searches holds the
+// pattern for it, or null, for each word of $word_searches.
 const CLASS_TYPED_WORDS_SQL = typedWordsSql(
-  "CASE value WHEN '%and%' THEN '% & %' END"
+  `CASE value
+            WHEN '%and%' THEN '% & %'
+            ELSE json_extract($numeral_searches, '$[' || key || ']')
+          END`
 );
 
 // A hyphen, a period or a colon typed inside the class code a search starts
@@ -348,6 +363,37 @@ const CLASS_CODE_IS_TYPED = `(
               )
             )`;
 
+// Where a typed number is looked for in its other spelling, a number sign
+// before a number is left out: "ii" is the "#2" of "Classroom #2". A "#2" is
+// still found as it is typed.
+const classNumberedTitleWords = (title) =>
+  classTitleWords(`REPLACE(${title}, '#', ' ')`);
+
+const hasEveryTypedClassWord = (title) =>
+  hasEveryTypedWord(classTitleWords(title), classNumberedTitleWords(title));
+
+const CLASS_TITLE = `${CLASS_PLAIN_NAME} || ' ' || ${CLASS_UNDOTTED_NAME}`;
+
+// Every typed number is in the title the way it was typed, or the whole code
+// of the class is typed. Only 10 classes are shown, so those come before the
+// classes that write a number the other way, and a search shows the classes it
+// showed before the two were the same number.
+const CLASS_HAS_NUMBERS_AS_TYPED = `(
+          ${CLASS_CODE_IS_TYPED}
+          OR NOT EXISTS (
+            SELECT 1
+            FROM json_each($numeral_searches) AS numeral
+            WHERE
+              numeral.value IS NOT NULL
+              AND ' ' || ${classTitleWords(
+                CLASS_PLAIN_NAME
+              )} NOT LIKE '% ' || SUBSTR(
+                json_extract($word_searches, '$[' || numeral.key || ']'),
+                2
+              ) ESCAPE $escape
+          )
+        )`;
+
 // Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
 // the classes in plain_names and undotted_names get a second look. A class
 // whose whole code is typed is also found with the parts of the code among the
@@ -367,23 +413,24 @@ const CLASS_HAS_EVERY_WORD = `(
                 ),
                 '%'
               ) ESCAPE $escape
-              AND ${hasEveryTypedWord(classTitleWords("class_desc"))}
+              AND ${hasEveryTypedClassWord("class_desc")}
             )
             OR id IN (
               SELECT id
               FROM plain_names
-              WHERE ${hasEveryTypedWord(classTitleWords("name"))}
+              WHERE ${hasEveryTypedClassWord("name")}
               UNION ALL
               SELECT id
               FROM undotted_names
-              WHERE ${hasEveryTypedWord(classTitleWords("name"))}
+              WHERE ${hasEveryTypedClassWord("name")}
             )
             OR (
               ${CLASS_CODE_IS_TYPED}
               AND ${hasEveryTypedWord(
                 `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWords(
-                  `${CLASS_PLAIN_NAME} || ' ' || ${CLASS_UNDOTTED_NAME}`
-                )}`
+                  CLASS_TITLE
+                )}`,
+                classNumberedTitleWords(CLASS_TITLE)
               )}
             )
           )
@@ -398,7 +445,9 @@ const CLASS_HAS_EVERY_WORD = `(
 // whose code or one of whose title words starts with the search, before those
 // that hold it in the middle of a word. No class is left out.
 // A search without words to look up finds every class as typed, and the CASE
-// keeps the sort from looking again.
+// keeps the sort from looking again. Among the classes found only by their
+// words, those with every number as typed come first (see
+// CLASS_HAS_NUMBERS_AS_TYPED).
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL}${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
@@ -411,8 +460,9 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL}${CLASS_
         ${matchesAsTyped("class_desc")} DESC,
         ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
         CASE
-          WHEN json_array_length($word_searches) = 0 THEN 1
-          ELSE ${CLASS_MATCHES_SEARCH}
+          WHEN json_array_length($word_searches) = 0 THEN 2
+          WHEN ${CLASS_MATCHES_SEARCH} THEN 2
+          ELSE ${CLASS_HAS_NUMBERS_AS_TYPED}
         END DESC,
         dept_abbr = $class_typed COLLATE NOCASE DESC,
         ${CLASS_STARTS_WITH_SEARCH} DESC,
@@ -558,6 +608,33 @@ export const toClassWords = (text) => {
   return isFoundAsTyped || !fitInAClass
     ? []
     : distinctWords.filter((word) => words.has(word));
+};
+
+// Titles count in Roman numerals up to VII. A longer one is not a number in
+// any of them: the "X" of "Geospatial + X" is not a 10.
+const ROMAN_NUMERALS = ["i", "ii", "iii", "iv", "v", "vi", "vii"];
+
+const NUMERAL_PAIRS = new Map(
+  ROMAN_NUMERALS.flatMap((roman, index) => [
+    [`${index + 1}`, roman],
+    [roman, `${index + 1}`],
+  ])
+);
+
+// For each word of toClassWords, the pattern for the whole word a title can
+// have in its place, or null: "ii" for "2" and "2" for "ii". A word that stands
+// for a shorter typed one too, as "ii" does for the "i" of "i ii", has none:
+// a "2" is not that "i".
+export const toNumeralSearches = (text) => {
+  const typedWords = toDistinctWords(toTypedClassWords(text).join(" "));
+  return toClassWords(text).map((word) => {
+    const startsWithAnother = typedWords.some(
+      (typed) => typed !== word && word.startsWith(typed)
+    );
+    return NUMERAL_PAIRS.has(word) && !startsWithAnother
+      ? `% ${NUMERAL_PAIRS.get(word)} %`
+      : null;
+  });
 };
 
 // Every typed word that can be part of a class code, when classes are looked
