@@ -1,6 +1,10 @@
 import importlib.util
 import json
+import os
 import sqlite3
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -1754,6 +1758,36 @@ class RestoreTagsFromEarlierCatalogTermsTest(unittest.TestCase):
                     for course_num in course_nums.split():
                         terms_of_class.setdefault((dept_abbr, course_num), set()).add(term)
         self.assertEqual({class_: terms for class_, terms in terms_of_class.items() if len(terms) > 1}, {})
+
+
+class NewDatabaseTest(unittest.TestCase):
+    def test_upgrading_an_empty_database_builds_the_shipped_tables_and_indexes(self):
+        data_app = Path(__file__).resolve().parents[1]
+        upgrade_to_head = (
+            "import sys; from alembic import command; from alembic.config import Config;"
+            " config = Config(sys.argv[1]); config.set_main_option('script_location', sys.argv[2]); command.upgrade(config, 'head')"
+        )
+        with tempfile.TemporaryDirectory() as root:
+            # alembic.ini and db.Models open ../ProcessedData.db, so the upgrade runs from a folder beside no database.
+            working_directory = Path(root, "data-app")
+            working_directory.mkdir()
+            subprocess.run(
+                [sys.executable, "-c", upgrade_to_head, str(data_app / "alembic.ini"), str(data_app / "alembic")],
+                cwd=working_directory,
+                env={**os.environ, "PYTHONPATH": str(data_app)},
+                check=True,
+                capture_output=True,
+            )
+            built, shipped = (
+                self.schema_and_revision(database) for database in (Path(root, "ProcessedData.db"), SHIPPED_DATABASE)
+            )
+        self.assertEqual(built, shipped)
+
+    @staticmethod
+    def schema_and_revision(database):
+        with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as connection:
+            schema = connection.execute("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY name").fetchall()
+            return schema, connection.execute("SELECT version_num FROM alembic_version").fetchall()
 
 
 class MatchCreditsToTheCurrentCatalogTest(unittest.TestCase):

@@ -1,6 +1,6 @@
 import argparse
 import pandas as pd
-from db.Models import Session, Professor, DepartmentDistribution
+from db.Models import Base, Session, Professor, DepartmentDistribution, engine
 
 from src.generation.process import Process
 from src.enhance.courseInfo import CourseInfoEnhance
@@ -28,6 +28,8 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
     clean_filename = args.clean_filename
+
+    Base.metadata.create_all(engine)
 
     print("[MAIN] Loading Data")
     df = load_grades(clean_filename)
