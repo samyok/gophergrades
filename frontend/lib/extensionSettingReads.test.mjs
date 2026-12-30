@@ -67,10 +67,7 @@ const runContentScript = async (
       body: {},
       documentElement: { dataset: { ggCampus: "UMNTC" } },
       createElement: () => template,
-      getElementsByClassName: (name) =>
-        name === "row"
-          ? [null, null, null, null, elements.buttonRow]
-          : [elements.buttons],
+      getElementsByClassName: () => [elements.buttons],
       querySelector: (selector) => {
         page.queries.push(selector);
         return elements[selector];
@@ -96,19 +93,19 @@ const runContentScript = async (
 
 const BUTTONS = "div[class='myu_btn-group col-lg-12']";
 
-// A MyU page whose schedule button row has three children, like the Academics
-// tab; `inserted` collects what the script adds after the buttons.
+// A MyU page with the schedule buttons; `inserted` collects what the script
+// adds after them.
 const schedulePage = () => {
   const inserted = [];
-  const buttonRow = {
-    children: [{}, {}, {}],
-    insertBefore: (element) => {
+  const elements = {};
+  elements.buttons = {
+    after: (element) => {
       inserted.push(element);
-      buttonRow.children.push(element);
+      elements["#gg_gcal_btn_group"] = element;
     },
   };
-  const buttons = { parentNode: buttonRow, nextSibling: null };
-  return { inserted, elements: { [BUTTONS]: buttons, buttonRow, buttons } };
+  elements[BUTTONS] = elements.buttons;
+  return { inserted, elements };
 };
 
 test("MyU: the setting is read once, however often the page changes", async () => {
