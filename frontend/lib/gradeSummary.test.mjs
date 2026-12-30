@@ -11,7 +11,11 @@ test("a distribution with an average is summarized by it", () => {
 
 test("a distribution without an average is summarized by its most common grade", () => {
   assert.deepEqual(
-    gradeSummary({ averageGPA: 0, mostStudents: "S", mostStudentsShare: "97%" }),
+    gradeSummary({
+      averageGPA: 0,
+      mostStudents: "S",
+      mostStudentsShare: "97%",
+    }),
     { grade: "S", label: "Most Common: S (97%)" }
   );
 });
