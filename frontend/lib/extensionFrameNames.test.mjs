@@ -190,16 +190,45 @@ test("names each frame in a course list after its class", async () => {
     course("PSY3011", " PSY 3011: Introduction to Learning and Behavior "),
   ];
 
-  await openPage({
+  const page = await openPage({
     ".course-list-results": element({
       ".panel": courses.map(({ panel }) => panel),
     }),
   });
+  page.wait();
 
   assert.deepEqual(names(...courses.map(({ body }) => body)), [
     "Grades for PSY 1001",
     "Grades for PSY 3011",
   ]);
+});
+
+test("a course list gets its frames once Schedule Builder has stopped loading and redrawing it", async () => {
+  const body = element();
+  const entry = element({
+    "a[name]": { getAttribute: () => "PSY1001" },
+    ".panel-heading": { innerText: " PSY 1001: Introduction to Psychology " },
+    ".panel-body": body,
+  });
+
+  const page = await openPage(
+    {
+      "#app-container": {},
+      ".course-list-results": element({
+        ".panel": [{ parentElement: entry }],
+      }),
+    },
+    "true"
+  );
+  page.wait();
+  assert.equal(body.frames.length, 0, "none while more classes may arrive");
+
+  page.dataset.ggLoading = "false";
+  page.change();
+  assert.equal(body.frames.length, 0, "none before the redraw has passed");
+
+  page.wait();
+  assert.equal(body.frames.length, 1);
 });
 
 test("names each frame on a built schedule after its class", async () => {

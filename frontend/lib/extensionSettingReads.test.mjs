@@ -248,7 +248,7 @@ test("Schedule Builder: turning the setting off removes the graphs at once", asy
   assert.deepEqual(removed, ["search result", "scheduled course"]);
 });
 
-test("Schedule Builder: graphs turned off stay off when the delayed second look runs", async () => {
+test("Schedule Builder: graphs turned off stay off when the wait for the course list ends", async () => {
   let graphsAdded = 0;
   const panelBody = {
     querySelector: () => undefined,
@@ -270,15 +270,10 @@ test("Schedule Builder: graphs turned off stay off when the delayed second look 
       },
     },
   });
-  assert.equal(graphsAdded, 1);
-
   page.changeSettings({ "sb:displayGraphsInline": false });
-  // the debounce window closes, then the second look scheduled at load runs
-  page.timers
-    .sort((a, b) => a.delay - b.delay)
-    .forEach(({ callback }) => callback());
+  page.timers.forEach(({ callback }) => callback());
 
-  assert.equal(graphsAdded, 1);
+  assert.equal(graphsAdded, 0);
 });
 
 test("a change made while the first read is pending is not overwritten by it", async () => {
