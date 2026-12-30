@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from db.Models import ClassDistribution, Distribution, Professor, Session
 from multiprocessing import Pool
 from sqlalchemy import select
+from aiohttp import encode_basic_auth
 from gql.transport.aiohttp import AIOHTTPTransport
 from gql import Client, gql
 
@@ -22,7 +23,7 @@ class AbstractRMP(ABC):
             "Referer": "https://www.ratemyprofessors.com/",
             "Sec-Fetch-Site": "same-origin",
             "Sec-Fetch-Mode": "cors",
-            "Authorization": "Basic dGVzdDp0ZXN0",  # test:test
+            "Authorization": encode_basic_auth("test", "test"),
         }
         self.transport = AIOHTTPTransport(url="https://www.ratemyprofessors.com/graphql", headers=RMPHeaders)
         self.gqlClient = Client(transport=self.transport, fetch_schema_from_transport=False)
