@@ -1,7 +1,7 @@
 /* global rrule */
 
 EVENT_WATERMARK =
-  "<p>This event was created using the GopherGrades extension! Download at <a href='https://umn.lol'>umn.lol</a>.</p>";
+  "<p>This event was created using the Gopher Grades extension! Download at <a href='https://umn.lol'>umn.lol</a>.</p>";
 
 // #############################################################
 // figure out the canonical/proper way to import these:

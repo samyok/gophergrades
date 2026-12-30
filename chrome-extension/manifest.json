@@ -95,7 +95,7 @@
   ],
   "options_page": "frontend/popup/popup.html",
   "action": {
-    "default_title": "GopherGrades - View Options",
+    "default_title": "Gopher Grades - View Options",
     "default_icon": {
       "32": "static/icons/icon-32.png",
       "72": "static/icons/icon-72.png",
