@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -1942,6 +1943,89 @@ class MatchCreditsToTheCurrentCatalogTest(unittest.TestCase):
         self.assertEqual([class_ for class_, (stored, catalog) in listed.items() if stored == catalog], [])
 
 
+class MatchTitlesAndDescriptionsToTheCurrentCatalogTest(unittest.TestCase):
+    MIGRATION = "b6e1f4a92c57_match_titles_and_descriptions_to_the_current_catalog.py"
+    OLD_TITLE = "Information Technology Governance and Assurance"
+
+    def setUp(self):
+        self.migration = load_migration(self.MIGRATION)
+        self.old_ger_description = f"Intro. {self.migration.CATALOG_DESCRIPTIONS[('GER', '3633')][0]} Outro."
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def new_class(campus, dept_abbr, course_num, class_desc, onestop_desc):
+            return ClassDistribution(
+                campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc=class_desc, onestop_desc=onestop_desc, total_students=0, total_grades={}
+            )
+
+        with Session(self.engine) as session:
+            session.add_all(
+                [DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr) for campus in ("UMNTC", "UMNDL") for dept_abbr in ("GER", "IDSC", "MSBA")]
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "IDSC", "4411", self.OLD_TITLE, f"{self.migration.CATALOG_DESCRIPTIONS[('IDSC', '4411')][0]}."),
+                    new_class("UMNTC", "GER", "3633", "The Holocaust: Memory, Narrative, History", self.old_ger_description),
+                    new_class("UMNTC", "MSBA", "6321", "Databases Today", "Imported since."),  # imported since with another title and description
+                    new_class("UMNTC", "IDSC", "4412", self.OLD_TITLE, self.old_ger_description),  # not listed
+                    new_class("UMNDL", "IDSC", "4411", self.OLD_TITLE, self.old_ger_description),  # listed on UMNTC only
+                    new_class("UMNTC", "GER", "3634", "No Description", None),
+                ]
+            )
+            session.commit()
+
+    def stored_texts(self):
+        with self.engine.connect() as connection:
+            return {
+                (campus, dept_abbr, course_num): (class_desc, onestop_desc)
+                for campus, dept_abbr, course_num, class_desc, onestop_desc in connection.exec_driver_sql(
+                    "SELECT campus, dept_abbr, course_num, class_desc, onestop_desc FROM classdistribution"
+                )
+            }
+
+    def test_listed_classes_holding_the_old_text_get_the_catalog_text(self):
+        before = self.stored_texts()
+        upgrade(self.engine, self.MIGRATION)
+        upgrade(self.engine, self.MIGRATION)
+
+        after = self.stored_texts()
+        self.assertEqual(
+            after.pop(("UMNTC", "IDSC", "4411")),
+            ("Accounting Information Systems & IT Governance", self.migration.CATALOG_DESCRIPTIONS[("IDSC", "4411")][1]),
+        )
+        self.assertEqual(
+            after.pop(("UMNTC", "GER", "3633")), ("The Holocaust: Memory, Narrative, History", self.migration.CATALOG_DESCRIPTIONS[("GER", "3633")][1])
+        )
+        self.assertEqual(after, {class_: texts for class_, texts in before.items() if class_ in after})
+
+        after = self.stored_texts()
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            self.migration.downgrade()
+        self.assertEqual(self.stored_texts(), after)
+
+    def test_every_listed_text_is_what_an_import_stores(self):
+        for class_, (stored, catalog) in self.migration.CATALOG_TITLES.items():
+            with self.subTest(class_=class_):
+                self.assertNotEqual(stored, catalog)
+                self.assertEqual(ClassDistribution(class_desc=catalog).class_desc, catalog)
+        for class_, (stored_phrase, catalog) in self.migration.CATALOG_DESCRIPTIONS.items():
+            with self.subTest(class_=class_):
+                self.assertNotIn(stored_phrase.lower(), catalog.lower())  # SQLite's LIKE matches whatever the case
+                self.assertEqual(ClassDistribution(onestop_desc=catalog).onestop_desc, catalog)
+
+    def test_every_question_mark_in_a_listed_description_ends_a_question(self):
+        descriptions = {class_: catalog for class_, (_, catalog) in self.migration.CATALOG_DESCRIPTIONS.items()}
+
+        # Schedule Builder serves the same 18 question marks for these four classes, and none for the other 24.
+        self.assertEqual(
+            {class_: catalog.count("?") for class_, catalog in descriptions.items() if "?" in catalog},
+            {("ANTH", "3043"): 10, ("ANTH", "4019"): 6, ("GER", "3104W"): 1, ("GER", "3655"): 1},
+        )
+        for class_, catalog in descriptions.items():
+            with self.subTest(class_=class_):
+                self.assertEqual(re.findall(r".{0,20}(?:(?<!\w)\?|\?(?![\s\u201d]|\Z)).{0,20}", catalog), [])
+
+
 class ShippedDatabaseTest(unittest.TestCase):
     def test_every_class_listed_with_catalog_credits_has_them(self):
         listed = load_migration(MatchCreditsToTheCurrentCatalogTest.MIGRATION).CATALOG_CREDITS
@@ -1954,6 +2038,24 @@ class ShippedDatabaseTest(unittest.TestCase):
             }
 
         self.assertEqual({class_: stored.get(class_) for class_ in listed}, {class_: catalog for class_, (_, catalog) in listed.items()})
+
+    def test_every_class_listed_with_a_catalog_title_or_description_has_it(self):
+        migration = load_migration(MatchTitlesAndDescriptionsToTheCurrentCatalogTest.MIGRATION)
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {
+                (dept_abbr, course_num): (class_desc, onestop_desc)
+                for dept_abbr, course_num, class_desc, onestop_desc in connection.execute(
+                    "SELECT dept_abbr, course_num, class_desc, onestop_desc FROM classdistribution WHERE campus = 'UMNTC'"
+                )
+            }
+
+        self.assertEqual(
+            {class_: stored[class_][0] for class_ in migration.CATALOG_TITLES}, {class_: catalog for class_, (_, catalog) in migration.CATALOG_TITLES.items()}
+        )
+        self.assertEqual(
+            {class_: stored[class_][1] for class_ in migration.CATALOG_DESCRIPTIONS},
+            {class_: catalog for class_, (_, catalog) in migration.CATALOG_DESCRIPTIONS.items()},
+        )
 
     def test_every_class_listed_with_a_tag_of_an_earlier_catalog_term_has_it(self):
         listed = load_migration(RestoreTagsFromEarlierCatalogTermsTest.MIGRATION).TAGGED_CLASSES

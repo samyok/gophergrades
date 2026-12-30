@@ -181,6 +181,10 @@ class ClassPunctuationTest(unittest.TestCase):
 
     def test_listed_words_get_their_lost_letter_or_dash_back(self):
         descriptions = {
+            "based on physicians? working experience": "based on physicians\u2019 working experience",
+            "the Internet meme ?#MeToo.? The power": "the Internet meme \u201c#MeToo.\u201d The power",
+            "systemic disparities?including social determinants": "systemic disparities\u2014including social determinants",
+            "2nd-?and 3rd-generation Holocaust literature": "2nd- and 3rd-generation Holocaust literature",
             "le troisi?me semestre de fran?ais": "le troisi\u00e8me semestre de fran\u00e7ais",
             "crisis of faith (S?ren Kierkegaard)": "crisis of faith (S\u00f8ren Kierkegaard)",
             "the Qur?an\u2019s revelation and Qur?anic interpretation": "the Qur\u2019an\u2019s revelation and Qur\u2019anic interpretation",
