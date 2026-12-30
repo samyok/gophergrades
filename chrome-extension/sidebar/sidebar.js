@@ -193,8 +193,12 @@ const loadSectionFrames = debounce(
         .filter(Boolean);
       if (!profs?.length) return;
 
+      // `static` is the name a site from before `instructors` shows; it sends
+      // a request with a key it does not read on to the one without
+      const instructors =
+        profs.length > 1 ? `&instructors=${profs.join(",")}` : "";
       appendFrame(
-        `${BASE_URL}/class/${courseId}?static=${profs.join(",")}`,
+        `${BASE_URL}/class/${courseId}?static=${profs.at(-1)}${instructors}`,
         frameTitle(courseId, profs.join(" or ")),
         panel.querySelector(".table-responsive")
       );

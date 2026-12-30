@@ -187,3 +187,13 @@ test("routes not handled here pass through", () => {
   assert.equal(check("GET", "/?q=csci&x=1"), null);
   assert.equal(check("GET", "/class"), null);
 });
+
+test("a co-taught section's frame keeps its list of instructors", () => {
+  assert.equal(
+    check(
+      "GET",
+      "/class/BIOL1003?static=Hammarlund&instructors=Prescott,Hammarlund"
+    ),
+    null
+  );
+});

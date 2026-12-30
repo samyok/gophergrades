@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hasUnknownAmongNamed, staticEmbedData } from "./staticEmbed.mjs";
+import {
+  hasUnknownAmongNamed,
+  staticEmbedData,
+  staticFilterOf,
+} from "./staticEmbed.mjs";
 
 const INFO = {
   id: 7,
@@ -92,4 +96,17 @@ test("an embed looks for the first ten names of its filter only", () => {
 
   assert.equal(embed(`${strangers(9)},Smith`), 1);
   assert.equal(embed(`${strangers(10)},Smith`), 0);
+});
+
+test("a frame's filter is its list of instructors, else the one name older sites read", () => {
+  assert.equal(
+    staticFilterOf({
+      static: "Hammarlund",
+      instructors: "Prescott,Hammarlund",
+    }),
+    "Prescott,Hammarlund"
+  );
+  assert.equal(staticFilterOf({ static: "Luo" }), "Luo");
+  assert.equal(staticFilterOf({ static: ["all", "Luo"] }), "all");
+  assert.equal(staticFilterOf({}), undefined);
 });
