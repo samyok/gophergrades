@@ -301,18 +301,51 @@ LOST_WORDS = {
     "vis-?-vis": "vis-\u00e0-vis",
     "years ago (? 500 million": "years ago (\u00b1 500 million",
     "your car mechanic?\n-Why": "your car mechanic\u2026\n-Why",
-    # "?" for a no-break space, an ideographic space or a paragraph separator
-    "(cohort program).?5051-5052": "(cohort program).\u00a05051-5052",
-    "(cohort program).?5053-5054": "(cohort program).\u00a05053-5054",
-    "(cohort program).?5055-5056": "(cohort program).\u00a05055-5056",
-    "BA 3000.?)": "BA 3000.\u00a0)",
+    # "?" for a no-break space, which is stored as a plain space or not at all, as INVISIBLE_CHARACTERS would leave it
+    "(cohort program).?5051-5052": "(cohort program). 5051-5052",
+    "(cohort program).?5053-5054": "(cohort program). 5053-5054",
+    "(cohort program).?5055-5056": "(cohort program). 5055-5056",
+    "BA 3000.?)": "BA 3000.)",
+    "historical research.??": "historical research.",
+    "planning course not regularly offered. ?Topics": "planning course not regularly offered. Topics",  # JOUR 4890; JOUR 4790 has "?" at the source
+    "preparing for NAVLE.?": "preparing for NAVLE.",
+    "specified in Class Schedule. ?Students": "specified in Class Schedule. Students",
+    # "?" for an ideographic space or a paragraph separator
     "explain things!?Technical": "explain things!\u2029Technical",
-    "historical research.??": "historical research.\u00a0\u00a0",
     "JPN1011).?": "JPN1011).\u3000",
-    "preparing for NAVLE.?": "preparing for NAVLE.\u00a0",
     "various means.? Students": "various means.\u2029 Students",
     "various means.?Students": "various means.\u2029Students",
 }
+# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, or a space before a comma or a full stop.
+# A repeated word can be meant ("engage in in-depth learning", "What makes these states states?"), so a phrase that is not listed is left alone.
+CATALOG_SLIPS = {
+    # a repeated word
+    "6 credits of of COMM 3190H": "6 credits of COMM 3190H",  # COMM 3999W
+    "a class to to the Mesoamerican Reef": "a class to the Mesoamerican Reef",  # FW 1901
+    "analytical, and and concern-based": "analytical, and concern-based",  # HSEX 6014, HSEX 6311
+    "and the the distribution": "and the distribution",  # GEOG 3401
+    "exposure to and an an opportunity": "exposure to and an opportunity",  # YOST 4316
+    "highlight the the Immigration Act": "highlight the Immigration Act",  # LAW 6719
+    "[C- or S] in in 3011": "[C- or S] in 3011",  # HEBR 3012
+    "Integrates Integrates EB data": "Integrates EB data",  # NURS 5200
+    "It show show these nonlinear models": "It shows how these nonlinear models",  # APEC 8213
+    "Knowledge and and skills": "Knowledge and skills",  # HSM 4561
+    "learn the the pathophysiology": "learn the pathophysiology",  # PHAR 6754
+    "professional practice practice, and": "professional practice, and",  # MORT 3384
+    "publicly insured insured populations": "publicly insured populations",  # MILI 6963
+    "Readings may include include comics": "Readings may include comics",  # ENGL 1918
+    "understanding of of the equity": "understanding of the equity",  # PUBH 8801
+    "what it says about about human": "what it says about human",  # GCC 1907, GCC 3025
+    # a space before a comma or a full stop
+    "EngW 1101 , 1101W": "EngW 1101, 1101W",  # ENGW 3102W, ENGW 3104W, ENGW 3106W
+    "Math 2374 , Chem 1062": "Math 2374, Chem 1062",  # CHEM 2920
+    "MATH 2263 or equivalent , MATH 2373": "MATH 2263 or equivalent, MATH 2373",  # CEGE 4219
+    "MATH 2373 or equivalent , 3521": "MATH 2373 or equivalent, 3521",  # IE 3522
+    "PHYS 1302W , CHEM 2301": "PHYS 1302W, CHEM 2301",  # BBE 4301
+    "regarding placement .": "regarding placement.",  # MUS 1152
+    "the drug court movement , and": "the drug court movement, and",  # SOC 3243W
+}
+
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
 
 QUESTION_WORD = r"(?:How|What|Why|Who|Whose|When|Where|Which|Is|Are|Do|Does|Did|Can|Should|Will)\b"
@@ -342,18 +375,38 @@ LOST_PUNCTUATION = (
 )
 
 
+# Characters that show as a stray gap: a soft hyphen is dropped, and spaces around a no-break space become one plain space, or none before a closing bracket or the end of a line.
+INVISIBLE_CHARACTERS = (
+    (re.compile("\u00ad"), ""),
+    (re.compile(r"[ \u00a0]*\u00a0[ \u00a0]*(?=[)\]\n]|\Z)"), ""),
+    (re.compile(r"[ \u00a0]*\u00a0[ \u00a0]*"), " "),
+)
+
+
+def repair_invisible_characters(text: str) -> str:
+    for invisible, repaired in INVISIBLE_CHARACTERS:
+        text = invisible.sub(repaired, text)
+    return text
+
+
 def repair_lost_words(text: str) -> str:
     return LOST_WORD.sub(lambda word: LOST_WORDS[word[0]], text)
 
 
 def repair_punctuation(text: str) -> str:
-    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters and "?" placeholders."""
+    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters and "?" placeholders, and drops invisible characters."""
     for broken, repaired in LOST_CHARACTERS.items():
         text = text.replace(broken, repaired)
     text = repair_lost_words(text)
     for lost, repaired in LOST_PUNCTUATION:
         text = lost.sub(repaired, text)
-    return html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252)
+    return repair_invisible_characters(html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252))
+
+
+def repair_catalog_slips(text: str) -> str:
+    for slip, repaired in CATALOG_SLIPS.items():
+        text = text.replace(slip, repaired)
+    return text
 
 libedAssociationTable = Table(
     "libedAssociationTable",
@@ -454,7 +507,7 @@ class ClassDistribution(Base):
 
     @validates("onestop_desc")
     def repair_onestop_desc(self, key: str, onestop_desc: str | None) -> str | None:
-        return onestop_desc and repair_punctuation(onestop_desc)
+        return onestop_desc and repair_catalog_slips(repair_punctuation(onestop_desc))
 
     def __str__(self) -> str:
         return f"{self.dept_abbr} {self.course_num}: {self.total_grades}"
@@ -486,7 +539,5 @@ class DepartmentDistribution(Base):
 
 # An import waits up to ten minutes for another to finish storing a term, which takes about half a minute.
 engine = create_engine("sqlite:///../ProcessedData.db",echo=False,future=True,connect_args={"timeout": 600})
-if __name__ == "__main__":
-    Base.metadata.drop_all(engine)
 Base.metadata.create_all(engine)
 Session = sessionmaker(bind=engine, autoflush=False)

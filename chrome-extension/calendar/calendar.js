@@ -1,7 +1,9 @@
+// the icon URL is set here, not in calendar.css: a content-script stylesheet
+// resolves relative URLs against the MyU page, not the extension
 const buttonTemplate = `
 <div id="gg_gcal_btn_group">
   <button id="gg_gcal_button">
-    <div id="gg_icon"></div>
+    <img id="gg_icon" src="${chrome.runtime.getURL("static/icons/icon-128.png")}" alt="" />
     Add Classes to Google Calendar
   </button>
 </div>

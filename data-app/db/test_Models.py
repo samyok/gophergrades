@@ -1,6 +1,11 @@
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution
@@ -252,13 +257,36 @@ class ClassPunctuationTest(unittest.TestCase):
             "the latest Cisco? Certified Network Associate (CCNA?) exam": "the latest Cisco\u00ae Certified Network Associate (CCNA\u00ae) exam",
             "dictatorship vis-?-vis Japanese": "dictatorship vis-\u00e0-vis Japanese",
             "UV-VIS, ESR, M[?]ssbauer and magnetism": "UV-VIS, ESR, M[\u00f6]ssbauer and magnetism",
-            "credit was received for BA 3000.?)\n\nprereq: Carlson": "credit was received for BA 3000.\u00a0)\n\nprereq: Carlson",
+            "credit was received for BA 3000.?)\n\nprereq: Carlson": "credit was received for BA 3000.)\n\nprereq: Carlson",
             "They explain things!?Technical communicators": "They explain things!\u2029Technical communicators",
-            "historical research.??\n\nprereq: Grad": "historical research.\u00a0\u00a0\n\nprereq: Grad",
+            "historical research.??\n\nprereq: Grad": "historical research.\n\nprereq: Grad",
+            "certificate student (cohort program).?5051-5052 must be taken": "certificate student (cohort program). 5051-5052 must be taken",
+            "planning course not regularly offered. ?Topics and prerequisites specified in Class Schedule. ?Students must": (
+                "planning course not regularly offered. Topics and prerequisites specified in Class Schedule. Students must"
+            ),
         }
         for served, expected in descriptions.items():
             with self.subTest(served=served):
                 self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_no_break_spaces_and_soft_hyphens_leave_no_gap(self):
+        descriptions = {
+            "credit was received for BA 3000.\u00a0)\n\nprereq: Carlson": "credit was received for BA 3000.)\n\nprereq: Carlson",
+            "certificate student (cohort program).\u00a05051-5052 must be taken": "certificate student (cohort program). 5051-5052 must be taken",
+            "course not regularly offered. \u00a0Topics and prerequisites": "course not regularly offered. Topics and prerequisites",
+            "historical research.\u00a0\u00a0\n\n\nprereq: Grad": "historical research.\n\n\nprereq: Grad",
+            "and preparing for NAVLE.\u00a0": "and preparing for NAVLE.",
+            "a lattice-\u00adbased algorithm to discover the ideal-\u00adgas law": "a lattice-based algorithm to discover the ideal-gas law",
+            "taught in English&nbsp;[and Spanish&nbsp;]": "taught in English [and Spanish]",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_the_topics_sentence_schedule_builder_serves_without_its_character_is_kept(self):
+        # JOUR 4790, which Schedule Builder serves with a replacement character where JOUR 4890 had a no-break space.
+        served = "Strategic Communication professional skills courses are not regularly offered. ?Topics and prerequisites are specified in the class schedule."
+        self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, served)
 
     def test_the_yoga_sentence_schedule_builder_serves_with_a_question_mark_is_kept(self):
         # CSPH 5322, which differs from CSPH 4311 only in the two spaces after "qualified".
@@ -286,6 +314,28 @@ class ClassPunctuationTest(unittest.TestCase):
         self.assertEqual(ClassDistribution(onestop_desc=description).onestop_desc, description)
         self.assertIsNone(ClassDistribution(onestop_desc=None).onestop_desc)
 
+    def test_listed_catalog_slips_are_repaired(self):
+        descriptions = {
+            "Students will also learn the the pathophysiology of metabolic syndrome": "Students will also learn the pathophysiology of metabolic syndrome",
+            "It show show these nonlinear models can be used": "It shows how these nonlinear models can be used",
+            "from the drug war to the drug court movement , and from": "from the drug war to the drug court movement, and from",
+            "for information regarding placement .\n\nprereq: MUS 1151": "for information regarding placement.\n\nprereq: MUS 1151",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_repeated_words_and_spaces_that_are_not_listed_are_kept(self):
+        descriptions = [
+            "This course provides an opportunity to engage in in-depth learning",
+            "What makes these states states?  What are the social needs of development?",
+            "Prereq: Food Science Grad Student\nStudent may select grading basis",
+            "the the syllabus , see below .",
+        ]
+        for description in descriptions:
+            with self.subTest(description=description):
+                self.assertEqual(ClassDistribution(onestop_desc=description).onestop_desc, description)
+
 
 class DepartmentCampusTest(unittest.TestCase):
     def test_fresh_database_accepts_a_department_code_on_two_campuses(self):
@@ -297,6 +347,36 @@ class DepartmentCampusTest(unittest.TestCase):
             session.commit()
             campuses = [dept.campus for dept in session.query(DepartmentDistribution).order_by(DepartmentDistribution.campus)]
         self.assertEqual(campuses, ["UMNDL", "UMNTC"])
+
+
+class StoredDataTest(unittest.TestCase):
+    def test_running_or_importing_the_module_keeps_the_stored_rows(self):
+        data_app = Path(__file__).resolve().parents[1]
+        for arguments in (["-m", "db.Models"], ["-c", "import db.Models"]):
+            with self.subTest(arguments=arguments), tempfile.TemporaryDirectory() as root:
+                # The module opens ../ProcessedData.db, so it runs from a folder beside a database of its own.
+                engine = create_engine(f"sqlite:///{root}/ProcessedData.db")
+                Base.metadata.create_all(engine)
+                with Session(engine) as session:
+                    session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="ACCT", dept_name="Accounting"))
+                    session.add(ClassDistribution(campus="UMNTC", dept_abbr="ACCT", course_num="2050", class_desc="Financial Accounting", total_students=0, total_grades={}))
+                    session.commit()
+                engine.dispose()
+
+                working_directory = Path(root, "data-app")
+                working_directory.mkdir()
+                subprocess.run(
+                    [sys.executable, *arguments],
+                    cwd=working_directory,
+                    env={**os.environ, "PYTHONPATH": str(data_app)},
+                    check=True,
+                )
+
+                engine = create_engine(f"sqlite:///{root}/ProcessedData.db")
+                with Session(engine) as session:
+                    stored = [session.scalar(select(func.count()).select_from(model)) for model in (DepartmentDistribution, ClassDistribution)]
+                engine.dispose()
+                self.assertEqual(stored, [1, 1])
 
 
 if __name__ == "__main__":

@@ -8,12 +8,7 @@
 }
 
 #gg_icon {
-  border: none;
   border-radius: 20px;
-
-  background-image: url('https://umn.lol/images/icon-sm.png');
-  background-size: contain;
-  background-repeat: no-repeat;
 
   width: 20px;
   height: 20px;

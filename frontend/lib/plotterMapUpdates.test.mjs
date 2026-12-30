@@ -153,6 +153,7 @@ const element = (parent, ...selectors) => {
     style: {},
     children: [],
     classList: { toggle: () => {} },
+    isConnected: true,
     getContext: () => ({}),
     setAttribute: () => {},
     insertBefore: () => {},

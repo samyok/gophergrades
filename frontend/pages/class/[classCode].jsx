@@ -43,10 +43,6 @@ const DepartmentButton = ({ deptAbbr }) => (
     style={{
       fontWeight: "900",
     }}
-    _after={{
-      content: '" "',
-      display: "inline",
-    }}
   >
     {deptAbbr}
   </ChakraLink>
@@ -97,7 +93,7 @@ export default function Class({ classData, staticFilter }) {
   );
 
   const pageLayoutProps = {
-    title: `${classDesc} (${className}) | GopherGrades`,
+    title: `${classDesc} (${className}) | Gopher Grades`,
     description: classDescription(classData),
     url: classUrl(classData),
     imageURL: shareImageUrl(`/api/image/class/${deptAbbr}${classNumber}`),
@@ -166,8 +162,7 @@ export default function Class({ classData, staticFilter }) {
           }}
         >
           <Heading as={"h1"} mt={4}>
-            <DepartmentButton deptAbbr={deptAbbr} />
-            {classNumber}: {classDesc}
+            <DepartmentButton deptAbbr={deptAbbr} /> {classNumber}: {classDesc}
           </Heading>
           <Flex mt={1} gap={2} wrap={"wrap"}>
             {creditMin !== null && (

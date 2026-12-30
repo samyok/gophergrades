@@ -51,6 +51,10 @@ export const joinWrappedLines = (text) => {
   }, "");
 };
 
+// Two or more blank lines in a row, which the catalog leaves between some
+// paragraphs.
+const BLANK_LINES = /\n(?:[^\S\n]*\n){2,}/g;
+
 const withoutPlaceholder = (text) => {
   const lineEnd = text.indexOf("\n");
   const firstLine = lineEnd === -1 ? text : text.slice(0, lineEnd);
@@ -58,9 +62,11 @@ const withoutPlaceholder = (text) => {
   return lineEnd === -1 ? "" : text.slice(lineEnd).trim();
 };
 
-// The catalog description to show: no leading placeholder, and hand-wrapped
-// sentences on one line.
+// The catalog description to show: no leading placeholder, one blank line
+// between paragraphs, and hand-wrapped sentences on one line.
 export const catalogDescription = (onestopDesc) => {
   const text = (onestopDesc ?? "").trim().replace(LEADING_PLACEHOLDER, "");
-  return joinWrappedLines(withoutPlaceholder(text));
+  return joinWrappedLines(
+    withoutPlaceholder(text).replace(BLANK_LINES, "\n\n")
+  );
 };

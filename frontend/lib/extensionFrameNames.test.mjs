@@ -11,7 +11,8 @@ const settled = () =>
   });
 
 // A page element the script adds grade frames to: `frames` lists the frames
-// placed in it, and `parts` are the elements its selectors find.
+// placed in it, and `parts` are the elements its selectors find. As on the
+// page, it reports a frame it already holds.
 const element = (parts = {}) => {
   const frames = [];
   const place = (container) => frames.push(container.frame);
@@ -19,20 +20,40 @@ const element = (parts = {}) => {
     frames,
     append: place,
     prepend: place,
-    querySelector: (selector) => parts[selector],
+    querySelector: (selector) =>
+      selector === ".gopher-grades-container" ? frames[0] : parts[selector],
     querySelectorAll: (selector) => parts[selector] ?? [],
     ...parts,
   };
 };
 
 // Runs the Schedule Builder content script on a stub page whose selectors
-// find `elements`, with the option to show the graphs on.
-const openPage = async (elements) => {
+// find `elements`, with the option to show the graphs on. Schedule Builder is
+// still waiting for data when `loading` is "true". Returns the page: `change`
+// tells the script the page changed, and `wait` lets the waits it started end.
+const openPage = async (elements, loading = "false") => {
+  const dataset = { ggCampus: "UMNTC", ggLoading: loading };
+  const observers = new Set();
+  const timers = new Map();
+  let lastTimer = 0;
+  const page = {
+    dataset,
+    change: () => observers.forEach((callback) => callback([])),
+    wait: () => {
+      const due = [...timers.values()];
+      timers.clear();
+      due.forEach((callback) => callback());
+    },
+  };
   vm.runInNewContext(sidebarScript, {
     window: { addEventListener: () => {} },
     console: { log: () => {} },
-    setTimeout: () => {},
-    clearTimeout: () => {},
+    setTimeout: (callback) => {
+      lastTimer += 1;
+      timers.set(lastTimer, callback);
+      return lastTimer;
+    },
+    clearTimeout: (timer) => timers.delete(timer),
     chrome: {
       runtime: { getURL: (path) => path },
       storage: {
@@ -43,7 +64,7 @@ const openPage = async (elements) => {
       },
     },
     document: {
-      documentElement: { dataset: { ggCampus: "UMNTC" } },
+      documentElement: { dataset },
       // what `template.innerHTML = html` gives the script: the container of
       // one grade frame, or the card of a class on a built schedule
       createElement: () => ({
@@ -61,11 +82,12 @@ const openPage = async (elements) => {
       querySelector: (selector) => elements[selector],
       querySelectorAll: (selector) => elements[selector] ?? [],
     },
-    MutationObserver: function MutationObserver() {
-      this.observe = () => {};
+    MutationObserver: function MutationObserver(callback) {
+      this.observe = () => observers.add(callback);
     },
   });
   await settled();
+  return page;
 };
 
 const names = (...places) =>
@@ -95,10 +117,11 @@ test("names the frames on a class's page after the class and the last name each 
     section("Kayleigh Fenton\nNatalie Cunningham\n"),
   ];
 
-  await openPage({
+  const page = await openPage({
     "#crse-info": courseInfo,
     ".panel-body": sections.map(({ panel }) => panel),
   });
+  page.wait();
 
   assert.deepEqual(names(courseInfo, ...sections.map(({ table }) => table)), [
     "Grades for PSY 1001",
@@ -117,10 +140,11 @@ test("shows a section with no instructor the extension's own notice, not a page 
     section("None listed.\n", { ".text-muted": {} }),
   ];
 
-  await openPage({
+  const page = await openPage({
     "#crse-info": courseInfo,
     ".panel-body": sections.map(({ panel }) => panel),
   });
+  page.wait();
 
   const frames = [courseInfo, ...sections.map(({ table }) => table)].flatMap(
     (place) => place.frames
@@ -142,6 +166,30 @@ test("shows a section with no instructor the extension's own notice, not a page 
       },
     ]
   );
+});
+
+test("sections on a class's page get their frames once Schedule Builder has stopped loading and redrawing them", async () => {
+  const courseInfo = element({
+    h2: { innerText: "PSY 1001: Introduction to Psychology" },
+  });
+  const { panel, table } = section("Liza Meredith\n");
+  const framed = () => [courseInfo.frames.length, table.frames.length];
+
+  const page = await openPage(
+    { "#app-container": {}, "#crse-info": courseInfo, ".panel-body": [panel] },
+    "true"
+  );
+  assert.deepEqual(framed(), [1, 0], "none as soon as the page is drawn");
+
+  page.wait();
+  assert.deepEqual(framed(), [1, 0], "none while more sections may arrive");
+
+  page.dataset.ggLoading = "false";
+  page.change();
+  assert.deepEqual(framed(), [1, 0], "none before the redraw has passed");
+
+  page.wait();
+  assert.deepEqual(framed(), [1, 1]);
 });
 
 test("names each frame in a course list after its class", async () => {

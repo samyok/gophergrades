@@ -3,16 +3,19 @@ import sqlite3
 import unittest
 from pathlib import Path
 
+import pandas as pd
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words, repair_punctuation
+from db.Models import CATALOG_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
+from src.srt.srt import SCORES, SRT
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
 SHIPPED_DATABASE = Path(__file__).parent.parent.parent / "ProcessedData.db"
+SRT_DATA = Path(__file__).parent.parent / "SRT_DATA" / "main.csv"
 
 
 def load_migration(filename):
@@ -369,6 +372,97 @@ class RepairRemainingLostCharactersTest(unittest.TestCase):
                 ("BA", "2021"): ("Internship", "credit was received for BA 3000.\u00a0)\n\nprereq: Carlson"),
                 ("WRIT", "1001"): ("Technical Communication", "They explain things!\u2029Technical communicators use various means.\u2029 Students will"),
                 ("CSPH", "4311"): ("Yoga I", f"This course is the first {yoga.replace('?', chr(0x2019))} to register"),
+            },
+        )
+
+
+class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
+    def test_listed_slips_are_repaired_and_meant_repetitions_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("GEOG", "3401"): ("Weather and Climate", "fronts, cyclonic storms, and the the distribution and classification of climates."),
+            ("APEC", "8213"): ("Econometric Analysis II", "non-random data samples.  It show show these nonlinear models can be used"),
+            ("GCC", "3025"): ("Seeking the Good Life", "both what it says about about human and natural systems"),
+            ("MUS", "1152"): ("Piano: Class Lessons II", "for information regarding placement .\n\nprereq: MUS 1151 "),
+            ("ENGW", "3102W"): ("Fiction Writing", "prereq: [EngW 1101 , 1101W, 1102]"),
+            ("EPSY", "5681"): ("Education of Multilingual Learners", "an opportunity to engage in in-depth learning"),
+            ("HIST", "2515"): ("Precolonial Africa", "What makes these states states?  What are the social needs"),
+            ("FSCN", "5131"): ("Food Quality", "Prereq: Food Science Grad Student\nStudent may select grading basis"),
+            ("PHIL", "1001"): ("Logic", "the the syllabus , see below ."),
+            ("PHIL", "1002"): ("Ethics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **classes,
+                ("GEOG", "3401"): ("Weather and Climate", "fronts, cyclonic storms, and the distribution and classification of climates."),
+                ("APEC", "8213"): ("Econometric Analysis II", "non-random data samples.  It shows how these nonlinear models can be used"),
+                ("GCC", "3025"): ("Seeking the Good Life", "both what it says about human and natural systems"),
+                ("MUS", "1152"): ("Piano: Class Lessons II", "for information regarding placement.\n\nprereq: MUS 1151 "),
+                ("ENGW", "3102W"): ("Fiction Writing", "prereq: [EngW 1101, 1101W, 1102]"),
+            },
+        )
+
+    def test_the_migration_and_the_importer_repair_the_same_slips(self):
+        migration = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py")
+        self.assertEqual(migration.CATALOG_SLIPS, CATALOG_SLIPS)
+
+
+class RemoveInvisibleCharactersFromDescriptionsTest(unittest.TestCase):
+    def test_no_break_spaces_and_soft_hyphens_are_removed_and_other_descriptions_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("BA", "2021"): "credit was received for BA 3000.\u00a0)\n\nprereq: Carlson",
+            ("PA", "5051"): "certificate student (cohort program).\u00a05051-5052 must be taken",
+            ("JOUR", "4890"): "course not regularly offered. \u00a0Topics and prerequisites specified in Class Schedule. \u00a0Students must",
+            ("JOUR", "8503"): "historical research.\u00a0\u00a0\n\n\nprereq: Grad",
+            ("CVM", "6739"): "and preparing for NAVLE.\u00a0",
+            ("CHEM", "1906"): "a lattice-\u00adbased algorithm to discover the ideal-\u00adgas law",
+            ("JPN", "1012"): "learned in JPN1011).\u3000\n\nprereq: JPN1011",
+            ("WRIT", "1001"): "They explain things!\u2029Technical communicators",
+            ("TH", "3711"): "the following:\n\n\u2022\tDefining the role  \n\u2022\tStaging",
+            ("STAT", "3011"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, "a7d3c5e92f14_remove_invisible_characters_from_descriptions.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **descriptions,
+                ("BA", "2021"): "credit was received for BA 3000.)\n\nprereq: Carlson",
+                ("PA", "5051"): "certificate student (cohort program). 5051-5052 must be taken",
+                ("JOUR", "4890"): "course not regularly offered. Topics and prerequisites specified in Class Schedule. Students must",
+                ("JOUR", "8503"): "historical research.\n\n\nprereq: Grad",
+                ("CVM", "6739"): "and preparing for NAVLE.",
+                ("CHEM", "1906"): "a lattice-based algorithm to discover the ideal-gas law",
             },
         )
 
@@ -1139,6 +1233,12 @@ class ShippedDatabaseTest(unittest.TestCase):
         self.assertEqual([name for name in professor_name_corrections if name in stored], [])
         self.assertEqual([name for name in professor_name_corrections.values() if name not in stored], [])
 
+    def test_no_class_stores_a_rating_of_zero(self):
+        scores = " OR ".join(f"json_extract(srt_vals, '$.{score}') = 0" for score in SCORES)
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            zero_rated = connection.execute(f"SELECT campus, dept_abbr, course_num FROM classdistribution WHERE {scores}").fetchall()
+        self.assertEqual(zero_rated, [])
+
     def test_every_class_has_a_department_the_import_knows(self):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
             of_classes = set(connection.execute("SELECT DISTINCT campus, dept_abbr FROM classdistribution"))
@@ -1158,6 +1258,12 @@ class ShippedDatabaseTest(unittest.TestCase):
             descriptions = [text for (text,) in connection.execute("SELECT onestop_desc FROM classdistribution WHERE onestop_desc IS NOT NULL")]
 
         self.assertEqual([text for text in descriptions if repair_punctuation(text) != text], [])
+
+    def test_no_description_is_stored_with_a_slip_the_importer_repairs(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            descriptions = [text for (text,) in connection.execute("SELECT onestop_desc FROM classdistribution WHERE onestop_desc IS NOT NULL")]
+
+        self.assertEqual([text for text in descriptions if repair_catalog_slips(text) != text], [])
 
 
 class UseFullDepartmentNamesTest(unittest.TestCase):
@@ -1336,6 +1442,75 @@ class AddRatingsFiledUnderRetiredSubjectCodesTest(unittest.TestCase):
         }
         self.assertEqual(set(self.migration.SRT_VALS), listed)
         self.assertLessEqual(set(self.migration.PREVIOUS_SRT_VALS), listed)
+
+
+class TreatZeroEffortRatingsAsMissingTest(unittest.TestCase):
+    MIGRATION = "d2b7f4a9c613_treat_zero_effort_ratings_as_missing.py"
+    IMPORTED_SINCE = {"EFFORT": 0.0, "RECC": 5.5, "RESP": 4000.0}
+
+    def setUp(self):
+        self.migration = load_migration(self.MIGRATION)
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def new_class(campus, dept_abbr, course_num, srt_vals):
+            return ClassDistribution(campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="", total_students=0, total_grades={}, srt_vals=srt_vals)
+
+        counted = self.migration.PREVIOUS_SRT_VALS
+        with Session(self.engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr)
+                for campus, dept_abbr in (("UMNTC", "NURS"), ("UMNTC", "PUBH"), ("UMNDL", "PUBH"))
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "NURS", "8361", counted[("NURS", "8361")]),
+                    new_class("UMNTC", "PUBH", "1003", counted[("PUBH", "1003")]),
+                    new_class("UMNDL", "PUBH", "1003", counted[("PUBH", "1003")]),
+                    new_class("UMNTC", "PUBH", "1004", self.IMPORTED_SINCE),
+                    new_class("UMNTC", "PUBH", "3001", {"EFFORT": 0.0, "RECC": 5.5, "RESP": 12.0}),
+                ]
+            )
+            session.commit()
+
+    def srt_vals(self):
+        with Session(self.engine) as session:
+            return {(c.campus, c.dept_abbr, c.course_num): c.srt_vals for c in session.query(ClassDistribution)}
+
+    def test_listed_classes_lose_the_zero_and_keep_their_other_ratings(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        srt_vals = self.srt_vals()
+        self.assertEqual(srt_vals[("UMNTC", "NURS", "8361")], {**before[("UMNTC", "NURS", "8361")], "EFFORT": 5.2828125})
+        self.assertEqual(srt_vals[("UMNTC", "PUBH", "1003")], {**before[("UMNTC", "PUBH", "1003")], "EFFORT": None})
+
+    def test_other_classes_and_ratings_imported_since_are_kept(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        srt_vals = self.srt_vals()
+        for unlisted in (("UMNDL", "PUBH", "1003"), ("UMNTC", "PUBH", "1004"), ("UMNTC", "PUBH", "3001")):
+            self.assertEqual(srt_vals[unlisted], before[unlisted])
+
+    def test_downgrade_restores_what_the_classes_held(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            self.migration.downgrade()
+
+        self.assertEqual(self.srt_vals(), before)
+
+    def test_migration_stores_what_the_import_stores(self):
+        self.addCleanup(setattr, SRT, "dataframe", None)
+        SRT.initialize(SRT_DATA)
+
+        imported = {
+            (dept_abbr, course_num): {score: None if pd.isna(value) else value for score, value in SRT.dataframe.loc[f"{dept_abbr} {course_num}"].items()}
+            for dept_abbr, course_num in self.migration.SRT_VALS
+        }
+        self.assertEqual(self.migration.SRT_VALS, imported)
 
 
 class RestoreRmpValuesOfExactlyNamedProfessorsTest(unittest.TestCase):
