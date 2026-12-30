@@ -521,6 +521,18 @@ test("an accented class name is found without its accents", async () => {
   assert.deepEqual(await classNames("picasso, dali"), classes);
 });
 
+test("a search typed in full-width characters finds what the plain one does", async () => {
+  assert.deepEqual(await classNames("ＣＳＣＩ　２０２１"), ["CSCI 2021"]);
+  assert.deepEqual(
+    await classNames("ｃａｌｃｕｌｕｓ"),
+    await classNames("calculus")
+  );
+  assert.deepEqual(await departmentCodes("ＣＳＣＩ"), ["CSCI"]);
+  assert.deepEqual(await instructorNames("Ｓｅｐｕｌｖｅｄａ"), [
+    "Daniela Sepúlveda Soto",
+  ]);
+});
+
 test("a class is found by its code followed by its title", async () => {
   const title = "Introduction to Computing and Programming Concepts";
   assert.deepEqual(await classNames(`CSCI 1133: ${title}`), ["CSCI 1133"]);
