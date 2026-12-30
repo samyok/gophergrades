@@ -47,7 +47,7 @@ def upgrade() -> None:
 
     classes = connection.execute(
         sa.select(classdistribution.c.id, classdistribution.c.onestop_desc).where(
-            sa.or_(*(classdistribution.c.onestop_desc.contains(stray) for stray in ("\u00ac", "\u2029", "\u3000", "\u201e", "sport\u2011 related", "world?whether")))
+            sa.or_(*(classdistribution.c.onestop_desc.contains(stray) for stray in ("\u00ac", "\u2029", "\u3000", "\u201e", "sport\u2011 related", "world?whether", "design?invites")))
         )
     )
     for class_id, description in classes.fetchall():
