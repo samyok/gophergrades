@@ -12,6 +12,7 @@ import {
   DOTTED_CLASS_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  inTurn,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
@@ -145,7 +146,7 @@ const classNames = async (search) => {
       classRowsOf(codeSearch, codeSearch, code)
     )
   );
-  return toClassNames(found.flat().slice(0, CLASS_SEARCH_LIMIT));
+  return toClassNames(inTurn(found).slice(0, CLASS_SEARCH_LIMIT));
 };
 
 test("a department is found by a name of several words", async () => {
@@ -1305,6 +1306,21 @@ test("a name two departments share finds the classes of both", async () => {
     await classNames("classical and near eastern religions and cultures 1002"),
     [...(await classNames("cnes 1002")), ...(await classNames("cnrc 1002"))]
   );
+});
+
+test("departments that share a name each show their first classes", async () => {
+  const name = "classical and near eastern religions and cultures";
+  const [cnes, cnrc] = [await classNames("cnes 3"), await classNames("cnrc 3")];
+  // Either department alone fills the ten.
+  assert.ok(cnes.filter((code) => code.startsWith("CNES ")).length >= 5);
+  assert.ok(cnrc.filter((code) => code.startsWith("CNRC ")).length >= 5);
+  const named = await classNames(`${name} 3`);
+  assert.equal(named.length, CLASS_SEARCH_LIMIT);
+  assert.equal(named.filter((code) => code.startsWith("CNES ")).length, 5);
+  assert.equal(named.filter((code) => code.startsWith("CNRC ")).length, 5);
+
+  assert.deepEqual(inTurn([[1, 2, 3], [], [4]]), [1, 4, 2, 3]);
+  assert.deepEqual(inTurn([]), []);
 });
 
 test("toDepartmentCodeSearches puts the code where the whole name is typed", async () => {

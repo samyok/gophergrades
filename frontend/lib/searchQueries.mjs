@@ -740,6 +740,15 @@ export const toDepartmentCodeSearches = (text, departmentNames) => {
   }));
 };
 
+// The rows of several lists one from each in turn, so that the first of every
+// list come before the rest of any.
+export const inTurn = (lists) =>
+  Array.from(
+    { length: Math.max(0, ...lists.map((list) => list.length)) },
+    (_, index) =>
+      lists.filter((list) => index < list.length).map((list) => list[index])
+  ).flat();
+
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
 // "intro" does not. One that starts "and" stays, as "and" also finds the "&"
