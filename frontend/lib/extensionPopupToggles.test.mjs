@@ -38,12 +38,23 @@ const settingsAfterToggling = async (stored, toggles) => {
     },
     runtime: { getManifest: () => ({ version: "0.0.0" }) },
   };
+  // an exclusive lock, as the browser's Web Locks API grants: one holder at a
+  // time, in the order asked
+  let lock = Promise.resolve();
+  const navigator = {
+    locks: {
+      request: (name, callback) => {
+        lock = lock.then(callback, callback);
+        return lock;
+      },
+    },
+  };
   const document = {
     getElementById: () => element,
     querySelector: () => element,
     querySelectorAll: () => inputs,
   };
-  vm.runInNewContext(popupScript, { chrome, document });
+  vm.runInNewContext(popupScript, { chrome, document, navigator });
   await nextTurn();
   inputs.forEach((input) =>
     input.change({ target: { id: input.id, checked: toggles[input.id] } })
