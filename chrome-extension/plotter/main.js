@@ -319,6 +319,8 @@ async function updateMap() {
       })
   // a newer update started while this one waited; the map is that one's to draw
   if (update !== latestMapUpdate) return
+  // the page left the schedule view while this one waited; nothing is left to draw on
+  if (!canvas.isConnected) return
   retryMapAt = retryAt
 
   const sections = getDaySections(schedule.sections, section_data, daySelected)
