@@ -66,7 +66,9 @@ const openPage = async ({ schedule = false } = {}) => {
     },
     console: { log: () => {} },
     setTimeout: (callback, delay) => timers.push({ callback, at: now + delay }),
-    clearTimeout: () => {},
+    clearTimeout: (id) => {
+      if (id) timers[id - 1].done = true;
+    },
     chrome: {
       runtime: { getURL: (path) => path },
       storage: {
@@ -202,6 +204,19 @@ test("leaves the loading logo moving when a frame loads something that is not a 
   page.load();
 
   assert.equal(page.logoStill(), false);
+});
+
+test("gives a frame that loads late its whole second to report, not what was left of the first wait", async () => {
+  const page = await openPage();
+  page.scrollTo();
+
+  page.after(9500);
+  page.load();
+  page.after(999);
+  assert.equal(page.hidden(), false);
+  page.after(1);
+
+  assert.equal(page.hidden(), true);
 });
 
 test("keeps a slow frame whose page arrives before the wait ends", async () => {

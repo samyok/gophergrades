@@ -60,6 +60,9 @@ const ANSWER_TIMEOUT_MS = 10000;
 // the frame containers whose `load` fired
 const answered = new WeakSet();
 
+// the wait running for the page of each frame container
+const waits = new WeakMap();
+
 // frames load lazily, and the browser does not draw a frame that is off screen,
 // so its page cannot report a height from there: the wait for a frame's page
 // starts when it is on screen, and the frame is given up on at its end
@@ -68,18 +71,23 @@ const framesOnScreen = new IntersectionObserver((entries) => {
     .filter((entry) => entry.isIntersecting)
     .forEach(({ target }) => {
       framesOnScreen.unobserve(target);
-      setTimeout(
-        () => {
-          const frame = target.shadowRoot.querySelector("iframe");
-          if (!frame.classList.contains("loaded")) setUnavailable(target, true);
-        },
-        answered.has(target) ? REPORT_GRACE_MS : ANSWER_TIMEOUT_MS
+      waits.set(
+        target,
+        setTimeout(
+          () => {
+            const frame = target.shadowRoot.querySelector("iframe");
+            if (!frame.classList.contains("loaded"))
+              setUnavailable(target, true);
+          },
+          answered.has(target) ? REPORT_GRACE_MS : ANSWER_TIMEOUT_MS
+        )
       );
     });
 });
 
 // starts the wait for the page of the frame in `container`, again if it had begun
 const expectPage = (container) => {
+  clearTimeout(waits.get(container));
   framesOnScreen.unobserve(container);
   framesOnScreen.observe(container);
 };
