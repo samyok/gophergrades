@@ -32,5 +32,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    for stored, corrected in CORRECTED_TITLES.items():
-        op.execute(classdistribution.update().where(classdistribution.c.class_desc == corrected).values(class_desc=stored))
+    pass
