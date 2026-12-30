@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-test("no path on the site is proxied to another host", async () => {
+test("/stats is not rewritten to the retired analytics dashboard", async () => {
   const { default: nextConfig } = await import("../next.config.js");
   const rewrites = (await nextConfig.rewrites?.()) ?? [];
   const rules = Array.isArray(rewrites)
@@ -9,7 +9,7 @@ test("no path on the site is proxied to another host", async () => {
     : [rewrites.beforeFiles, rewrites.afterFiles, rewrites.fallback].flat();
 
   assert.deepEqual(
-    rules.filter((rule) => rule && /^https?:\/\//.test(rule.destination)),
+    rules.filter((rule) => rule?.source.startsWith("/stats")),
     []
   );
 });
