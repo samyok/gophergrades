@@ -157,6 +157,7 @@ const element = (parent, ...selectors) => {
     getContext: () => ({}),
     setAttribute: () => {},
     insertBefore: () => {},
+    querySelectorAll: () => [],
     contains: (other) =>
       other === node || Boolean(other?.parent && node.contains(other.parent)),
     is: (selector) => selectors.includes(selector),

@@ -1,5 +1,13 @@
+/* global.css fills the window height; the toolbar popup is sized to its content instead, and a
+   full-height root would keep it at the height of its first, 25px wide, layout */
+html {
+  height: auto;
+}
+
 body {
   width: 480px;
+  /* the options page in a window narrower than the popup must not scroll sideways */
+  max-width: 100%;
   margin: 0 auto;
   /* keep .layout's margins inside the body so the popup, sized to it, pads both ends */
   display: flow-root;

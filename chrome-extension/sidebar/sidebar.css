@@ -10,6 +10,10 @@
     animation: breathe 2s ease-in-out infinite alternate;
 }
 
+.gopher-grades-result-iframe.loaded {
+    animation: none;
+}
+
 .gopher-grades-container {
     margin-bottom: 12px;
 }
