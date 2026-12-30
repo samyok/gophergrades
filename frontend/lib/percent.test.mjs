@@ -40,11 +40,25 @@ test("shares that already total 100 are unchanged", () => {
   });
 });
 
-test("equal shares split the left-over points in order", () => {
+test("equal shares give the left-over point to the first grade by name", () => {
   assert.deepEqual(percentsOf({ S: 1, N: 1, W: 1 }), {
-    S: "34%",
-    N: "33%",
+    S: "33%",
+    N: "34%",
     W: "33%",
+  });
+});
+
+test("equal counts split a left-over point the same in any stored order", () => {
+  // ARCH 5110: one point is left for N and W, which have a student each
+  assert.deepEqual(percentsOf({ S: 269, W: 1, N: 1 }), {
+    S: "99%",
+    W: "<1%",
+    N: "1%",
+  });
+  assert.deepEqual(percentsOf({ N: 1, W: 1, S: 269 }), {
+    N: "1%",
+    W: "<1%",
+    S: "99%",
   });
 });
 

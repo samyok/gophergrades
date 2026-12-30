@@ -15,8 +15,15 @@ export const pointsOf = (grades) => {
   });
   const leftOver = 100 - shares.reduce((sum, { points }) => sum + points, 0);
   [...shares]
-    // on a tie the point goes to the smaller count, where it shows most
-    .sort((a, b) => b.remainder - a.remainder || a.count - b.count)
+    // on a tie the point goes to the smaller count, where it shows most, and
+    // between equal counts to the first grade by name, whatever order they
+    // are stored in
+    .sort(
+      (a, b) =>
+        b.remainder - a.remainder ||
+        a.count - b.count ||
+        a.grade.localeCompare(b.grade)
+    )
     .slice(0, leftOver)
     .forEach((share) => {
       share.points += 1;
