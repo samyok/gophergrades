@@ -61,8 +61,9 @@ const importClasses = async ({
   identity = {
     getAuthToken: (options, callback) => setImmediate(() => callback(token)),
   },
-  elements = {},
+  elements: page = {},
 }) => {
+  const elements = page;
   const element = (selector) => {
     elements[selector] ??= {
       hidden: selector === "#loading-screen" || selector === "#add-error",
