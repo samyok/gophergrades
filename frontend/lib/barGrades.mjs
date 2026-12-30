@@ -11,7 +11,7 @@ const BAR_GRADES = ["NG", "S", "P", "N", "W"];
  * - `totalStudents`: every student in `grades`.
  */
 export const barGrades = (grades) => {
-  const shownGrades = BAR_GRADES.filter((grade) => grade in grades)
+  const shownGrades = BAR_GRADES.filter((grade) => Object.hasOwn(grades, grade))
     .filter((grade) => grade !== "P" || grades.P > 0)
     .filter((grade) => grade !== "NG" || grades.NG > 0)
     .map((grade) => [grade, grades[grade]]);

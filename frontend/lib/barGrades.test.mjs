@@ -32,3 +32,8 @@ test("the scale and the total count every grade, not just the bars", () => {
   assert.equal(maxValue, 40);
   assert.equal(totalStudents, 75);
 });
+
+test("only the counts' own grades get a bar", () => {
+  const grades = Object.assign(Object.create({ S: 4 }), { A: 9, W: 1 });
+  assert.deepEqual(barGrades(grades).shownGrades, [["W", 1]]);
+});
