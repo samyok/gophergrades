@@ -1,11 +1,6 @@
 import { BAR_GRADES } from "../../lib/letterTo";
+import { percentOf } from "../../lib/percent.mjs";
 import { LABEL_HEIGHT, labelStyle } from "./staticChartLabel";
-
-// a grade some students received never reads as 0%
-const shareLabel = (count, total) => {
-  const percent = Math.round((100 * count) / total);
-  return count > 0 && percent === 0 ? "<1%" : `${percent}%`;
-};
 
 export const StaticBarChart = ({ distribution, hasLetterGrades }) => {
   const BAR_GRAPH_HEIGHT = 144;
@@ -38,7 +33,7 @@ export const StaticBarChart = ({ distribution, hasLetterGrades }) => {
   // the color should be red if the grade is "W" and the number of Ws is greater than 7.5% of the total number of grades
   const bars = filteredGrades.map(([grade, count]) => ({
     grade,
-    share: shareLabel(count, totalStudents),
+    share: percentOf(count, totalStudents),
     // keep a sliver for grades too rare to reach a pixel
     height: count > 0 ? Math.max(2, (count / maxValue) * BAR_GRAPH_HEIGHT) : 0,
     color:

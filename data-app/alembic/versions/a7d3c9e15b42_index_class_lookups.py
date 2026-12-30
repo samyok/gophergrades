@@ -1,7 +1,7 @@
 """Index class lookups by campus, department and number
 
 Revision ID: a7d3c9e15b42
-Revises: c5f2e8a37d41
+Revises: d2b7f4a9c613
 Create Date: 2026-12-30 08:05:00.000000
 
 """
@@ -10,7 +10,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = 'a7d3c9e15b42'
-down_revision = 'c5f2e8a37d41'
+down_revision = 'd2b7f4a9c613'
 branch_labels = None
 depends_on = None
 

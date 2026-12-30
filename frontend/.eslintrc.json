@@ -13,41 +13,10 @@
     "prettier"
   ],
   "globals": {
-    "drift": "readonly",
     "process": true,
     "NodeJS": true
   },
   "overrides": [
-    {
-      "files": [
-        "packages/frontend/**/test-utils.js",
-        "packages/frontend/**/*.test.{j,t}s?(x)"
-      ],
-      "env": {
-        "jest": true
-      },
-      "extends": [
-        "airbnb",
-        "airbnb-typescript",
-        "airbnb/hooks",
-        "plugin:@next/next/recommended",
-        "plugin:@typescript-eslint/recommended",
-        "prettier"
-      ],
-      "rules": {
-        "max-lines": "off",
-        "max-lines-per-function": "off"
-      }
-    },
-    {
-      "files": [
-        "packages/backend/**/*",
-        "packages/io/**/*"
-      ],
-      "rules": {
-        "@next/next/no-html-link-for-pages": "off"
-      }
-    },
     {
       "files": [
         "*.js",

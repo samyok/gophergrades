@@ -40,3 +40,10 @@ test("large counts get thousands separators", () => {
     "12,345 students got an A (50%)"
   );
 });
+
+test("a few students out of thousands are under 1%, not 0%", () => {
+  assert.equal(
+    gradeHoverText({ grade: "F", gradeCount: 33, totalStudents: 12450 }),
+    "33 students got an F (<1%)"
+  );
+});
