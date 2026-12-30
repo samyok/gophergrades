@@ -62,7 +62,7 @@ const compactListStyles = {
     boxShadow: "0px 0px 4px rgba(111, 19, 29, 0.175)",
   },
   "& > li > a:focus-visible": focusRing,
-  "& b": { flex: "1 1 16em" },
+  "& h2": { flex: "1 1 16em", fontWeight: "bold" },
   "& span": { ...tagStyles, px: 2, py: 1, borderRadius: "md", fontWeight: 500 },
   "& i": { display: "flex", fontSize: "xs", color: "blackAlpha.800" },
   "& small": {
@@ -81,7 +81,7 @@ const CompactCard = ({ dist }) => {
   const color = letterToColor(grade);
   const content = (
     <>
-      <b>{dist.title}</b>
+      <h2>{dist.title}</h2>
       <span
         style={{
           background: `var(--chakra-colors-${color}-100)`,
