@@ -424,19 +424,10 @@ function getScheduleSections() {
     }
 
     //section (id/location)
-    let sectionNbr = tds[1]
+    const sectionTd = tds[1]
     //check this td for highlighting (could check any other than the first)
-    const highlighted = sectionNbr.classList.contains("info")
-    if (sectionNbr) {
-      sectionNbr = sectionNbr.firstElementChild.textContent.trim();
-      try {
-        sectionNbr = Number(sectionNbr)
-      } catch {
-        sectionNbr = null
-      }
-    } else {
-      sectionNbr = null;
-    }
+    const highlighted = sectionTd.classList.contains("info")
+    const sectionNbr = Number(sectionTd.firstElementChild.textContent.trim())
     //this should only evaluate to true once, but shouldn't cause problems
     // if this statement doesn't hold
     if (highlighted) selected = sectionNbr;
