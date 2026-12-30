@@ -167,11 +167,12 @@ const loadCourseInfo = (courseInfo) => {
 
   // load all panels
   Array.from(document.querySelectorAll(".panel-body")).forEach((panel) => {
-    const prof = panel
-      ?.querySelector("table tbody tr td:nth-of-type(4)")
-      ?.innerText.trim()
-      ?.split(" ")
-      ?.reverse()[0];
+    const instructorCell = panel.querySelector(
+      "table tbody tr td:nth-of-type(4)"
+    );
+    // a section with no instructor has a muted "None listed." in place of a name
+    if (!instructorCell || instructorCell.querySelector(".text-muted")) return;
+    const prof = instructorCell.innerText.trim().split(" ").reverse()[0];
     if (!prof) return;
 
     const url = `${BASE_URL}/class/${courseId}?static=${prof}`;
