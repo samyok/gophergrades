@@ -11,10 +11,22 @@ const SEARCH_LINK_ATTRIBUTE = "data-search-link";
 
 export const HERO_IMAGE = "/images/Goldy.webp";
 
+// Goldy at the widths screens draw it at: a phone's slot is under 325px, so
+// 650 and 975 cover it at 2x and 3x, and 650 is the whole slot at 1x.
+export const HERO_SRCSET = `/images/Goldy-650.webp 650w, /images/Goldy-975.webp 975w, ${HERO_IMAGE} 1300w`;
+
+// The width of the hero's box on the home page: 650px, and at most 75vw
+// below Chakra's `sm` breakpoint and 50vw from it up.
+export const HERO_SIZES =
+  "(min-width: 30em) min(650px, 50vw), min(650px, 75vw)";
+
 // Mirrors useSearch: the first `q` of the home page, unless it is blank.
 // The hero image is lazy so that a search link never downloads it; the plain
-// home page preloads it here, as early as the browser found it in the HTML.
-export const searchLinkScript = `if(location.pathname==="/"){if((new URLSearchParams(location.search).get("q")||"").trim())document.documentElement.setAttribute("${SEARCH_LINK_ATTRIBUTE}","");else{var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";l.href="${HERO_IMAGE}";document.head.appendChild(l)}}`;
+// home page preloads it here, as early as the browser found it in the HTML,
+// with the same candidates as the image so that both pick the same file.
+// A browser whose preload cannot take candidates (Safari before 17.2) would
+// preload nothing, so it asks through an image instead, as `preloadHero` does.
+export const searchLinkScript = `if(location.pathname==="/"){if((new URLSearchParams(location.search).get("q")||"").trim())document.documentElement.setAttribute("${SEARCH_LINK_ATTRIBUTE}","");else{var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";if("imageSrcset" in l){l.imageSrcset="${HERO_SRCSET}";l.imageSizes="${HERO_SIZES}";document.head.appendChild(l)}else{var i=new Image;i.sizes="${HERO_SIZES}";i.srcset="${HERO_SRCSET}";i.src="${HERO_IMAGE}"}}}`;
 
 export const HERO_CLASS = "home-hero";
 
@@ -39,5 +51,9 @@ export const showHero = () =>
  */
 export const preloadHero = () => {
   const search = new URLSearchParams(window.location.search).get("q") ?? "";
-  if (isBlankSearch(search)) new Image().src = HERO_IMAGE;
+  if (!isBlankSearch(search)) return;
+  const image = new Image();
+  image.sizes = HERO_SIZES;
+  image.srcset = HERO_SRCSET;
+  image.src = HERO_IMAGE;
 };
