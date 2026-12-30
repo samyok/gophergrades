@@ -108,6 +108,15 @@ class SRTCourseMatchingTest(unittest.TestCase):
         )
         self.assertEqual(responses, {"RM 4117W": 110, "OLPD 5011": None})
 
+    def test_duplicate_class_rows_give_the_ratings_to_the_first_row(self):
+        self.responses_after_import(
+            ["CSCI 3081W", "CSCI 3081W"],
+            "CSCI,3081W,Program Design,Fall 2023,5,5,5,5,5,5,5,120",
+        )
+        with self.Session() as session:
+            first, second = session.query(ClassDistribution).order_by(ClassDistribution.id)
+        self.assertEqual((first.srt_vals["RESP"], second.srt_vals), (120, None))
+
 
 if __name__ == "__main__":
     unittest.main()
