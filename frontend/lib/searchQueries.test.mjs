@@ -1145,6 +1145,9 @@ test("one word typed with marks around it finds what it finds without them", asy
     "calculus. calculus.",
     "(calculus.)",
     "calculus...",
+    ".calculus",
+    "...calculus",
+    "(.calculus.)",
   ]) {
     assert.deepEqual(await classNames(typed), classes, typed);
   }
@@ -1164,7 +1167,8 @@ test("one word typed with marks around it finds what it finds without them", asy
   const periods = ".".repeat(20000);
   assert.equal(withoutMarksAroundOneWord(`calculus${periods}`), "calculus");
   assert.equal(withoutMarksAroundOneWord(`(calculus${periods})`), "calculus");
-  assert.equal(withoutMarksAroundOneWord(`${periods}x`), `${periods}x`);
+  assert.equal(withoutMarksAroundOneWord(`${periods}calculus`), "calculus");
+  assert.equal(withoutMarksAroundOneWord(`x${periods}x`), `x${periods}x`);
   assert.equal(withoutMarksAroundOneWord("c/c"), "c/c");
   assert.equal(withoutMarksAroundOneWord("calculus i."), "calculus i.");
 });

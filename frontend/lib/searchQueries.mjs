@@ -685,12 +685,13 @@ const toTypedClassWords = (text) =>
 // and "(calculus)" find what "calculus" does. Marks alone, and a search they
 // leave several words of, stay as typed.
 // Taking a mark out can leave periods at the end of a word, as in
-// "(calculus.)" and "calculus...", so those are taken out after it.
-const PERIODS_ENDING_A_WORD = /(?<!\.)\.+(?=\s|$)/g;
+// "(calculus.)" and "calculus...", so those are taken out after it, with the
+// periods a word starts with, as in "...calculus".
+const PERIODS_AROUND_A_WORD = /(?<=^|\s)\.+|(?<!\.)\.+(?=\s|$)/g;
 
 export const withoutMarksAroundOneWord = (text) => {
   const word = withSingleSpaces(
-    text.replace(CLASS_WORD_MARKS, " ").replace(PERIODS_ENDING_A_WORD, " ")
+    text.replace(CLASS_WORD_MARKS, " ").replace(PERIODS_AROUND_A_WORD, " ")
   );
   return word === "" || word.includes(" ") ? text : word;
 };
