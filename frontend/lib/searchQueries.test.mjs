@@ -1233,6 +1233,10 @@ test("several words that end in an ellipsis find what they do without it", async
     await classNames("esci 1912 glaciers, global warming..."),
     glaciers
   );
+  // The same title in quotes or brackets, where a mark follows the ellipsis.
+  assert.deepEqual(await classNames('"glaciers, global warming..."'), glaciers);
+  assert.deepEqual(await classNames("(glaciers, global warming...)"), glaciers);
+  assert.deepEqual(await classNames("“glaciers, global warming...”"), glaciers);
   assert.deepEqual(
     await classNames("intro... to psych.."),
     await classNames("intro to psych")
