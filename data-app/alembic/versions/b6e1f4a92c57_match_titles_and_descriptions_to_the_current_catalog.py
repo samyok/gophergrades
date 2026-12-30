@@ -35,7 +35,7 @@ CATALOG_TITLES = {
 }
 
 # Twin Cities classes whose description the catalog rewrote in both terms: a phrase only the stored description has, then the catalog's text
-# as an import stores it. A class without the phrase was imported since and is left alone.
+# as an import stores it. A class without the phrase was imported since and is left alone; SQLite matches it whatever its case.
 CATALOG_DESCRIPTIONS = {
     ("AFRO", "1131"): (
         "While issues in Africa have been",
@@ -68,7 +68,7 @@ CATALOG_DESCRIPTIONS = {
         ),
     ),
     ("ARTS", "3130"): (
-        "The print as vehicle for conceptual/personal",
+        "Traditional printmaking techniques, evolving contemporary",
         (
             "This course explores the print as vehicle for conceptual/personal expression. Students will explore traditional printmaking techniques, study evolving contemporary processes for realizing visual concepts, and examine historical/cultural development of multiple/matrix as means of communication.\n"
             "\n"
@@ -160,7 +160,7 @@ CATALOG_DESCRIPTIONS = {
         ),
     ),
     ("GER", "3633"): (
-        "after the end of the second",
+        "No knowledge of German required",
         (
             "Taught in English.  \n"
             "\n"
@@ -206,7 +206,7 @@ CATALOG_DESCRIPTIONS = {
         "Traditional/current research. Major models/methodologies. Issues of preference, judgment, and choice under conditions of certainty/uncertainty. ",
     ),
     ("JWST", "3633"): (
-        "after the end of the second",
+        "No knowledge of German required",
         "Taught in English. All readings in English, with opportunities for interested students to do primary readings in the target language. Decades after the end of the Second World War, the Holocaust continues to play a formative role in public discourse about the past in Germany and Austria. As the event itself recedes into the past, our knowledge about the Holocaust has become increasingly shaped by literary and filmic representations of it. This course has several objectives: first, to deepen students' historical knowledge of the events and experiences of the Holocaust, and at the same time to introduce critical models for examining the relationship between personal experience, historical events, and forms of representation. This class will introduce students to the debates about the politics of memory and the artistic representation of the Holocaust, with special focus on public debates about the complex ways in which Holocaust memory surfaces in contemporary Germany and Austria, and through the accrual of layers of text and discourse about the Holocaust. We will explore the controversies and debates about public Holocaust memorialization in Germany, Austria, and the U.S. We will also explore the complex interplay between documentary and fictional accounts of the Holocaust, with attention paid to literary and film texts that challenge and \"remediate\" the limits of Holocaust representation. Additional topics will include Holocaust testimony; Holocaust memoirs; 2nd- and 3rd-generation Holocaust literature; the Historians' Debate of the 1980s.",
     ),
     ("MATH", "8401"): (

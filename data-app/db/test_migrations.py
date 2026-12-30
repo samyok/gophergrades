@@ -2011,7 +2011,7 @@ class MatchTitlesAndDescriptionsToTheCurrentCatalogTest(unittest.TestCase):
                 self.assertEqual(ClassDistribution(class_desc=catalog).class_desc, catalog)
         for class_, (stored_phrase, catalog) in self.migration.CATALOG_DESCRIPTIONS.items():
             with self.subTest(class_=class_):
-                self.assertNotIn(stored_phrase, catalog)
+                self.assertNotIn(stored_phrase.lower(), catalog.lower())  # SQLite's LIKE matches whatever the case
                 self.assertEqual(ClassDistribution(onestop_desc=catalog).onestop_desc, catalog)
 
     def test_every_question_mark_in_a_listed_description_ends_a_question(self):
