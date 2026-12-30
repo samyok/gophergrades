@@ -36,9 +36,9 @@ professor = sa.table(
 )
 
 
-def rename(names: dict[str, str]) -> None:
-    """Gives each stored name its new one, unless the new one is stored already as another row."""
-    for old_name, new_name in names.items():
+def upgrade() -> None:
+    for old_name, new_name in FULL_NAMES.items():
+        # A full name stored already is another row, which is left as it is.
         op.execute(
             professor.update()
             .where(sa.func.lower(professor.c.name) == old_name.lower())
@@ -47,9 +47,6 @@ def rename(names: dict[str, str]) -> None:
         )
 
 
-def upgrade() -> None:
-    rename(FULL_NAMES)
-
-
 def downgrade() -> None:
-    rename({full_name: stored_name for stored_name, full_name in FULL_NAMES.items()})
+    # A full name stored before the upgrade cannot be told from a renamed one, so there is nothing to restore.
+    pass
