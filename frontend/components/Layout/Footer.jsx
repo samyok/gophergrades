@@ -75,14 +75,11 @@ const ContributorGroup = () => {
       );
       const filteredBigContributors = all
         .filter((contrib) => footerOverrides[contrib?.login]?.big)
-        .map((contrib) => {
-          const override = footerOverrides[contrib.login];
-          return {
-            ...override,
-            ...contrib,
-            name: contrib.name || override.name || contrib.login,
-          };
-        })
+        .map((contrib) => ({
+          ...footerOverrides[contrib.login],
+          ...contrib,
+          name: contrib.name || contrib.login,
+        }))
         .sort(byIndex);
       setBigContributors(filteredBigContributors);
       setContributors(rowContributors);
