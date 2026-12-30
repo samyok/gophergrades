@@ -6,6 +6,7 @@ import {
   useMediaQuery,
 } from "@chakra-ui/react";
 import { Search2Icon } from "@chakra-ui/icons";
+import { hideInPrint } from "../../lib/printStyles.mjs";
 
 const DEFAULT_PLACEHOLDER = "Search by Class, Instructor, or Department";
 // Short enough to fit the search box on a 320px wide screen.
@@ -22,7 +23,7 @@ const SearchBar = ({ value, onChange, placeholder }) => {
     : DEFAULT_PLACEHOLDER;
 
   return (
-    <InputGroup>
+    <InputGroup sx={hideInPrint}>
       <InputLeftElement pointerEvents={"none"}>
         <Search2Icon color={"black"} />
       </InputLeftElement>

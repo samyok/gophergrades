@@ -379,6 +379,22 @@ CATALOG_SLIPS = {
     "processes, problem,s and resources": "processes, problems, and resources",  # PA 5927
     "theoretical papers,we will": "theoretical papers, we will",  # ANTH 4009W
 }
+# Titles with no space after a colon or a comma, listed whole so that a time, a ratio or a number in another title is left alone.
+TITLE_SLIPS = {
+    # the catalog's own wording, which Schedule Builder serves too
+    "Architecture Studio 03:Program": "Architecture Studio 03: Program",  # ARCH 4283
+    "Fighting for History:Historical Roots of Contemporary Crises in Africa": "Fighting for History: Historical Roots of Contemporary Crises in Africa",  # AFRO 3436, HIST 3436
+    "Healthcare Delivery Innovations:Optimizing Cost and Quality": "Healthcare Delivery Innovations: Optimizing Cost and Quality",  # MILI 6992
+    "Honors:Principles of Marketing": "Honors: Principles of Marketing",  # MKTG 3001H
+    "Marketing Analytics:Decision Making": "Marketing Analytics: Decision Making",  # MSMK 6052
+    "Marketing Analytics:Insights": "Marketing Analytics: Insights",  # MSMK 6053
+    "Resilience in Children & Youth:Global Perspectives": "Resilience in Children & Youth: Global Perspectives",  # MONT 4312
+    # the registrar's short titles, of classes whose catalog title has the space
+    "Bible:Context & Interpretation": "Bible: Context & Interpretation",  # CNES 1201
+    "Fire Prevention,Emergency Prep": "Fire Prevention, Emergency Prep",  # Duluth SAFE 6201
+    "US History:From Nixon to Trump": "US History: From Nixon to Trump",  # Morris HIST 3467
+    "VSNM:Digitally Assisted Design": "VSNM: Digitally Assisted Design",  # Morris ARTS 1002
+}
 # Sentences the catalog ends with two full stops, which Schedule Builder serves too.
 # Two full stops can be a pause ("like, well.. like nothing else" in HSEM 2074H), so a sentence that is not listed is left alone.
 DOUBLED_FULL_STOPS = (
@@ -549,7 +565,8 @@ class ClassDistribution(Base):
     @validates("class_desc")
     def normalize_class_desc(self, key: str, class_desc: str) -> str:
         # Source titles arrive with line breaks, tabs and padding, which search cannot match.
-        return " ".join(repair_punctuation(class_desc).split())
+        title = " ".join(repair_punctuation(class_desc).split())
+        return TITLE_SLIPS.get(title, title)
 
     @validates("onestop_desc")
     def repair_onestop_desc(self, key: str, onestop_desc: str | None) -> str | None:
