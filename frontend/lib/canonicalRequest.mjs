@@ -4,7 +4,7 @@
  * `CSCI1133`, `01000` for `1000`) is a separate, freshly rendered cache entry.
  * `canonicalRequest` decides, before anything renders or queries, whether a
  * request is refused (anything but GET or HEAD) or sent to the one canonical
- * URL for what it asks for. The one write route, `/api/report`, is refused
+ * URL for what it asks for (`/Class/csci1133` goes to `/class/CSCI1133`). The one write route, `/api/report`, is refused
  * here too unless it is a POST, before its body is parsed.
  */
 
@@ -54,8 +54,9 @@ const FIXED_ROUTES = {
   "/sitemap.xml": [],
 };
 
+// Route names are matched in any letter case and redirected to lower case.
 const startsWith = (segments, prefix) =>
-  prefix.every((segment, i) => segments[i] === segment);
+  prefix.every((segment, i) => segments[i]?.toLowerCase() === segment);
 
 const safeDecode = (text) => {
   try {
@@ -94,11 +95,12 @@ export const canonicalRequest = (
   searchParams,
   isDataRequest = false
 ) => {
-  if (pathname === "/api/report") {
+  const lowerPath = pathname.toLowerCase();
+  if (lowerPath === "/api/report") {
     return method === "POST" ? null : { status: 405, allow: ["POST"] };
   }
 
-  const fixedKeys = FIXED_ROUTES[pathname];
+  const fixedKeys = FIXED_ROUTES[lowerPath];
   const segments = pathname.split("/").slice(1);
   const route = ID_ROUTES.find(
     ({ prefix }) =>
@@ -112,9 +114,9 @@ export const canonicalRequest = (
 
   if (fixedKeys) {
     const search = canonicalSearch(searchParams, fixedKeys);
-    return sameSearch(searchParams, search)
+    return pathname === lowerPath && sameSearch(searchParams, search)
       ? null
-      : { status: 308, pathname, search };
+      : { status: 308, pathname: lowerPath, search };
   }
 
   const { prefix, toId, param, slug, query } = route;

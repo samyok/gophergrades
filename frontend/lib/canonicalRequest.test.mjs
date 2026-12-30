@@ -197,3 +197,38 @@ test("a co-taught section's frame keeps its list of instructors", () => {
     null
   );
 });
+
+test("route names in another letter case redirect to lower case", () => {
+  [
+    ["/Class/csci1133?junk=1", "/class/CSCI1133", ""],
+    ["/CLASS/CSCI1133?static=all", "/class/CSCI1133", "?static=all"],
+    ["/Dept/pubh", "/dept/PUBH", ""],
+    ["/Inst/04357", "/inst/4357", ""],
+    ["/INST/4357/some-slug", "/inst/4357", ""],
+    ["/Api/class/CSCI1133?junk=1", "/api/class/CSCI1133", ""],
+    ["/api/Dept/PUBH", "/api/dept/PUBH", ""],
+    ["/API/prof/1000", "/api/prof/1000", ""],
+    ["/Api/Image/Class/csci1133", "/api/image/class/CSCI1133", ""],
+    ["/Api/Search?q=csci", "/api/search", "?q=csci"],
+    ["/api/Contributors", "/api/contributors", ""],
+    ["/Sitemap.XML", "/sitemap.xml", ""],
+  ].forEach(([url, pathname, search]) => {
+    assert.deepEqual(check("GET", url), { status: 308, pathname, search }, url);
+  });
+});
+
+test("methods are refused under any letter case of the route name", () => {
+  assert.deepEqual(check("POST", "/Class/CSCI1133"), {
+    status: 405,
+    allow: ["GET", "HEAD"],
+  });
+  assert.deepEqual(check("DELETE", "/Api/Search?q=csci"), {
+    status: 405,
+    allow: ["GET", "HEAD"],
+  });
+  assert.deepEqual(check("GET", "/Api/Report"), {
+    status: 405,
+    allow: ["POST"],
+  });
+  assert.equal(check("POST", "/Api/Report"), null);
+});

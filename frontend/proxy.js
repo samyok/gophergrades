@@ -26,18 +26,21 @@ export function proxy(request) {
   return NextResponse.redirect(url, 308);
 }
 
+// Vercel serves a page or API route under any letter case of its path but
+// matches these patterns case-sensitively, so each fixed segment spells out
+// both cases. The values must stay literals: Next.js reads them at build time.
 export const config = {
   matcher: [
-    "/class/:path*",
-    "/dept/:path*",
-    "/inst/:path*",
-    "/api/class/:path*",
-    "/api/dept/:path*",
-    "/api/prof/:path*",
-    "/api/image/:path*",
-    "/api/search",
-    "/api/contributors",
-    "/api/report",
-    "/sitemap.xml",
+    "/([cC][lL][aA][sS][sS])/:path*",
+    "/([dD][eE][pP][tT])/:path*",
+    "/([iI][nN][sS][tT])/:path*",
+    "/([aA][pP][iI])/([cC][lL][aA][sS][sS])/:path*",
+    "/([aA][pP][iI])/([dD][eE][pP][tT])/:path*",
+    "/([aA][pP][iI])/([pP][rR][oO][fF])/:path*",
+    "/([aA][pP][iI])/([iI][mM][aA][gG][eE])/:path*",
+    "/([aA][pP][iI])/([sS][eE][aA][rR][cC][hH])",
+    "/([aA][pP][iI])/([cC][oO][nN][tT][rR][iI][bB][uU][tT][oO][rR][sS])",
+    "/([aA][pP][iI])/([rR][eE][pP][oO][rR][tT])",
+    "/([sS][iI][tT][eE][mM][aA][pP][.][xX][mM][lL])",
   ],
 };
