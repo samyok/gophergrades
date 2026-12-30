@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   Collapse,
   Heading,
@@ -17,6 +18,25 @@ import { searchStatusMessage } from "../../lib/searchStatus.mjs";
 const ChromeExtensionBanner = dynamic(import("../ChromeExtensionBanner"), {
   ssr: false,
 });
+
+// Holds the results and the page they replace. Each closes before the other
+// has opened, so this area fills the screen while a search is loading, and
+// lets go only once the swap is over. The footer then never rises into view
+// in between, and every settled layout keeps its own height.
+export const SearchSwapArea = ({ showPage, searchResults, children }) => {
+  const loading = !showPage && searchResults === null;
+  let releaseDelay = 0;
+  if (showPage) releaseDelay = searchDurations.enter;
+  else if (!loading) releaseDelay = searchDurations.exit;
+  return (
+    <Box
+      minH={loading ? "100vh" : 0}
+      transition={`min-height 0s ${releaseDelay}s`}
+    >
+      {children}
+    </Box>
+  );
+};
 
 const Classes = ({ searchResults, onNavigate }) => {
   if (

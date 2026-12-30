@@ -1,7 +1,7 @@
 """Drop student ratings rows that belong to other classes
 
 Revision ID: a3c7e9d15f48
-Revises: e1b6d4a82c57
+Revises: f3b9d2c84a61
 Create Date: 2026-12-30 13:00:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'a3c7e9d15f48'
-down_revision = 'e1b6d4a82c57'
+down_revision = 'f3b9d2c84a61'
 branch_labels = None
 depends_on = None
 
