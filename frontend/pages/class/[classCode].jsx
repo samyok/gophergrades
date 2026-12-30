@@ -122,7 +122,7 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
     isMobile
   );
 
-  const libEdTags = libEds
+  const libEdTags = [...libEds]
     .sort(
       (a, b) =>
         SPECIAL_TAGS.includes(b.name) - SPECIAL_TAGS.includes(a.name) ||
@@ -169,7 +169,7 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
             {libEdTags}
           </Flex>
           <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
-            {catalogDescription(onestopDesc)}
+            {catalogDescription(onestopDesc, classDesc)}
           </Text>
           <Text mb={4} fontSize={"sm"}>
             {onestop && (
