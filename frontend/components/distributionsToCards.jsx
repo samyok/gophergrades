@@ -14,7 +14,7 @@ import {
   useDisclosure,
   VStack,
 } from "@chakra-ui/react";
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -92,6 +92,15 @@ const SingleDistribution = ({
   const isFocusableCard = Boolean(href) && !disabledPages.includes(href);
   const isIconFocusable = !isFocusableCard && !isInsideFocusableCard;
 
+  // A card link would otherwise be named by everything in it, both charts'
+  // text alternatives included. The title and the grade summary name it; the
+  // rest stays inside the link to be read through.
+  const id = useId();
+  const isNamedLink = isFocusableCard && !isStatic && !dist.hideTitle;
+  const titleId = isNamedLink ? `${id}title` : undefined;
+  const gradeId = isNamedLink ? `${id}grade` : undefined;
+  const hasAverage = dist.averageGPA > 0;
+
   // The summary heading is too large to share a phone-width row with a chart,
   // so there the text takes the whole row and the charts wrap underneath.
   // Static (embedded) summaries show no heading.
@@ -105,6 +114,7 @@ const SingleDistribution = ({
         href={href}
         isStatic={isStatic}
         style={isTerm && isMobile ? flatTermStyle : undefined}
+        aria-labelledby={isNamedLink ? `${titleId} ${gradeId}` : undefined}
         onFocus={(event) => setHasKeyboardFocus(isKeyboardFocus(event))}
         onBlur={() => setHasKeyboardFocus(false)}
         onKeyDown={(event) =>
@@ -130,6 +140,7 @@ const SingleDistribution = ({
               <Text
                 // An embedded card is a button, which cannot hold a heading.
                 as={isStatic ? "p" : "h2"}
+                id={titleId}
                 fontSize={dist.isSummary ? "3xl" : "lg"}
                 fontWeight={"bold"}
               >
@@ -179,8 +190,9 @@ const SingleDistribution = ({
                 </Tooltip>
               )}
 
-              {dist.averageGPA > 0 && (
+              {hasAverage && (
                 <Tag
+                  id={gradeId}
                   size={"sm"}
                   textAlign={"center"}
                   colorScheme={letterToColor(dist.averageGradeLetter)}
@@ -194,6 +206,7 @@ const SingleDistribution = ({
                   sits on a row of its own. */}
               <HStack flexShrink={0}>
                 <Tag
+                  id={hasAverage ? undefined : gradeId}
                   size={"sm"}
                   textAlign={"center"}
                   colorScheme={letterToColor(dist.mostStudents)}
