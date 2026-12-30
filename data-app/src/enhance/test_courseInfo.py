@@ -129,10 +129,6 @@ class CourseAttributeTagsTest(unittest.TestCase):
 
         self.assertEqual(self.stored_tags(), {"1911": [], "3000": [], "3011H": [], "3101": []})
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_a_stalled_catalog_stops_the_import_instead_of_hanging(self):
         # A listening socket that never answers: the connection opens, then nothing comes back.
         with socket.create_server(("127.0.0.1", 0)) as stalled:
@@ -144,3 +140,7 @@ if __name__ == "__main__":
 
         self.assertLess(time.monotonic() - started, 5)
         self.assertEqual(self.stored_tags(), {"1911": [], "3000": [], "3011H": [], "3101": []})
+
+
+if __name__ == "__main__":
+    unittest.main()
