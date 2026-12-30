@@ -1,6 +1,6 @@
 /* global rrule */
 
-EVENT_WATERMARK =
+const EVENT_WATERMARK =
   "<p>This event was created using the Gopher Grades extension! Download at <a href='https://umn.lol'>umn.lol</a>.</p>";
 
 // #############################################################
@@ -222,7 +222,6 @@ const getCalendarToken = () => {
 };
 
 const googleApi = async (url, token, body, method = "POST") => {
-  // return {};
   const response = await fetch(url, {
     method: method,
     headers: {
@@ -244,6 +243,8 @@ const addToGoogleCalendar = async () => {
   const token = await getCalendarToken();
   document.querySelector("#initial-screen").classList.add("hidden");
   document.querySelector("#loading-screen").classList.remove("hidden");
+  // The button that had focus is hidden now, so focus moves to the new heading.
+  document.querySelector("#loading-screen h1").focus();
   const setLoadingMessage = (message) => {
     document.querySelector("#loading-screen .subtitle").innerHTML = message;
   };
@@ -296,40 +297,38 @@ const addToGoogleCalendar = async () => {
     const courseNum = classes[i];
     const bundle = bundles[courseNum];
     const colorId = bundleColors[courseNum];
-    const color = colors.event[colorId];
     const courseName = bundle[0].courseName;
     const prettyName = bundle[0].prettyName;
-    const cardId = courseName.replace(/\s/g, "-");
+
+    // once per class: a screen reader reads every write to the status line
+    setLoadingMessage(
+      `Adding classes to calendar... (${i + 1}/${classes.length})`
+    );
 
     // weekly meetings and single-date ones (e.g. exams), as in the .ics file
-    const events = bundle;
-
-    for (let j = 0; j < events.length; j++) {
-      setLoadingMessage(
-        `Adding classes to calendar... (${i + 1}/${classes.length})`
-      );
+    for (let j = 0; j < bundle.length; j++) {
       // a single-date meeting (e.g. an exam) has no rRule and does not repeat
-      const recurrences = calendarRecurrence(events[j].calendarStrings);
+      const recurrences = calendarRecurrence(bundle[j].calendarStrings);
       const event = {
         start: {
-          dateTime: rrToDate(events[j].calendarStrings.dtStart)
+          dateTime: rrToDate(bundle[j].calendarStrings.dtStart)
             .toISOString()
             .replace("Z", ""),
           timeZone: "America/Chicago",
         },
         end: {
-          dateTime: rrToDate(events[j].calendarStrings.dtEnd)
+          dateTime: rrToDate(bundle[j].calendarStrings.dtEnd)
             .toISOString()
             .replace("Z", ""),
           timeZone: "America/Chicago",
         },
         summary: `${courseName}: ${prettyName}`,
         description:
-          `<p><b style="font-weight: 500">${escapeHtml(events[j].meetingType)}</b>: ${meetingTime(events[j])} in <b style="font-weight: 400">${escapeHtml(events[j].room)}</b></p>` +
+          `<p><b style="font-weight: 500">${escapeHtml(bundle[j].meetingType)}</b>: ${meetingTime(bundle[j])} in <b style="font-weight: 400">${escapeHtml(bundle[j].room)}</b></p>` +
           EVENT_WATERMARK,
         colorId: (colorId + 1).toString(),
         ...(recurrences.length > 0 && { recurrence: recurrences }),
-        location: events[j].room,
+        location: bundle[j].room,
       };
 
       // add event to calendar
@@ -343,6 +342,12 @@ const addToGoogleCalendar = async () => {
   setLoadingMessage("Done!");
   location.href = "https://calendar.google.com/calendar/";
 };
+
+// Firefox has no chrome.identity.getAuthToken, so Google sign-in cannot work
+// there; the .ics download is the way to add the classes.
+if (!chrome.identity?.getAuthToken) {
+  document.body.classList.add("no-google");
+}
 
 const addButton = document.querySelector("#add");
 addButton.addEventListener("click", async () => {
@@ -364,7 +369,6 @@ addButton.addEventListener("click", async () => {
   }
 });
 
-document.querySelector("#ics").addEventListener("click", async (e) => {
-  blob = portableToIcsBlob(cal);
-  fileDownload(blob);
+document.querySelector("#ics").addEventListener("click", () => {
+  fileDownload(portableToIcsBlob(cal));
 });

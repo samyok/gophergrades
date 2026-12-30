@@ -77,6 +77,7 @@ export default function Prof({ profData }) {
 
   return (
     <PageLayout
+      search={showPage ? "" : search}
       title={`${name} | Gopher Grades`}
       description={instructorDescription({
         name,

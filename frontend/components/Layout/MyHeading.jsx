@@ -16,14 +16,19 @@ const MyHeading = ({
   description = DEFAULT_DESC,
   imageURL = DEFAULT_IMAGE,
   url,
+  search,
 }) => {
   const router = useRouter();
   const canonical = url ?? pageUrl(router);
   const shareTitle = title || DEFAULT_TITLE;
+  // only the tab follows a search: what a link shares is still the page
+  const tabTitle = search
+    ? `${search.trim()} - Search | Gopher Grades`
+    : shareTitle;
 
   return (
     <Head>
-      <title>{shareTitle}</title>
+      <title>{tabTitle}</title>
       <meta name={"description"} content={description} />
       <link rel={"icon"} href={"/favicon.ico"} />
       {canonical && <link rel={"canonical"} href={canonical} />}

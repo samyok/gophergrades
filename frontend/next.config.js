@@ -58,7 +58,7 @@ const nextConfig = {
       {
         source: "/chrome",
         destination:
-          "https://chrome.google.com/webstore/detail/gophergrades-past-grades/lhekbajaehiokcacoaeicphgdnmeaedp",
+          "https://chromewebstore.google.com/detail/gopher-grades-past-grades/lhekbajaehiokcacoaeicphgdnmeaedp",
         permanent: true,
       },
       {

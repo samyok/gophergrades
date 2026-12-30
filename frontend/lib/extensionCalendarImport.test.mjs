@@ -49,7 +49,8 @@ const FORBIDDEN = jsonResponse(403, {
 // returns what the page shows afterwards.
 // `token` is what Google sign-in hands back; `google` answers each API call.
 // `cal` is the schedule the MyU scraper stored; `cards` collects the HTML of
-// each class card the review screen draws.
+// each class card the review screen draws; `elements` collects the page's
+// elements by selector. `identity` is the browser's chrome.identity.
 const importClasses = async ({
   token,
   google,
@@ -57,17 +58,23 @@ const importClasses = async ({
   cal = { courses: [course], additionalMeetings: [] },
   cards = [],
   clicks = 1,
+  identity = {
+    getAuthToken: (options, callback) => setImmediate(() => callback(token)),
+  },
+  elements: page = {},
 }) => {
-  const elements = {};
+  const elements = page;
   const element = (selector) => {
     elements[selector] ??= {
       hidden: selector === "#loading-screen" || selector === "#add-error",
       checked: true,
       textContent: "",
       listeners: {},
+      classes: [],
       classList: {
-        add: () => {
-          elements[selector].hidden = true;
+        add: (name) => {
+          if (name === "hidden") elements[selector].hidden = true;
+          else elements[selector].classes.push(name);
         },
         remove: () => {
           elements[selector].hidden = false;
@@ -93,6 +100,9 @@ const importClasses = async ({
       referrer: "",
       title: "Add to Calendar",
       querySelector: element,
+      get body() {
+        return element("body");
+      },
       createElement: () => ({
         content: {
           firstChild: {
@@ -122,10 +132,7 @@ const importClasses = async ({
           get: (keys, callback) => setImmediate(() => callback({ cal })),
         },
       },
-      identity: {
-        getAuthToken: (options, callback) =>
-          setImmediate(() => callback(token)),
-      },
+      identity,
     },
     fetch: async (url, { method, body }) => {
       if (!url.startsWith("https://www.googleapis.com/")) {
@@ -176,6 +183,16 @@ test("a successful import shows Done! and opens Google Calendar", async () => {
     addButtonDisabled: true,
     error: null,
   });
+});
+
+test("Firefox, which has no Google sign-in, is not offered the Google import", async () => {
+  const chromePage = {};
+  const firefoxPage = {};
+  await importClasses({ clicks: 0, elements: chromePage });
+  await importClasses({ clicks: 0, elements: firefoxPage, identity: {} });
+
+  assert.equal(chromePage.body, undefined);
+  assert.deepEqual(firefoxPage.body.classes, ["no-google"]);
 });
 
 test("a double click on Continue with Google imports the classes once", async () => {

@@ -39,7 +39,10 @@ const loadBackground = () => {
   return { onMessage, calls };
 };
 
-const settle = () => new Promise((resolve) => setImmediate(resolve));
+const settle = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 
 test("openCalendarTab stores the calendar and opens the import page", async () => {
   const { onMessage, calls } = loadBackground();
@@ -51,16 +54,16 @@ test("openCalendarTab stores the calendar and opens the import page", async () =
   ]);
 });
 
-for (const [name, message] of [
+[
   ["an unknown type", { type: "somethingElse" }],
   ["no type", {}],
   ["an inherited property name as its type", { type: "toString" }],
   ["no body", undefined],
-]) {
+].forEach(([name, message]) => {
   test(`a message with ${name} is ignored`, async () => {
     const { onMessage, calls } = loadBackground();
     assert.doesNotThrow(() => onMessage(message));
     await settle();
     assert.deepEqual(calls, { stored: [], tabs: [] });
   });
-}
+});
