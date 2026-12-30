@@ -7,6 +7,7 @@ import {
   extensionBannerDisplay,
 } from "../lib/extensionBrowser.mjs";
 import { latestTerm } from "../lib/config";
+import { insetFocusRing } from "../lib/focusRing.mjs";
 
 const voidFunc = () => {};
 
@@ -25,6 +26,7 @@ const BrowserBanner = ({ browser, setShowAlert }) => {
       variant={"left-accent"}
       cursor={"pointer"}
       _hover={{ opacity: 0.9 }}
+      _focusVisible={insetFocusRing}
       as={"a"}
       addRole={false}
       href={isFirefox ? "/firefox" : "/chrome"}
