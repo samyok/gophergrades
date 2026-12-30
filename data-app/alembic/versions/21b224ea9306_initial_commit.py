@@ -95,10 +95,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_table('libedAssociationTable')
-    op.drop_table('termdistribution')
-    op.drop_table('distribution')
-    op.drop_table('classdistribution')
-    op.drop_table('departmentdistribution')
-    op.drop_table('professor')
-    op.drop_table('libed')
+    # The tables predate Alembic in every existing database, so a downgrade to base keeps them and their grades.
+    pass
