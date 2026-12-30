@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  Divider,
-  Heading,
-  useMediaQuery,
-  VStack,
-  Wrap,
-} from "@chakra-ui/react";
+import { Heading, useMediaQuery, VStack, Wrap } from "@chakra-ui/react";
 import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { profUrl } from "../../lib/sitemapUrls.mjs";
 import { sumGrades } from "../../lib/gpa.mjs";
@@ -17,6 +11,7 @@ import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import SearchPage from "../../components/Search/SearchPage";
 import BigNumberCard from "../../components/BigNumberCard";
+import SectionDivider from "../../components/SectionDivider";
 import ShowMore from "../../components/ShowMore";
 
 export default function Prof({ profData }) {
@@ -97,16 +92,7 @@ export default function Prof({ profData }) {
             />
           </Wrap>
         )}
-        {(hasTotal || RMPScore) && (
-          <Divider
-            orientation={"horizontal"}
-            style={{
-              borderColor: "#49080F",
-              borderBottomWidth: 1,
-              opacity: 0.15,
-            }}
-          />
-        )}
+        {(hasTotal || RMPScore) && <SectionDivider />}
         <ShowMore key={id} itemName={"courses"}>
           {renderedDistributions}
         </ShowMore>
@@ -116,15 +102,6 @@ export default function Prof({ profData }) {
 }
 
 export async function getServerSideProps({ res, params }) {
-  if (!params.profCode) {
-    return {
-      redirect: {
-        destination: `/`,
-        permanent: false,
-      },
-    };
-  }
-
   const { profCode } = params;
 
   const info = isInstructorId(profCode)

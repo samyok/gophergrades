@@ -1,12 +1,14 @@
-import { ImageResponse } from "@vercel/og";
+import { readFile } from "fs/promises";
+import path from "path";
+import { ImageResponse } from "next/og";
 import Stats from "../components/Stats";
 import { DATA_CACHE_CONTROL } from "./cacheControl.mjs";
-import { fetchPreviewData, previewDataUrl } from "./previewData.mjs";
+import { hasAverage } from "./gradeSummary.mjs";
 
 // Make sure the font exists in the specified path:
-const IBMPlexSans = fetch(
-  new URL("../assets/IBMPlexSans-Bold.ttf", import.meta.url)
-).then((res) => res.arrayBuffer());
+const IBMPlexSans = readFile(
+  path.join(process.cwd(), "assets/IBMPlexSans-Bold.ttf")
+);
 
 const previewImage = async ({ title, titleFontSize = 65, grades }) => {
   const stats = Stats({
@@ -15,7 +17,7 @@ const previewImage = async ({ title, titleFontSize = 65, grades }) => {
     isStatic: true,
   });
   const { averageGPA, averageGradeLetter } = stats;
-  const hasGrades = !Number.isNaN(averageGPA) && averageGPA > 0;
+  const hasGrades = hasAverage(stats);
 
   const space = <span style={{ color: "transparent" }}>i</span>;
   return new ImageResponse(
@@ -115,23 +117,29 @@ const previewImage = async ({ title, titleFontSize = 65, grades }) => {
 };
 
 /**
- * Builds the edge handler of a link preview image route. The route says
- * which query parameter holds the id, how to validate it, which JSON API
- * record to read and how that record becomes a title and a grade map; the
- * lookup, the 404 and the image layout are the same for every route.
- * `describe` returns { title, grades } plus an optional titleFontSize.
+ * Builds the handler of a link preview image route. The route says which
+ * query parameter holds the id, how to validate it, how to load the record
+ * and how that record becomes a title and a grade map; the 404 and the
+ * image layout are the same for every route. `load` resolves to null for an
+ * unknown id and `describe` returns { title, grades } plus an optional
+ * titleFontSize.
  */
 export const previewImageHandler =
-  ({ param, kind, isId, notFound, describe }) =>
-  async (req) => {
-    const id = new URL(req.url).searchParams.get(param);
+  ({ param, isId, load, notFound, describe }) =>
+  async (req, res) => {
+    const id = req.query[param];
+    const data = isId(id) ? await load(id) : null;
 
-    if (!id) return null;
+    if (!data) {
+      res
+        .status(404)
+        .setHeader("Content-Type", "text/plain;charset=UTF-8")
+        .send(notFound);
+      return;
+    }
 
-    const data =
-      isId(id) && (await fetchPreviewData(previewDataUrl(kind, id, req.url)));
-
-    if (!data) return new Response(notFound, { status: 404 });
-
-    return previewImage(describe(data));
+    const image = await previewImage(describe(data));
+    res.setHeader("Content-Type", image.headers.get("Content-Type"));
+    res.setHeader("Cache-Control", image.headers.get("Cache-Control"));
+    res.send(Buffer.from(await image.arrayBuffer()));
   };

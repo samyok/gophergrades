@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Divider,
   Flex,
   Heading,
   Link as ChakraLink,
@@ -27,6 +26,7 @@ import {
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import SearchPage from "../../components/Search/SearchPage";
+import SectionDivider from "../../components/SectionDivider";
 import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
 import { tapTarget } from "../../lib/tapTarget.mjs";
@@ -174,14 +174,7 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
       <VStack spacing={4} align={"start"} pb={4} minH={"50vh"}>
         {totalDistributions}
         <SRTValues srtValues={srtVals} />
-        <Divider
-          orientation={"horizontal"}
-          style={{
-            borderColor: "#49080F",
-            borderBottomWidth: 1,
-            opacity: 0.15,
-          }}
-        />
+        <SectionDivider />
         <ShowMore key={classData.id} itemName={"instructors"}>
           {renderedDistributions}
         </ShowMore>
@@ -191,15 +184,6 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
 }
 
 export async function getServerSideProps({ res, params, query }) {
-  if (!params.classCode) {
-    return {
-      redirect: {
-        destination: `/`,
-        permanent: false,
-      },
-    };
-  }
-
   const { classCode } = params;
   // A co-taught section's frame lists its instructors in `instructors`, and
   // names in `static` the one that a site from before that key shows.
