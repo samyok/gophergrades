@@ -30,11 +30,13 @@ chrome.storage.sync.get("settings", (data) => {
   // from this copy as soon as it is made, with no read in between, so a
   // change made right after another includes it instead of overwriting it.
   const stored = { ...data.settings };
-  // Another open popup or options page may store a change too. Only the
-  // settings that write changed are taken over, so that the news of an
-  // earlier write does not undo a change made here since.
+  // Another open popup or options page may store a change too, and only the
+  // settings that write changed are taken over. While a write of this page's
+  // is on its way the news is of that write or of one before it, and is
+  // skipped so that it does not undo a change made here since.
+  let saving = 0;
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "sync" || !changes.settings) return;
+    if (saving > 0 || area !== "sync" || !changes.settings) return;
     const { oldValue = {}, newValue = {} } = changes.settings;
     Object.keys(newValue)
       .filter((code) => newValue[code] !== oldValue[code])
@@ -45,7 +47,10 @@ chrome.storage.sync.get("settings", (data) => {
   document.querySelectorAll("input").forEach((input) => {
     input.addEventListener("change", (event) => {
       stored[event.target.id] = event.target.checked;
-      chrome.storage.sync.set({ settings: { ...stored } });
+      saving += 1;
+      chrome.storage.sync.set({ settings: { ...stored } }).finally(() => {
+        saving -= 1;
+      });
     });
   });
 });

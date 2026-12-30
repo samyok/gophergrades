@@ -120,7 +120,7 @@ test("news of an earlier change does not undo the ones made since", async () => 
   const storage = createStorage(allOn);
   const toggle = await openPopup(storage);
   toggle(GRAPHS, false);
-  toggle(MAP, false);
+  toggle(GRAPHS, true);
   storage.listeners.forEach((listener) =>
     listener(
       {
@@ -132,10 +132,7 @@ test("news of an earlier change does not undo the ones made since", async () => 
       "sync"
     )
   );
-  toggle(CALENDAR, false);
+  toggle(MAP, false);
   await nextTurn();
-  assert.deepEqual(
-    { ...storage.settings },
-    { [GRAPHS]: false, [MAP]: false, [CALENDAR]: false }
-  );
+  assert.deepEqual({ ...storage.settings }, { ...allOn, [MAP]: false });
 });
