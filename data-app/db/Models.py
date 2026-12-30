@@ -314,6 +314,12 @@ LOST_WORDS = {
     "JPN1011).?": "JPN1011).",
     "various means.? Students": "various means. Students",
     "various means.?Students": "various means. Students",
+    # a dash served as "?", and the hyphen its pair was typed as
+    "signal ?speech production -": "signal \u2013 speech production \u2013",  # SLHS 3305W
+    "into language? speech perception": "into language \u2013 speech perception",  # SLHS 3305W
+    # a letter cut off the start or the end of the description
+    "echniques for design and development of software using Java": "Techniques for design and development of software using Java",  # CSCI 2081
+    "chemfaq@umn.ed": "chemfaq@umn.edu",  # CHEM 1015
     # Nothing where two sentences meet. Each gets the separator its class has in the catalog or Schedule Builder, or a space where they run it together too.
     # Only listed phrases change, so abbreviations, URLs, decimals and course codes are never split.
     **{
@@ -323,8 +329,8 @@ LOST_WORDS = {
                 "1040.Students who", "3015?Congratulations", "3101.Team participation", "addiction.Credit for", "algorithms.Credit for",
                 "category.Maximum credits", "class.English majors", "communities.The purpose", "competencies.IBH 6121", "concurrently.Credit will",
                 "context.Impact of", "credit.Prerequisites", "Department.Students registering", "developments.For each", "healthy.This course",
-                "ideas.Pre-req", "language.Prereqs", "practice.Taught utilizing", "problem.This is", "properties.Recommended prereq",
-                "setting.This course", "society.To apply", "society?In particular", "society?Understanding that", "solutions.Prerequisites",
+                "ideas.Pre-req", "language.Prereqs", "markets.Topics vary", "practice.Taught utilizing", "problem.This is", "properties.Recommended prereq",
+                "sector.They learn", "setting.This course", "society.To apply", "society?In particular", "society?Understanding that", "solutions.Prerequisites",
                 "system.This course", "universe.This course",
             ),
             "\n": ("changes.The solutions", "impacts.Risk management"),
@@ -336,7 +342,7 @@ LOST_WORDS = {
         for phrase in phrases
     },
 }
-# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, a space before a comma or a full stop, or none after a comma.
+# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, a space before a comma, a full stop or a bracket, or none after a comma or a bracket.
 # A repeated word can be meant ("engage in in-depth learning", "What makes these states states?") and so can an unspaced comma ("prereq:soph,jr,sr", "10,000"), so a phrase that is not listed is left alone.
 CATALOG_SLIPS = {
     # a repeated word
@@ -377,7 +383,28 @@ CATALOG_SLIPS = {
     "odometry, inertial,laser scan": "odometry, inertial, laser scan",  # CSCI 5552
     "processes, problem,s and resources": "processes, problems, and resources",  # PA 5927
     "theoretical papers,we will": "theoretical papers, we will",  # ANTH 4009W
+    # a space before a closing bracket, or none after one
+    "BA 3000 or BA 2021. )": "BA 3000 or BA 2021.)",  # IBUS 2021
+    "1)compare and contrast": "1) compare and contrast",  # FNRM 4232W, as are the next four
+    "2)develop and demonstrate": "2) develop and demonstrate",
+    "3)evaluate visitor caused": "3) evaluate visitor caused",
+    "4)understand and apply": "4) understand and apply",
+    "5)demonstrate an understanding": "5) demonstrate an understanding",
+    # "prereq" twice at the start of the prerequisites
+    "prereq: prereq FR 3131": "prereq: FR 3131",  # LA 3004
+    "prereq: Prereq-HRIR MA student": "prereq: HRIR MA student",  # HRIR 5662
+    # a small first letter
+    "pre-calculus introduction to the nature of the atmosphere": "Pre-calculus introduction to the nature of the atmosphere",  # ESPM 1425
 }
+# Lines the catalog has twice in a row, each listed by how it starts.
+# A line can be repeated on purpose (the sign-up sentence under each programme in PUBH 8888), so a line that is not listed is left alone.
+REPEATED_LINES = (
+    "Learn how ordinary individuals and communities can inspire",  # LEAD 4481
+    "prereq: 2003, 3020, Psychology major",  # PSY 3021 (Duluth)
+    "prereq: 2nd or 3rd year in nursing curriculum",  # NURS 5011
+    "prereq: [3015, 3025] or instr consent",  # EE 4541
+    "prereq: psychology major, PSY 3020, 3021 or instructor consent",  # PSY 3022 (Duluth)
+)
 # Titles with no space after a colon or a comma, listed whole so that a time, a ratio or a number in another title is left alone.
 TITLE_SLIPS = {
     # the catalog's own wording, which Schedule Builder serves too
@@ -405,6 +432,7 @@ DOUBLED_FULL_STOPS = (
     "two interconnected parts",  # HECU 3573
 )
 DOUBLED_FULL_STOP = re.compile("(" + "|".join(map(re.escape, DOUBLED_FULL_STOPS)) + r")\. ?\.(?!\.)")
+REPEATED_LINE = re.compile("^((?:" + "|".join(map(re.escape, REPEATED_LINES)) + r")[^\n]*)(?:\n[ \t]*)+\1$", re.MULTILINE)
 
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
 
@@ -470,7 +498,7 @@ def repair_punctuation(text: str) -> str:
 def repair_catalog_slips(text: str) -> str:
     for slip, repaired in CATALOG_SLIPS.items():
         text = text.replace(slip, repaired)
-    return DOUBLED_FULL_STOP.sub(r"\1.", text)
+    return REPEATED_LINE.sub(r"\1", DOUBLED_FULL_STOP.sub(r"\1.", text))
 
 libedAssociationTable = Table(
     "libedAssociationTable",
@@ -562,7 +590,9 @@ class ClassDistribution(Base):
 
     __table_args__ = (
         ForeignKeyConstraint(['campus','dept_abbr'], ['departmentdistribution.campus','departmentdistribution.dept_abbr']),
-        Index('ix_classdistribution_campus_dept_abbr_course_num','campus','dept_abbr','course_num'),
+        # Class lookups use the first three columns. Class search reads all five
+        # and nothing else, so it never opens the class rows.
+        Index('ix_classdistribution_search','campus','dept_abbr','course_num','class_desc','total_students'),
     )
 
     @validates("class_desc")

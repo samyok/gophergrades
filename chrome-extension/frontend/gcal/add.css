@@ -144,6 +144,12 @@
   align-items: center;
 }
 
+/* Without Google sign-in only the .ics download works, and it carries no colors */
+.no-google .google-only,
+.no-google .color-switcher-container {
+  display: none;
+}
+
 .btn {
   background: white;
   color: #2f2f2f;

@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import sqlite3
 import unittest
 from pathlib import Path
@@ -9,7 +10,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import CATALOG_SLIPS, DOUBLED_FULL_STOPS, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
+from db.Models import CATALOG_SLIPS, DOUBLED_FULL_STOPS, LOST_WORDS, REPEATED_LINES, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.srt.srt import SCORES, SRT
 
@@ -386,7 +387,7 @@ class SeparateRunTogetherSentencesTest(unittest.TestCase):
             ("PHAR", "3800"): ("Pharmacotherapy", "quizzes and exams.This is a completely online course. Contact phar3800@umn.edu or 612-624-7976.Prereq: Anatomy"),
             ("GEOG", "1913"): ("Freshman Seminar", "coming to terms with climate changes.The solutions will be threefold."),
             ("AST", "1045"): ("Astronomy", "credit already received for AST 1040.Students who are science majors should take AST 1045."),
-            ("MGMT", "4018"): ("Nonprofit Consulting", "the nonprofit sector.They learn the best practices"),
+            ("MGMT", "4018"): ("Nonprofit Consulting", "the nonprofit field.They study the best practices"),
             ("PUBH", "7485"): ("Methods", "PubH 8485 is appropriate for Ph.D students. See z.umn.edu/Methods.This or page 3.5.The U.S.Congress"),
             ("STAT", "3011"): ("Statistics", None),
         }
@@ -496,7 +497,8 @@ class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
     def test_the_migrations_and_the_importer_repair_the_same_slips(self):
         slips = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py").CATALOG_SLIPS
         commas = load_migration("b8e4a1c63f27_space_commas_in_class_descriptions.py").UNSPACED_COMMAS
-        self.assertEqual(slips | commas, CATALOG_SLIPS)
+        one_offs = load_migration("f3b9d2c84a61_repair_one_off_description_defects.py").CATALOG_SLIPS
+        self.assertEqual(slips | commas | one_offs, CATALOG_SLIPS)
 
 
 class SpaceCommasInDescriptionsTest(unittest.TestCase):
@@ -671,6 +673,110 @@ class RemoveInvisibleCharactersFromDescriptionsTest(unittest.TestCase):
                 ("CHEM", "1906"): "a lattice-based algorithm to discover the ideal-gas law",
             },
         )
+
+
+class RepairOneOffDescriptionDefectsTest(unittest.TestCase):
+    MIGRATION = "f3b9d2c84a61_repair_one_off_description_defects.py"
+
+    def test_listed_defects_are_repaired_and_other_descriptions_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        paragraph = "Learn how ordinary individuals and communities can inspire, mobilize, and engage with others."
+        descriptions = {
+            ("CHEM", "1015"): "contact the Chemistry department at chemfaq@umn.ed",
+            ("CSCI", "2081"): "echniques for design and development of software using Java. Introduction to object-oriented programming",
+            ("SLHS", "3305W"): "the time varying acoustic signal ?speech production - and the reception, separation and decoding of this signal into language? speech perception.  For this class",
+            ("ACCT", "5320"): "financial reporting and capital markets.Topics vary.",
+            ("MGMT", "4018"): "the strategic landscape of the nonprofit sector.They learn the best practices",
+            ("FNRM", "4232W"): "objectives are to:\n\n1)compare and contrast federal policies,\n2)develop and demonstrate an understanding,\n3)evaluate visitor caused impacts,\n4)understand and apply management tools, and\n5)demonstrate an understanding of course material",
+            ("IBUS", "2021"): "(Credit will not be granted if credit was received for BA 3000 or BA 2021. )\n\nprereq: Carlson School undergraduate student\n",
+            ("EE", "4541"): "Quantization effects.\n\nprereq: [3015, 3025] or instr consent\n\nprereq: [3015, 3025] or instr consent",
+            ("NURS", "5011"): "patients with diabetes.\n\nprereq: 2nd or 3rd year in nursing curriculum\n\nprereq: 2nd or 3rd year in nursing curriculum",
+            ("PSY", "3021"): "reporting experiments.\n\nprereq: 2003, 3020, Psychology major\nprereq: 2003, 3020, Psychology major",
+            ("LA", "3004"): "for a defined locale.\n\nprereq: prereq FR 3131 or Concurrent registration is required (or allowed) in FR 3131",
+            ("HRIR", "5662"): "Applications/limitations.\n\nprereq: Prereq-HRIR MA student must register A-F, ECON 1101",
+            ("LEAD", "4481"): f"{paragraph}\n \n{paragraph}\n \nIn addition to analyzing leadership\n",
+            ("ESPM", "1425"): "pre-calculus introduction to the nature of the atmosphere and its behavior.",
+            # Left alone: repaired text, a prerequisite the catalog words as "prereq or coreq", lines repeated on purpose, and a line listed for another class that is not doubled.
+            ("CHEM", "1017"): "contact the Chemistry department at chemfaq@umn.edu",
+            ("CSCI", "4041"): "Techniques for design and development of software using Java.",
+            ("CHEM", "1075H"): "hazardous wastes. \n\nprereq: prereq or coreq 1071H; honors student",
+            ("PUBH", "8888"): "Biostatistics PhD:\nEnroll in sec 001.\n\nEpidemiology PhD students:\nEnroll in sec 001.",
+            ("MATH", "1001"): "1)compute, 2)prove. See the syllabus.See also below. )",
+            ("EE", "4542"): "Filters.\n\nprereq: [3015, 3025] or instr consent\n\nprereq: 4541",
+            ("PHIL", "1002"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        repaired = {
+            **descriptions,
+            ("CHEM", "1015"): "contact the Chemistry department at chemfaq@umn.edu",
+            ("CSCI", "2081"): "Techniques for design and development of software using Java. Introduction to object-oriented programming",
+            ("SLHS", "3305W"): "the time varying acoustic signal \u2013 speech production \u2013 and the reception, separation and decoding of this signal into language \u2013 speech perception.  For this class",
+            ("ACCT", "5320"): "financial reporting and capital markets. Topics vary.",
+            ("MGMT", "4018"): "the strategic landscape of the nonprofit sector. They learn the best practices",
+            ("FNRM", "4232W"): "objectives are to:\n\n1) compare and contrast federal policies,\n2) develop and demonstrate an understanding,\n3) evaluate visitor caused impacts,\n4) understand and apply management tools, and\n5) demonstrate an understanding of course material",
+            ("IBUS", "2021"): "(Credit will not be granted if credit was received for BA 3000 or BA 2021.)\n\nprereq: Carlson School undergraduate student\n",
+            ("EE", "4541"): "Quantization effects.\n\nprereq: [3015, 3025] or instr consent",
+            ("NURS", "5011"): "patients with diabetes.\n\nprereq: 2nd or 3rd year in nursing curriculum",
+            ("PSY", "3021"): "reporting experiments.\n\nprereq: 2003, 3020, Psychology major",
+            ("LA", "3004"): "for a defined locale.\n\nprereq: FR 3131 or Concurrent registration is required (or allowed) in FR 3131",
+            ("HRIR", "5662"): "Applications/limitations.\n\nprereq: HRIR MA student must register A-F, ECON 1101",
+            ("LEAD", "4481"): f"{paragraph}\n \nIn addition to analyzing leadership\n",
+            ("ESPM", "1425"): "Pre-calculus introduction to the nature of the atmosphere and its behavior.",
+        }
+        self.assertEqual(stored, repaired)
+
+        # The importer stores the catalog's text the same way, and stores it again unchanged.
+        for served, expected in zip(descriptions.values(), repaired.values()):
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+                self.assertEqual(ClassDistribution(onestop_desc=expected).onestop_desc, expected)
+
+    def test_the_migration_and_the_importer_repair_the_same_defects(self):
+        migration = load_migration(self.MIGRATION)
+        self.assertEqual(migration.LOST_WORDS, {lost: LOST_WORDS[lost] for lost in migration.LOST_WORDS})
+        self.assertEqual(migration.REPEATED_LINES, REPEATED_LINES)
+
+    def test_the_shipped_database_holds_the_repaired_descriptions(self):
+        repaired = {
+            ("UMNTC", "ACCT", "5320"): "capital markets. Topics vary.",
+            ("UMNTC", "CHEM", "1015"): "chemfaq@umn.edu",
+            ("UMNTC", "CSCI", "2081"): "Techniques for design",
+            ("UMNTC", "EE", "4541"): "Quantization effects.\n\nprereq: [3015, 3025] or instr consent",
+            ("UMNTC", "ESPM", "1425"): "Pre-calculus introduction",
+            ("UMNTC", "FNRM", "4232W"): "\n5) demonstrate an understanding",
+            ("UMNTC", "HRIR", "5662"): "prereq: HRIR MA student",
+            ("UMNTC", "IBUS", "2021"): "BA 2021.)",
+            ("UMNTC", "LA", "3004"): "prereq: FR 3131",
+            ("UMNTC", "LEAD", "4481"): "Protestants and Catholics.\n \nIn addition to",
+            ("UMNTC", "MGMT", "4018"): "nonprofit sector. They learn",
+            ("UMNTC", "NURS", "5011"): "patients with diabetes.\n\nprereq: 2nd or 3rd year in nursing curriculum",
+            ("UMNTC", "SLHS", "3305W"): "signal \u2013 speech production \u2013 and",
+            ("UMNDL", "PSY", "3021"): "experiments.\n\nprereq: 2003, 3020, Psychology major",
+            ("UMNDL", "PSY", "3022"): "psychology.\n\nprereq: psychology major, PSY 3020, 3021 or instructor consent",
+        }
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {tuple(key): description for *key, description in connection.execute("SELECT campus, dept_abbr, course_num, onestop_desc FROM classdistribution")}
+
+        for class_key, phrase in repaired.items():
+            with self.subTest(class_key=class_key):
+                self.assertEqual(stored[class_key].count(phrase), 1)
+        for line in REPEATED_LINES:
+            with self.subTest(line=line):
+                self.assertEqual([key for key, description in stored.items() if description and description.count(line) > 1], [])
 
 
 class RemoveStrayCharactersFromDescriptionsTest(unittest.TestCase):
@@ -1472,7 +1578,92 @@ class TagWritingIntensiveAndHonorsClassesBySuffixTest(unittest.TestCase):
         )
 
 
+class RestoreTagsFromEarlierCatalogTermsTest(unittest.TestCase):
+    MIGRATION = "b5d9e3a7c241_restore_tags_from_earlier_catalog_terms.py"
+
+    def test_listed_classes_get_the_tags_of_their_last_catalog_term(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(campus, dept_abbr, course_num, libeds=()):
+            return ClassDistribution(
+                campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="Class", total_students=0, total_grades={}, libeds=list(libeds)
+            )
+
+        with Session(engine) as session:
+            literature, topics = Libed(name="Literature"), Libed(name="Topics Course")
+            session.add_all(
+                [
+                    DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr)
+                    for campus, dept_abbr in (("UMNTC", "BIOL"), ("UMNTC", "CI"), ("UMNTC", "HIST"), ("UMNDL", "BIOL"))
+                ]
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "BIOL", "1915"),
+                    new_class("UMNTC", "BIOL", "1901"),  # listed with two tags
+                    new_class("UMNTC", "CI", "1124", [literature]),  # already has one of its two tags
+                    new_class("UMNTC", "HIST", "3020", [topics]),  # tagged since
+                    new_class("UMNTC", "HIST", "1001"),  # not listed
+                    new_class("UMNDL", "BIOL", "1915"),  # listed on UMNTC only
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            tags = {
+                (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): sorted(libed.name for libed in class_dist.libeds)
+                for class_dist in session.query(ClassDistribution)
+            }
+        self.assertEqual(
+            tags,
+            {
+                ("UMNTC", "BIOL", "1915"): ["Freshman Seminar"],
+                ("UMNTC", "BIOL", "1901"): ["Freshman Seminar", "Topics Course"],
+                ("UMNTC", "CI", "1124"): ["Global Perspectives", "Literature"],
+                ("UMNTC", "HIST", "3020"): ["Topics Course"],
+                ("UMNTC", "HIST", "1001"): [],
+                ("UMNDL", "BIOL", "1915"): [],
+            },
+        )
+
+    def test_every_listed_tag_is_one_the_import_gives_and_each_class_has_one_last_term(self):
+        listed = load_migration(self.MIGRATION).TAGGED_CLASSES
+        terms_of_class = {}
+        for term, tags in listed.items():
+            for name, classes in tags.items():
+                self.assertIn(name, libed_mapping.values())
+                for dept_abbr, course_nums in classes.items():
+                    for course_num in course_nums.split():
+                        terms_of_class.setdefault((dept_abbr, course_num), set()).add(term)
+        self.assertEqual({class_: terms for class_, terms in terms_of_class.items() if len(terms) > 1}, {})
+
+
 class ShippedDatabaseTest(unittest.TestCase):
+    def test_every_class_listed_with_a_tag_of_an_earlier_catalog_term_has_it(self):
+        listed = load_migration(RestoreTagsFromEarlierCatalogTermsTest.MIGRATION).TAGGED_CLASSES
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            tagged = set(
+                connection.execute(
+                    "SELECT libed.name, dept_abbr, course_num FROM classdistribution"
+                    " JOIN libedAssociationTable ON right_id = classdistribution.id JOIN libed ON libed.id = left_id"
+                    " WHERE campus = 'UMNTC'"
+                )
+            )
+
+        untagged = [
+            (name, dept_abbr, course_num)
+            for tags in listed.values()
+            for name, classes in tags.items()
+            for dept_abbr, course_nums in classes.items()
+            for course_num in course_nums.split()
+            if (name, dept_abbr, course_num) not in tagged
+        ]
+        self.assertEqual(untagged, [])
+
     def test_every_class_listed_for_a_suffix_tag_has_it(self):
         listed = load_migration("f7c2b8d14e96_tag_writing_intensive_and_honors_classes_by_suffix.py").TAGGED_CLASSES
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
@@ -1664,6 +1855,39 @@ class UseFullNamesForThreeMoreDepartmentsTest(unittest.TestCase):
         self.assertEqual({dept: stored[dept] for dept in full_names}, full_names)
         self.assertEqual({(campus, dept_abbr): dept_mapping[campus][dept_abbr] for campus, dept_abbr in full_names}, full_names)
 
+
+
+class RenameCnesToItsOwnNameTest(unittest.TestCase):
+    MIGRATION = "b4e7c1a93d58_rename_cnes_to_its_own_name.py"
+
+    def test_only_cnes_is_renamed(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNTC", "CNES"): "Classical and Near Eastern Religions and Cultures",
+            ("UMNTC", "CNRC"): "Classical and Near Eastern Religions and Cultures",
+            ("UMNTC", "CLAS"): "Classics",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_name) for (campus, dept_abbr), dept_name in names.items()
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(stored, {**names, ("UMNTC", "CNES"): "Classical and Near Eastern Studies"})
+
+    def test_the_shipped_database_and_new_imports_use_the_name(self):
+        own_name = load_migration(self.MIGRATION).OWN_NAME
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = connection.execute("SELECT dept_name FROM departmentdistribution WHERE campus = 'UMNTC' AND dept_abbr = 'CNES'").fetchone()[0]
+
+        self.assertEqual(stored, own_name)
+        self.assertEqual(dept_mapping["UMNTC"]["CNES"], own_name)
 
 
 class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
@@ -1964,6 +2188,87 @@ class DropLiberalEducationTagsNoClassHasTest(unittest.TestCase):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
             names = [name for (name,) in connection.execute("SELECT name FROM libed")]
         self.assertCountEqual(names, set(libed_mapping.values()))
+
+
+
+class DropRatingsRowsOfOtherClassesTest(unittest.TestCase):
+    MIGRATION = "a3c7e9d15f48_drop_ratings_rows_of_other_classes.py"
+    IMPORTED_SINCE = {"RECC": 5.5, "RESP": 12.0}
+
+    def setUp(self):
+        self.migration = load_migration(self.MIGRATION)
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def new_class(campus, dept_abbr, course_num, srt_vals):
+            return ClassDistribution(campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="", total_students=0, total_grades={}, srt_vals=srt_vals)
+
+        mixed = self.migration.PREVIOUS_SRT_VALS
+        with Session(self.engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr)
+                for campus, dept_abbr in (("UMNTC", "MKTG"), ("UMNTC", "MICB"), ("UMNTC", "SPAN"), ("UMNDL", "MKTG"))
+            )
+            session.add_all(
+                [
+                    *(new_class("UMNTC", dept_abbr, course_num, mixed[(dept_abbr, course_num)]) for dept_abbr, course_num in (("MKTG", "6082"), ("MICB", "4235"), ("SPAN", "3972W"))),
+                    new_class("UMNDL", "MKTG", "6082", mixed[("MKTG", "6082")]),
+                    new_class("UMNTC", "MKTG", "6075", self.IMPORTED_SINCE),
+                    new_class("UMNTC", "MKTG", "4080", mixed[("MKTG", "6082")]),
+                ]
+            )
+            session.commit()
+
+    def srt_vals(self):
+        with Session(self.engine) as session:
+            return {(c.campus, c.dept_abbr, c.course_num): c.srt_vals for c in session.query(ClassDistribution)}
+
+    def test_listed_classes_get_the_ratings_of_their_single_row_terms(self):
+        upgrade(self.engine, self.MIGRATION)
+
+        srt_vals = self.srt_vals()
+        for dept_abbr, course_num in (("MKTG", "6082"), ("MICB", "4235"), ("SPAN", "3972W")):
+            self.assertEqual(srt_vals[("UMNTC", dept_abbr, course_num)], self.migration.SRT_VALS[(dept_abbr, course_num)])
+        self.assertEqual(srt_vals[("UMNTC", "MKTG", "6082")]["RESP"], 139)
+
+    def test_other_classes_and_ratings_imported_since_are_kept(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        srt_vals = self.srt_vals()
+        for unlisted in (("UMNDL", "MKTG", "6082"), ("UMNTC", "MKTG", "6075"), ("UMNTC", "MKTG", "4080")):
+            self.assertEqual(srt_vals[unlisted], before[unlisted])
+
+    def test_downgrade_restores_what_the_classes_held(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            self.migration.downgrade()
+
+        self.assertEqual(self.srt_vals(), before)
+
+    def test_ratings_file_has_one_row_a_term_for_the_listed_classes(self):
+        ratings = pd.read_csv(SRT_DATA, usecols=[0, 1, 3], names=["SUBJECT", "CATALOG_NBR", "TERM"], header=0)
+        for dept_abbr, course_num in self.migration.SRT_VALS:
+            rows_a_term = ratings[(ratings["SUBJECT"] == dept_abbr) & (ratings["CATALOG_NBR"] == course_num)].groupby("TERM").size()
+            self.assertFalse(rows_a_term.empty)
+            self.assertEqual(rows_a_term[rows_a_term > 1].to_dict(), {}, f"{dept_abbr} {course_num}")
+
+    def test_migration_stores_what_the_import_stores(self):
+        self.addCleanup(setattr, SRT, "dataframe", None)
+        SRT.initialize(SRT_DATA)
+
+        imported = {(dept_abbr, course_num): SRT.dataframe.loc[f"{dept_abbr} {course_num}"].to_dict() for dept_abbr, course_num in self.migration.SRT_VALS}
+        self.assertEqual(self.migration.SRT_VALS, imported)
+
+    def test_the_shipped_database_holds_what_the_import_stores(self):
+        with sqlite3.connect(SHIPPED_DATABASE) as connection:
+            for (dept_abbr, course_num), srt_vals in self.migration.SRT_VALS.items():
+                (stored,) = connection.execute(
+                    "SELECT srt_vals FROM classdistribution WHERE campus = 'UMNTC' AND dept_abbr = ? AND course_num = ?", (dept_abbr, course_num)
+                ).fetchone()
+                self.assertEqual(json.loads(stored), srt_vals)
 
 
 if __name__ == "__main__":

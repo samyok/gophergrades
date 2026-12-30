@@ -14,16 +14,16 @@
 <body>
 <div class="layout" id="initial-screen">
     <h1>Add to Calendar</h1>
-    <p class="subtitle">Review and add these classes to your Google Calendar. If you don't have a Google Calendar,
-        you can download an .ics file to import into your calendar of choice.</p>
-    <p class="subtitle">You can also change the color of each class by clicking on the color swatch.</p>
+    <p class="subtitle">Review these classes, then <span class="google-only">add them to your Google Calendar or </span>download
+        an .ics file to import into your calendar of choice.</p>
+    <p class="subtitle google-only">You can also change the color of each class by clicking on the color swatch.</p>
 
     <div class="event-container">
         <div class="events"></div>
     </div>
 
 
-    <div class="action-row">
+    <div class="action-row google-only">
         <button id="add" class="gsi-material-button" style="width:100px">
             <div class="gsi-material-button-state"></div>
             <div class="gsi-material-button-content-wrapper">
@@ -48,7 +48,7 @@
         <!--        <button class="btn primary" id="add">Add to Google Calendar</button>-->
     </div>
     <p id="add-error" class="hidden" role="alert"></p>
-    <p>
+    <p class="google-only">
         To add these classes to your Google Calendar, click the button above.
     </p>
 
@@ -56,7 +56,7 @@
     <p style="font-weight: 500;">
         Options
     </p>
-    <div class="center-vertically">
+    <div class="center-vertically google-only">
         <!-- create a checkbox asking if this should be added to a new calendar or their primary calendar -->
         <input type="checkbox" id="new-calendar" checked>
         <label for="new-calendar">Create a new Calendar Group (for editing or sharing in bulk, recommended)</label>

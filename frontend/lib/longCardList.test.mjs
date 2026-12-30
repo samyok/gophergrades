@@ -74,6 +74,14 @@ test("a list too long to draw in full still links every entry", () => {
   assert.match(html, /Show charts for/);
 });
 
+test("every card title in a long list is a level 2 heading", () => {
+  const headings = [...renderList(60).matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)];
+  assert.deepEqual(
+    headings.map(([, title]) => title),
+    Array.from({ length: 60 }, (_, i) => `TEST ${i + 1}`)
+  );
+});
+
 test("a short list has no Show more control", () => {
   const html = renderList(25);
   assert.equal(new Set(html.match(/href="\/class\/TEST\d+"/g)).size, 25);

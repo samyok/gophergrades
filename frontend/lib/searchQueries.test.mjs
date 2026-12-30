@@ -343,12 +343,14 @@ test("an instructor without a Rate My Professor score is found", async () => {
   assert.ok((await instructorNames("lee")).includes("Ignatius Lee"));
 });
 
-test("sections without a named instructor do not crowd out instructors", async () => {
-  // Unknown Instructor has more students than any instructor.
+test("sections without a named instructor are not an instructor to find", async () => {
+  // Unknown Instructor has more students than any instructor, and no page.
   const names = await instructorNames("in");
   assert.ok(!names.includes("Unknown Instructor"));
   assert.equal(names.length, 10);
-  assert.equal((await instructorNames("unknown"))[0], "Unknown Instructor");
+  assert.deepEqual(await instructorNames("unknown"), []);
+  assert.deepEqual(await instructorNames("Unknown Instructor"), []);
+  assert.deepEqual(await instructorNames("instructor unknown"), []);
 });
 
 test("an exact name stays ahead of instructors who taught more", async () => {
@@ -1213,4 +1215,13 @@ test("one word typed with marks around it finds what it finds without them", asy
   assert.equal(withoutMarksAroundOneWord(`x${periods}x`), `x${periods}x`);
   assert.equal(withoutMarksAroundOneWord("c/c"), "c/c");
   assert.equal(withoutMarksAroundOneWord("calculus i."), "calculus i.");
+});
+
+test("class search reads its classes from the index alone", async () => {
+  const plan = await query(`EXPLAIN QUERY PLAN ${CLASS_SEARCH_SQL}`);
+  const classRead = plan.find(({ detail }) =>
+    detail.includes("classdistribution")
+  );
+
+  assert.match(classRead.detail, /USING COVERING INDEX .* \(campus=\?\)/);
 });

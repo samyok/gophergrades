@@ -53,21 +53,6 @@ async function onChange(mutations) {
 
   if (doUpdateButton) updateButton();
   if (plotterPresented && (Date.now() >= retryMapAt || mutations.some(changesMap))) await updateMap();
-
-  mutations.forEach(mutation => {
-    switch (mutation.type) {
-      case "childList":
-        break;
-      case "attributes":
-        switch (mutation.attributeName) {
-          case "status":
-          case "username":
-          default:
-            break;
-        }
-        break;
-    }
-  })
 }
 
 /**
@@ -395,19 +380,10 @@ function getScheduleSections() {
     }
 
     //section (id/location)
-    let sectionNbr = tds[1]
+    const sectionCell = tds[1]
     //check this td for highlighting (could check any other than the first)
-    const highlighted = sectionNbr.classList.contains("info")
-    if (sectionNbr) {
-      sectionNbr = sectionNbr.firstElementChild.textContent.trim();
-      try {
-        sectionNbr = Number(sectionNbr)
-      } catch {
-        sectionNbr = null
-      }
-    } else {
-      sectionNbr = null;
-    }
+    const highlighted = sectionCell.classList.contains("info")
+    const sectionNbr = Number(sectionCell.firstElementChild.textContent.trim())
     //this should only evaluate to true once, but shouldn't cause problems
     // if this statement doesn't hold
     if (highlighted) selected = sectionNbr;

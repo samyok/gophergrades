@@ -18,7 +18,9 @@ import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
-import SearchResults from "../../components/Search/SearchResults";
+import SearchResults, {
+  SearchSwapArea,
+} from "../../components/Search/SearchResults";
 import ShowMore from "../../components/ShowMore";
 
 export default function Dept({ deptData }) {
@@ -53,10 +55,11 @@ export default function Dept({ deptData }) {
     distribution_id: deptAbbr,
   };
 
-  const totalDistributions = distributionsToCards(
-    [totalDistribution],
-    isMobile
-  );
+  // The total of a single class is that class's own card over again, and its
+  // note about other classes would not be true.
+  const hasTotal = formattedDistributions.length !== 1;
+  const totalDistributions =
+    hasTotal && distributionsToCards([totalDistribution], isMobile);
 
   const renderedDistributions = distributionsToCards(
     formattedDistributions,
@@ -77,39 +80,43 @@ export default function Dept({ deptData }) {
     >
       <Box py={8} align={"start"} width={"100%"}>
         <SearchBar value={search} onChange={handleChange} />
-        <SearchResults
-          searchResults={searchResults}
-          search={search}
-          onRetry={() => handleChange(search)}
-          pageShown={[showPage, setShowPage]}
-        />
-        <Collapse
-          in={showPage}
-          animateOpacity
-          style={{
-            width: "100%",
-            paddingRight: 10,
-            paddingLeft: 10,
-          }}
-        >
-          <Heading as={"h1"} my={4}>
-            {deptAbbr}: {deptName}
-          </Heading>
-          <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>
-            {totalDistributions}
-            <Divider
-              orientation={"horizontal"}
-              style={{
-                borderColor: "#49080F",
-                borderBottomWidth: 1,
-                opacity: 0.15,
-              }}
-            />
-            <ShowMore key={deptAbbr} itemName={"courses"}>
-              {renderedDistributions}
-            </ShowMore>
-          </VStack>
-        </Collapse>
+        <SearchSwapArea showPage={showPage} searchResults={searchResults}>
+          <SearchResults
+            searchResults={searchResults}
+            search={search}
+            onRetry={() => handleChange(search)}
+            pageShown={[showPage, setShowPage]}
+          />
+          <Collapse
+            in={showPage}
+            animateOpacity
+            style={{
+              width: "100%",
+              paddingRight: 10,
+              paddingLeft: 10,
+            }}
+          >
+            <Heading as={"h1"} my={4}>
+              {deptAbbr}: {deptName}
+            </Heading>
+            <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>
+              {totalDistributions}
+              {hasTotal && (
+                <Divider
+                  orientation={"horizontal"}
+                  style={{
+                    borderColor: "#49080F",
+                    borderBottomWidth: 1,
+                    opacity: 0.15,
+                  }}
+                />
+              )}
+              <ShowMore key={deptAbbr} itemName={"courses"}>
+                {renderedDistributions}
+              </ShowMore>
+            </VStack>
+          </Collapse>
+        </SearchSwapArea>
       </Box>
     </PageLayout>
   );

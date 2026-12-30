@@ -74,13 +74,7 @@ class SBAPI {
    * @returns {SBSection}
    */
   static #constructSectionFromData(data) {
-    const {
-        id,
-        campus,
-        component, // lecture, discussion, laboratory, etc.
-        credits,
-        meetings,
-    } = data;
+    const { id, meetings } = data;
 
     const weekdays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
     // a row with no day (e.g. arranged or async) has no place in the week

@@ -20,7 +20,9 @@ import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
-import SearchResults from "../../components/Search/SearchResults";
+import SearchResults, {
+  SearchSwapArea,
+} from "../../components/Search/SearchResults";
 import BigNumberCard from "../../components/BigNumberCard";
 import ShowMore from "../../components/ShowMore";
 
@@ -64,10 +66,11 @@ export default function Prof({ profData }) {
     distribution_id: id,
   };
 
-  const totalDistributions = distributionsToCards(
-    [totalDistribution],
-    isMobile
-  );
+  // The total of a single course is that course's own card over again, and
+  // its note about other classes would not be true.
+  const hasTotal = formattedDistributions.length !== 1;
+  const totalDistributions =
+    hasTotal && distributionsToCards([totalDistribution], isMobile);
 
   const renderedDistributions = distributionsToCards(
     formattedDistributions,
@@ -89,56 +92,65 @@ export default function Prof({ profData }) {
     >
       <Box py={8} align={"start"} width={"100%"}>
         <SearchBar value={search} onChange={handleChange} />
-        <SearchResults
-          searchResults={searchResults}
-          search={search}
-          onRetry={() => handleChange(search)}
-          pageShown={[showPage, setShowPage]}
-        />
-        <Collapse
-          in={showPage}
-          animateOpacity
-          style={{
-            width: "100%",
-            paddingRight: 10,
-            paddingLeft: 10,
-          }}
-        >
-          <Heading as={"h1"} my={4}>
-            {name}
-          </Heading>
-          <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>
-            {totalDistributions}
+        <SearchSwapArea showPage={showPage} searchResults={searchResults}>
+          <SearchResults
+            searchResults={searchResults}
+            search={search}
+            onRetry={() => handleChange(search)}
+            pageShown={[showPage, setShowPage]}
+          />
+          <Collapse
+            in={showPage}
+            animateOpacity
+            style={{
+              width: "100%",
+              paddingRight: 10,
+              paddingLeft: 10,
+            }}
+          >
+            <Heading as={"h1"} my={4}>
+              {name}
+            </Heading>
+            <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>
+              {totalDistributions}
 
-            {RMPScore && (
-              <Wrap spacing={"8px"} width={"100%"} overflow={"visible"} mb={2}>
-                <BigNumberCard
-                  href={RMPLink}
-                  source={"Rate My Professor"}
-                  val={RMPScore.toFixed(1)}
-                  outOf={5}
+              {RMPScore && (
+                <Wrap
+                  spacing={"8px"}
+                  width={"100%"}
+                  overflow={"visible"}
+                  mb={2}
+                >
+                  <BigNumberCard
+                    href={RMPLink}
+                    source={"Rate My Professor"}
+                    val={RMPScore.toFixed(1)}
+                    outOf={5}
+                  />
+                  <BigNumberCard
+                    href={RMPLink}
+                    source={"Difficulty"}
+                    val={RMPDiff.toFixed(1)}
+                    outOf={5}
+                  />
+                </Wrap>
+              )}
+              {(hasTotal || RMPScore) && (
+                <Divider
+                  orientation={"horizontal"}
+                  style={{
+                    borderColor: "#49080F",
+                    borderBottomWidth: 1,
+                    opacity: 0.15,
+                  }}
                 />
-                <BigNumberCard
-                  href={RMPLink}
-                  source={"Difficulty"}
-                  val={RMPDiff.toFixed(1)}
-                  outOf={5}
-                />
-              </Wrap>
-            )}
-            <Divider
-              orientation={"horizontal"}
-              style={{
-                borderColor: "#49080F",
-                borderBottomWidth: 1,
-                opacity: 0.15,
-              }}
-            />
-            <ShowMore key={id} itemName={"courses"}>
-              {renderedDistributions}
-            </ShowMore>
-          </VStack>
-        </Collapse>
+              )}
+              <ShowMore key={id} itemName={"courses"}>
+                {renderedDistributions}
+              </ShowMore>
+            </VStack>
+          </Collapse>
+        </SearchSwapArea>
       </Box>
     </PageLayout>
   );

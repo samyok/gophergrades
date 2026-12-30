@@ -127,7 +127,7 @@ test("names the frames on a class's page after the class and the last name each 
     "Grades for PSY 1001",
     "Grades for PSY 1001, instructors named Meredith",
     "Grades for PSY 1001, instructors named Murad",
-    "Grades for PSY 1001, instructors named Cunningham",
+    "Grades for PSY 1001, instructors named Fenton or Cunningham",
   ]);
 });
 
@@ -164,6 +164,30 @@ test("shows a section with no instructor the extension's own notice, not a page 
         title: "Grades for MATH 1271: no instructor listed",
         src: "sidebar/noInstructor.html?course=MATH%201271",
       },
+    ]
+  );
+});
+
+test("a co-taught section asks for each of its instructors, in the order listed", async () => {
+  const courseInfo = element({
+    h2: { innerText: "BIOL 1003: Evolution and Biology of Sex" },
+  });
+  const sections = [
+    section("Kristina Prescott\nSarah Hammarlund\n"),
+    section("Sarah Hammarlund\n"),
+  ];
+
+  const page = await openPage({
+    "#crse-info": courseInfo,
+    ".panel-body": sections.map(({ panel }) => panel),
+  });
+  page.wait();
+
+  assert.deepEqual(
+    sections.map(({ table }) => table.frames[0].src),
+    [
+      "https://umn.lol/class/BIOL1003?static=Hammarlund&instructors=Prescott,Hammarlund",
+      "https://umn.lol/class/BIOL1003?static=Hammarlund",
     ]
   );
 });

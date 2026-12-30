@@ -3,13 +3,6 @@ import { DATA_CACHE_CONTROL } from "../../../lib/cacheControl.mjs";
 import { isInstructorId } from "../../../lib/instructorId.mjs";
 
 export default async function handler(req, res) {
-  if (!req.query.profCode) {
-    res
-      .status(400)
-      .json({ success: false, error: "Missing profCode in query string" });
-    return;
-  }
-
   const { profCode } = req.query;
 
   const info = isInstructorId(profCode)
