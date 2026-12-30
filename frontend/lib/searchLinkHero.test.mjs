@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import {
   HERO_IMAGE,
+  HERO_SIZES,
+  HERO_SRCSET,
   preloadHero,
   searchLinkScript,
 } from "./searchLinkHero.mjs";
@@ -54,7 +57,8 @@ test("only a home page that shows its hero preloads the hero image", () => {
     rel: "preload",
     as: "image",
     fetchPriority: "high",
-    href: HERO_IMAGE,
+    imageSrcset: HERO_SRCSET,
+    imageSizes: HERO_SIZES,
   };
   assert.deepEqual(load("/").headLinks, [preload]);
   assert.deepEqual(load("/?q=%20").headLinks, [preload]);
@@ -66,8 +70,8 @@ test("arriving from another page requests the hero image unless it arrives on a 
   const requested = [];
   globalThis.Image = function Image() {
     Object.defineProperty(this, "src", {
-      set: (url) => {
-        requested.push(url);
+      set: (src) => {
+        requested.push({ sizes: this.sizes, srcset: this.srcset, src });
       },
     });
   };
@@ -82,7 +86,16 @@ test("arriving from another page requests the hero image unless it arrives on a 
     return [...requested];
   };
 
-  assert.deepEqual(arrive(""), [HERO_IMAGE]);
-  assert.deepEqual(arrive("?q=%20"), [HERO_IMAGE]);
+  // the candidates are set before `src`, which starts the request
+  const hero = { sizes: HERO_SIZES, srcset: HERO_SRCSET, src: HERO_IMAGE };
+  assert.deepEqual(arrive(""), [hero]);
+  assert.deepEqual(arrive("?q=%20"), [hero]);
   assert.deepEqual(arrive("?q=csci"), []);
+});
+
+test("every hero candidate is a file the site serves", () => {
+  HERO_SRCSET.split(", ").forEach((candidate) => {
+    const [url] = candidate.split(" ");
+    assert.ok(existsSync(`public${url}`), url);
+  });
 });
