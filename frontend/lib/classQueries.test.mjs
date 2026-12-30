@@ -45,17 +45,17 @@ const query = (sql, params = {}) =>
     db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)));
   });
 
-test("every class code finds only its own class", async () => {
+test("every class code splits into its own department and number", async () => {
   const classes = await query(
-    `SELECT dept_abbr || course_num AS class_code
-     FROM classdistribution
-     WHERE campus = 'UMNTC'`
+    `SELECT dept_abbr AS "$class_dept", course_num AS "$class_number"
+     FROM classdistribution`
   );
 
   assert.ok(classes.length > 0);
-  await Promise.all(
-    classes.map(async ({ class_code: classCode }) =>
-      assert.deepEqual(await classCodesMatching(classCode), [classCode])
+  classes.forEach((row) =>
+    assert.deepEqual(
+      toClassCodeParams(row.$class_dept + row.$class_number),
+      row
     )
   );
 });
