@@ -309,6 +309,28 @@ class ClassPunctuationTest(unittest.TestCase):
         self.assertEqual(ClassDistribution(onestop_desc=description).onestop_desc, description)
         self.assertIsNone(ClassDistribution(onestop_desc=None).onestop_desc)
 
+    def test_listed_catalog_slips_are_repaired(self):
+        descriptions = {
+            "Students will also learn the the pathophysiology of metabolic syndrome": "Students will also learn the pathophysiology of metabolic syndrome",
+            "It show show these nonlinear models can be used": "It shows how these nonlinear models can be used",
+            "from the drug war to the drug court movement , and from": "from the drug war to the drug court movement, and from",
+            "for information regarding placement .\n\nprereq: MUS 1151": "for information regarding placement.\n\nprereq: MUS 1151",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_repeated_words_and_spaces_that_are_not_listed_are_kept(self):
+        descriptions = [
+            "This course provides an opportunity to engage in in-depth learning",
+            "What makes these states states?  What are the social needs of development?",
+            "Prereq: Food Science Grad Student\nStudent may select grading basis",
+            "the the syllabus , see below .",
+        ]
+        for description in descriptions:
+            with self.subTest(description=description):
+                self.assertEqual(ClassDistribution(onestop_desc=description).onestop_desc, description)
+
 
 class DepartmentCampusTest(unittest.TestCase):
     def test_fresh_database_accepts_a_department_code_on_two_campuses(self):
