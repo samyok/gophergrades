@@ -11,7 +11,7 @@ from src.srt.srt import SRT
 
 def load_grades(clean_filename: str) -> pd.DataFrame:
     # Files cleaned before Spring 2025 name the instructor column HR_NAME.
-    return pd.read_csv(clean_filename, dtype={"CLASS_SECTION": str}).rename(columns={"HR_NAME": "NAME"})
+    return pd.read_csv(clean_filename, dtype={"CLASS_SECTION": str, "CATALOG_NBR": str}).rename(columns={"HR_NAME": "NAME"})
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Run Data Generation!')

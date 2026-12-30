@@ -33,7 +33,7 @@ def main():
     term = int(sys.argv[3])
     print(f"Processing file: {fileName} for term: {term}")
 
-    df = pd.read_csv(fileName, dtype={"CLASS_SECTION": str})
+    df = pd.read_csv(fileName, dtype={"CLASS_SECTION": str, "CATALOG_NBR": str})
     df = drop_columns(df)
     df = add_term(df, term)
     df = add_columns(df)
