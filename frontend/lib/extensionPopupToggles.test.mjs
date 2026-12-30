@@ -79,21 +79,18 @@ test("two settings switched off in quick succession are both saved", async () =>
   );
 });
 
-test("a change keeps what another open settings page saved", async () => {
+test("a change keeps what another open settings page saved meanwhile", async () => {
   const storage = createStorage(allOn);
   const toggle = await openPopup(storage);
   const toggleInOtherPage = await openPopup(storage);
+  toggleInOtherPage(MAP, false);
   toggle(GRAPHS, false);
   await nextTurn();
-  toggleInOtherPage(MAP, false);
+  toggle(CALENDAR, false);
   await nextTurn();
   assert.deepEqual(
     { ...storage.settings },
-    {
-      ...allOn,
-      [GRAPHS]: false,
-      [MAP]: false,
-    }
+    { [GRAPHS]: false, [MAP]: false, [CALENDAR]: false }
   );
 });
 

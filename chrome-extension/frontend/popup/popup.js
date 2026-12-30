@@ -21,6 +21,10 @@ const settingTemplate = (prefix, setting, settings) => `
 </div>
 `;
 
+// The same text for the same settings, whatever order they are listed in.
+const settingsKey = (settings) =>
+  JSON.stringify(settings, Object.keys(settings).sort());
+
 chrome.storage.sync.get("settings", (data) => {
   const settings = withDefaultSettings(data.settings);
   document.getElementById("settings").innerHTML = defaultSettings
@@ -31,13 +35,14 @@ chrome.storage.sync.get("settings", (data) => {
   // change made right after another includes it instead of overwriting it.
   const stored = { ...data.settings };
   // Another open popup or options page may store a change too, and only the
-  // settings that write changed are taken over. While a write of this page's
-  // is on its way the news is of that write or of one before it, and is
-  // skipped so that it does not undo a change made here since.
-  let saving = 0;
+  // settings that write changed are taken over. News of a write this page is
+  // still waiting on is skipped, so that it does not undo a change made here
+  // since.
+  const beingSaved = [];
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (saving > 0 || area !== "sync" || !changes.settings) return;
+    if (area !== "sync" || !changes.settings) return;
     const { oldValue = {}, newValue = {} } = changes.settings;
+    if (beingSaved.includes(settingsKey(newValue))) return;
     Object.keys(newValue)
       .filter((code) => newValue[code] !== oldValue[code])
       .forEach((code) => {
@@ -47,9 +52,10 @@ chrome.storage.sync.get("settings", (data) => {
   document.querySelectorAll("input").forEach((input) => {
     input.addEventListener("change", (event) => {
       stored[event.target.id] = event.target.checked;
-      saving += 1;
+      const key = settingsKey(stored);
+      beingSaved.push(key);
       chrome.storage.sync.set({ settings: { ...stored } }).finally(() => {
-        saving -= 1;
+        beingSaved.splice(beingSaved.indexOf(key), 1);
       });
     });
   });
