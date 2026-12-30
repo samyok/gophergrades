@@ -376,6 +376,50 @@ class RepairRemainingLostCharactersTest(unittest.TestCase):
         )
 
 
+class RemoveInvisibleCharactersFromDescriptionsTest(unittest.TestCase):
+    def test_no_break_spaces_and_soft_hyphens_are_removed_and_other_descriptions_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("BA", "2021"): "credit was received for BA 3000.\u00a0)\n\nprereq: Carlson",
+            ("PA", "5051"): "certificate student (cohort program).\u00a05051-5052 must be taken",
+            ("JOUR", "4890"): "course not regularly offered. \u00a0Topics and prerequisites specified in Class Schedule. \u00a0Students must",
+            ("JOUR", "8503"): "historical research.\u00a0\u00a0\n\n\nprereq: Grad",
+            ("CVM", "6739"): "and preparing for NAVLE.\u00a0",
+            ("CHEM", "1906"): "a lattice-\u00adbased algorithm to discover the ideal-\u00adgas law",
+            ("JPN", "1012"): "learned in JPN1011).\u3000\n\nprereq: JPN1011",
+            ("WRIT", "1001"): "They explain things!\u2029Technical communicators",
+            ("TH", "3711"): "the following:\n\n\u2022\tDefining the role  \n\u2022\tStaging",
+            ("STAT", "3011"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, "a7d3c5e92f14_remove_invisible_characters_from_descriptions.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **descriptions,
+                ("BA", "2021"): "credit was received for BA 3000.)\n\nprereq: Carlson",
+                ("PA", "5051"): "certificate student (cohort program). 5051-5052 must be taken",
+                ("JOUR", "4890"): "course not regularly offered. Topics and prerequisites specified in Class Schedule. Students must",
+                ("JOUR", "8503"): "historical research.\n\n\nprereq: Grad",
+                ("CVM", "6739"): "and preparing for NAVLE.",
+                ("CHEM", "1906"): "a lattice-based algorithm to discover the ideal-gas law",
+            },
+        )
+
+
 class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
     def test_quotation_marks_and_dashes_are_restored_and_other_question_marks_are_kept(self):
         engine = create_engine("sqlite://")

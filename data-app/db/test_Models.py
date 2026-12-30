@@ -252,13 +252,36 @@ class ClassPunctuationTest(unittest.TestCase):
             "the latest Cisco? Certified Network Associate (CCNA?) exam": "the latest Cisco\u00ae Certified Network Associate (CCNA\u00ae) exam",
             "dictatorship vis-?-vis Japanese": "dictatorship vis-\u00e0-vis Japanese",
             "UV-VIS, ESR, M[?]ssbauer and magnetism": "UV-VIS, ESR, M[\u00f6]ssbauer and magnetism",
-            "credit was received for BA 3000.?)\n\nprereq: Carlson": "credit was received for BA 3000.\u00a0)\n\nprereq: Carlson",
+            "credit was received for BA 3000.?)\n\nprereq: Carlson": "credit was received for BA 3000.)\n\nprereq: Carlson",
             "They explain things!?Technical communicators": "They explain things!\u2029Technical communicators",
-            "historical research.??\n\nprereq: Grad": "historical research.\u00a0\u00a0\n\nprereq: Grad",
+            "historical research.??\n\nprereq: Grad": "historical research.\n\nprereq: Grad",
+            "certificate student (cohort program).?5051-5052 must be taken": "certificate student (cohort program). 5051-5052 must be taken",
+            "planning course not regularly offered. ?Topics and prerequisites specified in Class Schedule. ?Students must": (
+                "planning course not regularly offered. Topics and prerequisites specified in Class Schedule. Students must"
+            ),
         }
         for served, expected in descriptions.items():
             with self.subTest(served=served):
                 self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_no_break_spaces_and_soft_hyphens_leave_no_gap(self):
+        descriptions = {
+            "credit was received for BA 3000.\u00a0)\n\nprereq: Carlson": "credit was received for BA 3000.)\n\nprereq: Carlson",
+            "certificate student (cohort program).\u00a05051-5052 must be taken": "certificate student (cohort program). 5051-5052 must be taken",
+            "course not regularly offered. \u00a0Topics and prerequisites": "course not regularly offered. Topics and prerequisites",
+            "historical research.\u00a0\u00a0\n\n\nprereq: Grad": "historical research.\n\n\nprereq: Grad",
+            "and preparing for NAVLE.\u00a0": "and preparing for NAVLE.",
+            "a lattice-\u00adbased algorithm to discover the ideal-\u00adgas law": "a lattice-based algorithm to discover the ideal-gas law",
+            "taught in English&nbsp;[and Spanish&nbsp;]": "taught in English [and Spanish]",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_the_topics_sentence_schedule_builder_serves_without_its_character_is_kept(self):
+        # JOUR 4790, which Schedule Builder serves with a replacement character where JOUR 4890 had a no-break space.
+        served = "Strategic Communication professional skills courses are not regularly offered. ?Topics and prerequisites are specified in the class schedule."
+        self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, served)
 
     def test_the_yoga_sentence_schedule_builder_serves_with_a_question_mark_is_kept(self):
         # CSPH 5322, which differs from CSPH 4311 only in the two spaces after "qualified".
