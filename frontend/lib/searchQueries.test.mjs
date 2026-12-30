@@ -83,7 +83,7 @@ const instructorNames = async (text) => {
   return rows.map((row) => row.name);
 };
 
-const classNamesOf = async (text, plainText) => {
+const classNamesOf = async (plainText, typedText) => {
   const typed = withoutSpaces(plainText);
   const joined = toJoinedClassTitleStart(plainText);
   const rows = await query(CLASS_SEARCH_SQL, {
@@ -92,7 +92,7 @@ const classNamesOf = async (text, plainText) => {
     $class_search: `%${toClassSearchText(typed)}%`,
     $title_start_search: `% ${toClassTitleStart(plainText)}%`,
     $joined_title_start_search: joined === null ? null : `% ${joined}%`,
-    $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
+    $typed_search: `%${withoutSpaces(typedText)}%`,
     $escape: "\\",
     $word_searches: JSON.stringify(
       toClassWords(plainText).map((word) => `%${word}%`)
@@ -111,9 +111,10 @@ const classNames = async (search) => {
   const text = withoutRepeatedWord(search);
   const plainText = toPlainText(text);
   const word = withoutMarksAroundOneWord(plainText);
-  const names = await classNamesOf(text, plainText);
+  const typedText = withoutInvisibleCharacters(text);
+  const names = await classNamesOf(plainText, typedText);
   return names.length === 0 && word !== plainText
-    ? classNamesOf(text, word)
+    ? classNamesOf(word, withoutMarksAroundOneWord(typedText))
     : names;
 };
 
@@ -1142,6 +1143,8 @@ test("one word typed with marks around it finds what it finds without them", asy
     '"calculus"',
     "'calculus'",
     "calculus. calculus.",
+    "(calculus.)",
+    "calculus...",
   ]) {
     assert.deepEqual(await classNames(typed), classes, typed);
   }
@@ -1152,8 +1155,11 @@ test("one word typed with marks around it finds what it finds without them", asy
   assert.deepEqual(await classNames("1133."), ["CSCI 1133", "CSCI 1133H"]);
   // A word found with its marks still finds only the titles that hold them.
   assert.deepEqual(await classNames("garden:"), ["HORT 4113"]);
+  // A title with the accents that were typed still comes first.
+  assert.deepEqual(await classNames("iró!"), await classNames("iró"));
   // Marks alone, and marks between several words, stay as typed.
   assert.equal(withoutMarksAroundOneWord("?"), "?");
+  assert.equal(withoutMarksAroundOneWord("..."), "...");
   assert.equal(withoutMarksAroundOneWord("c/c"), "c/c");
   assert.equal(withoutMarksAroundOneWord("calculus i."), "calculus i.");
 });

@@ -321,16 +321,15 @@ export const getSearch = async (search) => {
     ),
   });
   const classSearch = withoutRepeatedWord(search);
-  const searchClasses = (classPlainSearch) => {
+  const classTypedSearch = withoutInvisibleCharacters(classSearch);
+  const searchClasses = (classPlainSearch, typedSearch) => {
     const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
     const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
     const classWords = toClassWords(classPlainSearch);
     return promisedQuery(CLASS_SEARCH_SQL, {
       $search: toContainsPattern(withoutSpaces(classPlainSearch)),
       $escape: LIKE_ESCAPE,
-      $typed_search: toContainsPattern(
-        withoutSpaces(withoutInvisibleCharacters(classSearch))
-      ),
+      $typed_search: toContainsPattern(withoutSpaces(typedSearch)),
       $class_typed: classTyped,
       $class_search: toContainsPattern(classTyped),
       $title_start_search: toContainsPattern(
@@ -348,13 +347,20 @@ export const getSearch = async (search) => {
     });
   };
   // One word that finds nothing as typed is looked up again without the marks
-  // around it (see withoutMarksAroundOneWord).
+  // around it (see withoutMarksAroundOneWord), and without them in the text it
+  // is typed as too, so a title with its accents still comes first.
   const classPlainSearch = toPlainText(classSearch);
   const classWord = withoutMarksAroundOneWord(classPlainSearch);
-  const classesAsTyped = await searchClasses(classPlainSearch);
+  const classesAsTyped = await searchClasses(
+    classPlainSearch,
+    classTypedSearch
+  );
   const classes =
     classesAsTyped.length === 0 && classWord !== classPlainSearch
-      ? await searchClasses(classWord)
+      ? await searchClasses(
+          classWord,
+          withoutMarksAroundOneWord(classTypedSearch)
+        )
       : classesAsTyped;
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
