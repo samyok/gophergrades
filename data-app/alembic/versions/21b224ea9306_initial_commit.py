@@ -18,6 +18,9 @@ depends_on = None
 
 def upgrade() -> None:
     # The tables db/Models.py defined when Alembic was added, which the later migrations change.
+    # A database older than Alembic, or one downgraded to base, already has them.
+    if sa.inspect(op.get_bind()).has_table('libed'):
+        return
     op.create_table(
         'libed',
         sa.Column('id', sa.Integer(), nullable=False),
