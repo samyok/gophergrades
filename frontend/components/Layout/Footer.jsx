@@ -66,6 +66,7 @@ const ContributorGroup = () => {
         .filter((contrib) => footerOverrides[contrib?.login]?.big)
         .map((contrib) => ({
           ...contrib,
+          name: contrib.name || contrib.login,
           ...footerOverrides[contrib?.login],
         }))
         .sort((a, b) => (a.index > b.index ? 1 : -1));
