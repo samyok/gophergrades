@@ -2202,6 +2202,39 @@ class RenameCnesToItsOwnNameTest(unittest.TestCase):
         self.assertEqual(dept_mapping["UMNTC"]["CNES"], own_name)
 
 
+class RenameRmToRetailAndConsumerStudiesTest(unittest.TestCase):
+    MIGRATION = "f5a1c9d27b46_rename_rm_to_retail_and_consumer_studies.py"
+
+    def test_only_rm_is_renamed(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNTC", "RM"): "Retail Merchandising",
+            ("UMNDL", "RM"): "Retail Merchandising",
+            ("UMNTC", "ADES"): "Apparel Design",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_name) for (campus, dept_abbr), dept_name in names.items()
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(stored, {**names, ("UMNTC", "RM"): "Retail and Consumer Studies"})
+
+    def test_the_shipped_database_and_new_imports_use_the_name(self):
+        current_name = load_migration(self.MIGRATION).CURRENT_NAME
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = connection.execute("SELECT dept_name FROM departmentdistribution WHERE campus = 'UMNTC' AND dept_abbr = 'RM'").fetchone()[0]
+
+        self.assertEqual(stored, current_name)
+        self.assertEqual(dept_mapping["UMNTC"]["RM"], current_name)
+
+
 class NameAiaHilgerAsTheCleanerDoesTest(unittest.TestCase):
     MIGRATION = "d3b8f6a41c92_name_aia_hilger_as_the_cleaner_does.py"
 
