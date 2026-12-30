@@ -195,12 +195,12 @@ function createUI() {
       `
   }).join("")}
     </div>
-    <div style="display: flex; justify-content: space-between; align-items: bottom">
+    <div style="display: flex; justify-content: space-between">
         <div id="gg-plotter-info">
             <div id="gg-plotter-distance">unknown</div>
             <div id="gg-plotter-report" style="color: #f00"></div>
         </div>
-        <div style="display: default">
+        <div>
             <a id="gg-plotter-gmaps" class="btn btn-primary" target="_blank">
                 <i class="fa fa-map-pin"></i> View in Google Maps
             </a>
@@ -209,9 +209,6 @@ function createUI() {
     <canvas id="gg-plotter-map" role="img" aria-label="Map of ${daySelected}" width="2304" height="1296" class="card" style="padding-top: 5px; padding-bottom: 5px;"></canvas>
 </div>
   `
-  // <a id="gg-plotter-disclaimer" class="btn btn-primary" target="_blank" style="background-color: #dd4">
-  //     <i class="fa fa-warning"></i> Disclaimer
-  // </a>
 
   const plotter = htmlToElement(plotterTemplate)
   if (!plotterPresented) {
@@ -347,15 +344,10 @@ async function updateMap() {
     }
     prev = curr
   }
-  const distNode = document.querySelector("#gg-plotter-distance");
-  if (!distNode) {
-    log('distance div does not exist???????')
-  } else {
-    // a day with fewer than two stops, or with every stop in one building,
-    // has nothing to walk between
-    distNode.textContent = miles === 0 ? "" :
-        `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
-  }
+  // a day with fewer than two stops, or with every stop in one building,
+  // has nothing to walk between
+  document.querySelector("#gg-plotter-distance").textContent = miles === 0 ? "" :
+      `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
 
   const latLongs = pixelsToLatLong(sections);
   const link = "https://www.google.com/maps/dir/" +
