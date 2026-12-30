@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ChakraProvider } from "@chakra-ui/react";
+import { Provider as ChakraProvider } from "@chakra-ui/react/provider";
 import { useRouter } from "next/router";
 import { SharedTrafficLightGradient } from "../components/Stats/TrafficLightGradient";
 import { restoreScrollOnHistoryNavigation } from "../lib/scrollRestoration.mjs";
