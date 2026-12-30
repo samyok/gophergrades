@@ -1,6 +1,11 @@
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution
@@ -342,6 +347,36 @@ class DepartmentCampusTest(unittest.TestCase):
             session.commit()
             campuses = [dept.campus for dept in session.query(DepartmentDistribution).order_by(DepartmentDistribution.campus)]
         self.assertEqual(campuses, ["UMNDL", "UMNTC"])
+
+
+class StoredDataTest(unittest.TestCase):
+    def test_running_or_importing_the_module_keeps_the_stored_rows(self):
+        data_app = Path(__file__).resolve().parents[1]
+        for arguments in (["-m", "db.Models"], ["-c", "import db.Models"]):
+            with self.subTest(arguments=arguments), tempfile.TemporaryDirectory() as root:
+                # The module opens ../ProcessedData.db, so it runs from a folder beside a database of its own.
+                engine = create_engine(f"sqlite:///{root}/ProcessedData.db")
+                Base.metadata.create_all(engine)
+                with Session(engine) as session:
+                    session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="ACCT", dept_name="Accounting"))
+                    session.add(ClassDistribution(campus="UMNTC", dept_abbr="ACCT", course_num="2050", class_desc="Financial Accounting", total_students=0, total_grades={}))
+                    session.commit()
+                engine.dispose()
+
+                working_directory = Path(root, "data-app")
+                working_directory.mkdir()
+                subprocess.run(
+                    [sys.executable, *arguments],
+                    cwd=working_directory,
+                    env={**os.environ, "PYTHONPATH": str(data_app)},
+                    check=True,
+                )
+
+                engine = create_engine(f"sqlite:///{root}/ProcessedData.db")
+                with Session(engine) as session:
+                    stored = [session.scalar(select(func.count()).select_from(model)) for model in (DepartmentDistribution, ClassDistribution)]
+                engine.dispose()
+                self.assertEqual(stored, [1, 1])
 
 
 if __name__ == "__main__":
