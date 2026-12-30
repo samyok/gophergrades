@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/router";
 import { disabledPages } from "../lib/config";
-import { focusRing } from "../lib/focusRing.mjs";
+import { focusRing, insetFocusRing } from "../lib/focusRing.mjs";
 
 export const CARD_PADDING_X = 20;
 
@@ -47,6 +47,8 @@ export default function Card({
   let boxShadow = "0px 0px 4px rgba(111, 19, 29, 0.1)";
   if (isSummary) boxShadow = "0px 0px 6px rgba(111, 19, 29, 0.175)";
   if (isStatic) boxShadow = "none";
+  // An embedded card fills its iframe, which would clip a ring drawn outside it.
+  const ring = isStatic ? insetFocusRing : focusRing;
   const isLink = Boolean(href) && !isStatic;
   let elementProps = { as: "div" };
   if (isLink) {
@@ -70,7 +72,7 @@ export default function Card({
       background={"rgba(255,255,255,0.35)"}
       boxShadow={boxShadow}
       // also while hovered, where the hover shadow would otherwise replace it
-      _focusVisible={{ ...focusRing, _hover: focusRing }}
+      _focusVisible={{ ...ring, _hover: ring }}
       {...elementProps}
       sx={{ "@media print": { breakInside: "avoid" } }}
       style={{
