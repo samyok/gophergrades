@@ -33,7 +33,6 @@ import {
   withStraightApostrophes,
   withoutAbbreviationPeriods,
   withoutInstructorMarks,
-  withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
 
