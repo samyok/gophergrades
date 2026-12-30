@@ -16,3 +16,13 @@ test("a count too small to round to 1% is <1%, never 0%", () => {
   assert.equal(percentOf(33, 12450), "<1%");
   assert.equal(percentOf(1, 201), "<1%");
 });
+
+test("the whole total is 100%", () => {
+  assert.equal(percentOf(200, 200), "100%");
+});
+
+test("a count just short of the total is >99%, never 100%", () => {
+  assert.equal(percentOf(450, 452), ">99%");
+  assert.equal(percentOf(200, 201), ">99%");
+  assert.equal(percentOf(197, 200), "99%");
+});
