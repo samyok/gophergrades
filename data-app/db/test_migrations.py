@@ -673,6 +673,49 @@ class RemoveInvisibleCharactersFromDescriptionsTest(unittest.TestCase):
         )
 
 
+class RemoveStrayCharactersFromDescriptionsTest(unittest.TestCase):
+    def test_stray_characters_are_removed_and_other_descriptions_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("WRIT", "1001"): "They explain things!\u2029Technical communicators use various means.\u2029 Students will",
+            ("JPN", "1012"): "learned in JPN1011).\u3000\n\nprereq: JPN1011",
+            ("NSCI", "3505"): "the concepts of al\u00acgorithm, representation",
+            ("LNDN", "3432"): "the history of \u201eEurope\u201f as a cultural idea",
+            ("KIN", "4385"): "biochemistry, or any sport\u2011 related areas.",
+            ("DES", "3151"): "Designing the material world?whether apparel or interior design?invites a fusion",
+            ("PHIL", "1001"): "the connectives \u00acp and p \u2228 q",
+            ("GER", "3011"): "Goethes \u201eFaust\u201c in translation. Is this the real world?",
+            ("STAT", "3011"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, "c8f4a2e61d93_remove_stray_characters_from_descriptions.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **descriptions,
+                ("WRIT", "1001"): "They explain things! Technical communicators use various means. Students will",
+                ("JPN", "1012"): "learned in JPN1011).\n\nprereq: JPN1011",
+                ("NSCI", "3505"): "the concepts of algorithm, representation",
+                ("LNDN", "3432"): "the history of \u201cEurope\u201d as a cultural idea",
+                ("KIN", "4385"): "biochemistry, or any sport-related areas.",
+                ("DES", "3151"): "Designing the material world\u2014whether apparel or interior design\u2014invites a fusion",
+            },
+        )
+
+
 class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
     def test_quotation_marks_and_dashes_are_restored_and_other_question_marks_are_kept(self):
         engine = create_engine("sqlite://")
