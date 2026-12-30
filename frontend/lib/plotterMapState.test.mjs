@@ -35,7 +35,8 @@ const classRows = ([nbr, building], highlighted) => [
 // switches to a schedule, optionally with one section's row highlighted, and
 // reports what the map says; `network` delays or
 // fails the next Schedule Builder API response, which otherwise has each
-// section meet on Mondays in its building on the page. `requests` are the
+// section meet on Mondays in its building on the page. `leave` takes the map
+// off the page, as leaving the schedule view does. `requests` are the
 // queries of the API requests made, and `campus` the campus the page shows.
 const openMap = (campus) => {
   const requests = [];
@@ -60,13 +61,15 @@ const openMap = (campus) => {
   const report = {};
   const mapsLink = { style: {} };
   let canvasLabel;
-  const elements = {
-    "#gg-plotter-map": {
-      getContext: () => canvasContext,
-      setAttribute: (name, value) => {
-        if (name === "aria-label") canvasLabel = value;
-      },
+  const canvas = {
+    isConnected: true,
+    getContext: () => canvasContext,
+    setAttribute: (name, value) => {
+      if (name === "aria-label") canvasLabel = value;
     },
+  };
+  const elements = {
+    "#gg-plotter-map": canvas,
     "#gg-plotter-distance": distance,
     "#gg-plotter-report": report,
     "#gg-plotter-gmaps": mapsLink,
@@ -135,7 +138,10 @@ const openMap = (campus) => {
     await context.updateMap();
     return read();
   };
-  return { show, read, network, requests };
+  const leave = () => {
+    canvas.isConnected = false;
+  };
+  return { show, read, leave, network, requests };
 };
 
 const oneWithoutRoom = [
@@ -241,6 +247,20 @@ test("a late response for the previous schedule does not bring its route back", 
   assert.equal(map.distance, "");
   assert.equal(map.link, "https://www.google.com/maps/dir/");
   assert.equal(map.warning, "Warning: 2 sections do not have a location");
+});
+
+test("a response that arrives after the schedule view is left draws nothing", async () => {
+  const { show, leave, network } = openMap();
+  const release = network.hold();
+  const update = show(allWithRooms);
+  leave();
+  release();
+
+  const map = await update;
+  assert.equal(map.circles, 0);
+  assert.deepEqual(map.text, []);
+  assert.equal(map.distance, undefined);
+  assert.equal(map.link, undefined);
 });
 
 test("a failed sections request leaves nothing of the previous schedule", async () => {
