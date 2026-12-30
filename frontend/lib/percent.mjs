@@ -1,7 +1,8 @@
 // { S: 98, N: 1, W: 1 }: each grade's share of every student in `grades`, in
 // whole percents that total 100. Rounding each share on its own can total 99
 // or 101, so shares are rounded down and the points left over go to the
-// largest remainders.
+// largest remainders. Only equal counts that cannot all get a point leave the
+// total short.
 export const pointsOf = (grades) => {
   const entries = Object.entries(grades);
   const total = entries.reduce((sum, [, count]) => sum + count, 0);
@@ -14,10 +15,16 @@ export const pointsOf = (grades) => {
     return { grade, count, points, remainder: (count * 100) % total };
   });
   const leftOver = 100 - shares.reduce((sum, { points }) => sum + points, 0);
-  [...shares]
+  const ranked = [...shares].sort(
     // on a tie the point goes to the smaller count, where it shows most
-    .sort((a, b) => b.remainder - a.remainder || a.count - b.count)
+    (a, b) => b.remainder - a.remainder || a.count - b.count
+  );
+  // equal counts read the same: a point that only some of them could have
+  // goes to none of them
+  const firstWithout = ranked[leftOver];
+  ranked
     .slice(0, leftOver)
+    .filter(({ count }) => count !== firstWithout?.count)
     .forEach((share) => {
       share.points += 1;
     });

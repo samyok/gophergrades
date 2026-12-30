@@ -40,11 +40,23 @@ test("shares that already total 100 are unchanged", () => {
   });
 });
 
-test("equal shares split the left-over points in order", () => {
+test("equal counts read the same, even when that leaves a point over", () => {
   assert.deepEqual(percentsOf({ S: 1, N: 1, W: 1 }), {
-    S: "34%",
+    S: "33%",
     N: "33%",
     W: "33%",
+  });
+  // ARCH 5110: one point is left for W and N, which have a student each
+  assert.deepEqual(percentsOf({ S: 269, W: 1, N: 1 }), {
+    S: "99%",
+    W: "<1%",
+    N: "<1%",
+  });
+  // CI 3212: rounded on their own these read 97% + 2% + 2% = 101%
+  assert.deepEqual(percentsOf({ S: 360, W: 6, N: 6 }), {
+    S: "97%",
+    W: "1%",
+    N: "1%",
   });
 });
 
