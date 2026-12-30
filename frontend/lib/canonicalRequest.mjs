@@ -30,7 +30,7 @@ const ID_ROUTES = [
     toId: toCode,
     param: "classCode",
     slug: true,
-    query: ["static"],
+    query: ["static", "instructors"],
   },
   { prefix: ["dept"], toId: toCode, param: "deptCode", slug: true, query: [] },
   {
