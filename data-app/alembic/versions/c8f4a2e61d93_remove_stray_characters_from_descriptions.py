@@ -1,7 +1,7 @@
 """Remove stray characters from class descriptions
 
 Revision ID: c8f4a2e61d93
-Revises: b8e4a1c63f27
+Revises: c5e8a1f47b29
 Create Date: 2026-12-30 11:00:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'c8f4a2e61d93'
-down_revision = 'b8e4a1c63f27'
+down_revision = 'c5e8a1f47b29'
 branch_labels = None
 depends_on = None
 
