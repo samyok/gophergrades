@@ -4,7 +4,7 @@
  * `CSCI1133`, `01000` for `1000`) is a separate, freshly rendered cache entry.
  * `canonicalRequest` decides, before anything renders or queries, whether a
  * request is refused (anything but GET or HEAD) or sent to the one canonical
- * URL for what it asks for (`/Class/csci1133` goes to `/class/CSCI1133`). The one write route, `/api/report`, is refused
+ * URL for what it asks for. The one write route, `/api/report`, is refused
  * here too unless it is a POST, before its body is parsed.
  */
 
