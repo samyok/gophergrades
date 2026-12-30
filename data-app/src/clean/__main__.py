@@ -25,7 +25,7 @@ def add_columns(x: pd.DataFrame) -> pd.DataFrame:
 
 def main():
     if len(sys.argv) != 4:
-        print("Usage: python -m clean <file_name> <output_file> <term>")
+        print("Usage (from data-app): python src/clean <file_name> <output_file> <term>")
         return 1
     
     fileName = sys.argv[1]
