@@ -215,8 +215,7 @@ const SingleDistribution = ({
                   py={1}
                   whiteSpace={"nowrap"}
                 >
-                  Most Common: {dist.mostStudents} ({dist.mostStudentsPercent}
-                  %)
+                  Most Common: {dist.mostStudents} ({dist.mostStudentsShare})
                 </Tag>
                 {showCOVIDTag && (
                   <Tooltip

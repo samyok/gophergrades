@@ -72,12 +72,18 @@ test("a count of zero is 0%", () => {
 });
 
 test("a count too small to get a point is <1%, never 0%", () => {
-  assert.deepEqual(percentsOf({ A: 12417, F: 33 }), { A: "100%", F: "<1%" });
-  assert.deepEqual(percentsOf({ S: 200, N: 1 }), { S: "100%", N: "<1%" });
+  assert.deepEqual(percentsOf({ A: 12417, F: 33 }), { A: ">99%", F: "<1%" });
+  assert.deepEqual(percentsOf({ S: 200, N: 1 }), { S: ">99%", N: "<1%" });
 });
 
 test("points are the same shares as numbers", () => {
   // BIOL 1301: S is 91.46%, and gets the point 91 + 6 + 2 leaves over
   assert.deepEqual(pointsOf({ N: 18, S: 257, W: 6 }), { N: 6, S: 92, W: 2 });
   assert.deepEqual(pointsOf({ S: 0 }), { S: 0 });
+});
+
+test("a count just short of the total is >99%, never 100%", () => {
+  // INMD 7101: 450 of 452 is 99.56%
+  assert.deepEqual(percentsOf({ N: 2, P: 450 }), { N: "<1%", P: ">99%" });
+  assert.deepEqual(percentsOf({ S: 198, N: 2 }), { S: "99%", N: "1%" });
 });
