@@ -34,11 +34,12 @@ const framesEmbedded = async (campus) => {
     },
   };
   const observers = [];
+  const timers = [];
 
   vm.runInNewContext(sidebarScript, {
     window: { addEventListener: () => {} },
     console: { log: () => {} },
-    setTimeout: () => {},
+    setTimeout: (callback) => timers.push(callback),
     clearTimeout: () => {},
     chrome: {
       runtime: { getURL: (path) => path },
@@ -69,6 +70,8 @@ const framesEmbedded = async (campus) => {
   });
   await settled();
   observers.forEach((callback) => callback([]));
+  // the course list has been still for long enough
+  timers.forEach((callback) => callback());
   return frames;
 };
 

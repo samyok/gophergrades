@@ -143,36 +143,42 @@ const appendFrame = (url, title, elem) =>
 // reads it from Schedule Builder
 const isLoading = () => document.documentElement.dataset.ggLoading === "true";
 
-// find courses in the course list
-const debouncedFindCourses = debounce((courseList) => {
-  // the delayed second look may come after the option was turned off. Schedule
-  // Builder draws the list again when its last answer arrives, which throws
-  // away any frame put in it before: the end of loading brings a new look
-  if (!displayGraphsInline || isLoading()) return;
+// Schedule Builder draws the course list again 50ms after the last class it
+// was waiting for arrives (the debounced `updateCollection` of its
+// CourseListView), which throws away any frame put in the list before. Course
+// frames wait until Schedule Builder has all its answers and the page has then
+// been still for longer than that.
+const COURSES_SETTLE_MS = 100;
 
-  // list all ".panel" elements in the course list
-  const coursePanels = courseList.querySelectorAll(".panel");
-  Array.from(coursePanels).map((coursePanel) => {
-    const parentPanel = coursePanel.parentElement;
-    const courseId = parentPanel.querySelector("a[name]")?.getAttribute("name");
-    // the heading reads "PSY 1001: Introduction to Psychology"
-    const course = parentPanel
-      .querySelector(".panel-heading")
-      .innerText.split(":")[0]
-      .trim();
-    prependFrame(
-      `${BASE_URL}/class/${courseId}?static=all`,
-      frameTitle(course),
-      parentPanel.querySelector(".panel-body")
-    );
-  });
-}, 50);
+// if we're on the course list page (search), add a frame to each course in it
+const loadCourses = debounce(
+  (courseList) => {
+    // the wait may end after the option was turned off; the end of loading
+    // starts the wait again
+    if (!displayGraphsInline || isLoading()) return;
 
-// if we're on the course list page (search), load the courses
-const loadCourses = (courseList) => {
-  debouncedFindCourses(courseList);
-  setTimeout(() => debouncedFindCourses(courseList), 200);
-};
+    // list all ".panel" elements in the course list
+    const coursePanels = courseList.querySelectorAll(".panel");
+    Array.from(coursePanels).map((coursePanel) => {
+      const parentPanel = coursePanel.parentElement;
+      const courseId = parentPanel
+        .querySelector("a[name]")
+        ?.getAttribute("name");
+      // the heading reads "PSY 1001: Introduction to Psychology"
+      const course = parentPanel
+        .querySelector(".panel-heading")
+        .innerText.split(":")[0]
+        .trim();
+      prependFrame(
+        `${BASE_URL}/class/${courseId}?static=all`,
+        frameTitle(course),
+        parentPanel.querySelector(".panel-body")
+      );
+    });
+  },
+  COURSES_SETTLE_MS,
+  false
+);
 
 // Schedule Builder draws a class's sections as each answer with some arrives,
 // then draws the whole list again 25ms after the last (the debounced render of
