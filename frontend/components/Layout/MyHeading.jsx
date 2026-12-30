@@ -37,9 +37,7 @@ const MyHeading = ({
           <meta property={"og:image"} content={imageURL} />
           <meta property={"og:image:width"} content={IMAGE_WIDTH} />
           <meta property={"og:image:height"} content={imageHeight(imageURL)} />
-          <meta property={"og:image:alt"} content={shareTitle} />
           <meta name={"twitter:image"} content={imageURL} />
-          <meta name={"twitter:image:alt"} content={shareTitle} />
         </>
       )}
       <meta name={"twitter:card"} content={"summary_large_image"} />
