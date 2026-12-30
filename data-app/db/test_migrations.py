@@ -503,7 +503,60 @@ class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
         slips = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py").CATALOG_SLIPS
         commas = load_migration("b8e4a1c63f27_space_commas_in_class_descriptions.py").UNSPACED_COMMAS
         one_offs = load_migration("f3b9d2c84a61_repair_one_off_description_defects.py").CATALOG_SLIPS
-        self.assertEqual(slips | commas | one_offs, CATALOG_SLIPS)
+        punctuation = load_migration("a4d7c1e95b38_repair_punctuation_slips_in_three_descriptions.py").CATALOG_SLIPS
+        self.assertEqual(slips | commas | one_offs | punctuation, CATALOG_SLIPS)
+
+
+class RepairPunctuationSlipsInThreeDescriptionsTest(unittest.TestCase):
+    MIGRATION = "a4d7c1e95b38_repair_punctuation_slips_in_three_descriptions.py"
+
+    def test_listed_slips_are_repaired_and_other_descriptions_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("MUS", "3021"): "Survey of European and American .art. and .popular. music in the context of those cultures; aural analyses of musical styles and forms.  ",
+            ("NSCI", "6110"): "Lectures, reading assignments.\n\nprereq: Credit will not be granted if credit has been received for: : 5110; Dental student",
+            ("PUBH", "6535"): "Developing financial statements. Ration analysis. \n.\nprereq: MHA student or instr consent",
+            # Left alone: the quotation marks MUS 1021 has, a single colon, a full stop ending a line and one on a line of another class.
+            ("MUS", "1021"): 'Survey of European/American "art," "popular" music in context of those cultures.',
+            ("ITAL", "1001"): "Credit will not be granted if credit has been received for: FLOR 1001, ITAL 4001",
+            ("PUBH", "6541"): "Ratio analysis.\n\nprereq: MHA student or instr consent",
+            ("MATH", "1001"): "See the syllabus.\n.\nprereq: 1031",
+            ("PHIL", "1002"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        repaired = {
+            **descriptions,
+            ("MUS", "3021"): "Survey of European and American \u201cart\u201d and \u201cpopular\u201d music in the context of those cultures; aural analyses of musical styles and forms.  ",
+            ("NSCI", "6110"): "Lectures, reading assignments.\n\nprereq: Credit will not be granted if credit has been received for: 5110; Dental student",
+            ("PUBH", "6535"): "Developing financial statements. Ration analysis.\n\nprereq: MHA student or instr consent",
+        }
+        self.assertEqual(stored, repaired)
+
+        # The importer stores the catalog's text the same way, and stores it again unchanged.
+        for served, expected in zip(descriptions.values(), repaired.values()):
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+                self.assertEqual(ClassDistribution(onestop_desc=expected).onestop_desc, expected)
+
+    def test_the_shipped_database_holds_none_of_the_listed_slips(self):
+        slips = load_migration(self.MIGRATION).CATALOG_SLIPS
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            descriptions = [description for (description,) in connection.execute("SELECT onestop_desc FROM classdistribution WHERE onestop_desc IS NOT NULL")]
+        self.assertEqual([slip for slip in slips if any(slip in description for description in descriptions)], [])
 
 
 class SpaceCommasInDescriptionsTest(unittest.TestCase):

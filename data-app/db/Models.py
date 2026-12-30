@@ -395,6 +395,12 @@ CATALOG_SLIPS = {
     "prereq: Prereq-HRIR MA student": "prereq: HRIR MA student",  # HRIR 5662
     # a small first letter
     "pre-calculus introduction to the nature of the atmosphere": "Pre-calculus introduction to the nature of the atmosphere",  # ESPM 1425
+    # full stops where the quotation marks belong; MUS 1021 has the same sentence with them
+    ".art. and .popular. music": "\u201cart\u201d and \u201cpopular\u201d music",  # MUS 3021
+    # a colon twice
+    "credit has been received for: : 5110": "credit has been received for: 5110",  # NSCI 6110
+    # a line holding only a full stop
+    "Ration analysis. \n.\nprereq: MHA student": "Ration analysis.\n\nprereq: MHA student",  # PUBH 6535
 }
 # Lines the catalog has twice in a row, each listed by how it starts.
 # A line can be repeated on purpose (the sign-up sentence under each programme in PUBH 8888), so a line that is not listed is left alone.
