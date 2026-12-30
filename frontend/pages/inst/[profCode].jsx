@@ -77,7 +77,7 @@ export default function Prof({ profData }) {
 
   return (
     <PageLayout
-      title={`${name} | GopherGrades`}
+      title={`${name} | Gopher Grades`}
       description={instructorDescription({
         name,
         classes: distributions.length,

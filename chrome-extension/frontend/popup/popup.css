@@ -1,14 +1,14 @@
 body {
   width: 480px;
-  height: 580px;
   margin: 0 auto;
+  /* keep .layout's margins inside the body so the popup, sized to it, pads both ends */
+  display: flow-root;
 }
 
 /* opened as the options page in a tab; the toolbar popup is never this wide */
 @media (min-width: 768px) {
   body {
     width: 560px;
-    height: auto;
   }
 
   .layout {
