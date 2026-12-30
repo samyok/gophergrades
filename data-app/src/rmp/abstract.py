@@ -38,6 +38,7 @@ class AbstractRMP(ABC):
                             node{
                                 avgDifficulty
                                 avgRating
+                                numRatings
                                 id
                                 firstName
                                 lastName

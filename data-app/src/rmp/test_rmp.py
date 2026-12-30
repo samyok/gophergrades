@@ -12,7 +12,12 @@ SHARED_LINK = "https://www.ratemyprofessors.com/professor/1406081"
 
 
 def rmp_result(first_name, last_name, legacy_id=2543210):
-    return {"node": {"firstName": first_name, "lastName": last_name, "avgRating": 4.5, "avgDifficulty": 3.1, "legacyId": legacy_id}}
+    return {"node": {"firstName": first_name, "lastName": last_name, "avgRating": 4.5, "avgDifficulty": 3.1, "numRatings": 12, "legacyId": legacy_id}}
+
+
+def unrated_rmp_result(first_name, last_name, legacy_id=2066361):
+    """A profile nobody has rated, as RMP returns it: averages of 0 on its scale of 1 to 5."""
+    return {"node": {"firstName": first_name, "lastName": last_name, "avgRating": 0, "avgDifficulty": 0, "numRatings": 0, "legacyId": legacy_id}}
 
 
 class UpdateProfByNameTest(unittest.TestCase):
@@ -55,6 +60,12 @@ class UpdateProfByNameTest(unittest.TestCase):
         self.assertEqual(
             self.update_with_results(results),
             (4.5, 3.1, "https://www.ratemyprofessors.com/professor/2543210"),
+        )
+
+    def test_unrated_profile_is_linked_without_a_score(self):
+        self.assertEqual(
+            self.update_with_results([unrated_rmp_result("Mackenzie", "Havey")]),
+            (None, None, "https://www.ratemyprofessors.com/professor/2066361"),
         )
 
     def test_failed_search_keeps_stored_values(self):
