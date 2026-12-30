@@ -24,7 +24,7 @@ import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import {
-  isUnknownInstructor,
+  hasUnknownAmongNamed,
   staticEmbedData,
 } from "../../lib/staticEmbed.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
@@ -48,7 +48,7 @@ const DepartmentButton = ({ deptAbbr }) => (
   </ChakraLink>
 );
 
-export default function Class({ classData, staticFilter }) {
+export default function Class({ classData, staticFilter, unknownAmongNamed }) {
   const {
     class_desc: classDesc,
     onestop_desc: onestopDesc,
@@ -72,8 +72,6 @@ export default function Class({ classData, staticFilter }) {
     handleChange,
   } = useSearch();
 
-  const hasUnknownInstructor = distributions.some(isUnknownInstructor);
-
   const totalDistributions = distributionsToCards(
     [
       {
@@ -82,7 +80,7 @@ export default function Class({ classData, staticFilter }) {
         title: "All Instructors",
         distribution_id: classData.id,
         isSummary: true,
-        info: hasUnknownInstructor
+        info: unknownAmongNamed
           ? "This total also includes data from semesters with unknown instructors."
           : undefined,
       },
@@ -171,7 +169,7 @@ export default function Class({ classData, staticFilter }) {
             {libEdTags}
           </Flex>
           <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
-            {catalogDescription(onestopDesc)}
+            {catalogDescription(onestopDesc, classDesc)}
           </Text>
           <Text mb={4} fontSize={"sm"}>
             {onestop && (
@@ -256,6 +254,7 @@ export async function getServerSideProps({ res, params, query }) {
     props: {
       classData,
       staticFilter: staticFilter ?? null,
+      unknownAmongNamed: hasUnknownAmongNamed(distributions),
     },
   };
 }

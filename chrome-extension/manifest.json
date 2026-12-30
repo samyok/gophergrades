@@ -60,8 +60,7 @@
     },
     {
       "matches": [
-        "https://*.umn.lol/*",
-        "https://umn.edu/*"
+        "https://*.umn.lol/*"
       ],
       "css": [
         "umn.lol/clearExtensionBanner.css"

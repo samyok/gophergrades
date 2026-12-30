@@ -43,3 +43,12 @@ test("every Google API the extension calls is a Calendar API", () => {
     ["https://www.googleapis.com/calendar"]
   );
 });
+
+// The stylesheet only hides Gopher Grades' own install banner, which no page
+// outside umn.lol has.
+test("the install banner stylesheet is only injected into umn.lol", () => {
+  const entry = manifest.content_scripts.find(({ css = [] }) =>
+    css.includes("umn.lol/clearExtensionBanner.css")
+  );
+  assert.deepEqual(entry.matches, ["https://*.umn.lol/*"]);
+});
