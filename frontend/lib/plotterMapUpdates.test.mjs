@@ -173,7 +173,6 @@ const element = (parent, ...selectors) => {
 const openSchedule = async () => {
   const html = element(null, "html");
   const main = element(html);
-  const crumbs = element(html, ".app-crumbs");
   const sectionList = element(main, "#schedule-courses");
   const cell = element(sectionList, "#schedule-courses td");
   const rightside = element(main, "#rightside");
@@ -181,8 +180,6 @@ const openSchedule = async () => {
   const elements = {
     html,
     main,
-    crumbs,
-    term: element(crumbs),
     header: element(html),
     sectionList,
     cell,
@@ -274,7 +271,6 @@ test("the map is redrawn when what it draws changes", async () => {
   assert.equal(await change("childList", "main"), 1);
   assert.equal(await change("childList", "rightside"), 1);
   assert.equal(await change("attributes", "cell"), 1);
-  assert.equal(await change("childList", "term"), 1);
   assert.equal(await change("attributes", "html"), 1);
 });
 

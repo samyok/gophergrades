@@ -103,8 +103,6 @@ const openMap = (campus, brokenImage) => {
     "#gg-plotter-report": report,
     "#gg-plotter-gmaps": mapsLink,
     "#schedule-courses > div > div > table > tbody": sectionList,
-    "#app-header > div > div.row.app-crumbs.hidden-print > div > ol > li:nth-child(2) > a":
-      { textContent: "Spring 2027" },
   };
   let buildings = [];
   let nextResponse = Promise.resolve();
