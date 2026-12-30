@@ -12,7 +12,7 @@ const DEFAULT_PLACEHOLDER = "Search by Class, Instructor, or Department";
 // Short enough to fit the search box on a 320px wide screen.
 const MOBILE_PLACEHOLDER = "Class, Instructor, or Dept";
 
-const SearchBar = ({ value, onChange, placeholder }) => {
+const SearchBar = ({ value, onChange, placeholder, inputRef }) => {
   const [isMobile] = useMediaQuery("(max-width: 550px)");
   const defaultPlaceholder = isMobile
     ? MOBILE_PLACEHOLDER
@@ -28,6 +28,7 @@ const SearchBar = ({ value, onChange, placeholder }) => {
         <Search2Icon color={"black"} />
       </InputLeftElement>
       <Input
+        ref={inputRef}
         type={"text"}
         aria-label={placeholder ?? defaultLabel}
         value={value}
