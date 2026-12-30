@@ -345,6 +345,17 @@ CATALOG_SLIPS = {
     "regarding placement .": "regarding placement.",  # MUS 1152
     "the drug court movement , and": "the drug court movement, and",  # SOC 3243W
 }
+# Sentences the catalog ends with two full stops, which Schedule Builder serves too.
+# Two full stops can be a pause ("like, well.. like nothing else" in HSEM 2074H), so a sentence that is not listed is left alone.
+DOUBLED_FULL_STOPS = (
+    "Chan/Zen, etc",  # ALL 3377, AMES 3377
+    "classroom exercises/experiences",  # OUE 1086
+    "influences on behavior",  # PSY 1511 (Rochester)
+    "or instr consent",  # CSPH 5318, as ". ."
+    "research paper, project",  # ANTH 5405
+    "two interconnected parts",  # HECU 3573
+)
+DOUBLED_FULL_STOP = re.compile("(" + "|".join(map(re.escape, DOUBLED_FULL_STOPS)) + r")\. ?\.(?!\.)")
 
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
 
@@ -406,7 +417,7 @@ def repair_punctuation(text: str) -> str:
 def repair_catalog_slips(text: str) -> str:
     for slip, repaired in CATALOG_SLIPS.items():
         text = text.replace(slip, repaired)
-    return text
+    return DOUBLED_FULL_STOP.sub(r"\1.", text)
 
 libedAssociationTable = Table(
     "libedAssociationTable",
