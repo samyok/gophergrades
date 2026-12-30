@@ -1,4 +1,3 @@
-import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
 import {
   CLASS_CODE_MATCHES_SQL,
@@ -19,6 +18,7 @@ import { isBlankSearch } from "./blankSearch.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 import { catalogLink } from "./catalogLink.mjs";
 import { tryJSONParse } from "./tryJSONParse.mjs";
+import { createQuery } from "./database.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
@@ -51,7 +51,7 @@ import {
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
-const db = new Database(dbPath, OPEN_READONLY);
+const promisedQuery = createQuery(dbPath);
 
 const parseJSONFromRow = (row) => {
   const newRow = { ...row };
@@ -101,18 +101,6 @@ const summarizeTerms = (groupedDistributions) => {
       });
     });
     return { ...distributions[0], grades, terms, students };
-  });
-};
-
-const promisedQuery = (query, params) => {
-  return new Promise((resolve, reject) => {
-    db.all(query, params, (err, rows) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(rows);
-      }
-    });
   });
 };
 

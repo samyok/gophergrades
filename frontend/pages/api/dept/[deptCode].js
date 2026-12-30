@@ -1,7 +1,8 @@
 import { getClassDistribtionsInDept, getDeptInfo } from "../../../lib/db";
 import { DATA_CACHE_CONTROL } from "../../../lib/cacheControl.mjs";
+import { withJsonErrors } from "../../../lib/apiErrors.mjs";
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   const { deptCode } = req.query;
 
   const info = await getDeptInfo(deptCode);
@@ -22,3 +23,5 @@ export default async function handler(req, res) {
     },
   });
 }
+
+export default withJsonErrors(handler);
