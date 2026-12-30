@@ -70,9 +70,11 @@ const importClasses = async ({
       checked: true,
       textContent: "",
       listeners: {},
+      classes: [],
       classList: {
-        add: () => {
-          elements[selector].hidden = true;
+        add: (name) => {
+          if (name === "hidden") elements[selector].hidden = true;
+          else elements[selector].classes.push(name);
         },
         remove: () => {
           elements[selector].hidden = false;
@@ -98,7 +100,9 @@ const importClasses = async ({
       referrer: "",
       title: "Add to Calendar",
       querySelector: element,
-      querySelectorAll: (selector) => [element(selector)],
+      get body() {
+        return element("body");
+      },
       createElement: () => ({
         content: {
           firstChild: {
@@ -187,8 +191,8 @@ test("Firefox, which has no Google sign-in, is not offered the Google import", a
   await importClasses({ clicks: 0, elements: chromePage });
   await importClasses({ clicks: 0, elements: firefoxPage, identity: {} });
 
-  assert.equal(chromePage[".google-only"]?.hidden, undefined);
-  assert.equal(firefoxPage[".google-only"]?.hidden, true);
+  assert.equal(chromePage.body, undefined);
+  assert.deepEqual(firefoxPage.body.classes, ["no-google"]);
 });
 
 test("a double click on Continue with Google imports the classes once", async () => {

@@ -347,9 +347,7 @@ const addToGoogleCalendar = async () => {
 // Firefox has no chrome.identity.getAuthToken, so Google sign-in cannot work
 // there; the .ics download is the way to add the classes.
 if (!chrome.identity?.getAuthToken) {
-  document
-    .querySelectorAll(".google-only")
-    .forEach((el) => el.classList.add("hidden"));
+  document.body.classList.add("no-google");
 }
 
 const addButton = document.querySelector("#add");

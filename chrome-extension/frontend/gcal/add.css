@@ -144,9 +144,15 @@
   align-items: center;
 }
 
-/* beats the display of .action-row and .center-vertically */
-.google-only.hidden {
+/* Without Google sign-in only the .ics download works, and it carries no colors */
+.ics-only,
+.no-google .google-only,
+.no-google .color-switcher-container {
   display: none;
+}
+
+.no-google .ics-only {
+  display: block;
 }
 
 .btn {
