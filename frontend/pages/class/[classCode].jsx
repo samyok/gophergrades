@@ -41,6 +41,10 @@ import { tapTarget } from "../../lib/tapTarget.mjs";
 const catalogLinkTapTarget = tapTarget({ above: 14, below: 13 });
 
 const SPECIAL_TAGS = ["Honors", "Freshman Seminar", "Topics Course"];
+// 12px tag text needs 4.5:1 against its fill, which Chakra's solid blue and
+// yellow (white on the 500 shade) miss.
+const LIB_ED_TAG_COLORS = { bg: "blue.600", color: "white" };
+const SPECIAL_TAG_COLORS = { bg: "yellow.400", color: "rgb(91, 0, 19)" };
 
 const DepartmentButton = ({ deptAbbr }) => (
   <ChakraLink
@@ -137,10 +141,12 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
     .map((libEd) => (
       <Tag
         key={libEd.id}
-        colorScheme={SPECIAL_TAGS.includes(libEd.name) ? "yellow" : "blue"}
         variant={"solid"}
         size={"sm"}
         minH={6}
+        {...(SPECIAL_TAGS.includes(libEd.name)
+          ? SPECIAL_TAG_COLORS
+          : LIB_ED_TAG_COLORS)}
       >
         {libEd.name}
       </Tag>
