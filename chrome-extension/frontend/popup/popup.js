@@ -21,6 +21,10 @@ const settingTemplate = (prefix, setting, settings) => `
 </div>
 `;
 
+// Changes are saved one at a time, so each starts from the settings the one
+// before it stored instead of overwriting them.
+let saved = Promise.resolve();
+
 chrome.storage.sync.get("settings", (data) => {
   const settings = withDefaultSettings(data.settings);
   document.getElementById("settings").innerHTML = defaultSettings
@@ -28,14 +32,14 @@ chrome.storage.sync.get("settings", (data) => {
     .join("");
   document.querySelectorAll("input").forEach((input) => {
     input.addEventListener("change", (event) => {
-      const settingCode = event.target.id;
-      chrome.storage.sync.get("settings", (data) => {
-        const settings = {
-          ...data.settings,
-          [settingCode]: event.target.checked,
-        };
-        chrome.storage.sync.set({ settings });
-      });
+      const { id, checked } = event.target;
+      const save = async () => {
+        const stored = await chrome.storage.sync.get("settings");
+        await chrome.storage.sync.set({
+          settings: { ...stored.settings, [id]: checked },
+        });
+      };
+      saved = saved.then(save, save);
     });
   });
 });
