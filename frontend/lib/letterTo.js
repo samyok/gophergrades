@@ -20,8 +20,6 @@ const LETTER_TO_COLOR = {
   N: "red",
 };
 
-export const BAR_GRADES = ["NG", "S", "P", "N", "W"];
-
 export const letterToColor = (letter) => {
   if (letter === undefined || !LETTER_TO_COLOR[letter]) return "blackAlpha";
   return LETTER_TO_COLOR[letter];
