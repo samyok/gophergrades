@@ -316,8 +316,8 @@ LOST_WORDS = {
     "various means.? Students": "various means.\u2029 Students",
     "various means.?Students": "various means.\u2029Students",
 }
-# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, or a space before a comma or a full stop.
-# A repeated word can be meant ("engage in in-depth learning", "What makes these states states?"), so a phrase that is not listed is left alone.
+# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, a space before a comma or a full stop, or none after a comma.
+# A repeated word can be meant ("engage in in-depth learning", "What makes these states states?") and so can an unspaced comma ("prereq:soph,jr,sr", "10,000"), so a phrase that is not listed is left alone.
 CATALOG_SLIPS = {
     # a repeated word
     "6 credits of of COMM 3190H": "6 credits of COMM 3190H",  # COMM 3999W
@@ -344,10 +344,7 @@ CATALOG_SLIPS = {
     "PHYS 1302W , CHEM 2301": "PHYS 1302W, CHEM 2301",  # BBE 4301
     "regarding placement .": "regarding placement.",  # MUS 1152
     "the drug court movement , and": "the drug court movement, and",  # SOC 3243W
-}
-# Commas the catalog serves with no space after them, one inside its word ("problem,s") and three with the space before instead.
-# A comma can be meant to stand alone ("prereq:soph,jr,sr", "10,000"), so a phrase that is not listed is left alone.
-UNSPACED_COMMAS = {
+    # a comma with no space after it, one inside its word ("problem,s") and three with the space before instead
     "(DME,VOR,ILS)": "(DME, VOR, ILS)",  # AEM 8442
     "(GPS,GLDNASS)": "(GPS, GLDNASS)",  # AEM 8442
     "affect health?\u201d ,we will": "affect health?\u201d, we will",  # BIOL 1012
@@ -420,7 +417,7 @@ def repair_punctuation(text: str) -> str:
 
 
 def repair_catalog_slips(text: str) -> str:
-    for slip, repaired in (CATALOG_SLIPS | UNSPACED_COMMAS).items():
+    for slip, repaired in CATALOG_SLIPS.items():
         text = text.replace(slip, repaired)
     return text
 

@@ -9,7 +9,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import CATALOG_SLIPS, UNSPACED_COMMAS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
+from db.Models import CATALOG_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.srt.srt import SCORES, SRT
 
@@ -451,9 +451,10 @@ class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
             },
         )
 
-    def test_the_migration_and_the_importer_repair_the_same_slips(self):
-        migration = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py")
-        self.assertEqual(migration.CATALOG_SLIPS, CATALOG_SLIPS)
+    def test_the_migrations_and_the_importer_repair_the_same_slips(self):
+        slips = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py").CATALOG_SLIPS
+        commas = load_migration("b8e4a1c63f27_space_commas_in_class_descriptions.py").UNSPACED_COMMAS
+        self.assertEqual(slips | commas, CATALOG_SLIPS)
 
 
 class SpaceCommasInDescriptionsTest(unittest.TestCase):
@@ -495,9 +496,6 @@ class SpaceCommasInDescriptionsTest(unittest.TestCase):
                 ("PA", "5827"): "a retired diplomat, military officer, or other experienced volunteer",
             },
         )
-
-    def test_the_migration_and_the_importer_space_the_same_commas(self):
-        self.assertEqual(load_migration(self.MIGRATION).UNSPACED_COMMAS, UNSPACED_COMMAS)
 
 
 class RemoveInvisibleCharactersFromDescriptionsTest(unittest.TestCase):
