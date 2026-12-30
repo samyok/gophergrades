@@ -318,12 +318,15 @@ async function updateMap() {
   retryMapAt = Infinity
   let retryAt = Infinity
   // if the request fails the map is drawn empty rather than left on the previous schedule
-  const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
-      .catch(error => {
-        log("could not load sections: " + error)
-        retryAt = Date.now() + RETRY_DELAY
-        return []
-      })
+  const [section_data, pictures] = await Promise.all([
+    SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
+        .catch(error => {
+          log("could not load sections: " + error)
+          retryAt = Date.now() + RETRY_DELAY
+          return []
+        }),
+    loadMapPictures(),
+  ])
   // a newer update started while this one waited; the map is that one's to draw
   if (update !== latestMapUpdate) return
   // the page left the schedule view while this one waited; nothing is left to draw on
@@ -337,7 +340,7 @@ async function updateMap() {
   // monitor changes and update map
   const ctx = canvas.getContext("2d")
   const mapper = new Mapper(ctx)
-  mapper.drawMap(schedule)
+  mapper.drawMap(schedule, pictures)
   canvas.setAttribute("aria-label", describeMap(daySelected, sections))
 
   const miles = calculateDistances(sections)
@@ -467,19 +470,33 @@ function getScheduleSections() {
   return new PlotterSchedule(sections, selected)
 }
 
-//load map image as an img tag
-// (this seems to be the most valid way for some reason)
-function loadMapImage() {
-  const imageTemplate = (imageURL, id) => `
-  <img src="${imageURL}" id="${id}" style="display: none;">`
+// the pictures drawn on the map: the campus and the logo
+const MAP_PICTURES = ["plotter/walking.webp", "static/icons/icon-128.png"]
 
-  const mapURL = chrome.runtime.getURL('plotter/walking.webp')
-  const mapTag = htmlToElement(imageTemplate(mapURL, "gg-map-image"))
-  document.body.appendChild(mapTag)
+// each picture's load, once the map has been opened
+const mapPictureLoads = {}
 
-  const logoURL = chrome.runtime.getURL('static/icons/icon-128.png')
-  const logoTag = htmlToElement(imageTemplate(logoURL, "gg-logo-image"))
-  document.body.appendChild(logoTag)
+/**
+ * loads the pictures the first time the map is drawn rather than on every
+ * page: the campus is 0.46 MB. they are kept off the page, where adding or
+ * removing one would count as a page change and redraw the map
+ *
+ * @returns {Promise<(HTMLImageElement | undefined)[]>} the pictures, in the
+ * order above; one that could not load is missing, and is tried again by the
+ * next call
+ */
+function loadMapPictures() {
+  return Promise.all(MAP_PICTURES.map(path => {
+    mapPictureLoads[path] ??= (() => {
+      const picture = new Image()
+      picture.src = chrome.runtime.getURL(path)
+      return picture.decode().then(() => picture, error => {
+        log("could not load " + path + ": " + error)
+        delete mapPictureLoads[path]
+      })
+    })()
+    return mapPictureLoads[path]
+  }))
 }
 
 // initialization; keep out of global scope
@@ -489,9 +506,6 @@ function loadMapImage() {
     attributes: true,
     subtree: true
   });
-
-  //load only once
-  loadMapImage()
 
   // a change that arrives before this read answers is newer than its result
   chrome.storage.sync.get("settings").then((result) => {

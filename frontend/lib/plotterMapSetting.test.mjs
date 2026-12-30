@@ -67,7 +67,6 @@ const openSchedule = async ({ settings, storageAnswers, campus = "UMNTC" }) => {
     debug: () => {},
     document: {
       documentElement: root,
-      body: { appendChild: () => {} },
       querySelector: (selector) => {
         if (selector === "#schedule-main") return schedule;
         if (selector === "#gg-map-btn") return withId("gg-map-btn")[0];
