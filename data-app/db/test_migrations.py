@@ -9,7 +9,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import CATALOG_SLIPS, CORRECTED_TITLES, DOUBLED_FULL_STOPS, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
+from db.Models import CATALOG_SLIPS, CORRECTED_TITLES, DOUBLED_FULL_STOPS, LOST_WORDS, REPEATED_LINES, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.srt.srt import SCORES, SRT
 
@@ -386,7 +386,7 @@ class SeparateRunTogetherSentencesTest(unittest.TestCase):
             ("PHAR", "3800"): ("Pharmacotherapy", "quizzes and exams.This is a completely online course. Contact phar3800@umn.edu or 612-624-7976.Prereq: Anatomy"),
             ("GEOG", "1913"): ("Freshman Seminar", "coming to terms with climate changes.The solutions will be threefold."),
             ("AST", "1045"): ("Astronomy", "credit already received for AST 1040.Students who are science majors should take AST 1045."),
-            ("MGMT", "4018"): ("Nonprofit Consulting", "the nonprofit sector.They learn the best practices"),
+            ("MGMT", "4018"): ("Nonprofit Consulting", "the nonprofit field.They study the best practices"),
             ("PUBH", "7485"): ("Methods", "PubH 8485 is appropriate for Ph.D students. See z.umn.edu/Methods.This or page 3.5.The U.S.Congress"),
             ("STAT", "3011"): ("Statistics", None),
         }
@@ -496,7 +496,8 @@ class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
     def test_the_migrations_and_the_importer_repair_the_same_slips(self):
         slips = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py").CATALOG_SLIPS
         commas = load_migration("b8e4a1c63f27_space_commas_in_class_descriptions.py").UNSPACED_COMMAS
-        self.assertEqual(slips | commas, CATALOG_SLIPS)
+        one_offs = load_migration("f3b9d2c84a61_repair_one_off_description_defects.py").CATALOG_SLIPS
+        self.assertEqual(slips | commas | one_offs, CATALOG_SLIPS)
 
 
 class SpaceCommasInDescriptionsTest(unittest.TestCase):
@@ -730,6 +731,110 @@ class RemoveInvisibleCharactersFromDescriptionsTest(unittest.TestCase):
                 ("CHEM", "1906"): "a lattice-based algorithm to discover the ideal-gas law",
             },
         )
+
+
+class RepairOneOffDescriptionDefectsTest(unittest.TestCase):
+    MIGRATION = "f3b9d2c84a61_repair_one_off_description_defects.py"
+
+    def test_listed_defects_are_repaired_and_other_descriptions_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        paragraph = "Learn how ordinary individuals and communities can inspire, mobilize, and engage with others."
+        descriptions = {
+            ("CHEM", "1015"): "contact the Chemistry department at chemfaq@umn.ed",
+            ("CSCI", "2081"): "echniques for design and development of software using Java. Introduction to object-oriented programming",
+            ("SLHS", "3305W"): "the time varying acoustic signal ?speech production - and the reception, separation and decoding of this signal into language? speech perception.  For this class",
+            ("ACCT", "5320"): "financial reporting and capital markets.Topics vary.",
+            ("MGMT", "4018"): "the strategic landscape of the nonprofit sector.They learn the best practices",
+            ("FNRM", "4232W"): "objectives are to:\n\n1)compare and contrast federal policies,\n2)develop and demonstrate an understanding,\n3)evaluate visitor caused impacts,\n4)understand and apply management tools, and\n5)demonstrate an understanding of course material",
+            ("IBUS", "2021"): "(Credit will not be granted if credit was received for BA 3000 or BA 2021. )\n\nprereq: Carlson School undergraduate student\n",
+            ("EE", "4541"): "Quantization effects.\n\nprereq: [3015, 3025] or instr consent\n\nprereq: [3015, 3025] or instr consent",
+            ("NURS", "5011"): "patients with diabetes.\n\nprereq: 2nd or 3rd year in nursing curriculum\n\nprereq: 2nd or 3rd year in nursing curriculum",
+            ("PSY", "3021"): "reporting experiments.\n\nprereq: 2003, 3020, Psychology major\nprereq: 2003, 3020, Psychology major",
+            ("LA", "3004"): "for a defined locale.\n\nprereq: prereq FR 3131 or Concurrent registration is required (or allowed) in FR 3131",
+            ("HRIR", "5662"): "Applications/limitations.\n\nprereq: Prereq-HRIR MA student must register A-F, ECON 1101",
+            ("LEAD", "4481"): f"{paragraph}\n \n{paragraph}\n \nIn addition to analyzing leadership\n",
+            ("ESPM", "1425"): "pre-calculus introduction to the nature of the atmosphere and its behavior.",
+            # Left alone: repaired text, a prerequisite the catalog words as "prereq or coreq", lines repeated on purpose, and a line listed for another class that is not doubled.
+            ("CHEM", "1017"): "contact the Chemistry department at chemfaq@umn.edu",
+            ("CSCI", "4041"): "Techniques for design and development of software using Java.",
+            ("CHEM", "1075H"): "hazardous wastes. \n\nprereq: prereq or coreq 1071H; honors student",
+            ("PUBH", "8888"): "Biostatistics PhD:\nEnroll in sec 001.\n\nEpidemiology PhD students:\nEnroll in sec 001.",
+            ("MATH", "1001"): "1)compute, 2)prove. See the syllabus.See also below. )",
+            ("EE", "4542"): "Filters.\n\nprereq: [3015, 3025] or instr consent\n\nprereq: 4541",
+            ("PHIL", "1002"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        repaired = {
+            **descriptions,
+            ("CHEM", "1015"): "contact the Chemistry department at chemfaq@umn.edu",
+            ("CSCI", "2081"): "Techniques for design and development of software using Java. Introduction to object-oriented programming",
+            ("SLHS", "3305W"): "the time varying acoustic signal \u2013 speech production \u2013 and the reception, separation and decoding of this signal into language \u2013 speech perception.  For this class",
+            ("ACCT", "5320"): "financial reporting and capital markets. Topics vary.",
+            ("MGMT", "4018"): "the strategic landscape of the nonprofit sector. They learn the best practices",
+            ("FNRM", "4232W"): "objectives are to:\n\n1) compare and contrast federal policies,\n2) develop and demonstrate an understanding,\n3) evaluate visitor caused impacts,\n4) understand and apply management tools, and\n5) demonstrate an understanding of course material",
+            ("IBUS", "2021"): "(Credit will not be granted if credit was received for BA 3000 or BA 2021.)\n\nprereq: Carlson School undergraduate student\n",
+            ("EE", "4541"): "Quantization effects.\n\nprereq: [3015, 3025] or instr consent",
+            ("NURS", "5011"): "patients with diabetes.\n\nprereq: 2nd or 3rd year in nursing curriculum",
+            ("PSY", "3021"): "reporting experiments.\n\nprereq: 2003, 3020, Psychology major",
+            ("LA", "3004"): "for a defined locale.\n\nprereq: FR 3131 or Concurrent registration is required (or allowed) in FR 3131",
+            ("HRIR", "5662"): "Applications/limitations.\n\nprereq: HRIR MA student must register A-F, ECON 1101",
+            ("LEAD", "4481"): f"{paragraph}\n \nIn addition to analyzing leadership\n",
+            ("ESPM", "1425"): "Pre-calculus introduction to the nature of the atmosphere and its behavior.",
+        }
+        self.assertEqual(stored, repaired)
+
+        # The importer stores the catalog's text the same way, and stores it again unchanged.
+        for served, expected in zip(descriptions.values(), repaired.values()):
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+                self.assertEqual(ClassDistribution(onestop_desc=expected).onestop_desc, expected)
+
+    def test_the_migration_and_the_importer_repair_the_same_defects(self):
+        migration = load_migration(self.MIGRATION)
+        self.assertEqual(migration.LOST_WORDS, {lost: LOST_WORDS[lost] for lost in migration.LOST_WORDS})
+        self.assertEqual(migration.REPEATED_LINES, REPEATED_LINES)
+
+    def test_the_shipped_database_holds_the_repaired_descriptions(self):
+        repaired = {
+            ("UMNTC", "ACCT", "5320"): "capital markets. Topics vary.",
+            ("UMNTC", "CHEM", "1015"): "chemfaq@umn.edu",
+            ("UMNTC", "CSCI", "2081"): "Techniques for design",
+            ("UMNTC", "EE", "4541"): "Quantization effects.\n\nprereq: [3015, 3025] or instr consent",
+            ("UMNTC", "ESPM", "1425"): "Pre-calculus introduction",
+            ("UMNTC", "FNRM", "4232W"): "\n5) demonstrate an understanding",
+            ("UMNTC", "HRIR", "5662"): "prereq: HRIR MA student",
+            ("UMNTC", "IBUS", "2021"): "BA 2021.)",
+            ("UMNTC", "LA", "3004"): "prereq: FR 3131",
+            ("UMNTC", "LEAD", "4481"): "Protestants and Catholics.\n \nIn addition to",
+            ("UMNTC", "MGMT", "4018"): "nonprofit sector. They learn",
+            ("UMNTC", "NURS", "5011"): "patients with diabetes.\n\nprereq: 2nd or 3rd year in nursing curriculum",
+            ("UMNTC", "SLHS", "3305W"): "signal \u2013 speech production \u2013 and",
+            ("UMNDL", "PSY", "3021"): "experiments.\n\nprereq: 2003, 3020, Psychology major",
+            ("UMNDL", "PSY", "3022"): "psychology.\n\nprereq: psychology major, PSY 3020, 3021 or instructor consent",
+        }
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {tuple(key): description for *key, description in connection.execute("SELECT campus, dept_abbr, course_num, onestop_desc FROM classdistribution")}
+
+        for class_key, phrase in repaired.items():
+            with self.subTest(class_key=class_key):
+                self.assertEqual(stored[class_key].count(phrase), 1)
+        for line in REPEATED_LINES:
+            with self.subTest(line=line):
+                self.assertEqual([key for key, description in stored.items() if description and description.count(line) > 1], [])
 
 
 class RemoveStrayCharactersFromDescriptionsTest(unittest.TestCase):
