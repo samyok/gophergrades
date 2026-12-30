@@ -4,6 +4,7 @@
 from .abstract import EnhanceBase
 from db.Models import DepartmentDistribution, ClassDistribution, Libed, Session, and_
 import requests
+from sqlalchemy.orm import lazyload
 import datetime
 from src.clean.deadline import finish_within
 from mapping.mappings import libed_mapping, catalog_mapping
@@ -59,9 +60,10 @@ class CourseInfoEnhance(EnhanceBase):
                 print("[CI Enhance] JSON Error:", e)
                 return
             
+        session = Session()
+        libeds = self._libeds_by_name(session)
         for course in courses:
             course_nbr = course["catalog_number"]
-            session = Session()
             class_dist = session.query(ClassDistribution).filter(and_(ClassDistribution.dept_abbr == dept, ClassDistribution.course_num == course_nbr, ClassDistribution.campus == campus)).first()
             if class_dist:
 
@@ -89,13 +91,12 @@ class CourseInfoEnhance(EnhanceBase):
                     # [CI Enhanced] Libed mapping not found for attribute: DELM_08 / 08
                     # There are more examples like this but they are not useful to log
                     
-                    libed_dist = session.query(Libed).filter(Libed.name == libed_name).first()
-                    if class_dist not in libed_dist.class_dists:
-                        libed_dist.class_dists.append(class_dist)
+                    if libeds[libed_name] not in class_dist.libeds:
+                        class_dist.libeds.append(libeds[libed_name])
                         
                 print(f"[CI Enhance] Updated [{class_dist.campus}] {class_dist.dept_abbr} {class_dist.course_num} : Libeds: ({class_dist.libeds})")
-            session.commit()
-            session.close()
+        session.commit()
+        session.close()
 
         # Only once the catalog has been read: a class it lists must keep what it says, not what its suffix says.
         if campus_str == "UMNTC":
@@ -114,7 +115,12 @@ class CourseInfoEnhance(EnhanceBase):
             for class_dist in never_listed:
                 for libed_name in SUFFIX_LIBEDS.get(class_dist.course_num[-1], []):
                     if libed_name not in libeds:
-                        libeds[libed_name] = session.query(Libed).filter(Libed.name == libed_name).one()
+                        libeds[libed_name] = session.query(Libed).options(lazyload(Libed.class_dists)).filter(Libed.name == libed_name).one()
                     if libeds[libed_name] not in class_dist.libeds:
                         class_dist.libeds.append(libeds[libed_name])
             session.commit()
+
+    @staticmethod
+    def _libeds_by_name(session) -> dict[str, Libed]:
+        """Every tag by its name, read once and without the classes that carry it."""
+        return {libed.name: libed for libed in session.query(Libed).options(lazyload(Libed.class_dists))}

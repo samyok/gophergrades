@@ -36,17 +36,11 @@ const htmlToElement = (html) => {
   return template.content.firstChild;
 };
 
-//True if the myu button is already added
-let ButtonIsAdded = false;
-
 /**
  * Appends a new button on the MyU academics tab.
  */
 const appendButton = () => {
   const newDiv = htmlToElement(buttonTemplate); //This is a new element node
-
-  //A div that holds calendarDiv inside of it
-  const parentDiv = document.getElementsByClassName("row")[4];
 
   //This is the div that contains buttons "View Calendar" "List View" and "Textbooks (UMTC)"
   const calendarDiv = document.getElementsByClassName(
@@ -54,14 +48,13 @@ const appendButton = () => {
   )[0];
 
   if (calendarDiv != null) {
-    parentDiv.insertBefore(newDiv, calendarDiv.nextSibling);
+    calendarDiv.after(newDiv);
 
     //Apply following
     const buttons = newDiv.querySelectorAll("button");
     for (let i = 0; i < buttons.length; i++) {
       buttons[i].addEventListener("click", buttonBody); // Naively apply the event listener to all buttons
     }
-    ButtonIsAdded = true;
   }
 };
 
@@ -77,9 +70,8 @@ const buttonBody = async () => {
     "myu_btn-group col-lg-12"
   )[0];
 
-  const parentDiv = document.getElementsByClassName("row")[4];
   const loadingPage = htmlToElement(loadingPageTemplate);
-  parentDiv.insertBefore(loadingPage, calendarDiv.nextSibling);
+  calendarDiv.after(loadingPage);
 
   let scrape;
   try {
@@ -93,7 +85,7 @@ const buttonBody = async () => {
     scrape = await scrapeASemester(formatDate(currentWeek, "yyyy-mm-dd"));
   } catch (error) {
     console.error(error);
-    alert("Please navigate to a week with scheduled courses and try again."); // this message doesn't display. need to edit manifest?
+    alert("Please navigate to a week with scheduled courses and try again.");
     return; // nothing was scraped, so there is nothing to export
   } finally {
     loadingPage.remove();
@@ -115,7 +107,7 @@ const addButtonIfMissing = () => {
   if (!addToCalendarButtonEnabled) return;
 
   const look = document.querySelector("div[class='myu_btn-group col-lg-12']");
-  if (look && look.parentNode.children.length < 4) appendButton();
+  if (look && !document.querySelector("#gg_gcal_btn_group")) appendButton();
 };
 
 const applySettings = (settings) => {
