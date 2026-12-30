@@ -127,7 +127,7 @@ test("names the frames on a class's page after the class and the last name each 
   ]);
 });
 
-test("a section asks for each of its instructors by full name, in the order listed", async () => {
+test("a co-taught section asks for each of its instructors, in the order listed", async () => {
   const courseInfo = element({
     h2: { innerText: "BIOL 1003: Evolution and Biology of Sex" },
   });
