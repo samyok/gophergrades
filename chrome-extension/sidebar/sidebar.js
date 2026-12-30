@@ -98,11 +98,19 @@ const placePortal = (iframeId, target, courseName, previous) => {
     document.querySelector(`#${iframeId}`) ??
     htmlToElement(iframePortalTemplate(iframeId, courseName));
   const first = target.querySelector(".gopher-grades-portal");
-  // moving a card reloads its frame, so one already in its place stays
+  // moving a card reloads its frame, which shows its loading logo again
+  const move = (anchor, position) => {
+    anchor[position](portal);
+    portal
+      .querySelector(".gopher-grades-container")
+      ?.shadowRoot.querySelector("iframe")
+      .classList.remove("loaded");
+  };
+  // so one already in its place stays
   if (previous) {
-    if (previous.nextElementSibling !== portal) previous.after(portal);
-  } else if (!first) target.append(portal);
-  else if (first !== portal) first.before(portal);
+    if (previous.nextElementSibling !== portal) move(previous, "after");
+  } else if (!first) move(target, "append");
+  else if (first !== portal) move(first, "before");
   return portal;
 };
 
