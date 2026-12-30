@@ -249,7 +249,7 @@ LOST_WORDS = {
         "woman?that women?farmers women?gets works?his works?the world?from world?racial written?and "
         "capital?are civilizations?and competence?a counsel?acute culture?Rome?as divisions?in flows?both futures?of "
         "historiography?how history?and humans?or mail?our merits?both Mexico?and others?about philosophies?from today?good "
-        "topics?such wellbeing?are "
+        "topics?such wellbeing?are social?f "
     ).split()},
     # "?" for an en dash
     **{word: word.replace("?", "\u2013") for word in (
