@@ -309,6 +309,69 @@ const meetingsInWeekOf = (courses, day) => {
   );
 };
 
+// Clicks the export button on a MyU page showing the week of 09/08/2025 and
+// returns the alerts shown. `weekPage` is the page `fetch` gets for that week.
+const alertsAfterExport = async (fetchPage, weekPage = {}) => {
+  const alerts = [];
+  const loadingPage = { remove() {} };
+  const context = loadCalendarScripts({
+    alert: (message) => alerts.push(message),
+    sendMessage: () => {},
+    document: {
+      createElement: (tag) =>
+        tag === "template"
+          ? { content: { firstChild: loadingPage } }
+          : weekPage,
+      getElementsByClassName: () =>
+        Array.from({ length: 5 }, () => ({ insertBefore() {} })),
+      querySelector: (selector) =>
+        selector === ".myu_heading-nav"
+          ? { querySelector: () => ({ innerText: "Week of 09/08/2025" }) }
+          : null,
+    },
+  });
+  context.fetch = fetchPage;
+
+  await vm.runInContext("buttonBody", context)();
+  return alerts;
+};
+
+const EMPTY_WEEK_ALERT = /navigate to a week with scheduled courses/;
+
+test("a week without classes asks for a week that has some", async () => {
+  const emptyWeek = { querySelector: () => null };
+  const alerts = await alertsAfterExport(
+    async () => ({ ok: true, text: async () => "" }),
+    emptyWeek
+  );
+
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], EMPTY_WEEK_ALERT);
+});
+
+test("a schedule that fails to load is not reported as an empty week", async () => {
+  const failures = {
+    "no connection": async () => {
+      throw new TypeError("Failed to fetch");
+    },
+    "an error page": async () => ({
+      ok: false,
+      status: 503,
+      text: async () => "",
+    }),
+  };
+
+  await Promise.all(
+    Object.entries(failures).map(async ([failure, fetchPage]) => {
+      const alerts = await alertsAfterExport(fetchPage);
+
+      assert.equal(alerts.length, 1, failure);
+      assert.doesNotMatch(alerts[0], EMPTY_WEEK_ALERT, failure);
+      assert.match(alerts[0], /could not read your schedule/i, failure);
+    })
+  );
+});
+
 // Exports `courses` (in the order MyU lists them) from the week of `sampleDate`
 // and returns each class's recurring events, plus the number of one-off events.
 // Entries that share a `courseNum` are the rows of one class's details.
@@ -627,6 +690,16 @@ test("a week page that comes back as an error fails the scrape", () =>
       text: async () => url,
     })),
     /week page failed to load \(503\)/
+  ));
+
+test("a class details page that comes back as an error fails the scrape", () =>
+  assert.rejects(
+    exportSchedule([FULL_SEMESTER], "2025-09-08", async (url) => ({
+      ok: !url.includes("CLASS_NBR="),
+      status: 503,
+      text: async () => url,
+    })),
+    /class page failed to load \(503\)/
   ));
 
 // MyU writes the days as one letter each, except "Th" and, by the scraper's

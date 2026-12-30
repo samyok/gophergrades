@@ -93,7 +93,11 @@ const buttonBody = async () => {
     scrape = await scrapeASemester(formatDate(currentWeek, "yyyy-mm-dd"));
   } catch (error) {
     console.error(error);
-    alert("Please navigate to a week with scheduled courses and try again."); // this message doesn't display. need to edit manifest?
+    alert(
+      error instanceof EmptyWeekError
+        ? "Please navigate to a week with scheduled courses and try again."
+        : "Gopher Grades could not read your schedule from MyU. Please reload the page and try again."
+    );
     return; // nothing was scraped, so there is nothing to export
   } finally {
     loadingPage.remove();
