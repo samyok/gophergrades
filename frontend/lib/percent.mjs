@@ -1,6 +1,32 @@
-// "25%": a count as a share of a total. A count too small to round to 1%
-// reads "<1%", so only a count of zero is ever "0%".
-export const percentOf = (count, total) => {
-  const percent = Math.round((count * 100) / total);
-  return count > 0 && percent === 0 ? "<1%" : `${percent}%`;
+// { S: "98%", N: "1%", W: "1%" }: each grade's share of every student in
+// `grades`, in whole percents that total 100. Rounding each share on its own
+// can total 99 or 101, so shares are rounded down and the points left over go
+// to the largest remainders. A count too small to get a point reads "<1%", so
+// only a count of zero is ever "0%".
+export const percentsOf = (grades) => {
+  const entries = Object.entries(grades);
+  const total = entries.reduce((sum, [, count]) => sum + count, 0);
+  if (total === 0) {
+    return Object.fromEntries(entries.map(([grade]) => [grade, "0%"]));
+  }
+
+  const shares = entries.map(([grade, count]) => {
+    const points = Math.floor((count * 100) / total);
+    return { grade, count, points, remainder: (count * 100) % total };
+  });
+  const leftOver = 100 - shares.reduce((sum, { points }) => sum + points, 0);
+  [...shares]
+    // on a tie the point goes to the smaller count, where it shows most
+    .sort((a, b) => b.remainder - a.remainder || a.count - b.count)
+    .slice(0, leftOver)
+    .forEach((share) => {
+      share.points += 1;
+    });
+
+  return Object.fromEntries(
+    shares.map(({ grade, count, points }) => [
+      grade,
+      count > 0 && points === 0 ? "<1%" : `${points}%`,
+    ])
+  );
 };
