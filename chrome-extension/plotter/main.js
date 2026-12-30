@@ -264,16 +264,8 @@ async function updateMap() {
   if (!canvas) return
 
   let schedule = getScheduleSections()
-  const invalidSections = schedule.sections.filter(sec => sec.location === undefined)
   const section_nbrs = schedule.sections.map(s => s.id)
   const term = Number(getTermStrm())
-
-  //report if there are any sections that do not have a location
-  // (known from the page alone, so it does not wait for the api)
-  const reportNode = document.querySelector("#gg-plotter-report")
-  const missing = invalidSections.length
-  reportNode.textContent = missing === 0 ? "" :
-      `Warning: ${missing} ${missing === 1 ? "section does" : "sections do"} not have a location`
 
   //fetch data from api
   //this await is necessary despite saying it's not idk it's async bro
@@ -297,7 +289,15 @@ async function updateMap() {
   if (!canvas.isConnected) return
   retryMapAt = retryAt
 
-  const sections = getDaySections(schedule.sections, section_data, daySelected)
+  const stops = getDayStops(schedule.sections, section_data, daySelected)
+  //a building that is not on the map cannot be drawn
+  const sections = stops.filter(stop => stop.location)
+
+  //report the sections that meet on this day but do not have a location
+  const missing = new Set(stops.filter(stop => !stop.location).map(stop => stop.id)).size
+  document.querySelector("#gg-plotter-report").textContent = missing === 0 ? "" :
+      `Warning: ${missing} ${missing === 1 ? "section does" : "sections do"} not have a location`
+
   //maybe this object stuff is kinda gross, where should this parsing go
   schedule.sections = sections
 
@@ -333,9 +333,10 @@ async function updateMap() {
  * @param plotterSections{PlotterSection[]} sections scraped from the page
  * @param sectionData{SBSection[]} the same sections' meetings from the API
  * @param day{string} name of the day
- * @returns {PlotterSection[]} a stop for each of the day's meetings, where it is held
+ * @returns {PlotterSection[]} a stop for each of the day's meetings, where it
+ * is held; without a location if its building is not on the map
  */
-function getDaySections(plotterSections, sectionData, day) {
+function getDayStops(plotterSections, sectionData, day) {
   //the API's week starts on Monday, unlike the day buttons
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   const dayIndex = days.indexOf(day)
@@ -350,8 +351,6 @@ function getDaySections(plotterSections, sectionData, day) {
         const location = locations.find(loc => loc.location === meeting.building)
         return new PlotterSection(id, location, color)
       })
-      //a building that is not on the map cannot be drawn
-      .filter(section => section.location)
 }
 
 /**
