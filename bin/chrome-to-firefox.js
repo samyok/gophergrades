@@ -44,27 +44,34 @@ console.log(SuccessColor, 'Successfully converted chrome-extension to firefox-ex
 console.log(SuccessColor, 'Running firefox-extension...\n');
 
 
-// check if web-ext is installed on path
-// if not, install it
-
-exec('web-ext --version', (err, stdout, stderr) => {
-  if (err) {
-    console.log(DebugColor, 'web-ext not found on path. Installing...');
-    exec('npm install --global web-ext', (err, stdout, stderr) => {
-      if (err) {
-        console.log(ErrorColor, 'Failed to install web-ext. Please install it manually.');
-        return;
-      }
-      console.log(SuccessColor, 'Successfully installed web-ext');
-    });
-  } else {
-    console.log(DebugColor, 'web-ext found on path');
-  }
+const runFirefox = () => {
   exec('web-ext run -s firefox-extension --start-url https://schedulebuilder.umn.edu', (err, stdout, stderr) => {
     if (err) {
       console.log(ErrorColor, 'Failed to run firefox-extension');
+      console.log(err.message);
       return;
     }
     console.log(SuccessColor, 'Successfully ran firefox-extension');
+  });
+};
+
+// check if web-ext is installed on path
+// if not, install it before running it
+
+exec('web-ext --version', (err, stdout, stderr) => {
+  if (!err) {
+    console.log(DebugColor, 'web-ext found on path');
+    runFirefox();
+    return;
+  }
+  console.log(DebugColor, 'web-ext not found on path. Installing...');
+  exec('npm install --global web-ext', (err, stdout, stderr) => {
+    if (err) {
+      console.log(ErrorColor, 'Failed to install web-ext. Please install it manually.');
+      console.log(err.message);
+      return;
+    }
+    console.log(SuccessColor, 'Successfully installed web-ext');
+    runFirefox();
   });
 });
