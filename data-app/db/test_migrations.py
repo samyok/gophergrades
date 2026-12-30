@@ -1553,6 +1553,51 @@ class UseFullNamesForSixMoreDepartmentsTest(unittest.TestCase):
 
 
 
+class UseFullNamesForThreeMoreDepartmentsTest(unittest.TestCase):
+    MIGRATION = "e6c1b9a47f32_use_full_names_for_three_more_departments.py"
+
+    def test_abbreviated_names_are_completed_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNDL", "MBA"): "Master of Business Admin",
+            ("UMNCR", "ITM"): "Information Technology Mgmt",
+            ("UMNTC", "MBA"): "Master of Business Administration",
+            ("UMNTC", "MSID"): "MN Studies in Intl Devel Prog",
+            ("UMNDL", "ITM"): "Information Technology Mgmt",
+            ("UMNCR", "MGMT"): "Management",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_name) for (campus, dept_abbr), dept_name in names.items()
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **names,
+                ("UMNDL", "MBA"): "Master of Business Administration",
+                ("UMNCR", "ITM"): "Information Technology Management",
+                ("UMNTC", "MSID"): "Minnesota Studies in International Development Program",
+            },
+        )
+
+    def test_the_shipped_database_and_new_imports_use_the_full_names(self):
+        full_names = {dept: full for dept, (_, full) in load_migration(self.MIGRATION).FULL_NAMES.items()}
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {(campus, dept_abbr): dept_name for campus, dept_abbr, dept_name in connection.execute("SELECT campus, dept_abbr, dept_name FROM departmentdistribution")}
+
+        self.assertEqual({dept: stored[dept] for dept in full_names}, full_names)
+        self.assertEqual({(campus, dept_abbr): dept_mapping[campus][dept_abbr] for campus, dept_abbr in full_names}, full_names)
+
+
+
 class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
     def test_unrated_classes_get_their_ratings_and_rated_ones_are_kept(self):
         engine = create_engine("sqlite://")

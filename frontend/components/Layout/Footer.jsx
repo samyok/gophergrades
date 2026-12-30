@@ -16,7 +16,7 @@ import NextLink from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 import { FaGithub, FaHome, FaLinkedinIn } from "react-icons/fa";
 import LinkButton from "../LinkButton";
-import { footerOverrides } from "../../lib/config";
+import { footerOverrides, latestTerm } from "../../lib/config";
 import { initials, placeholderColors } from "../../lib/avatarPlaceholder.mjs";
 import { avatarUrl } from "../../lib/avatarUrl.mjs";
 import { getContributors } from "../../lib/contributors.mjs";
@@ -89,7 +89,7 @@ const ContributorGroup = () => {
       <Wrap spacing={10} overflow={"visible"} justify={"center"} mb={4}>
         {bigContributors &&
           bigContributors.map((c) => (
-            <WrapItem>
+            <WrapItem key={c.login}>
               <VStack
                 boxShadow={"0px 0px 8px rgba(111, 19, 29, 0.1)"}
                 backgroundColor={"rgba(255,255,255,0.4)"}
@@ -198,7 +198,7 @@ export const Footer = () => {
           >
             Social Coding
           </LinkButton>{" "}
-          with data from Summer 2017 to Summer 2026 provided by the University
+          with data from Summer 2017 to {latestTerm} provided by the University
           in response to a public records request
         </Text>
         <Text
