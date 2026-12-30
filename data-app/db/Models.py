@@ -421,6 +421,19 @@ TITLE_SLIPS = {
     "US History:From Nixon to Trump": "US History: From Nixon to Trump",  # Morris HIST 3467
     "VSNM:Digitally Assisted Design": "VSNM: Digitally Assisted Design",  # Morris ARTS 1002
 }
+# Titles that are not the name of the class, each with the name the catalog (app.coursedog.com) gives it.
+# Listed whole: the same words are another class's correct title, and no rule tells an abbreviation from a name.
+CORRECTED_TITLES = {
+    # the registrar's short titles, of classes the catalog search does not list; the catalog's long title, which Schedule Builder serves too
+    "Corporate Soc Responsibility": "Corporate Social Responsibility",  # MADR 3014
+    "Glaciers, Global Warming...": "Glaciers, Global Warming, and the Future",  # ESCI 1912
+    "Intro Sensation and Perception": "Introduction to Sensation and Perception",  # MADR 3031
+    "Leadership in a Dynamic Envir.": "Leadership in a Dynamic Environment",  # SEA 3029
+    # the catalog's long title is a sentence about the class; its short title is the registrar's in every term
+    "The study of laws affecting private business and publicly-traded companies.": "American Business Law",  # BLAW 6158
+    # the catalog and the registrar repeat the class code in the title
+    "IBUS 4325 - Behavioral Finance": "Behavioral Finance",  # IBUS 4325
+}
 # Sentences the catalog ends with two full stops, which Schedule Builder serves too.
 # Two full stops can be a pause ("like, well.. like nothing else" in HSEM 2074H), so a sentence that is not listed is left alone.
 DOUBLED_FULL_STOPS = (
@@ -599,7 +612,8 @@ class ClassDistribution(Base):
     def normalize_class_desc(self, key: str, class_desc: str) -> str:
         # Source titles arrive with line breaks, tabs and padding, which search cannot match.
         title = " ".join(repair_punctuation(class_desc).split())
-        return TITLE_SLIPS.get(title, title)
+        title = TITLE_SLIPS.get(title, title)
+        return CORRECTED_TITLES.get(title, title)
 
     @validates("onestop_desc")
     def repair_onestop_desc(self, key: str, onestop_desc: str | None) -> str | None:
