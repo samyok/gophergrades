@@ -183,7 +183,7 @@ export default function SearchResults({
           {/* Loading indicator: */}
           {searchResults === null && (
             <Heading size={"md"} pt={4}>
-              <Spinner size={"sm"} mr={2} />
+              <Spinner size={"sm"} mr={2} label={""} />
               Loading...
             </Heading>
           )}
