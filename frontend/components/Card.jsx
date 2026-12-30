@@ -13,7 +13,6 @@ export default function Card({
   style,
   isSummary,
   isExternal = false,
-  onClick = () => {},
   onNavigate = () => {},
   isStatic = false,
   ...props
@@ -84,17 +83,17 @@ export default function Card({
         ...staticStyles,
       }}
       _hover={hoverStyles}
-      onClick={() => {
-        if (isStatic) {
-          const path = router.asPath.split("?")[0];
-          window.parent.postMessage(
-            { url: `https://umn.lol${path}?ref=ext` },
-            "*"
-          );
-          onClick();
-        }
-        onClick();
-      }}
+      onClick={
+        isStatic
+          ? () => {
+              const path = router.asPath.split("?")[0];
+              window.parent.postMessage(
+                { url: `https://umn.lol${path}?ref=ext` },
+                "*"
+              );
+            }
+          : undefined
+      }
       {...props}
     >
       {children}

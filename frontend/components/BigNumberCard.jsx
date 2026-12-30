@@ -12,6 +12,7 @@ import React, { useRef } from "react";
 import { InfoOutlineIcon } from "@chakra-ui/icons";
 import Card from "./Card";
 import { focusRing } from "../lib/focusRing.mjs";
+import { hideInPrint } from "../lib/printStyles.mjs";
 
 const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -62,7 +63,7 @@ const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
               display={"flex"}
               alignItems={"center"}
             >
-              {source} {tooltip && <InfoOutlineIcon ml={1} />}
+              {source} {tooltip && <InfoOutlineIcon ml={1} sx={hideInPrint} />}
             </Badge>
           </Tooltip>
         </VStack>
