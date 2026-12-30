@@ -1778,10 +1778,6 @@ class ClearRmpValuesOfDifferentlyNamedPeopleTest(unittest.TestCase):
                 self.assertNotIn((f"https://www.ratemyprofessors.com/professor/{profile}",), stored)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class DropLiberalEducationTagsNoClassHasTest(unittest.TestCase):
     def test_only_the_unused_tags_are_dropped(self):
         engine = create_engine("sqlite://")
@@ -1813,3 +1809,7 @@ class DropLiberalEducationTagsNoClassHasTest(unittest.TestCase):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
             names = [name for (name,) in connection.execute("SELECT name FROM libed")]
         self.assertCountEqual(names, set(libed_mapping.values()))
+
+
+if __name__ == "__main__":
+    unittest.main()
