@@ -26,15 +26,6 @@ export default function Stats({
   // what percentage of the students got the most common grade
   const mostStudentsPercent = pointsOf(grades ?? {})[mostStudents] ?? 0;
 
-  // the same share before it is rounded: what distributions are ordered by, so
-  // totalling the chart's percents to 100 moves no card
-  const totalStudents = allGrades.reduce(
-    (total, [, count]) => total + count,
-    0
-  );
-  const mostStudentsShare =
-    totalStudents > 0 ? (100 * grades[mostStudents]) / totalStudents : 0;
-
   const AreaChartComponent = isStatic ? StaticAreaChart : AreaChart;
   const BarChartComponent = isStatic ? StaticBarChart : BarChart;
   return {
@@ -57,6 +48,5 @@ export default function Stats({
     averageGradeLetter,
     mostStudents,
     mostStudentsPercent,
-    mostStudentsShare,
   };
 }

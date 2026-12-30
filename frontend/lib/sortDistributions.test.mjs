@@ -8,7 +8,7 @@ const order = (distributions) =>
 const dist = (title, averageGPA, mostStudentsPercent) => ({
   title,
   averageGPA,
-  mostStudentsShare: Number(mostStudentsPercent),
+  mostStudentsPercent,
 });
 
 test("100% is listed above 91% when the GPAs tie", () => {
@@ -52,26 +52,6 @@ test("pass/fail-only instructors stay ahead of graded ones", () => {
 test("full ties keep their original order", () => {
   assert.deepEqual(
     order([dist("first", "3.000", "50"), dist("second", "3.000", "50")]),
-    ["first", "second"]
-  );
-});
-
-test("shares are compared to the nearest percent, not as the chart shows them", () => {
-  // LASK 1102: the chart shows 79% for both 43 of 54 (79.63%) and 50 of 63
-  // (79.37%), and the first still ranks as 80
-  assert.deepEqual(
-    order([
-      { title: "50 of 63", averageGPA: "NaN", mostStudentsShare: 5000 / 63 },
-      { title: "43 of 54", averageGPA: "NaN", mostStudentsShare: 4300 / 54 },
-    ]),
-    ["43 of 54", "50 of 63"]
-  );
-  // AHS 2400: two shares that both round to 96 keep the order they came in
-  assert.deepEqual(
-    order([
-      { title: "first", averageGPA: "3.9", mostStudentsShare: 95.6 },
-      { title: "second", averageGPA: "3.9", mostStudentsShare: 96.4 },
-    ]),
     ["first", "second"]
   );
 });
