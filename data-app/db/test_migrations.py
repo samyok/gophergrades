@@ -1967,9 +1967,6 @@ class DropLiberalEducationTagsNoClassHasTest(unittest.TestCase):
         self.assertCountEqual(names, set(libed_mapping.values()))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class DropRatingsRowsOfOtherClassesTest(unittest.TestCase):
     MIGRATION = "a3c7e9d15f48_drop_ratings_rows_of_other_classes.py"
@@ -2049,3 +2046,7 @@ class DropRatingsRowsOfOtherClassesTest(unittest.TestCase):
                     "SELECT srt_vals FROM classdistribution WHERE campus = 'UMNTC' AND dept_abbr = ? AND course_num = ?", (dept_abbr, course_num)
                 ).fetchone()
                 self.assertEqual(json.loads(stored), srt_vals)
+
+
+if __name__ == "__main__":
+    unittest.main()
