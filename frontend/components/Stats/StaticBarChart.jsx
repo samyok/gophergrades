@@ -11,18 +11,16 @@ export const StaticBarChart = ({ distribution, hasLetterGrades }) => {
   const { grades } = distribution;
   // create a bar graph of the grade distribution of NG, S, P, N, and W only in that order
 
-  const { shownGrades, maxValue, totalStudents } = barGrades(grades);
+  const { shownGrades, maxValue } = barGrades(grades);
 
   const percents = percentsOf(grades);
 
-  // the color should be red if the grade is "W" and the number of Ws is greater than 7.5% of the total number of grades
-  const bars = shownGrades.map(([grade, count]) => ({
+  const bars = shownGrades.map(([grade, count, color]) => ({
     grade,
     share: percents[grade],
     // keep a sliver for grades too rare to reach a pixel
     height: count > 0 ? Math.max(2, (count / maxValue) * BAR_GRAPH_HEIGHT) : 0,
-    color:
-      grade === "W" && count > 0.075 * totalStudents ? "#ff0d14" : "#1B202B",
+    color,
   }));
 
   return (
