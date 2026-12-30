@@ -94,33 +94,29 @@ function getTimes(timeRange, date) {
 }
 
 /**
- * Creates unique id for a calendar meeting (a repeating course or an additional meeting).
- * Ultimately needed to satisfy .ics spec
- * @param {string} term
- * @param {string} courseNum
+ * Creates the id of a calendar meeting (a repeating course or an additional meeting).
+ * The same meeting gets the same id in every export, so a calendar app updates it instead of adding a copy
+ * @param {Object} meeting its `term` and `courseNum` name the class section
+ * @param {Array<string>} times the meeting's formatted start and end
+ * @param {Set<string>} usedIds ids already given out in this export
+ * @returns {string}
  */
-const createUniqueId = (term, courseNum) => {
-  const randomAlphanumeric = (length) => {
-    let result = "";
-    const characters = "abcdefghijklmnopqrstuvwxyz0123456789";
-    const charactersLength = characters.length;
-    let counter = 0;
-    while (counter < length) {
-      result += characters.charAt(Math.floor(Math.random() * charactersLength));
-      counter += 1;
-    }
-    return result;
-  };
-
-  return `${term}-${courseNum}-${randomAlphanumeric(10)}@umn.lol`;
+const createUniqueId = ({ term, courseNum }, times, usedIds) => {
+  const meetingId = `${term}-${courseNum}-${times.join("-")}`;
+  let id = meetingId;
+  // two meetings of a class at the same time (e.g. an exam in two rooms) are numbered
+  for (let copy = 2; usedIds.has(id); copy++) id = `${meetingId}-${copy}`;
+  usedIds.add(id);
+  return `${id}@umn.lol`;
 };
 
 /**
  * Turns a single course into its full JSON representation
  * @param {Object} courseData
+ * @param {Set<string>} [usedIds] event ids already given out in this export
  * @returns {Object} shallow copy of courseData with extra info requested by Samyok (will write documentation soon)
  */
-const courseToExportJSON = (courseData) => {
+const courseToExportJSON = (courseData, usedIds = new Set()) => {
   let result = Object.assign({}, courseData); // shallow copy
 
   let [startDate, endDate] = recurringGetTimes(
@@ -137,7 +133,7 @@ const courseToExportJSON = (courseData) => {
     dtStart: startDate,
     dtEnd: endDate,
     dtStamp: formatDatetime(new Date()),
-    uID: createUniqueId(courseData.term, courseData.courseNum),
+    uID: createUniqueId(courseData, [startDate, endDate], usedIds),
   };
 
   for (const excludedDate of courseData.excludedDates) {
@@ -155,9 +151,10 @@ const courseToExportJSON = (courseData) => {
 /**
  * Used solely for additional/outlier meetings. Converts into full JSON representation for calendar export
  * @param {Object} meeting
+ * @param {Set<string>} [usedIds] event ids already given out in this export
  * @returns {Object}
  */
-const meetingToExportJSON = (meeting) => {
+const meetingToExportJSON = (meeting, usedIds = new Set()) => {
   let result = Object.assign({}, meeting); // shallow copy
 
   let [startDate, endDate] = getTimes(meeting.timeRange, meeting.date);
@@ -165,7 +162,7 @@ const meetingToExportJSON = (meeting) => {
     dtStart: startDate,
     dtEnd: endDate,
     dtStamp: formatDatetime(new Date()),
-    uID: createUniqueId(meeting.term, meeting.courseNum),
+    uID: createUniqueId(meeting, [startDate, endDate], usedIds),
   };
 
   return result;
@@ -287,11 +284,12 @@ const meetingToIcsLines = (meeting) => {
  */
 const dataToExportJSON = (scrapedData) => {
   let result = { courses: [], additionalMeetings: [] };
+  const usedIds = new Set();
   for (const courseInfo of scrapedData.coursesInfo) {
-    result.courses.push(courseToExportJSON(courseInfo));
+    result.courses.push(courseToExportJSON(courseInfo, usedIds));
   }
   for (const meeting of scrapedData.additionalMeetings) {
-    result.additionalMeetings.push(meetingToExportJSON(meeting));
+    result.additionalMeetings.push(meetingToExportJSON(meeting, usedIds));
   }
   return result;
 };

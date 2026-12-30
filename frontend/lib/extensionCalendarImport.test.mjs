@@ -506,6 +506,34 @@ const scheduleWithExams = () => {
   );
 };
 
+const icsUids = (ics) => ics.match(/^UID:.*$/gm);
+
+test("exporting a schedule again gives each event the same UID", () => {
+  const first = icsUids(scheduleWithExams().ics);
+
+  assert.deepEqual(icsUids(scheduleWithExams().ics), first);
+  assert.equal(new Set(first).size, 3);
+});
+
+test("two meetings of a class at the same time keep separate UIDs", () => {
+  const context = vm.createContext({ console: { log: () => {} } });
+  ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
+    vm.runInContext(extensionScript(path), context)
+  );
+  const exam = {
+    term: "1273",
+    courseNum: "54321",
+    timeRange: "06:00 - 08:00 PM",
+    date: new Date("2027-02-18"),
+  };
+  context.scraped = { coursesInfo: [], additionalMeetings: [exam, exam] };
+  const uids = icsUids(
+    vm.runInContext("portableToIcsBlob(dataToExportJSON(scraped))", context)
+  );
+
+  assert.equal(new Set(uids).size, 2);
+});
+
 test("exams on a single date reach Google Calendar as they do the .ics file", async () => {
   const { cal, ics } = scheduleWithExams();
   const events = [];
