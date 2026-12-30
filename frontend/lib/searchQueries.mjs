@@ -719,18 +719,24 @@ export const toDepartmentNames = (rows) => {
     .sort(([a], [b]) => b.length - a.length);
 };
 
-// The search with the department name it holds as that department's code, for
-// a search that finds no class as typed. The name is whole words of the search
-// and not all of it: a name alone already finds its department.
-export const withDepartmentCode = (text, departmentNames) => {
+// The search with the department name it holds as that department's code,
+// and the code, for a search that finds no class as typed; null when it holds
+// none. The name is whole words of the search and not all of it: a name alone
+// already finds its department.
+export const toDepartmentCodeSearch = (text, departmentNames) => {
   const typed = ` ${toTypedClassWords(text.toLowerCase()).join(" ")} `;
   const department = departmentNames.find(
     ([name]) => typed.includes(` ${name} `) && typed !== ` ${name} `
   );
-  if (!department) return text;
+  if (!department) return null;
   const [name, code] = department;
-  return typed.replace(` ${name} `, ` ${code} `).trim();
+  return { code, search: typed.replace(` ${name} `, ` ${code} `).trim() };
 };
+
+// The code stands for the department alone, so the classes of another one that
+// its letters find, as "phys" finds a title with "Physical", are left out.
+export const isClassOfDepartment = (code) => (row) =>
+  row.class_name.startsWith(`${code} `);
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that

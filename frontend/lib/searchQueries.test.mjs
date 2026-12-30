@@ -11,11 +11,13 @@ import {
   DOTTED_CLASS_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  isClassOfDepartment,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
   toClassCodeWords,
   toClassWords,
+  toDepartmentCodeSearch,
   toDepartmentNames,
   toDepartmentWords,
   toDistinctWords,
@@ -24,7 +26,6 @@ import {
   toPlainNames,
   toPlainText,
   toUndottedNames,
-  withDepartmentCode,
   withSingleSpaces,
   withoutMarksAroundOneWord,
   withoutRepeatedWord,
@@ -89,7 +90,7 @@ const instructorNames = async (text) => {
   return rows.map((row) => row.name);
 };
 
-const classNamesOf = async (plainText, typedText) => {
+const classRowsOf = async (plainText, typedText) => {
   const typed = withoutSpaces(plainText);
   const joined = toJoinedClassTitleStart(plainText);
   const rows = await query(CLASS_SEARCH_SQL, {
@@ -108,34 +109,45 @@ const classNamesOf = async (plainText, typedText) => {
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
     $undotted_names: toUndottedNames(await query(DOTTED_CLASS_NAMES_SQL)),
   });
-  return rows.map((row) => row.class_name);
+  return rows;
 };
 
 // Like getSearch, one word that finds nothing as typed is looked up again
 // without the marks around it.
-const classNamesAsTyped = async (search) => {
+const classRowsAsTyped = async (search) => {
   const text = withoutRepeatedWord(search);
   const plainText = toPlainText(text);
   const word = withoutMarksAroundOneWord(plainText);
   const typedText = withoutInvisibleCharacters(text);
-  const names = await classNamesOf(plainText, typedText);
-  return names.length === 0 && word !== plainText
-    ? classNamesOf(word, withoutMarksAroundOneWord(typedText))
-    : names;
+  const rows = await classRowsOf(plainText, typedText);
+  return rows.length === 0 && word !== plainText
+    ? classRowsOf(word, withoutMarksAroundOneWord(typedText))
+    : rows;
 };
+
+const toClassNames = (rows) => rows.map((row) => row.class_name);
+
+const classNamesAsTyped = async (search) =>
+  toClassNames(await classRowsAsTyped(search));
 
 // Like getSearch, a search that still finds nothing is looked up with the
 // department name it holds as the code.
 const classNames = async (search) => {
-  const names = await classNamesAsTyped(search);
-  const plainText = toPlainText(withoutRepeatedWord(search));
-  const codeText = withDepartmentCode(
-    plainText,
-    toDepartmentNames(await query(EVERY_DEPARTMENT_SQL))
+  const rows = await classRowsAsTyped(search);
+  const codeSearch =
+    rows.length === 0
+      ? toDepartmentCodeSearch(
+          toPlainText(withoutRepeatedWord(search)),
+          toDepartmentNames(await query(EVERY_DEPARTMENT_SQL))
+        )
+      : null;
+  return toClassNames(
+    codeSearch
+      ? (await classRowsOf(codeSearch.search, codeSearch.search)).filter(
+          isClassOfDepartment(codeSearch.code)
+        )
+      : rows
   );
-  return names.length === 0 && codeText !== plainText
-    ? classNamesOf(codeText, codeText)
-    : names;
 };
 
 test("a department is found by a name of several words", async () => {
@@ -1276,24 +1288,36 @@ test("a department name is the code only where a search finds no class", async (
   }
 });
 
-test("withDepartmentCode puts the code where the whole name is typed", async () => {
-  const names = toDepartmentNames(await query(EVERY_DEPARTMENT_SQL));
-  const coded = (text) => withDepartmentCode(text, names);
+test("a department name finds no class of another department", async () => {
+  // "chemical phys" is CHEN 8401, Physical and Chemical Thermodynamics.
+  assert.deepEqual(await classNames("chemical phys"), ["CHEN 8401"]);
+  assert.deepEqual(await classNames("chemical physics"), []);
+});
 
-  assert.equal(coded("physics 1301"), "PHYS 1301");
-  assert.equal(coded("Computer Science 2041"), "CSCI 2041");
-  assert.equal(coded("english: literature 1001"), "ENGL 1001");
-  assert.equal(coded("veterinary & biomedical sciences 8134"), "VBS 8134");
+test("toDepartmentCodeSearch puts the code where the whole name is typed", async () => {
+  const names = toDepartmentNames(await query(EVERY_DEPARTMENT_SQL));
+  const coded = (text) => toDepartmentCodeSearch(text, names);
+
+  assert.deepEqual(coded("physics 1301"), {
+    code: "PHYS",
+    search: "PHYS 1301",
+  });
+  assert.equal(coded("Computer Science 2041").search, "CSCI 2041");
+  assert.equal(coded("english: literature 1001").search, "ENGL 1001");
+  assert.equal(
+    coded("veterinary & biomedical sciences 8134").search,
+    "VBS 8134"
+  );
   // The longest name: History of Medicine is not History.
-  assert.equal(coded("history of medicine 3001"), "HMED 3001");
-  assert.equal(coded("history 1301"), "HIST 1301");
-  // Part of a word, the name alone and a name that is its code stay as typed.
-  assert.equal(coded("astrophysics 1301"), "astrophysics 1301");
-  assert.equal(coded("physics"), "physics");
-  assert.equal(coded("urdu 1101"), "urdu 1101");
+  assert.equal(coded("history of medicine 3001").search, "HMED 3001");
+  assert.equal(coded("history 1301").search, "HIST 1301");
+  // Part of a word, the name alone and a name that is its code hold none.
+  assert.equal(coded("astrophysics 1301"), null);
+  assert.equal(coded("physics"), null);
+  assert.equal(coded("urdu 1101"), null);
   // CNES and CNRC share a name.
   assert.equal(
     coded("classical and near eastern religions and cultures 1001"),
-    "classical and near eastern religions and cultures 1001"
+    null
   );
 });

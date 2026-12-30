@@ -26,14 +26,15 @@ import {
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  isClassOfDepartment,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
   toClassCodeWords,
   toClassWords,
   toDepartmentNames,
+  toDepartmentCodeSearch,
   toDepartmentWords,
-  withDepartmentCode,
   withoutMarksAroundOneWord,
   toNumeralSearches,
   toDistinctWords,
@@ -354,11 +355,15 @@ export const getSearch = async (search) => {
       : classesAsTyped;
   // A search that still finds nothing is looked up with the department name it
   // holds as the code: "physics 1301" is "PHYS 1301".
-  const classCodeSearch = withDepartmentCode(classPlainSearch, departmentNames);
-  const classes =
-    classesOfWord.length === 0 && classCodeSearch !== classPlainSearch
-      ? await searchClasses(classCodeSearch, classCodeSearch)
-      : classesOfWord;
+  const codeSearch =
+    classesOfWord.length === 0
+      ? toDepartmentCodeSearch(classPlainSearch, departmentNames)
+      : null;
+  const classes = codeSearch
+    ? (await searchClasses(codeSearch.search, codeSearch.search)).filter(
+        isClassOfDepartment(codeSearch.code)
+      )
+    : classesOfWord;
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)
