@@ -20,6 +20,7 @@ import { footerOverrides, latestTerm } from "../../lib/config";
 import { initials, placeholderColors } from "../../lib/avatarPlaceholder.mjs";
 import { avatarUrl } from "../../lib/avatarUrl.mjs";
 import { getContributors } from "../../lib/contributors.mjs";
+import { hideInPrint } from "../../lib/printStyles.mjs";
 
 const SMALL_AVATAR_PX = 48;
 const BIG_AVATAR_PX = 96;
@@ -84,7 +85,7 @@ const ContributorGroup = () => {
   }, []);
 
   return (
-    <VStack ref={groupRef} spacing={0} mb={4}>
+    <VStack ref={groupRef} spacing={0} mb={4} sx={hideInPrint}>
       <Wrap spacing={10} overflow={"visible"} justify={"center"} mb={4}>
         {bigContributors &&
           bigContributors.map((c) => (
