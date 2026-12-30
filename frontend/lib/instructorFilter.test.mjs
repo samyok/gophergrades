@@ -47,3 +47,32 @@ test("a filter that is only inside a name matches nobody", () => {
 test("no instructor matching the filter returns nothing", () => {
   assert.deepEqual(names(WRIT1301, "Kauffman"), []);
 });
+
+// PSY 1001 has grades for two instructors named Wang.
+const PSY1001 = ["Jessica Wang", "Angela Wang", "Liza Meredith"];
+
+test("a full name leaves out another instructor with the same last name", () => {
+  assert.deepEqual(names(PSY1001, "Angela Wang"), ["Angela Wang"]);
+  assert.deepEqual(names(PSY1001, " angela  WANG "), ["Angela Wang"]);
+});
+
+test("a full name finds an instructor stored without the middle name", () => {
+  // Schedule Builder lists STAT 3021's "Seung Lee" as "Seung Won Lee".
+  const instructors = ["Jeonghwan Lee", "Seung Lee"];
+  assert.deepEqual(names(instructors, "Seung Won Lee"), ["Seung Lee"]);
+});
+
+test("a first name nobody with the last name has keeps all of them", () => {
+  // CLA 3002's section is taught by a Yang with no grades in it yet.
+  const instructors = ["Marlena Yang", "Tonny Yang"];
+  assert.deepEqual(names(instructors, "Samantha Yang"), instructors);
+  // An instructor stored by last name alone has no first name to differ.
+  assert.deepEqual(names(["Anderson"], "Lisa Anderson"), ["Anderson"]);
+});
+
+test("a full name matches part of a hyphenated last name by first name too", () => {
+  const instructors = ["Aleisha Smith-Thornton", "Dana Jones-Thornton"];
+  assert.deepEqual(names(instructors, "Dana Thornton"), [
+    "Dana Jones-Thornton",
+  ]);
+});

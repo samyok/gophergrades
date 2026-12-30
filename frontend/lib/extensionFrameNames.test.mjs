@@ -127,7 +127,7 @@ test("names the frames on a class's page after the class and the last name each 
   ]);
 });
 
-test("a co-taught section asks for each of its instructors, in the order listed", async () => {
+test("a section asks for each of its instructors by full name, in the order listed", async () => {
   const courseInfo = element({
     h2: { innerText: "BIOL 1003: Evolution and Biology of Sex" },
   });
@@ -145,8 +145,8 @@ test("a co-taught section asks for each of its instructors, in the order listed"
   assert.deepEqual(
     sections.map(({ table }) => table.frames[0].src),
     [
-      "https://umn.lol/class/BIOL1003?static=Hammarlund&instructors=Prescott,Hammarlund",
-      "https://umn.lol/class/BIOL1003?static=Hammarlund",
+      "https://umn.lol/class/BIOL1003?static=Hammarlund&instructors=Kristina%20Prescott,Sarah%20Hammarlund",
+      "https://umn.lol/class/BIOL1003?static=Hammarlund&instructors=Sarah%20Hammarlund",
     ]
   );
 });

@@ -173,6 +173,14 @@ const isLoading = () => document.documentElement.dataset.ggLoading === "true";
 const getCourseId = (courseInfo) =>
   courseInfo.querySelector("h2").innerText.split(":")[0];
 
+// the instructors of a section, as its row names them: one a line
+const sectionInstructors = (panel) =>
+  panel
+    .querySelector("table tbody tr td:nth-of-type(4)")
+    .innerText.split("\n")
+    .map((name) => name.trim())
+    .filter(Boolean);
+
 // add a frame to each section of the class on the course info page, showing
 // the instructors with the last name of one teaching it
 const loadSectionFrames = debounce(
@@ -193,10 +201,13 @@ const loadSectionFrames = debounce(
         .filter(Boolean);
       if (!profs?.length) return;
 
-      // `static` is the name a site from before `instructors` shows; it sends
-      // a request with a key it does not read on to the one without
-      const instructors =
-        profs.length > 1 ? `&instructors=${profs.join(",")}` : "";
+      // `instructors` names each in full, so two of the class who share a
+      // last name can be told apart. `static` is the name a site from before
+      // `instructors` shows; it sends a request with a key it does not read on
+      // to the one without
+      const instructors = `&instructors=${sectionInstructors(panel)
+        .map(encodeURIComponent)
+        .join(",")}`;
       appendFrame(
         `${BASE_URL}/class/${courseId}?static=${profs.at(-1)}${instructors}`,
         frameTitle(courseId, profs.join(" or ")),

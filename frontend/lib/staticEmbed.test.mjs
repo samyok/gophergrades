@@ -93,3 +93,16 @@ test("an embed looks for the first ten names of its filter only", () => {
   assert.equal(embed(`${strangers(9)},Smith`), 1);
   assert.equal(embed(`${strangers(10)},Smith`), 0);
 });
+
+test("a section's embed leaves out another instructor with its instructor's last name", () => {
+  const anna = distribution("Anna Smith", [1239]);
+  const embed = (filter) =>
+    staticEmbedData(INFO, [SMITH, anna, THORNTON], filter).distributions.map(
+      (dist) => dist.professor_name
+    );
+
+  assert.deepEqual(embed("Anna Smith"), ["Anna Smith"]);
+  assert.deepEqual(embed("Newcomer Stranger,Anna Smith"), ["Anna Smith"]);
+  // an extension from before full names asks by last name alone
+  assert.deepEqual(embed("Smith"), ["Gregory Smith", "Anna Smith"]);
+});
