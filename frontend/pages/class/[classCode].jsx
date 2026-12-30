@@ -30,7 +30,9 @@ import {
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
-import SearchResults from "../../components/Search/SearchResults";
+import SearchResults, {
+  SearchSwapArea,
+} from "../../components/Search/SearchResults";
 import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
 import { tapTarget } from "../../lib/tapTarget.mjs";
@@ -148,63 +150,66 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
     <PageLayout {...pageLayoutProps} search={showPage ? "" : search}>
       <Box py={8} align={"start"} width={"100%"}>
         <SearchBar value={search} onChange={handleChange} />
-        <SearchResults
-          searchResults={searchResults}
-          search={search}
-          onRetry={() => handleChange(search)}
-          pageShown={[showPage, setShowPage]}
-        />
-        <Collapse
-          in={showPage}
-          animateOpacity
-          style={{
-            width: "100%",
-            paddingRight: 10,
-            paddingLeft: 10,
-          }}
-        >
-          <Heading as={"h1"} mt={4}>
-            <DepartmentButton deptAbbr={deptAbbr} /> {classNumber}: {classDesc}
-          </Heading>
-          <Flex mt={1} gap={2} wrap={"wrap"}>
-            {creditMin !== null && (
-              <Tag size={"md"}>{creditLabel(creditMin, creditMax)}</Tag>
-            )}
-            {libEdTags}
-          </Flex>
-          <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
-            {catalogDescription(onestopDesc, classDesc)}
-          </Text>
-          <Text mb={4} fontSize={"sm"}>
-            {onestop && (
-              <ChakraLink
-                as={NextLink}
-                href={onestop}
-                isExternal
-                color={"gray.600"}
-                sx={catalogLinkTapTarget}
-              >
-                View on University Catalog
-                <ExternalLinkIcon mx={1} mb={1} />
-              </ChakraLink>
-            )}
-          </Text>
-          <VStack spacing={4} align={"start"} pb={4} minH={"50vh"}>
-            {totalDistributions}
-            <SRTValues srtValues={srtVals} />
-            <Divider
-              orientation={"horizontal"}
-              style={{
-                borderColor: "#49080F",
-                borderBottomWidth: 1,
-                opacity: 0.15,
-              }}
-            />
-            <ShowMore key={classData.id} itemName={"instructors"}>
-              {renderedDistributions}
-            </ShowMore>
-          </VStack>
-        </Collapse>
+        <SearchSwapArea showPage={showPage} searchResults={searchResults}>
+          <SearchResults
+            searchResults={searchResults}
+            search={search}
+            onRetry={() => handleChange(search)}
+            pageShown={[showPage, setShowPage]}
+          />
+          <Collapse
+            in={showPage}
+            animateOpacity
+            style={{
+              width: "100%",
+              paddingRight: 10,
+              paddingLeft: 10,
+            }}
+          >
+            <Heading as={"h1"} mt={4}>
+              <DepartmentButton deptAbbr={deptAbbr} /> {classNumber}:{" "}
+              {classDesc}
+            </Heading>
+            <Flex mt={1} gap={2} wrap={"wrap"}>
+              {creditMin !== null && (
+                <Tag size={"md"}>{creditLabel(creditMin, creditMax)}</Tag>
+              )}
+              {libEdTags}
+            </Flex>
+            <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
+              {catalogDescription(onestopDesc, classDesc)}
+            </Text>
+            <Text mb={4} fontSize={"sm"}>
+              {onestop && (
+                <ChakraLink
+                  as={NextLink}
+                  href={onestop}
+                  isExternal
+                  color={"gray.600"}
+                  sx={catalogLinkTapTarget}
+                >
+                  View on University Catalog
+                  <ExternalLinkIcon mx={1} mb={1} />
+                </ChakraLink>
+              )}
+            </Text>
+            <VStack spacing={4} align={"start"} pb={4} minH={"50vh"}>
+              {totalDistributions}
+              <SRTValues srtValues={srtVals} />
+              <Divider
+                orientation={"horizontal"}
+                style={{
+                  borderColor: "#49080F",
+                  borderBottomWidth: 1,
+                  opacity: 0.15,
+                }}
+              />
+              <ShowMore key={classData.id} itemName={"instructors"}>
+                {renderedDistributions}
+              </ShowMore>
+            </VStack>
+          </Collapse>
+        </SearchSwapArea>
       </Box>
     </PageLayout>
   );
