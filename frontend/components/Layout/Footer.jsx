@@ -39,6 +39,7 @@ const GithubAvatar = ({ name, displayName, ...props }) => {
           getInitials={() => initials(displayName)}
           color={color}
           transitionDuration={"200ms"}
+          _focusVisible={focusRing}
           // the picture is dimmed until hovered; the initials never are
           sx={{
             "&:not([data-loaded])": { bg: background },
