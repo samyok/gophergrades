@@ -218,7 +218,7 @@ test("no two elements of the Map buttons share an id", async () => {
   assert.deepEqual(page.ids(), BOTH_BUTTONS);
 });
 
-for (const bar of ["wide", "narrow"]) {
+["wide", "narrow"].forEach((bar) => {
   test(`a ${bar} bar drawn again gets its Map button back, and only that`, async () => {
     const page = await openSchedule();
 
@@ -226,4 +226,4 @@ for (const bar of ["wide", "narrow"]) {
 
     assert.deepEqual(page.ids(), BOTH_BUTTONS);
   });
-}
+});
