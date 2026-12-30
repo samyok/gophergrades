@@ -18,6 +18,7 @@ import {
 import { isBlankSearch } from "./blankSearch.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 import { catalogLink } from "./catalogLink.mjs";
+import { tryJSONParse } from "./tryJSONParse.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
@@ -49,16 +50,6 @@ import {
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
 const db = new Database(dbPath, OPEN_READONLY);
-
-const tryJSONParse = (str, err) => {
-  try {
-    if (JSON.parse(str)) return JSON.parse(str);
-    return err;
-  } catch (e) {
-    if (err) return err;
-    return str;
-  }
-};
 
 const parseJSONFromRow = (row) => {
   const newRow = { ...row };
