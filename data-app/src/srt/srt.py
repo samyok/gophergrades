@@ -27,6 +27,8 @@ class SRT(AbstractSRT):
         ]
         # Rows filed under a retired subject code are averaged with the rows of the class they belong to.
         df["FULL_NAME"] = (df["SUBJECT"] + " " + df["CATALOG_NBR"]).replace(CURRENT_COURSE_NAMES)
+        # Ratings run from 1 to 6, so a 0 is a rating that was never collected.
+        df[SCORES] = df[SCORES].mask(df[SCORES] == 0)
         # Weight each term by its responses, leaving out terms where that score is missing.
         weights = df[SCORES].notna().mul(df["RESP"], axis=0)
         weighted_scores = df[SCORES].mul(df["RESP"], axis=0)

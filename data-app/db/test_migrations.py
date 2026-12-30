@@ -3,6 +3,7 @@ import sqlite3
 import unittest
 from pathlib import Path
 
+import pandas as pd
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import create_engine
@@ -10,9 +11,11 @@ from sqlalchemy.orm import Session
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
+from src.srt.srt import SCORES, SRT
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
 SHIPPED_DATABASE = Path(__file__).parent.parent.parent / "ProcessedData.db"
+SRT_DATA = Path(__file__).parent.parent / "SRT_DATA" / "main.csv"
 
 
 def load_migration(filename):
@@ -1172,6 +1175,12 @@ class ShippedDatabaseTest(unittest.TestCase):
         self.assertEqual([name for name in professor_name_corrections if name in stored], [])
         self.assertEqual([name for name in professor_name_corrections.values() if name not in stored], [])
 
+    def test_no_class_stores_a_rating_of_zero(self):
+        scores = " OR ".join(f"json_extract(srt_vals, '$.{score}') = 0" for score in SCORES)
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            zero_rated = connection.execute(f"SELECT campus, dept_abbr, course_num FROM classdistribution WHERE {scores}").fetchall()
+        self.assertEqual(zero_rated, [])
+
     def test_every_class_has_a_department_the_import_knows(self):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
             of_classes = set(connection.execute("SELECT DISTINCT campus, dept_abbr FROM classdistribution"))
@@ -1369,6 +1378,75 @@ class AddRatingsFiledUnderRetiredSubjectCodesTest(unittest.TestCase):
         }
         self.assertEqual(set(self.migration.SRT_VALS), listed)
         self.assertLessEqual(set(self.migration.PREVIOUS_SRT_VALS), listed)
+
+
+class TreatZeroEffortRatingsAsMissingTest(unittest.TestCase):
+    MIGRATION = "d2b7f4a9c613_treat_zero_effort_ratings_as_missing.py"
+    IMPORTED_SINCE = {"EFFORT": 0.0, "RECC": 5.5, "RESP": 4000.0}
+
+    def setUp(self):
+        self.migration = load_migration(self.MIGRATION)
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def new_class(campus, dept_abbr, course_num, srt_vals):
+            return ClassDistribution(campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="", total_students=0, total_grades={}, srt_vals=srt_vals)
+
+        counted = self.migration.PREVIOUS_SRT_VALS
+        with Session(self.engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr)
+                for campus, dept_abbr in (("UMNTC", "NURS"), ("UMNTC", "PUBH"), ("UMNDL", "PUBH"))
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "NURS", "8361", counted[("NURS", "8361")]),
+                    new_class("UMNTC", "PUBH", "1003", counted[("PUBH", "1003")]),
+                    new_class("UMNDL", "PUBH", "1003", counted[("PUBH", "1003")]),
+                    new_class("UMNTC", "PUBH", "1004", self.IMPORTED_SINCE),
+                    new_class("UMNTC", "PUBH", "3001", {"EFFORT": 0.0, "RECC": 5.5, "RESP": 12.0}),
+                ]
+            )
+            session.commit()
+
+    def srt_vals(self):
+        with Session(self.engine) as session:
+            return {(c.campus, c.dept_abbr, c.course_num): c.srt_vals for c in session.query(ClassDistribution)}
+
+    def test_listed_classes_lose_the_zero_and_keep_their_other_ratings(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        srt_vals = self.srt_vals()
+        self.assertEqual(srt_vals[("UMNTC", "NURS", "8361")], {**before[("UMNTC", "NURS", "8361")], "EFFORT": 5.2828125})
+        self.assertEqual(srt_vals[("UMNTC", "PUBH", "1003")], {**before[("UMNTC", "PUBH", "1003")], "EFFORT": None})
+
+    def test_other_classes_and_ratings_imported_since_are_kept(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        srt_vals = self.srt_vals()
+        for unlisted in (("UMNDL", "PUBH", "1003"), ("UMNTC", "PUBH", "1004"), ("UMNTC", "PUBH", "3001")):
+            self.assertEqual(srt_vals[unlisted], before[unlisted])
+
+    def test_downgrade_restores_what_the_classes_held(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            self.migration.downgrade()
+
+        self.assertEqual(self.srt_vals(), before)
+
+    def test_migration_stores_what_the_import_stores(self):
+        self.addCleanup(setattr, SRT, "dataframe", None)
+        SRT.initialize(SRT_DATA)
+
+        imported = {
+            (dept_abbr, course_num): {score: None if pd.isna(value) else value for score, value in SRT.dataframe.loc[f"{dept_abbr} {course_num}"].items()}
+            for dept_abbr, course_num in self.migration.SRT_VALS
+        }
+        self.assertEqual(self.migration.SRT_VALS, imported)
 
 
 class RestoreRmpValuesOfExactlyNamedProfessorsTest(unittest.TestCase):

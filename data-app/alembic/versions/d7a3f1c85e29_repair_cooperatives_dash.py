@@ -1,7 +1,7 @@
 """Repair the dash LAW 6807's description lost to "?"
 
 Revision ID: d7a3f1c85e29
-Revises: c5f2e8a37d41
+Revises: d2b7f4a9c613
 Create Date: 2026-12-30 00:30:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'd7a3f1c85e29'
-down_revision = 'c5f2e8a37d41'
+down_revision = 'd2b7f4a9c613'
 branch_labels = None
 depends_on = None
 
