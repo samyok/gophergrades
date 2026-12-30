@@ -47,6 +47,8 @@ chrome.storage.sync.get("settings", (data) => {
       .filter((code) => newValue[code] !== oldValue[code])
       .forEach((code) => {
         stored[code] = newValue[code];
+        const checkbox = document.getElementById(code);
+        if (checkbox) checkbox.checked = newValue[code];
       });
   });
   document.querySelectorAll("input").forEach((input) => {

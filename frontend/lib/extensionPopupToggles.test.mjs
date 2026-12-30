@@ -39,11 +39,13 @@ const createStorage = (settings) => {
   return storage;
 };
 
-// Opens the popup page on the storage and returns a function that flips one
-// of its checkboxes.
+// Opens the popup page on the storage and returns its checkboxes and a function
+// that flips one of them.
 const openPopup = async (storage) => {
   const changeListeners = {};
   const inputs = Object.keys(allOn).map((id) => ({
+    id,
+    checked: storage.settings[id],
     addEventListener: (type, listener) => {
       changeListeners[id] = listener;
     },
@@ -54,18 +56,23 @@ const openPopup = async (storage) => {
     runtime: { getManifest: () => ({ version: "0.0.0" }) },
   };
   const document = {
-    getElementById: () => element,
+    getElementById: (id) => inputs.find((input) => input.id === id) ?? element,
     querySelector: () => element,
     querySelectorAll: () => inputs,
   };
   vm.runInNewContext(popupScript, { chrome, document });
   await nextTurn();
-  return (id, checked) => changeListeners[id]({ target: { id, checked } });
+  const toggle = (id, checked) => {
+    const target = inputs.find((input) => input.id === id);
+    target.checked = checked;
+    changeListeners[id]({ target });
+  };
+  return { inputs, toggle };
 };
 
 test("two settings switched off in quick succession are both saved", async () => {
   const storage = createStorage(allOn);
-  const toggle = await openPopup(storage);
+  const { toggle } = await openPopup(storage);
   toggle(GRAPHS, false);
   toggle(MAP, false);
   await nextTurn();
@@ -81,8 +88,8 @@ test("two settings switched off in quick succession are both saved", async () =>
 
 test("a change keeps what another open settings page saved meanwhile", async () => {
   const storage = createStorage(allOn);
-  const toggle = await openPopup(storage);
-  const toggleInOtherPage = await openPopup(storage);
+  const { toggle } = await openPopup(storage);
+  const { toggle: toggleInOtherPage } = await openPopup(storage);
   toggleInOtherPage(MAP, false);
   toggle(GRAPHS, false);
   await nextTurn();
@@ -94,9 +101,21 @@ test("a change keeps what another open settings page saved meanwhile", async () 
   );
 });
 
+test("a change shows on the checkboxes of another open settings page", async () => {
+  const storage = createStorage(allOn);
+  const { toggle } = await openPopup(storage);
+  const { inputs } = await openPopup(storage);
+  toggle(GRAPHS, false);
+  await nextTurn();
+  assert.deepEqual(
+    Object.fromEntries(inputs.map(({ id, checked }) => [id, checked])),
+    { ...allOn, [GRAPHS]: false }
+  );
+});
+
 test("a change that could not be saved is saved with the next one", async () => {
   const storage = createStorage(allOn);
-  const toggle = await openPopup(storage);
+  const { toggle } = await openPopup(storage);
   storage.failing = true;
   toggle(GRAPHS, false);
   await nextTurn();
@@ -115,7 +134,7 @@ test("a change that could not be saved is saved with the next one", async () => 
 
 test("news of an earlier change does not undo the ones made since", async () => {
   const storage = createStorage(allOn);
-  const toggle = await openPopup(storage);
+  const { toggle } = await openPopup(storage);
   toggle(GRAPHS, false);
   toggle(GRAPHS, true);
   storage.listeners.forEach((listener) =>
