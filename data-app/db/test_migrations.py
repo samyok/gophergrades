@@ -1946,7 +1946,6 @@ class MatchCreditsToTheCurrentCatalogTest(unittest.TestCase):
 class MatchTitlesAndDescriptionsToTheCurrentCatalogTest(unittest.TestCase):
     MIGRATION = "b6e1f4a92c57_match_titles_and_descriptions_to_the_current_catalog.py"
     OLD_TITLE = "Information Technology Governance and Assurance"
-    OLD_DESCRIPTION = "Overview of the accounting profession. prereq: ACCT 2050"
 
     def setUp(self):
         self.migration = load_migration(self.MIGRATION)
