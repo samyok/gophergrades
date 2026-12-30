@@ -348,6 +348,12 @@ const addToGoogleCalendar = async () => {
   location.href = "https://calendar.google.com/calendar/";
 };
 
+// Firefox has no chrome.identity.getAuthToken, so Google sign-in cannot work
+// there; the .ics download is the way to add the classes.
+if (!chrome.identity?.getAuthToken) {
+  document.body.classList.add("no-google");
+}
+
 const addButton = document.querySelector("#add");
 addButton.addEventListener("click", async () => {
   const errorMessage = document.querySelector("#add-error");
