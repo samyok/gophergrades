@@ -9,5 +9,5 @@ export const byAverageGPA = (a, b) => {
   const aGPA = gpaRank(a);
   const bGPA = gpaRank(b);
   if (aGPA !== bGPA) return bGPA - aGPA;
-  return Number(b.mostStudentsPercent) - Number(a.mostStudentsPercent);
+  return b.mostStudentsShare - a.mostStudentsShare;
 };

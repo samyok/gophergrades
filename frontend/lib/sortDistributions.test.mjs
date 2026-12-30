@@ -8,7 +8,7 @@ const order = (distributions) =>
 const dist = (title, averageGPA, mostStudentsPercent) => ({
   title,
   averageGPA,
-  mostStudentsPercent,
+  mostStudentsShare: Number(mostStudentsPercent) / 100,
 });
 
 test("100% is listed above 91% when the GPAs tie", () => {
@@ -53,5 +53,16 @@ test("full ties keep their original order", () => {
   assert.deepEqual(
     order([dist("first", "3.000", "50"), dist("second", "3.000", "50")]),
     ["first", "second"]
+  );
+});
+
+test("shares that show the same whole percent keep the larger one first", () => {
+  // LASK 1102: 43 of 54 (79.63%) and 50 of 63 (79.37%) both read 79%
+  assert.deepEqual(
+    order([
+      { title: "50 of 63", averageGPA: "NaN", mostStudentsShare: 50 / 63 },
+      { title: "43 of 54", averageGPA: "NaN", mostStudentsShare: 43 / 54 },
+    ]),
+    ["43 of 54", "50 of 63"]
   );
 });
