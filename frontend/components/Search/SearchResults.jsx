@@ -19,18 +19,24 @@ const ChromeExtensionBanner = dynamic(import("../ChromeExtensionBanner"), {
   ssr: false,
 });
 
-// Holds the results and the page they replace. The page closes before the
-// results open, and the results close before the page has opened again, so
-// this area fills the screen from the moment a search starts until the page
-// is back, and the footer never rises into view in between.
-export const SearchSwapArea = ({ showPage, children }) => (
-  <Box
-    minH={showPage ? 0 : "100vh"}
-    transition={`min-height 0s ${showPage ? searchDurations.enter : 0}s`}
-  >
-    {children}
-  </Box>
-);
+// how long the results take to open; closing them is quicker
+const SWAP_SECONDS = (7 * searchDurations.exit) / 8;
+
+// Holds the results and the page they replace. Each closes before the other
+// has opened, so this area fills the screen while a search is loading, and
+// lets go only once the swap is over. The footer then never rises into view
+// in between, and every settled layout keeps its own height.
+export const SearchSwapArea = ({ showPage, searchResults, children }) => {
+  const loading = !showPage && searchResults === null;
+  return (
+    <Box
+      minH={loading ? "100vh" : 0}
+      transition={`min-height 0s ${loading ? 0 : SWAP_SECONDS}s`}
+    >
+      {children}
+    </Box>
+  );
+};
 
 const Classes = ({ searchResults, onNavigate }) => {
   if (

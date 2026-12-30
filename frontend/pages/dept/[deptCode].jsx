@@ -79,7 +79,7 @@ export default function Dept({ deptData }) {
     >
       <Box py={8} align={"start"} width={"100%"}>
         <SearchBar value={search} onChange={handleChange} />
-        <SearchSwapArea showPage={showPage}>
+        <SearchSwapArea showPage={showPage} searchResults={searchResults}>
           <SearchResults
             searchResults={searchResults}
             search={search}

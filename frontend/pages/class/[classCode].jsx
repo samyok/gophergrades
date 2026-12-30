@@ -150,7 +150,7 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
     <PageLayout {...pageLayoutProps} search={showPage ? "" : search}>
       <Box py={8} align={"start"} width={"100%"}>
         <SearchBar value={search} onChange={handleChange} />
-        <SearchSwapArea showPage={showPage}>
+        <SearchSwapArea showPage={showPage} searchResults={searchResults}>
           <SearchResults
             searchResults={searchResults}
             search={search}
