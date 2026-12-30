@@ -124,7 +124,7 @@ export default function Class({ classData, staticFilter }) {
     isMobile
   );
 
-  const libEdTags = libEds
+  const libEdTags = [...libEds]
     .sort(
       (a, b) =>
         SPECIAL_TAGS.includes(b.name) - SPECIAL_TAGS.includes(a.name) ||
