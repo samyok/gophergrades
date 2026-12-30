@@ -1,5 +1,5 @@
 import React from "react";
-import { Divider, Heading, useMediaQuery, VStack } from "@chakra-ui/react";
+import { Heading, useMediaQuery, VStack } from "@chakra-ui/react";
 import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { deptUrl } from "../../lib/sitemapUrls.mjs";
 import { sumGrades } from "../../lib/gpa.mjs";
@@ -9,6 +9,7 @@ import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import SearchPage from "../../components/Search/SearchPage";
+import SectionDivider from "../../components/SectionDivider";
 import ShowMore from "../../components/ShowMore";
 
 export default function Dept({ deptData }) {
@@ -63,16 +64,7 @@ export default function Dept({ deptData }) {
       </Heading>
       <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>
         {totalDistributions}
-        {hasTotal && (
-          <Divider
-            orientation={"horizontal"}
-            style={{
-              borderColor: "#49080F",
-              borderBottomWidth: 1,
-              opacity: 0.15,
-            }}
-          />
-        )}
+        {hasTotal && <SectionDivider />}
         <ShowMore key={deptAbbr} itemName={"courses"}>
           {renderedDistributions}
         </ShowMore>
