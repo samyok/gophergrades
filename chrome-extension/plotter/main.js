@@ -58,7 +58,7 @@ async function onChange(mutations) {
 /**
  * tells whether a page change can alter what the map draws: the section list
  * (whose cells also carry the class colors and the hover highlight), the term
- * in the breadcrumbs, the campus on the root element, or the canvas itself
+ * and campus on the root element, or the canvas itself
  *
  * @param mutation{MutationRecord}
  * @returns {boolean}
@@ -69,7 +69,7 @@ function changesMap({type, target}) {
     return target.matches(retryMapAt === Infinity ? "html, #schedule-courses td" : "html")
   }
 
-  return Array.from(document.querySelectorAll("#schedule-courses, .app-crumbs, #gg-plotter-map"))
+  return Array.from(document.querySelectorAll("#schedule-courses, #gg-plotter-map"))
       .some(node => node.contains(target) || target.contains(node))
 }
 
