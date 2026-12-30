@@ -51,30 +51,10 @@ class Process:
         class_descr = x["DESCR"].iloc[0]
         term = x["TERM"].iloc[0]
         campus = x["CAMPUS"].iloc[0]
-        grade_hash = {
-            'A':0, 
-            'A+':0,
-            'A-':0,
-            'B': 0, 
-            'B+': 0, 
-            'B-': 0, 
-            'C': 0, 
-            'C+': 0, 
-            'C-':0, 
-            'D':0,
-            'D+': 0, 
-            'D-':0,
-            'F':0,
-            'N': 0, 
-            'S': 0, 
-            'P':0,
-            'W': 0
-        }
         grade_hash = x.groupby("CRSE_GRADE_OFF")["GRADE_HDCNT"].sum().to_dict()
         num_students = sum(grade_hash.values())
         # Begin Insertion
         class_dist = session.query(ClassDistribution).filter(and_(ClassDistribution.dept_abbr == dept_abbr, ClassDistribution.course_num == catalog_num, ClassDistribution.campus == campus)).first()
-        # dept = session.query(DepartmentDistribution).filter(and_(DepartmentDistribution.dept_abbr == dept_abbr, DepartmentDistribution.campus == campus)).first()
         prof = session.query(Professor).filter(Professor.name == prof_name).first() or session.query(Professor).filter(Professor.name == "Unknown Instructor").first()
         if class_dist == None:
             class_dist = ClassDistribution(campus=campus,dept_abbr=dept_abbr,course_num=catalog_num,class_desc=class_descr,total_students=num_students,total_grades=grade_hash)
