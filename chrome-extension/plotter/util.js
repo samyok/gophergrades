@@ -348,6 +348,7 @@ const locations = function () {
     {location: "Ridder Arena Baseline Tenn Fac", x: 1280, y: 310},
     {location: "Mariucci Arena", x: 1400, y: 385},
     {location: "1425 University Av", x: 850, y: 263},
+    {location: "Plant Growth Facility", x: 2053, y: 320},
   ];
 
   return locs.map(loc => new PlotterLocation(loc.location, loc.x, loc.y))
