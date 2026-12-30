@@ -52,24 +52,38 @@ const GithubAvatar = ({ name, displayName, ...props }) => {
   );
 };
 
+const byIndex = (a, b) => a.index - b.index;
+
+// The lead cards as they stand before the contributors load, so the footer
+// below them is not pushed down when they do.
+const leadPlaceholders = Object.entries(footerOverrides)
+  .filter(([, override]) => override.big)
+  .map(([login, override]) => ({ login, ...override }))
+  .sort(byIndex);
+
 const ContributorGroup = () => {
   const [contributors, setContributors] = useState([]);
-  const [bigContributors, setBigContributors] = useState([]);
+  const [bigContributors, setBigContributors] = useState(leadPlaceholders);
   const [isNearScreen, setIsNearScreen] = useState(false);
   const groupRef = useRef(null);
   useEffect(() => {
     getContributors().then((all) => {
+      // nothing came back: keep the cards that are already there
+      if (all.length === 0) return;
       const rowContributors = all.filter(
         (contrib) => !footerOverrides[contrib?.login]?.big
       );
       const filteredBigContributors = all
         .filter((contrib) => footerOverrides[contrib?.login]?.big)
-        .map((contrib) => ({
-          ...contrib,
-          name: contrib.name || contrib.login,
-          ...footerOverrides[contrib?.login],
-        }))
-        .sort((a, b) => (a.index > b.index ? 1 : -1));
+        .map((contrib) => {
+          const override = footerOverrides[contrib.login];
+          return {
+            ...override,
+            ...contrib,
+            name: contrib.name || override.name || contrib.login,
+          };
+        })
+        .sort(byIndex);
       setBigContributors(filteredBigContributors);
       setContributors(rowContributors);
     });
@@ -88,8 +102,16 @@ const ContributorGroup = () => {
   }, []);
 
   return (
-    <VStack ref={groupRef} spacing={0} mb={4} sx={hideInPrint}>
-      <Wrap spacing={10} overflow={"visible"} justify={"center"} mb={4}>
+    // Both boxes are full width, so neither widens as the cards and the
+    // avatar row arrive.
+    <VStack ref={groupRef} spacing={0} mb={4} width={"100%"} sx={hideInPrint}>
+      <Wrap
+        spacing={10}
+        overflow={"visible"}
+        justify={"center"}
+        mb={4}
+        width={"100%"}
+      >
         {bigContributors &&
           bigContributors.map((c) => (
             <WrapItem key={c.login}>
