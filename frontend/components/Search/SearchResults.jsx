@@ -19,13 +19,17 @@ const ChromeExtensionBanner = dynamic(import("../ChromeExtensionBanner"), {
   ssr: false,
 });
 
-const RESULTS_MIN_HEIGHT = "75vh";
-
 // Holds the results and the page they replace. The page closes before the
-// results open, so while a search is showing this area is never shorter than
-// the results will be, and the footer does not rise and fall back in between.
+// results open, and the results close before the page has opened again, so
+// this area fills the screen from the moment a search starts until the page
+// is back, and the footer never rises into view in between.
 export const SearchSwapArea = ({ showPage, children }) => (
-  <Box minH={showPage ? undefined : RESULTS_MIN_HEIGHT}>{children}</Box>
+  <Box
+    minH={showPage ? 0 : "100vh"}
+    transition={`min-height 0s ${showPage ? searchDurations.enter : 0}s`}
+  >
+    {children}
+  </Box>
 );
 
 const Classes = ({ searchResults, onNavigate }) => {
@@ -163,7 +167,7 @@ export default function SearchResults({
           px={2}
           pt={2}
           pb={16}
-          minH={RESULTS_MIN_HEIGHT}
+          minH={"75vh"}
         >
           <Heading as={titleAs} pt={4}>
             Search Results for &ldquo;{search.trim()}&rdquo;
