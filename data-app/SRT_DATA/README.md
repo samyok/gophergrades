@@ -1,6 +1,6 @@
 # Student Rating of Teaching data
 
-`main.csv` holds the University's Student Rating of Teaching results, one row per class per term, from Fall 2020 on. `SRT.initialize` in [`src/srt/srt.py`](../src/srt/srt.py) reads it and `main.py` stores the averages on each Twin Cities class (skipped by `-ds`, see the [data-app README](../README.md)).
+`main.csv` holds the University's Student Rating of Teaching results from Fall 2020 on. A row is one set of ratings of a class in a term; a class can have several rows in the same term. `SRT.initialize` in [`src/srt/srt.py`](../src/srt/srt.py) reads it and `main.py` stores the averages on each Twin Cities class (skipped by `-ds`, see the [data-app README](../README.md)).
 
 ## File format
 
@@ -23,12 +23,12 @@ No columns are removed or added before the import. The header row is ignored and
 
 Scores run from 1 to 6. An empty score or a `0` is a rating that was not collected.
 
-A file with any other number of columns stops the import with `ValueError: Length mismatch`.
+A header row with any other number of columns stops the import with `ValueError: Length mismatch`. The data rows are not checked beyond that, so a row with a field too many or too few is read into the wrong columns.
 
 ## What the import does
 
 - Joins `SUBJECT` and `CATALOG_NBR` into the class name (`CSCI 2011`). Rows under a subject code the registrar retired are counted with the class they now belong to (`srt_retired_subject_codes` in `mapping/mappings.py`).
-- Averages each score over a class's terms, weighted by `RESP`, leaving out the terms where that score is missing. `RESP` becomes the total number of responses.
+- Averages each score over all of a class's rows, weighted by `RESP`, leaving out the rows where that score is missing. `RESP` becomes the total number of responses.
 - Stores the result on the Twin Cities class with that department and number. When the file and the grade data disagree on a writing-intensive `W` (`3001` in one, `3001W` in the other), the ratings go to the one that exists.
 
 ## Adding new terms
@@ -40,3 +40,7 @@ python -c "from src.srt.srt import SRT; SRT.initialize('SRT_DATA/main.csv'); pri
 ```
 
 and store the ratings with a `main.py` run without `-ds`.
+
+## Other files
+
+`Spr15-Fa19.csv` and `Spr15-Fa19_clean.csv` hold the Spring 2015 to Fall 2019 ratings. Nothing reads them: they have five of the seven scores (no `ACC_SUP` or `EFFORT`) and other columns, so the import cannot load them and the site shows no ratings from before Fall 2020.
