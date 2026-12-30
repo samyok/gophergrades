@@ -2,6 +2,7 @@ import {
   Badge,
   Box,
   chakra,
+  Collapse,
   Flex,
   Hide,
   HStack,
@@ -20,7 +21,6 @@ import {
   InfoOutlineIcon,
   StarIcon,
 } from "@chakra-ui/icons";
-import Collapse from "./Collapse";
 import Stats from "./Stats";
 import Card, { CARD_PADDING_X } from "./Card";
 import HydrateWhenVisible from "./HydrateWhenVisible";
