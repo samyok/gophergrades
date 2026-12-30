@@ -26,18 +26,26 @@ chrome.storage.sync.get("settings", (data) => {
   document.getElementById("settings").innerHTML = defaultSettings
     .map((section) => sectionTemplate(section, settings))
     .join("");
+  // The stored settings as this page last knew them. Each change is written
+  // from this copy as soon as it is made, with no read in between, so a
+  // change made right after another includes it instead of overwriting it.
+  const stored = { ...data.settings };
+  // Another open popup or options page may store a change too. Only the
+  // settings that write changed are taken over, so that the news of an
+  // earlier write does not undo a change made here since.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "sync" || !changes.settings) return;
+    const { oldValue = {}, newValue = {} } = changes.settings;
+    Object.keys(newValue)
+      .filter((code) => newValue[code] !== oldValue[code])
+      .forEach((code) => {
+        stored[code] = newValue[code];
+      });
+  });
   document.querySelectorAll("input").forEach((input) => {
     input.addEventListener("change", (event) => {
-      const { id, checked } = event.target;
-      // Changes are saved one at a time, across every open popup and options
-      // page, so each starts from the settings the one before it stored
-      // instead of overwriting them.
-      navigator.locks.request("settings", async () => {
-        const stored = await chrome.storage.sync.get("settings");
-        await chrome.storage.sync.set({
-          settings: { ...stored.settings, [id]: checked },
-        });
-      });
+      stored[event.target.id] = event.target.checked;
+      chrome.storage.sync.set({ settings: { ...stored } });
     });
   });
 });
