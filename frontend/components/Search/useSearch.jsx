@@ -109,7 +109,7 @@ export const useSearch = () => {
       latestSearch.cancel();
       debouncedSearch.cancel();
     }
-  }, [query, router.asPath, debouncedSearch, latestSearch, runSearch]);
+  }, [query, router.asPath]);
 
   return {
     search,
