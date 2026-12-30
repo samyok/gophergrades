@@ -107,7 +107,7 @@ const addButtonIfMissing = () => {
   if (!addToCalendarButtonEnabled) return;
 
   const look = document.querySelector("div[class='myu_btn-group col-lg-12']");
-  if (look && look.parentNode.children.length < 4) appendButton();
+  if (look && !document.querySelector("#gg_gcal_btn_group")) appendButton();
 };
 
 const applySettings = (settings) => {

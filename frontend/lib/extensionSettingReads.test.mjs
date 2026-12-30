@@ -93,19 +93,19 @@ const runContentScript = async (
 
 const BUTTONS = "div[class='myu_btn-group col-lg-12']";
 
-// A MyU page whose schedule button row has three children, like the Academics
-// tab; `inserted` collects what the script adds after the buttons.
+// A MyU page with the schedule buttons; `inserted` collects what the script
+// adds after them.
 const schedulePage = () => {
   const inserted = [];
-  const buttonRow = { children: [{}, {}, {}] };
-  const buttons = {
-    parentNode: buttonRow,
+  const elements = {};
+  elements.buttons = {
     after: (element) => {
       inserted.push(element);
-      buttonRow.children.push(element);
+      elements["#gg_gcal_btn_group"] = element;
     },
   };
-  return { inserted, elements: { [BUTTONS]: buttons, buttons } };
+  elements[BUTTONS] = elements.buttons;
+  return { inserted, elements };
 };
 
 test("MyU: the setting is read once, however often the page changes", async () => {
