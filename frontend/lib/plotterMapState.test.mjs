@@ -16,7 +16,13 @@ const meeting = {
 // class colour, then a section row with its number and building, marked the
 // way Schedule Builder marks the row under the pointer.
 const classRows = ([nbr, building], highlighted) => [
-  { children: [{ style: { backgroundColor: "rgb(122, 0, 25)" } }, {}, {}] },
+  {
+    children: [
+      { style: { backgroundColor: "rgb(122, 0, 25)" } },
+      { textContent: `TEST ${nbr}: A class` },
+      {},
+    ],
+  },
   {
     children: [
       {},
@@ -24,7 +30,7 @@ const classRows = ([nbr, building], highlighted) => [
         classList: { contains: (name) => highlighted && name === "info" },
         firstElementChild: { textContent: String(nbr) },
       },
-      {},
+      { textContent: "001 LEC" },
       {},
       { firstElementChild: { textContent: building } },
     ],
@@ -35,7 +41,8 @@ const classRows = ([nbr, building], highlighted) => [
 // switches to a schedule, optionally with one section's row highlighted, and
 // reports what the map says; `network` delays or
 // fails the next Schedule Builder API response, which otherwise has each
-// section meet on Mondays in its building on the page. `pickDay` presses a
+// section meet on Mondays in its building on the page. The page's week grid
+// has the same classes in its Monday column. `pickDay` presses a
 // day's button above the map. `leave` takes the map
 // off the page, as leaving the schedule view does. `requests` are the
 // queries of the API requests made, and `campus` the campus the page shows.
@@ -78,7 +85,18 @@ const openMap = (campus, brokenImage) => {
     dayButtons[selector] ??= { setAttribute: () => {} };
     return dayButtons[selector];
   };
+  // Monday's column of the week grid: a block for each class of the schedule
+  const mondayColumn = {
+    querySelectorAll: () =>
+      sectionList.children
+        .filter((row) => row.children.length === 3)
+        .map((row) => ({
+          title: `${row.children[1].textContent.split(":")[0]} 001 LEC`,
+        })),
+  };
   const elements = {
+    'td.itin-day[data-day="1"]': mondayColumn,
+    'td.itin-day[data-day="2"]': { querySelectorAll: () => [] },
     "#gg-plotter-map": canvas,
     "#rightside": { insertBefore: () => {}, children: [] },
     "#gg-plotter-distance": distance,
@@ -318,6 +336,19 @@ test("a failed sections request leaves nothing of the previous schedule", async 
   assert.deepEqual(map.text, ["No Classes"]);
   assert.equal(map.distance, "");
   assert.equal(map.link, "https://www.google.com/maps/dir/");
+});
+
+test("a failed sections request still warns, on the days the class is in the week grid", async () => {
+  const { show, pickDay, network } = openMap();
+  network.fail();
+
+  const monday = await show(oneWithoutRoom);
+  assert.equal(monday.warning, "Warning: 1 section does not have a location");
+  assert.equal(monday.circles, 0);
+
+  network.fail();
+  const tuesday = await pickDay("Tuesday");
+  assert.equal(tuesday.warning, "");
 });
 
 test("the Google Maps link runs first class to last, also with a row highlighted", async () => {
