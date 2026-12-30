@@ -1,7 +1,7 @@
 """Name AIA Hilger as the cleaner does
 
 Revision ID: d3b8f6a41c92
-Revises: c7d4a9e15b83
+Revises: b9e4d1f7a362
 Create Date: 2026-12-30 17:00:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'd3b8f6a41c92'
-down_revision = 'c7d4a9e15b83'
+down_revision = 'b9e4d1f7a362'
 branch_labels = None
 depends_on = None
 
