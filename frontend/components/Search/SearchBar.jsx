@@ -17,7 +17,7 @@ const FOCUS_GLOW = "0px 0px 20px rgba(111, 19, 29, 0.35)";
 // The site's keyboard focus ring (Chakra's "outline" shadow) over the glow.
 const KEYBOARD_FOCUS_SHADOW = `var(--chakra-shadows-outline), ${FOCUS_GLOW}`;
 
-const SearchBar = ({ value, onChange, placeholder }) => {
+const SearchBar = ({ value, onChange, placeholder, inputRef }) => {
   const [isMobile] = useMediaQuery("(max-width: 550px)");
   const defaultPlaceholder = isMobile
     ? MOBILE_PLACEHOLDER
@@ -34,6 +34,7 @@ const SearchBar = ({ value, onChange, placeholder }) => {
         <Search2Icon color={"black"} />
       </InputLeftElement>
       <Input
+        ref={inputRef}
         type={"text"}
         aria-label={placeholder ?? defaultLabel}
         value={value}

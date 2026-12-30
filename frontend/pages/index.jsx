@@ -26,6 +26,7 @@ import {
 
 const Home = () => {
   const {
+    inputRef,
     search,
     searchResults,
     pageShown: [rawShowPage, setShowPage],
@@ -150,7 +151,11 @@ const Home = () => {
             maxW={"calc(100vw - 50px)"}
             width={"100%"}
           >
-            <SearchBar value={search} onChange={handleChange} />
+            <SearchBar
+              inputRef={inputRef}
+              value={search}
+              onChange={handleChange}
+            />
           </Box>
           <Collapse in={showPage} animateOpacity>
             <Box className={HERO_CLASS}>
