@@ -1277,18 +1277,20 @@ test("class search reads its classes from the index alone", async () => {
 
 test("a department name is the code only where a search finds no class", async () => {
   // Each of these finds classes as typed, by the words of their titles.
-  for (const search of [
-    "math 1271",
-    "calculus 1",
-    "econ 1101 micro",
-    "physics for science",
-    "art history",
-    "computer science",
-  ]) {
-    const classes = await classNamesAsTyped(search);
-    assert.notDeepEqual(classes, [], search);
-    assert.deepEqual(await classNames(search), classes, search);
-  }
+  await Promise.all(
+    [
+      "math 1271",
+      "calculus 1",
+      "econ 1101 micro",
+      "physics for science",
+      "art history",
+      "computer science",
+    ].map(async (search) => {
+      const classes = await classNamesAsTyped(search);
+      assert.notDeepEqual(classes, [], search);
+      assert.deepEqual(await classNames(search), classes, search);
+    })
+  );
 });
 
 test("a department name finds no class of another department", async () => {
