@@ -1,6 +1,10 @@
 import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
-import { CLASS_CODE_MATCHES_SQL, toClassCode } from "./classQueries.mjs";
+import {
+  CLASS_CODE_MATCHES_SQL,
+  CLASS_LIBEDS_SQL,
+  toClassCode,
+} from "./classQueries.mjs";
 import {
   DEPARTMENT_CLASS_CARDS_SQL,
   DEPARTMENT_INFO_SQL,
@@ -147,14 +151,9 @@ export const getDistribution = async (classCode) => {
 
 export const getClassInfo = async (classCode) => {
   const sql = `
-      SELECT *
+      SELECT *, (${CLASS_LIBEDS_SQL}) as libEds
       FROM classdistribution
                LEFT JOIN departmentdistribution d on classdistribution.dept_abbr = d.dept_abbr AND classdistribution.campus = d.campus
-               LEFT JOIN (SELECT lat.right_id,
-                                 json_group_array(json_object('name', l.name, 'id', lat.left_id)) as libEds
-                          FROM libedAssociationTable lat
-                                   LEFT JOIN libEd l ON lat.left_id = l.id
-                          GROUP BY right_id) libEds on classdistribution.id = libEds.right_id
       WHERE classdistribution.campus == "UMNTC" AND
       ${CLASS_CODE_MATCHES_SQL}`;
 

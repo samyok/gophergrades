@@ -14,10 +14,12 @@ const MAP_SETTING = "sb:showMapOfClasses";
 
 // Runs the map content script on a stub Schedule Builder page that is showing
 // a built schedule, with the given stored settings; the settings read answers
-// once `storageAnswers` resolves. `shown` says what the script has on the
+// once `storageAnswers` resolves; `campus` is the campus the plan is for.
+// `shown` says what the script has on the
 // page: Schedule Builder has two button bars, so a shown map has two buttons.
-const openSchedule = async ({ settings, storageAnswers }) => {
+const openSchedule = async ({ settings, storageAnswers, campus = "UMNTC" }) => {
   const page = { storageReads: 0 };
+  const root = {};
   const added = [];
   let pageChanged;
   let settingsChanged;
@@ -60,9 +62,11 @@ const openSchedule = async ({ settings, storageAnswers }) => {
     },
     // main.js takes these from sidebar/sidebar.js and plotter/util.js
     htmlToElement: (html) => node(html.trim()),
+    getCampus: () => ({ campus }),
     log: () => {},
     debug: () => {},
     document: {
+      documentElement: root,
       body: { appendChild: () => {} },
       querySelector: (selector) => {
         if (selector === "#schedule-main") return schedule;
@@ -92,6 +96,14 @@ const openSchedule = async ({ settings, storageAnswers }) => {
   });
   page.changeDom = async () => {
     await pageChanged([{ type: "childList", target: {} }]);
+  };
+  // Schedule Builder changes campus in place, and the extension then rewrites
+  // the campus on the root element
+  page.changeCampus = async (newCampus) => {
+    campus = newCampus;
+    await pageChanged([
+      { type: "attributes", target: root, attributeName: "data-gg-campus" },
+    ]);
   };
   page.changeSettings = (newValue) =>
     settingsChanged({ settings: { newValue } }, "sync");
@@ -172,5 +184,38 @@ test("clearing the stored settings turns the map back on", async () => {
 
   page.changeSettings(undefined);
 
+  assert.deepEqual(page.shown(), SHOWN);
+});
+
+// The map is a picture of the Twin Cities campus only.
+test("a Duluth schedule has no map", async () => {
+  const page = await openSchedule({
+    settings: { [MAP_SETTING]: true },
+    campus: "UMNDL",
+  });
+  await page.changeDom();
+
+  assert.deepEqual(page.shown(), HIDDEN);
+});
+
+test("turning the map setting on does not show a map on a Duluth schedule", async () => {
+  const page = await openSchedule({
+    settings: { [MAP_SETTING]: false },
+    campus: "UMNDL",
+  });
+
+  page.changeSettings({ [MAP_SETTING]: true });
+
+  assert.deepEqual(page.shown(), HIDDEN);
+});
+
+test("the map follows the campus when it changes without a reload", async () => {
+  const page = await openSchedule({ settings: { [MAP_SETTING]: true } });
+  assert.deepEqual(page.shown(), SHOWN);
+
+  await page.changeCampus("UMNDL");
+  assert.deepEqual(page.shown(), HIDDEN);
+
+  await page.changeCampus("UMNTC");
   assert.deepEqual(page.shown(), SHOWN);
 });

@@ -1,7 +1,7 @@
 import html
 import re
 
-from sqlalchemy import Column, ForeignKeyConstraint, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
+from sqlalchemy import Column, ForeignKeyConstraint, Index, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker, validates
 from mapping.mappings import term_to_name
 
@@ -249,7 +249,7 @@ LOST_WORDS = {
         "woman?that women?farmers women?gets works?his works?the world?from world?racial written?and "
         "capital?are civilizations?and competence?a counsel?acute culture?Rome?as divisions?in flows?both futures?of "
         "historiography?how history?and humans?or mail?our merits?both Mexico?and others?about philosophies?from today?good "
-        "topics?such wellbeing?are "
+        "topics?such wellbeing?are social?f "
     ).split()},
     # "?" for an en dash
     **{word: word.replace("?", "\u2013") for word in (
@@ -498,6 +498,7 @@ class ClassDistribution(Base):
 
     __table_args__ = (
         ForeignKeyConstraint(['campus','dept_abbr'], ['departmentdistribution.campus','departmentdistribution.dept_abbr']),
+        Index('ix_classdistribution_campus_dept_abbr_course_num','campus','dept_abbr','course_num'),
     )
 
     @validates("class_desc")
@@ -539,7 +540,5 @@ class DepartmentDistribution(Base):
 
 # An import waits up to ten minutes for another to finish storing a term, which takes about half a minute.
 engine = create_engine("sqlite:///../ProcessedData.db",echo=False,future=True,connect_args={"timeout": 600})
-if __name__ == "__main__":
-    Base.metadata.drop_all(engine)
 Base.metadata.create_all(engine)
 Session = sessionmaker(bind=engine, autoflush=False)

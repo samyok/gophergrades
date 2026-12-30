@@ -538,7 +538,8 @@ const CLASS_HAS_EVERY_WORD = `(
 // A search without words to look up finds every class as typed, and the CASE
 // keeps the sort from looking again. Among the classes found only by their
 // words, those with every number as typed come first (see
-// CLASS_HAS_NUMBERS_AS_TYPED).
+// CLASS_HAS_NUMBERS_AS_TYPED). Classes tied on everything keep the order they
+// were added in, whichever index the query reads them through.
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
@@ -558,7 +559,8 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL},${CLASS
         END DESC,
         dept_abbr = $class_typed COLLATE NOCASE DESC,
         ${CLASS_STARTS_WITH_SEARCH} DESC,
-        total_students DESC
+        total_students DESC,
+        id
       LIMIT 10`;
 
 // Exact matches come first here too, then names with any word that starts with
