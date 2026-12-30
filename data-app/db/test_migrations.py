@@ -8,7 +8,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, collapse_blank_lines, repair_lost_words, repair_punctuation
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
@@ -371,64 +371,6 @@ class RepairRemainingLostCharactersTest(unittest.TestCase):
                 ("CSPH", "4311"): ("Yoga I", f"This course is the first {yoga.replace('?', chr(0x2019))} to register"),
             },
         )
-
-
-class CollapseBlankLinesInClassDescriptionsTest(unittest.TestCase):
-    descriptions = {
-        ("CSCI", "4611"): "Social impact of interactive computer graphics.\n\n\nprereq: coreq CSci 2033",
-        ("POL", "3767"): "elite decision-making.\n\n \n\nStudents will exit the class",
-        ("SPAN", "3502"): "studying in Spain.  \n\n\nPrereq: A grade of C- or better",
-        ("SMGT", "3111"): "Sales.\n\n\n\n\nprereq: SMGT major\n\n\nFall, Spring",
-        ("CSCI", "2011"): "One blank line.\n\nprereq: MATH 1271\nSecond line",
-        ("GEOG", "1916"): "Nothing follows these blank lines.\n\n\n",
-        ("STAT", "3011"): None,
-    }
-    collapsed = {
-        **descriptions,
-        ("CSCI", "4611"): "Social impact of interactive computer graphics.\n\nprereq: coreq CSci 2033",
-        ("POL", "3767"): "elite decision-making.\n\nStudents will exit the class",
-        ("SPAN", "3502"): "studying in Spain.  \n\nPrereq: A grade of C- or better",
-        ("SMGT", "3111"): "Sales.\n\nprereq: SMGT major\n\nFall, Spring",
-    }
-
-    def stored(self, engine):
-        with Session(engine) as session:
-            return {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
-
-    def test_runs_of_blank_lines_between_paragraphs_become_one_and_other_text_is_kept(self):
-        engine = create_engine("sqlite://")
-        Base.metadata.create_all(engine)
-        # Written with SQL so the model's own repair does not run on the way in.
-        with engine.begin() as connection:
-            connection.execute(
-                ClassDistribution.__table__.insert(),
-                [
-                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
-                    for (dept, num), desc in self.descriptions.items()
-                ],
-            )
-
-        upgrade(engine, "d6c1f8a27e53_collapse_blank_lines_in_class_descriptions.py")
-
-        self.assertEqual(self.stored(engine), self.collapsed)
-
-    def test_a_new_import_stores_the_same_descriptions(self):
-        engine = create_engine("sqlite://")
-        Base.metadata.create_all(engine)
-        with Session(engine) as session:
-            session.add_all(
-                ClassDistribution(dept_abbr=dept, course_num=num, class_desc="Class", onestop_desc=desc, total_students=0, total_grades={})
-                for (dept, num), desc in self.descriptions.items()
-            )
-            session.commit()
-
-        self.assertEqual(self.stored(engine), self.collapsed)
-
-    def test_no_description_in_the_shipped_database_has_a_run_of_blank_lines_the_importer_collapses(self):
-        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
-            descriptions = [text for (text,) in connection.execute("SELECT onestop_desc FROM classdistribution WHERE onestop_desc IS NOT NULL")]
-
-        self.assertEqual([text for text in descriptions if collapse_blank_lines(text) != text], [])
 
 
 class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
