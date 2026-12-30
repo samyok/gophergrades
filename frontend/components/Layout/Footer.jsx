@@ -89,7 +89,7 @@ const ContributorGroup = () => {
       <Wrap spacing={10} overflow={"visible"} justify={"center"} mb={4}>
         {bigContributors &&
           bigContributors.map((c) => (
-            <WrapItem>
+            <WrapItem key={c.login}>
               <VStack
                 boxShadow={"0px 0px 8px rgba(111, 19, 29, 0.1)"}
                 backgroundColor={"rgba(255,255,255,0.4)"}
