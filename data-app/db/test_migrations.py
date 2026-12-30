@@ -630,8 +630,9 @@ class CorrectSixClassTitlesTest(unittest.TestCase):
             },
         )
 
-    def test_the_migration_and_the_importer_correct_the_same_titles(self):
-        self.assertEqual(load_migration(self.MIGRATION).CORRECTED_TITLES, CORRECTED_TITLES)
+    def test_the_migrations_and_the_importer_correct_the_same_titles(self):
+        migrated = {**load_migration(self.MIGRATION).CORRECTED_TITLES, **load_migration(CompleteTheGcc1909TitleTest.MIGRATION).CORRECTED_TITLES}
+        self.assertEqual(migrated, CORRECTED_TITLES)
 
     def test_the_importer_corrects_the_title_the_registrar_and_the_catalog_send(self):
         imported = ClassDistribution(class_desc="Leadership in a Dynamic Envir.")
@@ -645,6 +646,32 @@ class CorrectSixClassTitlesTest(unittest.TestCase):
         with sqlite3.connect(SHIPPED_DATABASE) as connection:
             stored = {title for (title,) in connection.execute("SELECT class_desc FROM classdistribution")}
         self.assertEqual([title for title in CORRECTED_TITLES if title in stored], [])
+
+
+class CompleteTheGcc1909TitleTest(unittest.TestCase):
+    MIGRATION = "b9e4d1f7a362_complete_the_gcc_1909_title.py"
+    CUT = "Introduction to Ecosystem Health: Challenges at the Intersection of Human, Animal, and Environmental"
+
+    def test_the_cut_title_is_completed_and_other_100_character_titles_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        titles = {
+            ("GCC", "1909"): self.CUT,
+            # 100 characters too, and whole
+            ("AFRO", "3125W"): "Black Visions of Liberation: Ella, Martin, Malcolm, and the Radical Transformation of U.S. Democracy",
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [{"dept_abbr": dept, "course_num": num, "class_desc": title, "total_students": 0, "total_grades": {}} for (dept, num), title in titles.items()],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.class_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(stored, {**titles, ("GCC", "1909"): self.CUT + " Health"})
 
 
 class RepairDoubledFullStopsTest(unittest.TestCase):

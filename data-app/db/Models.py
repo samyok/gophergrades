@@ -433,6 +433,8 @@ CORRECTED_TITLES = {
     "The study of laws affecting private business and publicly-traded companies.": "American Business Law",  # BLAW 6158
     # the catalog and the registrar repeat the class code in the title
     "IBUS 4325 - Behavioral Finance": "Behavioral Finance",  # IBUS 4325
+    # the registrar and the catalog keep 100 characters of the title; the department's own page (gcc.umn.edu) has the rest
+    "Introduction to Ecosystem Health: Challenges at the Intersection of Human, Animal, and Environmental": "Introduction to Ecosystem Health: Challenges at the Intersection of Human, Animal, and Environmental Health",  # GCC 1909
 }
 # Sentences the catalog ends with two full stops, which Schedule Builder serves too.
 # Two full stops can be a pause ("like, well.. like nothing else" in HSEM 2074H), so a sentence that is not listed is left alone.

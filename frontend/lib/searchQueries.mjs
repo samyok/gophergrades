@@ -15,15 +15,22 @@ export const withStraightApostrophes = (text) => text.replace(/[‘’ʼ]/g, "'"
 /**
  * Text as it is searched: letters without their accents and typographic
  * quotes as straight ones, so that "O’Loughlin" finds O'Loughlin and
- * "sepulveda" finds Sepúlveda.
+ * "sepulveda" finds Sepúlveda. Characters that only look different are the
+ * plain ones too, so the full-width "ＣＳＣＩ ２０２１" of a Japanese or Chinese
+ * keyboard finds CSCI 2021.
  */
 export const toPlainText = (text) =>
   withStraightApostrophes(
     withoutInvisibleCharacters(text)
-      .normalize("NFD")
+      .normalize("NFKD")
       .replace(COMBINING_MARKS, "")
       .normalize("NFC")
   ).replace(/[“”]/g, '"');
+
+// The search as it was typed, for the names that hold it with its accents and
+// come first: its full-width characters are the plain ones here too.
+export const toTypedText = (text) =>
+  withoutInvisibleCharacters(text).normalize("NFKC");
 
 // SQLite cannot ignore accents and only ignores case for ASCII, so the few
 // stored names that are not plain ASCII are read once with these, and their
