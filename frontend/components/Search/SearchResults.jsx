@@ -142,6 +142,14 @@ export default function SearchResults({
   };
   const [showAlert, setShowAlert] = useState(true);
   const [isMobile] = useMediaQuery("(max-width: 550px)");
+  // The headings are rendered only while the search is open or fading out:
+  // left in a closed search, its empty title would sit hidden in every page's
+  // HTML ahead of the page's own h1.
+  const [fadingOut, setFadingOut] = useState(false);
+  useEffect(() => {
+    if (!showPage) setFadingOut(true);
+  }, [showPage]);
+  const showHeadings = !showPage || fadingOut;
 
   useEffect(() => {
     setShowAlert(
@@ -157,6 +165,9 @@ export default function SearchResults({
       </VisuallyHidden>
       <Collapse
         in={!showPage}
+        onAnimationComplete={(variant) => {
+          if (variant === "exit") setFadingOut(false);
+        }}
         transition={{
           exit: { duration: searchDurations.enter },
           enter: {
@@ -175,9 +186,11 @@ export default function SearchResults({
           pb={16}
           minH={"75vh"}
         >
-          <Heading as={titleAs} pt={4}>
-            Search Results for &ldquo;{search.trim()}&rdquo;
-          </Heading>
+          {showHeadings && (
+            <Heading as={titleAs} pt={4}>
+              Search Results for &ldquo;{search.trim()}&rdquo;
+            </Heading>
+          )}
           <Collapse
             className={"hide-if-extension-downloaded"}
             in={!isMobile && showAlert}
@@ -201,7 +214,7 @@ export default function SearchResults({
               </Heading>
             )}
           {/* Loading indicator: */}
-          {searchResults === null && (
+          {showHeadings && searchResults === null && (
             <Heading size={"md"} pt={4}>
               <Spinner size={"sm"} mr={2} label={""} />
               Loading...

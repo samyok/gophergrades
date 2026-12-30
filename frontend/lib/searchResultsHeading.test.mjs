@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import require from "./requireComponent.mjs";
+
+const { createElement } = require("react");
+const { renderToString } = require("react-dom/server");
+const { ChakraProvider, Heading } = require("@chakra-ui/react");
+const {
+  default: SearchResults,
+} = require("../components/Search/SearchResults.jsx");
+
+// A page as the class, department and instructor pages build it: the search
+// results first, then the page's own title.
+const renderPage = ({ search, showPage }) =>
+  renderToString(
+    createElement(
+      ChakraProvider,
+      null,
+      createElement(SearchResults, {
+        search,
+        searchResults: null,
+        onRetry: () => {},
+        pageShown: [showPage, () => {}],
+      }),
+      createElement(Heading, { as: "h1" }, "CSCI 2021")
+    )
+  );
+
+const headings = (html) =>
+  [
+    ...html
+      .replace(/<style[^>]*>.*?<\/style>/g, "")
+      .matchAll(/<(h[1-6])[^>]*>(.*?)<\/\1>/g),
+  ].map(([, level, content]) => `${level}: ${content.replace(/<[^>]*>/g, "")}`);
+
+test("a page with no search has only its own headings", () => {
+  assert.deepEqual(headings(renderPage({ search: "", showPage: true })), [
+    "h1: CSCI 2021",
+  ]);
+});
+
+test("an open search is titled and says that it is loading", () => {
+  assert.deepEqual(
+    headings(renderPage({ search: "csci", showPage: false })).slice(0, 2),
+    ["h1: Search Results for “csci”", "h2: Loading..."]
+  );
+});
