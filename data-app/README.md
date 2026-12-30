@@ -72,6 +72,6 @@ alembic upgrade head   # apply the migrations it does not have yet
 ## Tests
 
 ```bash
-pip install pytest     # not in the Pipfile
-PYTHONPATH=src/clean python -m pytest
+pipenv install --dev   # also installs pytest
+python -m pytest
 ```
