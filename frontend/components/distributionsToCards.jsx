@@ -322,6 +322,13 @@ const SingleDistribution = ({
               ? { content: '""', pos: "absolute", inset: "-10px 0 -10px -10px" }
               : undefined
           }
+          // Forced colors paints Chakra's transparent resting outline, a
+          // circle that covers the start of the line beside the chevron.
+          sx={{
+            "@media (forced-colors: active)": {
+              "&:not(:focus-visible)": { outlineWidth: 0 },
+            },
+          }}
         >
           {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
         </IconButton>
