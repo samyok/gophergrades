@@ -711,15 +711,31 @@ export const withoutMarksAroundOneWord = (text) => {
 // letters: "physics 1301" is PHYS 1301. These are the names as the words they
 // are typed in, each with the codes of the departments it names, the longest
 // first, so that "history of medicine 3001" is HMED rather than HIST. A name
-// that is the code already is left out.
+// that is the code already is left out. A name with hyphens is also typed
+// without them, from each one on, as the department search takes it (see
+// departmentNameWords): "Inter-College Program" is "intercollege program" too.
+const toTypedDepartmentNames = (departmentName) => {
+  const plain = toPlainText(departmentName).toLowerCase();
+  const hyphens = plain.split("-").length - 1;
+  return new Set(
+    Array.from({ length: hyphens + 1 }, (_, joinedFrom) => {
+      let hyphen = 0;
+      const typed = plain.replaceAll("-", () => {
+        hyphen += 1;
+        return hyphen > joinedFrom ? "" : " ";
+      });
+      return toTypedClassWords(typed).join(" ");
+    })
+  );
+};
+
 export const toDepartmentNames = (rows) => {
   const codesOfName = new Map();
   rows.forEach(({ dept_abbr: code, dept_name: departmentName }) => {
-    const name = toTypedClassWords(
-      toPlainText(departmentName).toLowerCase()
-    ).join(" ");
-    if (name === code.toLowerCase()) return;
-    codesOfName.set(name, [...(codesOfName.get(name) ?? []), code]);
+    toTypedDepartmentNames(departmentName).forEach((name) => {
+      if (name === code.toLowerCase()) return;
+      codesOfName.set(name, [...(codesOfName.get(name) ?? []), code]);
+    });
   });
   return [...codesOfName].sort(([a], [b]) => b.length - a.length);
 };

@@ -1263,6 +1263,8 @@ test("class search reads its classes from the index alone", async () => {
   ["2041 computer science", "2041 csci"],
   ["history of medicine 3001w", "hmed 3001w"],
   ["asian and middle eastern studies 3679", "ames 3679"],
+  ["inter-college program 3101w", "icp 3101w"],
+  ["intercollege program 3101w", "icp 3101w"],
   ["physics 1301 introductory", "phys 1301 introductory"],
 ].forEach(([named, coded]) => {
   test(`"${named}" finds the classes "${coded}" does`, async () => {
