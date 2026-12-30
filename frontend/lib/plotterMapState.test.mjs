@@ -228,6 +228,15 @@ test("leaving a building and coming back to it still shows the walk", async () =
   assert.match(map.distance, /^Distance: >0\.\d+ miles$/);
 });
 
+test("a day on both campuses shows the real distance between them", async () => {
+  const { show } = openMap();
+  const map = await show([
+    [701, "Walter Library"],
+    [702, "Green Hall"],
+  ]);
+  assert.equal(map.distance, "Distance: >2.64 miles");
+});
+
 test("a day with no classes does not offer Google Maps, a day with one does", async () => {
   const { show } = openMap();
   assert.equal((await show(allWithRooms)).linkShown, true);
