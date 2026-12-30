@@ -155,8 +155,11 @@ export default function SearchResults({
       <VisuallyHidden role={"status"}>
         {showPage ? "" : searchStatusMessage(searchResults)}
       </VisuallyHidden>
+      {/* unmounted while closed: the results title would otherwise sit, empty
+          and hidden, in every page's HTML ahead of the page's own h1 */}
       <Collapse
         in={!showPage}
+        unmountOnExit
         transition={{
           exit: { duration: searchDurations.enter },
           enter: {
