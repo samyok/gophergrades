@@ -1,7 +1,6 @@
 import {
   Box,
   Button,
-  Collapse,
   Heading,
   Spinner,
   Text,
@@ -12,6 +11,7 @@ import {
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Card from "../Card";
+import Collapse from "../Collapse";
 import { searchDurations } from "../../lib/config";
 import { searchStatusMessage } from "../../lib/searchStatus.mjs";
 
@@ -32,6 +32,7 @@ export const SearchSwapArea = ({ showPage, searchResults, children }) => {
     <Box
       minH={loading ? "100vh" : 0}
       transition={`min-height 0s ${releaseDelay}s`}
+      _motionReduce={{ transition: "none" }}
     >
       {children}
     </Box>

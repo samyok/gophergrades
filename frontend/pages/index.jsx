@@ -2,13 +2,13 @@ import React, { useEffect, useRef } from "react";
 import {
   Box,
   chakra,
-  Collapse,
   Flex,
   Heading,
   Text,
   useSafeLayoutEffect,
   VStack,
 } from "@chakra-ui/react";
+import Collapse from "../components/Collapse";
 import ChromeExtensionBanner from "../components/ChromeExtensionBanner";
 import PageLayout from "../components/Layout/PageLayout";
 import SearchBar from "../components/Search/SearchBar";
@@ -76,6 +76,7 @@ const Home = () => {
               width={"650px"}
               transitionDuration={"0.2s"}
               transitionDelay={"0.2s"}
+              _motionReduce={{ transition: "none" }}
               maxW={["75vw", "50vw", "50vw"]}
               opacity={0.34}
               style={{
