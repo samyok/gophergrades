@@ -1,9 +1,11 @@
 import { Box } from "@chakra-ui/react";
 import React from "react";
+import { hideInPrint } from "../lib/printStyles.mjs";
 
 const PageBackground = () => {
   return (
     <Box
+      sx={hideInPrint}
       style={{
         zIndex: -1,
         position: "fixed",

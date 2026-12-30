@@ -7,6 +7,7 @@ import { count, formatNumber } from "../lib/count.mjs";
 import { COVID_NOTE, hasCovidNote } from "../lib/covidNote.mjs";
 import { gradeSummary } from "../lib/gradeSummary.mjs";
 import { letterToColor } from "../lib/letterTo";
+import { hideInPrint } from "../lib/printStyles.mjs";
 
 const PAGE_SIZE = 25;
 
@@ -61,7 +62,12 @@ const compactListStyles = {
   },
   "& b": { flex: "1 1 16em" },
   "& span": { ...tagStyles, px: 2, py: 1, borderRadius: "md", fontWeight: 500 },
-  "& i": { display: "flex", fontSize: "xs", color: "blackAlpha.800" },
+  "& i": {
+    display: "flex",
+    fontSize: "xs",
+    color: "blackAlpha.800",
+    ...hideInPrint,
+  },
   "& small": {
     ...tagStyles,
     px: 1,
@@ -152,7 +158,7 @@ export default function ShowMore({ children, itemName = "results" }) {
           <Text fontSize={"sm"} color={"gray.600"}>
             {formatNumber(remaining)} more {itemName}
           </Text>
-          <HStack spacing={2}>
+          <HStack spacing={2} sx={hideInPrint}>
             <Button
               size={"sm"}
               variant={"outline"}
