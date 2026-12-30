@@ -68,23 +68,20 @@ const ContributorGroup = () => {
   const groupRef = useRef(null);
   useEffect(() => {
     getContributors().then((all) => {
-      // nothing came back: keep the cards that are already there
-      if (all.length === 0) return;
+      const byLogin = new Map(all.map((contrib) => [contrib?.login, contrib]));
       const rowContributors = all.filter(
         (contrib) => !footerOverrides[contrib?.login]?.big
       );
-      const filteredBigContributors = all
-        .filter((contrib) => footerOverrides[contrib?.login]?.big)
-        .map((contrib) => {
-          const override = footerOverrides[contrib.login];
-          return {
-            ...override,
-            ...contrib,
-            name: contrib.name || override.name || contrib.login,
-          };
-        })
-        .sort(byIndex);
-      setBigContributors(filteredBigContributors);
+      // a lead the list leaves out keeps the card that is already there
+      const loadedLeads = leadPlaceholders.map((placeholder) => {
+        const contrib = byLogin.get(placeholder.login);
+        return {
+          ...placeholder,
+          ...contrib,
+          name: contrib?.name || placeholder.name || placeholder.login,
+        };
+      });
+      setBigContributors(loadedLeads);
       setContributors(rowContributors);
     });
   }, []);
