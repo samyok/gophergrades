@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from db.Models import CATALOG_SLIPS, CORRECTED_TITLES, DOUBLED_FULL_STOPS, LOST_WORDS, REPEATED_LINES, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
+from src.generation.process import Process
 from src.srt.srt import SCORES, SRT
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
@@ -1003,6 +1004,33 @@ class RecaseWordsInProfessorNamesTest(unittest.TestCase):
                 7: "Kathryn O'Donnell",
             },
         )
+
+
+class RecaseMcAndHyphenatedSurnamesTest(unittest.TestCase):
+    def test_flattened_surnames_get_their_capital_and_doubtful_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        migration = load_migration("c7d4a9e15b83_recase_mc_and_hyphenated_surnames.py")
+        kept = ["Mckenzie Arbeiter", "Ru-yu Lai", "Qurat-ul-ain G", "Deborah Mackay", "Matt Mc Gue", "Neil McKay", "Unknown Instructor"]
+        with Session(engine) as session:
+            session.add_all([Professor(name=name) for name in [*migration.RECASED_NAMES, *kept]])
+            session.commit()
+
+        upgrade(engine, "c7d4a9e15b83_recase_mc_and_hyphenated_surnames.py")
+
+        with Session(engine) as session:
+            stored = [prof.name for prof in session.query(Professor).order_by(Professor.id)]
+        self.assertEqual(stored, [*migration.RECASED_NAMES.values(), *kept])
+        self.assertEqual(len(migration.RECASED_NAMES), 17)
+        self.assertEqual(
+            [stored for stored, wanted in migration.RECASED_NAMES.items() if stored.casefold() != wanted.casefold()], []
+        )
+
+    def test_the_importer_spells_every_stored_name_as_it_is_stored(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = [name for (name,) in connection.execute("SELECT name FROM professor")]
+
+        self.assertEqual([name for name in stored if Process.name_case(name) != name], [])
 
 
 class StripProfessorNamePunctuationTest(unittest.TestCase):
