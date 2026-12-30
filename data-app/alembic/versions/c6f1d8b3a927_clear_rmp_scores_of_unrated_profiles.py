@@ -1,7 +1,7 @@
 """Clear RMP scores of profiles without ratings
 
 Revision ID: c6f1d8b3a927
-Revises: e4c9a7b2d518
+Revises: b8e4a1c63f27
 Create Date: 2026-12-30 03:00:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'c6f1d8b3a927'
-down_revision = 'e4c9a7b2d518'
+down_revision = 'b8e4a1c63f27'
 branch_labels = None
 depends_on = None
 
