@@ -67,10 +67,7 @@ const runContentScript = async (
       body: {},
       documentElement: { dataset: { ggCampus: "UMNTC" } },
       createElement: () => template,
-      getElementsByClassName: (name) =>
-        name === "row"
-          ? [null, null, null, null, elements.buttonRow]
-          : [elements.buttons],
+      getElementsByClassName: () => [elements.buttons],
       querySelector: (selector) => {
         page.queries.push(selector);
         return elements[selector];
@@ -100,15 +97,15 @@ const BUTTONS = "div[class='myu_btn-group col-lg-12']";
 // tab; `inserted` collects what the script adds after the buttons.
 const schedulePage = () => {
   const inserted = [];
-  const buttonRow = {
-    children: [{}, {}, {}],
-    insertBefore: (element) => {
+  const buttonRow = { children: [{}, {}, {}] };
+  const buttons = {
+    parentNode: buttonRow,
+    after: (element) => {
       inserted.push(element);
       buttonRow.children.push(element);
     },
   };
-  const buttons = { parentNode: buttonRow, nextSibling: null };
-  return { inserted, elements: { [BUTTONS]: buttons, buttonRow, buttons } };
+  return { inserted, elements: { [BUTTONS]: buttons, buttons } };
 };
 
 test("MyU: the setting is read once, however often the page changes", async () => {
