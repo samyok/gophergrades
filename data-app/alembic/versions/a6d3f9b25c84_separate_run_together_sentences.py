@@ -1,7 +1,7 @@
 """Separate sentences class descriptions run together
 
 Revision ID: a6d3f9b25c84
-Revises: c5f2e8a37d41
+Revises: d2b7f4a9c613
 Create Date: 2026-12-30 01:00:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'a6d3f9b25c84'
-down_revision = 'c5f2e8a37d41'
+down_revision = 'd2b7f4a9c613'
 branch_labels = None
 depends_on = None
 
