@@ -3,7 +3,7 @@
 if (typeof importScripts === "function") importScripts("settings.js");
 
 chrome.omnibox.onInputEntered.addListener((text, disposition) => {
-  const url = "https://umn.lol/?ref=omni&q=" + encodeURIComponent(text);
+  const url = "https://umn.lol/?q=" + encodeURIComponent(text);
   if (disposition === "newForegroundTab") chrome.tabs.create({ url });
   else if (disposition === "newBackgroundTab")
     chrome.tabs.create({ url, active: false });

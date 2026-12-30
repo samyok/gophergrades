@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readExtensionScript } from "./extensionScript.mjs";
 
 const backgroundScript = readExtensionScript("background.js");
-const searchUrl = "https://umn.lol/?ref=omni&q=csci%202041";
+const searchUrl = "https://umn.lol/?q=csci%202041";
 
 // Runs the extension's service worker against a stubbed chrome API, enters a
 // "gg" omnibox search the given way, and returns the tab calls it made.
