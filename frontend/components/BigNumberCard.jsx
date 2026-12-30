@@ -18,14 +18,22 @@ import { tapTarget } from "../lib/tapTarget.mjs";
 // The label is 18px tall; the extra area is the card's own bottom padding.
 const labelTapTarget = tapTarget({ above: 6, below: 20 });
 
-const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
+const BigNumberCard = ({
+  val,
+  outOf,
+  source,
+  href,
+  style,
+  flexBasis,
+  tooltip = "",
+}) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const labelRef = useRef(null);
   // Safari does not focus a tapped button, so blur alone would never close it.
   useOutsideClick({ ref: labelRef, handler: onClose, enabled: isOpen });
 
   return (
-    <WrapItem flexGrow={1}>
+    <WrapItem flexGrow={1} flexBasis={flexBasis}>
       <Card
         isSummary
         style={{
