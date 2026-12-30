@@ -1,7 +1,7 @@
 """Correct six class titles
 
 Revision ID: a2f6c8e41b73
-Revises: a3c7e9d15f48
+Revises: b5d9e3a7c241
 Create Date: 2026-12-30 05:00:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'a2f6c8e41b73'
-down_revision = 'a3c7e9d15f48'
+down_revision = 'b5d9e3a7c241'
 branch_labels = None
 depends_on = None
 
