@@ -9,6 +9,10 @@ from src.srt.srt import SRT
 
 # Add all libeds as defined in libed_mapping. This is a constant addition as there are a finite amount of libed requirements.
 
+def load_grades(clean_filename: str) -> pd.DataFrame:
+    # Files cleaned before Spring 2025 name the instructor column HR_NAME.
+    return pd.read_csv(clean_filename, dtype={"CLASS_SECTION": str}).rename(columns={"HR_NAME": "NAME"})
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Run Data Generation!')
     parser.add_argument("clean_filename", type=str, help="The filename of the CSV file to process.")
@@ -20,7 +24,7 @@ if __name__ == "__main__":
     clean_filename = args.clean_filename
 
     print("[MAIN] Loading Data")
-    df = pd.read_csv(clean_filename, dtype={"CLASS_SECTION": str})
+    df = load_grades(clean_filename)
     print(f"[MAIN] Loaded Data from {clean_filename}")
 
     print("[MAIN] Defining Libeds")
