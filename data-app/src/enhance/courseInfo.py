@@ -7,6 +7,10 @@ import requests
 import datetime
 from mapping.mappings import libed_mapping, catalog_mapping
 
+API_URL = "https://courses.umn.edu"
+# Seconds to wait for a connection, and for each read; without it a stalled server hangs a pool worker forever.
+TIMEOUT_SECONDS = 30
+
 # The attributes a Twin Cities course number carries in its last letter.
 SUFFIX_LIBEDS = {"W": ["Writing Intensive"], "H": ["Honors"], "V": ["Writing Intensive", "Honors"]}
 
@@ -42,9 +46,9 @@ class CourseInfoEnhance(EnhanceBase):
             return
         
         current_term = self._calculate_current_term()
-        link = f"https://courses.umn.edu/campuses/{campus_str.lower()}/terms/{current_term}/courses.json?q=subject_id={dept}"
+        link = f"{API_URL}/campuses/{campus_str.lower()}/terms/{current_term}/courses.json?q=subject_id={dept}"
 
-        with requests.get(link) as url:
+        with requests.get(link, timeout=TIMEOUT_SECONDS) as url:
             try:
                 req = url.json()
                 courses = req.get("courses", [])

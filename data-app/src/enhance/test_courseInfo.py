@@ -1,3 +1,5 @@
+import socket
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -130,3 +132,15 @@ class CourseAttributeTagsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_a_stalled_catalog_stops_the_import_instead_of_hanging(self):
+        # A listening socket that never answers: the connection opens, then nothing comes back.
+        with socket.create_server(("127.0.0.1", 0)) as stalled:
+            url = f"http://127.0.0.1:{stalled.getsockname()[1]}"
+            started = time.monotonic()
+            with patch("src.enhance.courseInfo.API_URL", url), patch("src.enhance.courseInfo.TIMEOUT_SECONDS", 0.2):
+                with self.assertRaises(requests.Timeout):
+                    CourseInfoEnhance().enhance_helper(self.department())
+
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(self.stored_tags(), {"1911": [], "3000": [], "3011H": [], "3101": []})

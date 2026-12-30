@@ -9,6 +9,8 @@ API_URL = "https://schedulebuilder.umn.edu/api.php"
 # Schedule Builder answers with this for terms and courses it does not serve.
 REJECTED_STATUS = 400
 RETRIED_STATUSES = (500, 502, 503, 504)
+# Seconds to wait for a connection, and for each read; without it a stalled server hangs the clean step forever.
+TIMEOUT_SECONDS = 10
 
 class ScheduleBuilderCleaner(CleanBase):
     def __init__(self):
@@ -18,12 +20,12 @@ class ScheduleBuilderCleaner(CleanBase):
         self.session.mount(API_URL, HTTPAdapter(max_retries=retries))
 
     def fetch(self, params: dict) -> Optional[requests.Response]:
-        """Query Schedule Builder, retrying outages.
+        """Query Schedule Builder, retrying outages and stalled requests.
 
         :return: The response, or None when Schedule Builder rejects the request.
-        :raises requests.RequestException: If Schedule Builder is still failing or unreachable after the retries.
+        :raises requests.RequestException: If Schedule Builder is still failing, stalled or unreachable after the retries.
         """
-        resp = self.session.get(API_URL, params=params)
+        resp = self.session.get(API_URL, params=params, timeout=TIMEOUT_SECONDS)
         if resp.status_code == REJECTED_STATUS:
             return None
         resp.raise_for_status()
