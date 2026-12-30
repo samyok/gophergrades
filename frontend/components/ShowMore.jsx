@@ -7,6 +7,7 @@ import { count, formatNumber } from "../lib/count.mjs";
 import { COVID_NOTE, hasCovidNote } from "../lib/covidNote.mjs";
 import { gradeSummary } from "../lib/gradeSummary.mjs";
 import { letterToColor } from "../lib/letterTo";
+import { hideInPrint } from "../lib/printStyles.mjs";
 
 const PAGE_SIZE = 25;
 
@@ -152,7 +153,7 @@ export default function ShowMore({ children, itemName = "results" }) {
           <Text fontSize={"sm"} color={"gray.600"}>
             {formatNumber(remaining)} more {itemName}
           </Text>
-          <HStack spacing={2}>
+          <HStack spacing={2} sx={hideInPrint}>
             <Button
               size={"sm"}
               variant={"outline"}
