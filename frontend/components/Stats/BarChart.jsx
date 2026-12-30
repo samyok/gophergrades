@@ -16,7 +16,7 @@ export const BarChart = ({ distribution, isMobile = true }) => {
   const { grades } = distribution;
   // create a bar graph of the grade distribution of S, P, N, and W only in that order
 
-  const { shownGrades, maxValue, totalStudents } = barGrades(grades);
+  const { shownGrades, maxValue } = barGrades(grades);
 
   const barWidth = BAR_GRAPH_WIDTH / shownGrades.length;
 
@@ -24,12 +24,11 @@ export const BarChart = ({ distribution, isMobile = true }) => {
   const hasBars = shownGrades.length > 0;
 
   // leave 10 pixels of padding on the top, and create an array of [grade, count, height, color] for each bar
-  // the color should be "red" if the grade is "W" and the number of Ws is greater than 7.5% of the total number of grades, otherwise it should be "rgba(0,0,0,0.5)"
-  const barHeights = shownGrades.map(([grade, count]) => [
+  const barHeights = shownGrades.map(([grade, count, color]) => [
     grade,
     count,
     (count / maxValue) * BAR_GRAPH_HEIGHT,
-    grade === "W" && count > 0.075 * totalStudents ? "#ff0d14" : "#1B202B",
+    color,
   ]);
 
   // if a bar is hovered over, change the color to "rgba(0,0,0,0.5)" and change the text of that bar to be the number of students who got that grade
