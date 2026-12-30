@@ -71,11 +71,15 @@ const openPage = async (elements) => {
 const names = (...places) =>
   places.flatMap(({ frames }) => frames.map(({ title }) => title));
 
-// A section on a class's page, with its table's fourth cell reading `instructors`.
-const section = (instructors) => {
+// A section on a class's page, with its table's fourth cell reading
+// `instructors`; `cellParts` are the elements that cell's selectors find.
+const section = (instructors, cellParts) => {
   const table = element();
   const panel = element({
-    "table tbody tr td:nth-of-type(4)": { innerText: instructors },
+    "table tbody tr td:nth-of-type(4)": element({
+      innerText: instructors,
+      ...cellParts,
+    }),
     ".table-responsive": table,
   });
   return { panel, table };
@@ -101,6 +105,26 @@ test("names the frames on a class's page after the class and the last name each 
     "Grades for PSY 1001, instructors named Meredith",
     "Grades for PSY 1001, instructors named Murad",
     "Grades for PSY 1001, instructors named Cunningham",
+  ]);
+});
+
+test("adds no frame to a section of a class's page that has no instructor", async () => {
+  const courseInfo = element({
+    h2: { innerText: "MATH 1271: Calculus I" },
+  });
+  const sections = [
+    section("David Luo\n"),
+    section("None listed.\n", { ".text-muted": {} }),
+  ];
+
+  await openPage({
+    "#crse-info": courseInfo,
+    ".panel-body": sections.map(({ panel }) => panel),
+  });
+
+  assert.deepEqual(names(courseInfo, ...sections.map(({ table }) => table)), [
+    "Grades for MATH 1271",
+    "Grades for MATH 1271, instructors named Luo",
   ]);
 });
 
