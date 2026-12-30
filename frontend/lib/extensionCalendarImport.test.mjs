@@ -626,6 +626,35 @@ test("exams on a single date reach Google Calendar as they do the .ics file", as
   assert.match(cards[0], /06:00 PM - 08:00 PM on Thu, Apr 1 in /);
 });
 
+test("a single date that MyU's week view does not show is not exported", () => {
+  const context = vm.createContext({ console: { log: () => {} } });
+  ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
+    vm.runInContext(extensionScript(path), context)
+  );
+  const day = new Date("2027-10-03");
+  const single = {
+    ...COURSE,
+    term: "1269",
+    timeRange: "09:00 AM - 04:00 PM",
+    daysOfWeek: [true, false, false, false, false, false, false],
+    firstDate: day,
+    dateRange: [day, day],
+  };
+  context.scraped = {
+    coursesInfo: [
+      { ...single, courseNum: "11111", excludedDates: [] },
+      { ...single, courseNum: "22222", excludedDates: [day] },
+    ],
+    additionalMeetings: [],
+  };
+  const exported = vm.runInContext(
+    "dataToExportJSON(scraped).courses.map(({ courseNum }) => courseNum)",
+    context
+  );
+
+  assert.deepEqual([...exported], ["11111"]);
+});
+
 test("a class that meets on a single date is a single event, not a weekly one", async () => {
   const { exported, ics } = exportedClass({
     timeRange: "09:00 AM - 04:00 PM",

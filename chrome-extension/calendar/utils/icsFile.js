@@ -287,6 +287,12 @@ const meetingToIcsLines = (meeting) => {
   ];
 };
 
+// a class listed for one date that MyU's week view does not show on that date
+const isCancelledSingleDate = ({
+  dateRange: [firstDay, lastDay],
+  excludedDates,
+}) => firstDay >= lastDay && excludedDates.length > 0;
+
 /**
  * Turns scrapeASemester output into a big JSON object containing all the data for easy future use
  * @param {Object} scrapedData // given by scrapeASemester
@@ -296,6 +302,7 @@ const dataToExportJSON = (scrapedData) => {
   let result = { courses: [], additionalMeetings: [] };
   const usedIds = new Set();
   for (const courseInfo of scrapedData.coursesInfo) {
+    if (isCancelledSingleDate(courseInfo)) continue;
     result.courses.push(courseToExportJSON(courseInfo, usedIds));
   }
   for (const meeting of scrapedData.additionalMeetings) {
