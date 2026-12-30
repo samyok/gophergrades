@@ -24,11 +24,16 @@ SEARCH_INDEX_NAME = 'ix_classdistribution_search'
 SEARCH_COLUMNS = LOOKUP_COLUMNS + ['class_desc', 'total_students']
 
 
+# SQLite commits each statement on its own, so the new index is built before the
+# old one is dropped, and a run that stopped partway can be run again.
+def replace_index(old_name, new_name, new_columns) -> None:
+    op.create_index(new_name, 'classdistribution', new_columns, unique=False, if_not_exists=True)
+    op.drop_index(old_name, table_name='classdistribution', if_exists=True)
+
+
 def upgrade() -> None:
-    op.drop_index(LOOKUP_INDEX_NAME, table_name='classdistribution')
-    op.create_index(SEARCH_INDEX_NAME, 'classdistribution', SEARCH_COLUMNS, unique=False)
+    replace_index(LOOKUP_INDEX_NAME, SEARCH_INDEX_NAME, SEARCH_COLUMNS)
 
 
 def downgrade() -> None:
-    op.drop_index(SEARCH_INDEX_NAME, table_name='classdistribution')
-    op.create_index(LOOKUP_INDEX_NAME, 'classdistribution', LOOKUP_COLUMNS, unique=False)
+    replace_index(SEARCH_INDEX_NAME, LOOKUP_INDEX_NAME, LOOKUP_COLUMNS)
