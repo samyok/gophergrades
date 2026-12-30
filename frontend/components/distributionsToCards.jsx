@@ -92,6 +92,14 @@ const SingleDistribution = ({
   const isFocusableCard = Boolean(href) && !disabledPages.includes(href);
   const isIconFocusable = !isFocusableCard && !isInsideFocusableCard;
 
+  // A card link would otherwise be named by everything in it, both charts'
+  // text alternatives included. The title and the grade summary name it; the
+  // rest stays inside the link to be read through.
+  const isNamedLink = isFocusableCard && !isStatic && !dist.hideTitle;
+  const linkName = isNamedLink
+    ? `${title} ${gradeSummary(dist).label}`
+    : undefined;
+
   // The summary heading is too large to share a phone-width row with a chart,
   // so there the text takes the whole row and the charts wrap underneath.
   // Static (embedded) summaries show no heading.
@@ -105,6 +113,7 @@ const SingleDistribution = ({
         href={href}
         isStatic={isStatic}
         style={isTerm && isMobile ? flatTermStyle : undefined}
+        aria-label={linkName}
         onFocus={(event) => setHasKeyboardFocus(isKeyboardFocus(event))}
         onBlur={() => setHasKeyboardFocus(false)}
         onKeyDown={(event) =>
@@ -128,6 +137,8 @@ const SingleDistribution = ({
           >
             {!dist.hideTitle && (
               <Text
+                // An embedded card is a button, which cannot hold a heading.
+                as={isStatic ? "p" : "h2"}
                 fontSize={dist.isSummary ? "3xl" : "lg"}
                 fontWeight={"bold"}
               >
@@ -319,7 +330,9 @@ const SingleDistribution = ({
 // them) but without the tags and charts that make a card costly to draw.
 const CardPlaceholder = ({ dist }) => (
   <Card href={dist.href}>
-    <b style={{ fontSize: "var(--chakra-fontSizes-lg)" }}>{dist.title}</b>
+    <h2 style={{ fontSize: "var(--chakra-fontSizes-lg)", fontWeight: "bold" }}>
+      {dist.title}
+    </h2>
     <div style={{ fontSize: "var(--chakra-fontSizes-xs)" }}>
       {gradeSummary(dist).label} · {count(dist.students, "student")}
     </div>
