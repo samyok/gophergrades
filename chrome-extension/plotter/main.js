@@ -4,6 +4,9 @@ let showMapOfClasses
 let schedulePresented = false
 let plotterPresented = false
 
+// the days that have a button above the map, in the buttons' order
+const BUTTON_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+
 let daySelected = "Monday"
 
 // counts map updates, so one that waited on the network can tell it is stale
@@ -154,7 +157,6 @@ function updateButton() {
 function toggleMap() {
   plotterPresented = !plotterPresented
   const plotter = document.querySelector("#gg-plotter")
-  // const map = document.querySelector("#gg-plotter-map")
   plotter.style.display = plotterPresented ? "block" : "none"
   // the page shows one of its two button bars, depending on the window width
   document.querySelectorAll("#gg-map-btn-btn").forEach(button => {
@@ -179,11 +181,7 @@ function toggleMap() {
  *    - (buttons obliterate entire main content view and replace it)
  */
 function createUI() {
-  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const right = document.querySelector("#rightside");
-
-  //we must know from updateUI this is already false
-  // if (!right) return
 
   //prepare map to be drawn on
   //todo: needs to detect sat and sun, but always add mon-fri by default
@@ -191,8 +189,7 @@ function createUI() {
   const plotterTemplate = `
 <div id="gg-plotter">
     <div class="btn-group btn-group-justified hidden-print" style="margin-bottom: 1em;">
-    ${days.map(day => {
-    //NOW WE'rE CODING
+    ${BUTTON_DAYS.map(day => {
     return `
         <div class="btn-group">
             <button id="gg-plotter-${day.toLowerCase()}-btn" type="button" class="btn btn-default" aria-pressed="false">
@@ -227,7 +224,7 @@ function createUI() {
   // place plotter to the right of the schedule?
 
   //add button functionality
-  days.forEach(day => {
+  BUTTON_DAYS.forEach(day => {
     const button = document.querySelector(`#gg-plotter-${day.toLowerCase()}-btn`)
     button.onclick = async function () {
       setDayButtonSelected(day)
@@ -237,22 +234,6 @@ function createUI() {
   })
   //the UI is rebuilt on every view switch; keep the day the map still draws
   setDayButtonSelected(daySelected)
-  // const mapDiv = document.createElement("div")
-  // mapDiv.id = "gg-plotter-slippy"
-  // mapDiv.style.aspectRatio = "auto 2304/1296";
-  // right.appendChild(mapDiv)
-
-  // const map = L.map('gg-plotter-slippy').setView([44.9742, -93.2326], 13);
-
-  // // we should not be using openstreetmap in production as it is a free service
-  // // that is funded by donations
-  // L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  //     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  // }).addTo(map);
-
-  // L.marker([44.9742, -93.2326]).addTo(map)
-  //     .bindPopup('meme<br>memes')
-  //     .openPopup();
 }
 
 /**
@@ -262,10 +243,8 @@ function createUI() {
  * @param activeDay string of day to switch to active styling
  */
 function setDayButtonSelected(activeDay) {
-  //maybe make global at this point
-  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   //reset button styling
-  days.forEach(day => {
+  BUTTON_DAYS.forEach(day => {
     const button = document.querySelector(`#gg-plotter-${day.toLowerCase()}-btn`)
     const active = day === activeDay
     button.className = active ? "btn btn-default active" : "btn btn-default";

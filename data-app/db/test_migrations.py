@@ -493,9 +493,51 @@ class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
             },
         )
 
-    def test_the_migration_and_the_importer_repair_the_same_slips(self):
-        migration = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py")
-        self.assertEqual(migration.CATALOG_SLIPS, CATALOG_SLIPS)
+    def test_the_migrations_and_the_importer_repair_the_same_slips(self):
+        slips = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py").CATALOG_SLIPS
+        commas = load_migration("b8e4a1c63f27_space_commas_in_class_descriptions.py").UNSPACED_COMMAS
+        self.assertEqual(slips | commas, CATALOG_SLIPS)
+
+
+class SpaceCommasInDescriptionsTest(unittest.TestCase):
+    MIGRATION = "b8e4a1c63f27_space_commas_in_class_descriptions.py"
+
+    def test_listed_commas_get_the_space_after_them_and_other_commas_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("CSCI", "5552"): "motion estimation (odometry, inertial,laser scan matching, vision-based)",
+            ("AEM", "8442"): "Radio-navigation systems (DME,VOR,ILS). Satellite navigation ysstems (GPS,GLDNASS).",
+            ("PA", "5927"): "Grantwriting skills, processes, problem,s and resources for nonprofit organizations.",
+            ("PA", "5827"): "a retired diplomat, military officer ,or other experienced volunteer",
+            ("GCC", "3010"): "empower a community to take action. prereq:soph,jr,sr",
+            ("HIST", "1011"): "more than 10,000 years of \u201chistory,\u201d told",
+            ("PHIL", "1002"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Title", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **descriptions,
+                ("CSCI", "5552"): "motion estimation (odometry, inertial, laser scan matching, vision-based)",
+                ("AEM", "8442"): "Radio-navigation systems (DME, VOR, ILS). Satellite navigation ysstems (GPS, GLDNASS).",
+                ("PA", "5927"): "Grantwriting skills, processes, problems, and resources for nonprofit organizations.",
+                ("PA", "5827"): "a retired diplomat, military officer, or other experienced volunteer",
+            },
+        )
 
 
 class AddMissingSpacesToClassTitlesTest(unittest.TestCase):
@@ -1508,6 +1550,51 @@ class UseFullNamesForSixMoreDepartmentsTest(unittest.TestCase):
 
         self.assertEqual({dept_abbr: stored[dept_abbr] for dept_abbr in full_names}, full_names)
         self.assertEqual({dept_abbr: dept_mapping["UMNTC"][dept_abbr] for dept_abbr in full_names}, full_names)
+
+
+
+class UseFullNamesForThreeMoreDepartmentsTest(unittest.TestCase):
+    MIGRATION = "e6c1b9a47f32_use_full_names_for_three_more_departments.py"
+
+    def test_abbreviated_names_are_completed_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNDL", "MBA"): "Master of Business Admin",
+            ("UMNCR", "ITM"): "Information Technology Mgmt",
+            ("UMNTC", "MBA"): "Master of Business Administration",
+            ("UMNTC", "MSID"): "MN Studies in Intl Devel Prog",
+            ("UMNDL", "ITM"): "Information Technology Mgmt",
+            ("UMNCR", "MGMT"): "Management",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_name) for (campus, dept_abbr), dept_name in names.items()
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **names,
+                ("UMNDL", "MBA"): "Master of Business Administration",
+                ("UMNCR", "ITM"): "Information Technology Management",
+                ("UMNTC", "MSID"): "Minnesota Studies in International Development Program",
+            },
+        )
+
+    def test_the_shipped_database_and_new_imports_use_the_full_names(self):
+        full_names = {dept: full for dept, (_, full) in load_migration(self.MIGRATION).FULL_NAMES.items()}
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {(campus, dept_abbr): dept_name for campus, dept_abbr, dept_name in connection.execute("SELECT campus, dept_abbr, dept_name FROM departmentdistribution")}
+
+        self.assertEqual({dept: stored[dept] for dept in full_names}, full_names)
+        self.assertEqual({(campus, dept_abbr): dept_mapping[campus][dept_abbr] for campus, dept_abbr in full_names}, full_names)
 
 
 
