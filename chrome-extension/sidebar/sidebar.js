@@ -122,6 +122,8 @@ const prependFrame = (url, title, elem, direction = "prepend") => {
   frameContainer.attachShadow({ mode: "open" }).append(...frameContainer.childNodes);
   frame.src = url.replace(/ /g, "");
   frame.title = title;
+  // the page covers the loading logo: stop animating what can no longer be seen
+  frame.onload = () => frame.classList.add("loaded");
   elem[direction](frameContainer);
 };
 
