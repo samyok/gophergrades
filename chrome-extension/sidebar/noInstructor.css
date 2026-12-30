@@ -1,7 +1,7 @@
 /* the notice umn.lol's "no data" page shows in a grade frame (see
    frontend/pages/404.jsx), drawn here so that it needs no request */
 html {
-    background: url(../static/background-xs.png) left center / cover no-repeat fixed;
+    background: url(../static/background-xs.webp) left center / cover no-repeat fixed;
 }
 
 body {
