@@ -1,7 +1,7 @@
 """Repair repeated words and stray spaces in class descriptions
 
 Revision ID: d7b3e9f24a61
-Revises: c5f2e8a37d41
+Revises: d2b7f4a9c613
 Create Date: 2026-12-30 00:30:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'd7b3e9f24a61'
-down_revision = 'c5f2e8a37d41'
+down_revision = 'd2b7f4a9c613'
 branch_labels = None
 depends_on = None
 
