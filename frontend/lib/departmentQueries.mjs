@@ -1,5 +1,5 @@
 // A department's page is its classes, so one without any has no page.
-// The class table has no index on department, so it is read once per query
+// The classes are read once per query, from the index that starts with campus,
 // instead of once per department.
 export const DEPARTMENT_HAS_CLASSES_SQL = `dept_abbr IN (
           SELECT dept_abbr

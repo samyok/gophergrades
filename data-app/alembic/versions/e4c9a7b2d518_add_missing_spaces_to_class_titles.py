@@ -1,7 +1,7 @@
 """Add missing spaces after punctuation in class titles
 
 Revision ID: e4c9a7b2d518
-Revises: d7b3e9f24a61
+Revises: a7d3c9e15b42
 Create Date: 2026-12-30 02:30:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'e4c9a7b2d518'
-down_revision = 'd7b3e9f24a61'
+down_revision = 'a7d3c9e15b42'
 branch_labels = None
 depends_on = None
 
