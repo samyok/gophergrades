@@ -1,7 +1,7 @@
 """Remove no-break spaces and soft hyphens from class descriptions
 
 Revision ID: a7d3c5e92f14
-Revises: c5f2e8a37d41
+Revises: d2b7f4a9c613
 Create Date: 2026-12-30 08:00:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'a7d3c5e92f14'
-down_revision = 'c5f2e8a37d41'
+down_revision = 'd2b7f4a9c613'
 branch_labels = None
 depends_on = None
 
