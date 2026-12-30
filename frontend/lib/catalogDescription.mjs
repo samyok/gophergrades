@@ -1,6 +1,6 @@
 // Lines the catalog stores when a class has no description of its own.
 const PLACEHOLDER_LINE =
-  /^(?:no description available\.?|tbd|to be determined|not published in catalog\.?)$/i;
+  /^(?:no description available\.?|tbd|to be determined|not published in catalog\.?|x)$/i;
 
 // The parenthesised placeholder is unambiguous, so it also goes when the
 // prereq text follows it on the same line.

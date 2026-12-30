@@ -45,12 +45,17 @@ class RMP(AbstractRMP):
 
         if len(profMatches) == 1:
             RMP_Prof = profMatches[0]["node"]
+            # RMP reports the averages of a profile nobody has rated as 0, below its scale of 1 to 5.
+            rated = RMP_Prof["numRatings"] > 0
             rmpValues = {
-                Professor.RMP_score: RMP_Prof["avgRating"],
-                Professor.RMP_diff: RMP_Prof["avgDifficulty"],
+                Professor.RMP_score: RMP_Prof["avgRating"] if rated else None,
+                Professor.RMP_diff: RMP_Prof["avgDifficulty"] if rated else None,
                 Professor.RMP_link: f"https://www.ratemyprofessors.com/professor/{RMP_Prof['legacyId']}"
             }
-            print(f"[RMP Update] Gave {prof.name} an RMP score of {RMP_Prof['avgRating']}")
+            if rated:
+                print(f"[RMP Update] Gave {prof.name} an RMP score of {RMP_Prof['avgRating']}")
+            else:
+                print(f"[RMP Update] Linked {prof.name} to an RMP profile without ratings")
         else:
             # Without a unique profile under their name, values stored by an earlier run belong to someone else.
             rmpValues = {Professor.RMP_score: None, Professor.RMP_diff: None, Professor.RMP_link: None}

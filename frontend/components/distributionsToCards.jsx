@@ -3,6 +3,7 @@ import {
   Box,
   chakra,
   Collapse,
+  Flex,
   Hide,
   HStack,
   IconButton,
@@ -138,7 +139,9 @@ const SingleDistribution = ({
                 {subtitle}
               </Text>
             )}
-            <HStack pt={3}>
+            {/* Phone cards are too narrow for every pill on one line, so whole
+                pills move to a second row instead of breaking their text. */}
+            <Flex pt={3} gap={2} wrap={"wrap"} align={"center"}>
               {dist.rating && (
                 <Tooltip label={"RateMyProfessor rating"} hasArrow>
                   <Tag
@@ -180,44 +183,52 @@ const SingleDistribution = ({
                   textAlign={"center"}
                   colorScheme={letterToColor(dist.averageGradeLetter)}
                   py={1}
+                  whiteSpace={"nowrap"}
                 >
                   {dist.averageGradeLetter} Average ({dist.averageGPA})
                 </Tag>
               )}
-              <Tag
-                size={"sm"}
-                textAlign={"center"}
-                colorScheme={letterToColor(dist.mostStudents)}
-                py={1}
-              >
-                Most Common: {dist.mostStudents} ({dist.mostStudentsPercent}
-                %)
-              </Tag>
-              {showCOVIDTag && (
-                <Tooltip
-                  label={COVID_NOTE}
-                  hasArrow
-                  isOpen={
-                    covidNote.isOpen || hasKeyboardFocus || isParentCardFocused
-                  }
-                  onOpen={covidNote.onOpen}
-                  onClose={covidNote.onClose}
+              {/* The COVID note stays beside the last pill, so the icon never
+                  sits on a row of its own. */}
+              <HStack flexShrink={0}>
+                <Tag
+                  size={"sm"}
+                  textAlign={"center"}
+                  colorScheme={letterToColor(dist.mostStudents)}
+                  py={1}
+                  whiteSpace={"nowrap"}
                 >
-                  <Tag
-                    size={"sm"}
-                    textAlign={"center"}
-                    py={1.5}
-                    colorScheme={"blackAlpha"}
-                    background={"transparent"}
-                    role={"img"}
-                    aria-label={COVID_NOTE}
-                    tabIndex={isIconFocusable ? 0 : undefined}
+                  Most Common: {dist.mostStudents} ({dist.mostStudentsPercent}
+                  %)
+                </Tag>
+                {showCOVIDTag && (
+                  <Tooltip
+                    label={COVID_NOTE}
+                    hasArrow
+                    isOpen={
+                      covidNote.isOpen ||
+                      hasKeyboardFocus ||
+                      isParentCardFocused
+                    }
+                    onOpen={covidNote.onOpen}
+                    onClose={covidNote.onClose}
                   >
-                    <InfoOutlineIcon />
-                  </Tag>
-                </Tooltip>
-              )}
-            </HStack>
+                    <Tag
+                      size={"sm"}
+                      textAlign={"center"}
+                      py={1.5}
+                      colorScheme={"blackAlpha"}
+                      background={"transparent"}
+                      role={"img"}
+                      aria-label={COVID_NOTE}
+                      tabIndex={isIconFocusable ? 0 : undefined}
+                    >
+                      <InfoOutlineIcon />
+                    </Tag>
+                  </Tooltip>
+                )}
+              </HStack>
+            </Flex>
             {dist.info && (
               <Text fontSize={"sm"} color={"gray.600"} pt={2}>
                 {dist.info}

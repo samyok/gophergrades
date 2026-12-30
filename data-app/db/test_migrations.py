@@ -673,6 +673,49 @@ class RemoveInvisibleCharactersFromDescriptionsTest(unittest.TestCase):
         )
 
 
+class RemoveStrayCharactersFromDescriptionsTest(unittest.TestCase):
+    def test_stray_characters_are_removed_and_other_descriptions_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("WRIT", "1001"): "They explain things!\u2029Technical communicators use various means.\u2029 Students will",
+            ("JPN", "1012"): "learned in JPN1011).\u3000\n\nprereq: JPN1011",
+            ("NSCI", "3505"): "the concepts of al\u00acgorithm, representation",
+            ("LNDN", "3432"): "the history of \u201eEurope\u201f as a cultural idea",
+            ("KIN", "4385"): "biochemistry, or any sport\u2011 related areas.",
+            ("DES", "3151"): "Designing the material world?whether apparel or interior design?invites a fusion",
+            ("PHIL", "1001"): "the connectives \u00acp and p \u2228 q",
+            ("GER", "3011"): "Goethes \u201eFaust\u201c in translation. Is this the real world?",
+            ("STAT", "3011"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, "c8f4a2e61d93_remove_stray_characters_from_descriptions.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **descriptions,
+                ("WRIT", "1001"): "They explain things! Technical communicators use various means. Students will",
+                ("JPN", "1012"): "learned in JPN1011).\n\nprereq: JPN1011",
+                ("NSCI", "3505"): "the concepts of algorithm, representation",
+                ("LNDN", "3432"): "the history of \u201cEurope\u201d as a cultural idea",
+                ("KIN", "4385"): "biochemistry, or any sport-related areas.",
+                ("DES", "3151"): "Designing the material world\u2014whether apparel or interior design\u2014invites a fusion",
+            },
+        )
+
+
 class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
     def test_quotation_marks_and_dashes_are_restored_and_other_question_marks_are_kept(self):
         engine = create_engine("sqlite://")
@@ -811,6 +854,31 @@ class StripProfessorNamePunctuationTest(unittest.TestCase):
         with Session(engine) as session:
             stored = {prof.id: prof.name for prof in session.query(Professor)}
         self.assertEqual(stored, {**names, 1: "Meixi"})
+
+
+class ClearRmpScoresOfUnratedProfilesTest(unittest.TestCase):
+    def test_scores_of_zero_are_cleared_and_links_and_other_scores_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        link = "https://www.ratemyprofessors.com/professor/%d"
+        values = {
+            39: (0.0, 0.0, link % 2066361),  # Abby Conover, whose profile has no ratings
+            40: (1.0, 5.0, link % 1),
+            41: (4.5, 3.1, link % 2),
+            42: (None, None, None),
+        }
+        with Session(engine) as session:
+            session.add_all([
+                Professor(id=prof_id, name=f"Professor {prof_id}", RMP_score=score, RMP_diff=diff, RMP_link=rmp_link)
+                for prof_id, (score, diff, rmp_link) in values.items()
+            ])
+            session.commit()
+
+        upgrade(engine, "c6f1d8b3a927_clear_rmp_scores_of_unrated_profiles.py")
+
+        with Session(engine) as session:
+            stored = {prof.id: (prof.RMP_score, prof.RMP_diff, prof.RMP_link) for prof in session.query(Professor)}
+        self.assertEqual(stored, {**values, 39: (None, None, link % 2066361)})
 
 
 class KeepFirstNamesReadAsTitlesTest(unittest.TestCase):

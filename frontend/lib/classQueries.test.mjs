@@ -5,7 +5,7 @@ import sqlite3 from "sqlite3";
 import {
   CLASS_CODE_MATCHES_SQL,
   CLASS_LIBEDS_SQL,
-  toClassCode,
+  toClassCodeParams,
 } from "./classQueries.mjs";
 
 const db = new sqlite3.Database(
@@ -20,7 +20,7 @@ const classCodesMatching = (classCode) =>
       `SELECT dept_abbr || course_num AS class_code
        FROM classdistribution
        WHERE campus = 'UMNTC' AND ${CLASS_CODE_MATCHES_SQL}`,
-      { $class_code: toClassCode(classCode) },
+      toClassCodeParams(classCode),
       (err, rows) =>
         err ? reject(err) : resolve(rows.map((row) => row.class_code))
     );
@@ -45,6 +45,38 @@ const query = (sql, params = {}) =>
     db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)));
   });
 
+test("every class code splits into the department and number of one class", async () => {
+  const classes = await query(
+    `SELECT dept_abbr AS "$class_dept", course_num AS "$class_number",
+            COUNT(*) AS matches
+     FROM classdistribution
+     WHERE campus = 'UMNTC'
+     GROUP BY dept_abbr, course_num`
+  );
+
+  assert.ok(classes.length > 0);
+  classes.forEach((row) =>
+    assert.deepEqual(
+      {
+        ...toClassCodeParams(row.$class_dept + row.$class_number),
+        matches: 1,
+      },
+      row
+    )
+  );
+});
+
+test("finding a class goes straight to its row in the index", async () => {
+  const [{ detail }] = await query(
+    `EXPLAIN QUERY PLAN
+     SELECT id
+     FROM classdistribution
+     WHERE campus = 'UMNTC' AND ${CLASS_CODE_MATCHES_SQL}`
+  );
+
+  assert.match(detail, /\(campus=\? AND dept_abbr=\? AND course_num=\?\)/);
+});
+
 // The page sorts tags itself, so their order out of the database is not pinned.
 const sortedTags = (libEds) => JSON.parse(libEds).sort((a, b) => a.id - b.id);
 
@@ -53,7 +85,7 @@ const libEdsOf = async (classCode) => {
     `SELECT (${CLASS_LIBEDS_SQL}) AS libEds
      FROM classdistribution
      WHERE campus = 'UMNTC' AND ${CLASS_CODE_MATCHES_SQL}`,
-    { $class_code: classCode }
+    toClassCodeParams(classCode)
   );
   return sortedTags(row.libEds);
 };

@@ -144,6 +144,12 @@
   align-items: center;
 }
 
+/* Without Google sign-in only the .ics download works, and it carries no colors */
+.no-google .google-only,
+.no-google .color-switcher-container {
+  display: none;
+}
+
 .btn {
   background: white;
   color: #2f2f2f;
@@ -214,4 +220,9 @@
 #add-error {
   color: #b00020;
   font-weight: 500;
+}
+
+/* The heading takes focus only so a screen reader starts reading there. */
+#loading-screen h1:focus {
+  outline: none;
 }

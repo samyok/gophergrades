@@ -1171,7 +1171,7 @@ test("a title without an apostrophe is not found as a possessive", async () => {
 test("one word typed with marks around it finds what it finds without them", async () => {
   const classes = await classNames("calculus");
   assert.equal(classes.length, 10);
-  for (const typed of [
+  const typedWithMarks = [
     "calculus.",
     "calculus,",
     "calculus?",
@@ -1185,9 +1185,12 @@ test("one word typed with marks around it finds what it finds without them", asy
     ".calculus",
     "...calculus",
     "(.calculus.)",
-  ]) {
-    assert.deepEqual(await classNames(typed), classes, typed);
-  }
+  ];
+  await Promise.all(
+    typedWithMarks.map(async (typed) =>
+      assert.deepEqual(await classNames(typed), classes, typed)
+    )
+  );
   assert.deepEqual(
     await classNames("algorithms!"),
     await classNames("algorithms")
@@ -1210,4 +1213,13 @@ test("one word typed with marks around it finds what it finds without them", asy
   assert.equal(withoutMarksAroundOneWord(`x${periods}x`), `x${periods}x`);
   assert.equal(withoutMarksAroundOneWord("c/c"), "c/c");
   assert.equal(withoutMarksAroundOneWord("calculus i."), "calculus i.");
+});
+
+test("class search reads its classes from the index alone", async () => {
+  const plan = await query(`EXPLAIN QUERY PLAN ${CLASS_SEARCH_SQL}`);
+  const classRead = plan.find(({ detail }) =>
+    detail.includes("classdistribution")
+  );
+
+  assert.match(classRead.detail, /USING COVERING INDEX .* \(campus=\?\)/);
 });

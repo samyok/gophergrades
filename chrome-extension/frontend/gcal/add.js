@@ -244,6 +244,8 @@ const addToGoogleCalendar = async () => {
   const token = await getCalendarToken();
   document.querySelector("#initial-screen").classList.add("hidden");
   document.querySelector("#loading-screen").classList.remove("hidden");
+  // The button that had focus is hidden now, so focus moves to the new heading.
+  document.querySelector("#loading-screen h1").focus();
   const setLoadingMessage = (message) => {
     document.querySelector("#loading-screen .subtitle").innerHTML = message;
   };
@@ -301,13 +303,15 @@ const addToGoogleCalendar = async () => {
     const prettyName = bundle[0].prettyName;
     const cardId = courseName.replace(/\s/g, "-");
 
+    // once per class: a screen reader reads every write to the status line
+    setLoadingMessage(
+      `Adding classes to calendar... (${i + 1}/${classes.length})`
+    );
+
     // weekly meetings and single-date ones (e.g. exams), as in the .ics file
     const events = bundle;
 
     for (let j = 0; j < events.length; j++) {
-      setLoadingMessage(
-        `Adding classes to calendar... (${i + 1}/${classes.length})`
-      );
       // a single-date meeting (e.g. an exam) has no rRule and does not repeat
       const recurrences = calendarRecurrence(events[j].calendarStrings);
       const event = {
@@ -343,6 +347,12 @@ const addToGoogleCalendar = async () => {
   setLoadingMessage("Done!");
   location.href = "https://calendar.google.com/calendar/";
 };
+
+// Firefox has no chrome.identity.getAuthToken, so Google sign-in cannot work
+// there; the .ics download is the way to add the classes.
+if (!chrome.identity?.getAuthToken) {
+  document.body.classList.add("no-google");
+}
 
 const addButton = document.querySelector("#add");
 addButton.addEventListener("click", async () => {

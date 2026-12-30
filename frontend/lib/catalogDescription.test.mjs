@@ -13,6 +13,7 @@ test("a placeholder line is dropped and the prereq paragraph kept", () => {
     "(no description)",
     "No description available. ",
     "Not published in catalog.",
+    "x",
   ].forEach((placeholder) => {
     assert.equal(catalogDescription(`${placeholder}\n\n${PREREQ}`), PREREQ);
   });
@@ -25,6 +26,7 @@ test("a description that is only a placeholder is empty", () => {
     "To be determined",
     "(No description)",
     "Not published in catalog.",
+    "x",
     "",
     null,
     undefined,
@@ -41,6 +43,7 @@ test("a real description that starts with similar words is kept", () => {
     "No description of the field is complete without fieldwork.",
     "Not published in catalog. Contact the department for details.",
     "Tbd.",
+    "X-ray crystallography of proteins.",
   ].forEach((description) => {
     assert.equal(catalogDescription(description), description);
   });

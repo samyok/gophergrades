@@ -50,7 +50,7 @@ python main.py <cleaned_csv> [-dr] [-ds] [-dc]
 `main.py` adds the instructors, departments and grade distributions in the file (`src/generation/process.py`), then runs three updates over the whole database. A new term needs a run without the flags to get its catalog details and ratings. Each update has a flag that skips it:
 
 - `-dc` skips CourseInfo (`src/enhance`): full class titles, descriptions, credits, catalog links and liberal education requirements from [courses.umn.edu](https://courses.umn.edu), for Twin Cities and Rochester classes in the catalog of the term the command is run in. Other classes keep what they have.
-- `-dr` skips RateMyProfessor (`src/rmp`): each instructor's rating, difficulty and profile link.
+- `-dr` skips RateMyProfessor (`src/rmp`): the rating, difficulty and profile link of each instructor who taught a Twin Cities class (the only ones the site shows).
 - `-ds` skips Student Rating of Teaching (`src/srt`): response-weighted averages per class from `SRT_DATA/main.csv` (see [SRT_DATA/README.md](SRT_DATA/README.md)).
 
 Things to know:
