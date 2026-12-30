@@ -142,6 +142,7 @@ const openSchedulePage = async () => {
         selector === "#schedule-courses tr:has(h4)" ? rows : [],
     },
     IntersectionObserver: OffScreenObserver,
+    clearTimeout: () => {},
     MutationObserver: function MutationObserver(callback) {
       this.observe = () => {
         pageChanged = callback;
