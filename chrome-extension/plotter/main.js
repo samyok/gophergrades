@@ -15,6 +15,9 @@ const RETRY_DELAY = 5000
 // when (ms) that is; never, unless the last load failed
 let retryMapAt = Infinity
 
+// the map is a picture of the Twin Cities campus; the other campuses have none
+const campusHasMap = () => getCampus().campus === "UMNTC"
+
 /**
  * updates the UI to match the current state of the page
  *
@@ -28,6 +31,9 @@ let retryMapAt = Infinity
 async function onChange(mutations) {
   if (!showMapOfClasses) return;
 
+  // the page can change campus without reloading
+  if (!campusHasMap()) return removeUI();
+
   //update iff schedule view is present
   if (!presentUI()) return;
 
@@ -38,8 +44,9 @@ async function onChange(mutations) {
   if (mutations.length === 0) return;
 
   // update button only when necessary
-  // (changes to DOM structure, e.g. button is removed)
-  let doUpdateButton = mutations.find(m => m.type === "childList")
+  // (changes to DOM structure, e.g. button is removed, or a change to a
+  // campus that has a map)
+  let doUpdateButton = mutations.find(m => m.type === "childList" || m.target === document.documentElement)
 
   if (doUpdateButton) updateButton();
   if (plotterPresented && (Date.now() >= retryMapAt || mutations.some(changesMap))) await updateMap();
@@ -117,7 +124,7 @@ function applyMapSetting(settings) {
   const wasShown = showMapOfClasses
   showMapOfClasses = withDefaultSettings(settings)["sb:showMapOfClasses"]
   if (showMapOfClasses) {
-    if (presentUI()) updateButton()
+    if (campusHasMap() && presentUI()) updateButton()
   } else if (wasShown) removeUI()
 }
 
