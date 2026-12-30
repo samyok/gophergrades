@@ -8,7 +8,7 @@ import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
   CLASS_SEARCH_SQL,
-  DOTTED_CLASS_NAMES_SQL,
+  RESPELLED_CLASS_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
@@ -26,7 +26,7 @@ import {
   toPlainNames,
   toPlainText,
   toTypedText,
-  toUndottedNames,
+  toRespelledNames,
   withSingleSpaces,
   withoutMarksAroundOneWord,
   withoutRepeatedWord,
@@ -34,6 +34,7 @@ import {
   withoutAbbreviationPeriods,
   withoutInstructorMarks,
   withoutSpaces,
+  withoutSymbols,
 } from "./searchQueries.mjs";
 
 const db = new sqlite3.Database(
@@ -105,7 +106,7 @@ const classRowsOf = async (plainText, typedText, department = null) => {
     $numeral_searches: JSON.stringify(toNumeralSearches(plainText)),
     $code_words: JSON.stringify(toClassCodeWords(plainText)),
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
-    $undotted_names: toUndottedNames(await query(DOTTED_CLASS_NAMES_SQL)),
+    $respelled_names: toRespelledNames(await query(RESPELLED_CLASS_NAMES_SQL)),
     $department: department,
   });
   return rows;
@@ -1066,6 +1067,44 @@ test("a Roman numeral finds the number after a number sign", async () => {
   const classes = await classNames("in 2");
   assert.ok(classes.includes("EPSY 5632"));
   assert.ok(!classes.includes("EPSY 5705"));
+});
+
+test("a title with a symbol is found by its words typed without it", async () => {
+  // EPSY 5704 to 5706 are "Field Experience in a Special Education School
+  // Classroom #1", "#2" and "#3".
+  const classroom = "special education school classroom";
+  assert.deepEqual(await classNames(`${classroom} 1`), ["EPSY 5704"]);
+  assert.deepEqual(await classNames(`${classroom} 2`), ["EPSY 5705"]);
+  assert.deepEqual(await classNames(`${classroom} iii`), ["EPSY 5706"]);
+  // DES 1000 is "D@MN: Design@Minnesota".
+  assert.deepEqual(await classNames("design minnesota"), ["DES 1000"]);
+  assert.deepEqual(await classNames("d mn design"), ["DES 1000"]);
+  assert.deepEqual(await classNames("des 1000 design minnesota"), ["DES 1000"]);
+  // MONT 3025W is "French [R]evolutions: Transformations in French Society
+  // from 1945-Now through the Eyes of Filmmakers".
+  assert.deepEqual(await classNames("french revolutions transformations"), [
+    "MONT 3025W",
+  ]);
+  assert.deepEqual(await classNames("revolutions transformations"), [
+    "MONT 3025W",
+  ]);
+});
+
+test("a title with a symbol is still found as it is written", async () => {
+  assert.deepEqual(await classNames("school classroom #1"), ["EPSY 5704"]);
+  assert.deepEqual(await classNames("design@minnesota"), ["DES 1000"]);
+  assert.deepEqual(await classNames("d@mn design"), ["DES 1000"]);
+  assert.deepEqual(await classNames("french [r]evolutions"), ["MONT 3025W"]);
+});
+
+test("withoutSymbols leaves the words of a title as they are typed", () => {
+  assert.equal(withoutSymbols("Classroom #1"), "Classroom  1");
+  assert.equal(
+    withoutSymbols("D@MN: Design@Minnesota"),
+    "D MN: Design Minnesota"
+  );
+  assert.equal(withoutSymbols("French [R]evolutions"), "French Revolutions");
+  assert.equal(withoutSymbols("Art + Ecology"), "Art + Ecology");
 });
 
 test("the letter of a code is not the Roman numeral of a title", async () => {

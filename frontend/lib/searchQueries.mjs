@@ -63,21 +63,32 @@ export const withoutAbbreviationPeriods = (text) =>
     abbreviation.replace(/[. ]/g, "")
   );
 
+// The few symbols a title is written with are not typed either. Square
+// brackets are inside a word: "[R]evolutions" is typed "revolutions". A number
+// sign and an at sign have a word on each side: "Classroom #1" is typed
+// "classroom 1" and "Design@Minnesota" is typed "design minnesota".
+export const withoutSymbols = (text) =>
+  text.replace(/[[\]]/g, "").replace(/[#@]/g, " ");
+
+const toRespelledName = (name) =>
+  withoutSymbols(withoutAbbreviationPeriods(name));
+
 // SQLite cannot tell an abbreviation from any other period, so the stored
-// titles with a period are read once with this, and those that hold an
-// abbreviation are given to each search without its periods as
-// $undotted_names (see toUndottedNames).
-export const DOTTED_CLASS_NAMES_SQL = `
+// titles with a period or a symbol are read once with this, and those that
+// hold an abbreviation or a symbol are given to each search without its
+// periods and symbols as $respelled_names (see toRespelledNames).
+// A "]" is one of the characters of a GLOB list when it comes first in it.
+export const RESPELLED_CLASS_NAMES_SQL = `
       SELECT id, class_desc AS name
       FROM classdistribution
-      WHERE class_desc LIKE '%.%'`;
+      WHERE class_desc LIKE '%.%' OR class_desc GLOB '*[][#@]*'`;
 
-export const toUndottedNames = (rows) =>
+export const toRespelledNames = (rows) =>
   JSON.stringify(
     rows
       .map(({ id, name }) => [id, toPlainText(name)])
-      .filter(([, name]) => withoutAbbreviationPeriods(name) !== name)
-      .map(([id, name]) => [id, withoutAbbreviationPeriods(name)])
+      .filter(([, name]) => toRespelledName(name) !== name)
+      .map(([id, name]) => [id, toRespelledName(name)])
   );
 
 const PLAIN_NAMES_SQL = `
@@ -86,13 +97,13 @@ const PLAIN_NAMES_SQL = `
         FROM json_each($plain_names)
       )`;
 
-// The search is looked for as it was typed, so a title in undotted_names is
-// looked at with its periods and without them: "U.S. history" and "us history"
-// both find "Topics in U.S. History".
-const UNDOTTED_NAMES_SQL = `,
-      undotted_names(id, name) AS MATERIALIZED (
+// The search is looked for as it was typed, so a title in respelled_names is
+// looked at as it is written and as it is respelled: "U.S. history" and "us
+// history" both find "Topics in U.S. History".
+const RESPELLED_NAMES_SQL = `,
+      respelled_names(id, name) AS MATERIALIZED (
         SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]')
-        FROM json_each($undotted_names)
+        FROM json_each($respelled_names)
       )`;
 
 // A plain search that matches a stored name also matches its plain form, so
@@ -178,15 +189,15 @@ const CLASS_CODE = "dept_abbr || course_num";
 const CLASS_PLAIN_NAME =
   "COALESCE((SELECT name FROM plain_names WHERE id = classdistribution.id), class_desc)";
 
-const CLASS_UNDOTTED_NAME =
-  "COALESCE((SELECT name FROM undotted_names WHERE id = classdistribution.id), '')";
+const CLASS_RESPELLED_NAME =
+  "COALESCE((SELECT name FROM respelled_names WHERE id = classdistribution.id), '')";
 
 const CLASS_MATCHES_CODE_OR_TITLE = `(
           ${CLASS_CODE} LIKE $search ESCAPE $escape
           OR ${nameMatchesSearch("class_desc")}
           OR id IN (
             SELECT id
-            FROM undotted_names
+            FROM respelled_names
             WHERE REPLACE(name, ' ', '') LIKE $search ESCAPE $escape
           )
         )`;
@@ -209,9 +220,9 @@ const CLASS_MATCHES_CODE_WITH_TITLE = `(
             .flatMap((separator) =>
               [
                 CLASS_PLAIN_NAME,
-                CLASS_UNDOTTED_NAME,
+                CLASS_RESPELLED_NAME,
                 withoutApostrophes(CLASS_PLAIN_NAME),
-                withoutApostrophes(CLASS_UNDOTTED_NAME),
+                withoutApostrophes(CLASS_RESPELLED_NAME),
               ].map(
                 (name) => `
             ${CLASS_CODE} || '${separator}' || REPLACE(${name}, ' ', '')
@@ -363,7 +374,7 @@ const otherNameStartsTitleWord = (search) => `id IN (
             WHERE ${startsTitleWord("name", search)}
             UNION ALL
             SELECT id
-            FROM undotted_names
+            FROM respelled_names
             WHERE ${startsTitleWord("name", search)}
           )`;
 
@@ -397,7 +408,7 @@ const CLASS_STARTS_WORD_WITHOUT_APOSTROPHES = `(
             WHERE ${startsWordWithoutApostrophes("name")}
             UNION ALL
             SELECT id
-            FROM undotted_names
+            FROM respelled_names
             WHERE ${startsWordWithoutApostrophes("name")}
           )
         )`;
@@ -407,7 +418,7 @@ const CLASS_STARTS_WORD_WITHOUT_APOSTROPHES = `(
 // EE and EEB classes before "Meets". $title_start_search is the pattern for
 // toClassTitleStart after a space, and $class_search without its first
 // wildcard is the pattern for the start of a code. Like nameMatchesSearch, the
-// classes in plain_names and undotted_names get a second look.
+// classes in plain_names and respelled_names get a second look.
 // The words as they were typed come before the search as one word
 // ($joined_title_start_search, for toJoinedClassTitleStart): "in tr" is
 // "Economies in Transition" before "Introduction".
@@ -458,19 +469,10 @@ const CLASS_CODE_IS_TYPED = `(
               )
             )`;
 
-// Where a typed number is looked for in its other spelling, a number sign
-// before a number is left out: "ii" is the "#2" of "Classroom #2". A "#2" is
-// still found as it is typed.
-const classNumberedTitleWords = (title) =>
-  classTitleWordsEitherWay(`REPLACE(${title}, '#', ' ')`);
-
 const hasEveryTypedClassWord = (title) =>
-  hasEveryTypedWord(
-    classTitleWordsEitherWay(title),
-    classNumberedTitleWords(title)
-  );
+  hasEveryTypedWord(classTitleWordsEitherWay(title));
 
-const CLASS_TITLE = `${CLASS_PLAIN_NAME} || ' ' || ${CLASS_UNDOTTED_NAME}`;
+const CLASS_TITLE = `${CLASS_PLAIN_NAME} || ' ' || ${CLASS_RESPELLED_NAME}`;
 
 // Every typed number is in the title the way it was typed, or the whole code
 // of the class is typed. Only 10 classes are shown, so those come before the
@@ -493,7 +495,7 @@ const CLASS_HAS_NUMBERS_AS_TYPED = `(
         )`;
 
 // Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
-// the classes in plain_names and undotted_names get a second look. A class
+// the classes in plain_names and respelled_names get a second look. A class
 // whose whole code is typed is also found with the parts of the code among the
 // words of its title: "csci 4041 data algorithms" and "csci4041 data" find
 // CSCI 4041, Algorithms and Data Structures. No words are given when there is
@@ -519,7 +521,7 @@ const CLASS_HAS_EVERY_WORD = `(
               WHERE ${hasEveryTypedClassWord("name")}
               UNION ALL
               SELECT id
-              FROM undotted_names
+              FROM respelled_names
               WHERE ${hasEveryTypedClassWord("name")}
             )
             OR (
@@ -528,7 +530,7 @@ const CLASS_HAS_EVERY_WORD = `(
                 `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWordsEitherWay(
                   CLASS_TITLE
                 )}`,
-                classNumberedTitleWords(CLASS_TITLE)
+                classTitleWordsEitherWay(CLASS_TITLE)
               )}
             )
           )
@@ -549,7 +551,7 @@ const CLASS_HAS_EVERY_WORD = `(
 // were added in, whichever index the query reads them through.
 // $department keeps the search to the classes of one department; null is all
 // of them.
-export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
+export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
       WHERE campus == "UMNTC" AND
