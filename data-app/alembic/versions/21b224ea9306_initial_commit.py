@@ -18,15 +18,14 @@ depends_on = None
 
 def upgrade() -> None:
     # The tables db/Models.py defined when Alembic was added, which the later migrations change.
-    # A database older than Alembic, or one downgraded to base, already has them.
-    if sa.inspect(op.get_bind()).has_table('libed'):
-        return
+    # A database older than Alembic, or one downgraded to base, already has them, hence if_not_exists.
     op.create_table(
         'libed',
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('name', sa.VARCHAR(length=128), nullable=False),
         sa.PrimaryKeyConstraint('id'),
         sa.UniqueConstraint('name'),
+        if_not_exists=True,
     )
     op.create_table(
         'professor',
@@ -36,6 +35,7 @@ def upgrade() -> None:
         sa.Column('RMP_diff', sa.Float(), nullable=True),
         sa.Column('RMP_link', sa.VARCHAR(length=512), nullable=True),
         sa.PrimaryKeyConstraint('id'),
+        if_not_exists=True,
     )
     op.create_table(
         'departmentdistribution',
@@ -44,6 +44,7 @@ def upgrade() -> None:
         sa.Column('dept_name', sa.VARCHAR(length=255), nullable=False),
         sa.PrimaryKeyConstraint('id'),
         sa.UniqueConstraint('dept_abbr'),
+        if_not_exists=True,
     )
     op.create_table(
         'classdistribution',
@@ -67,6 +68,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint('id'),
         sa.UniqueConstraint('class_name'),
         sa.ForeignKeyConstraint(['department_id'], ['departmentdistribution.id'], ondelete='CASCADE'),
+        if_not_exists=True,
     )
     op.create_table(
         'distribution',
@@ -76,6 +78,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint('id'),
         sa.ForeignKeyConstraint(['class_id'], ['classdistribution.id'], ondelete='CASCADE'),
         sa.ForeignKeyConstraint(['professor_id'], ['professor.id'], ondelete='CASCADE'),
+        if_not_exists=True,
     )
     op.create_table(
         'termdistribution',
@@ -86,6 +89,7 @@ def upgrade() -> None:
         sa.Column('grades', sa.JSON(), nullable=False),
         sa.PrimaryKeyConstraint('id'),
         sa.ForeignKeyConstraint(['dist_id'], ['distribution.id'], ondelete='CASCADE'),
+        if_not_exists=True,
     )
     op.create_table(
         'libedAssociationTable',
@@ -94,6 +98,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint('left_id', 'right_id'),
         sa.ForeignKeyConstraint(['left_id'], ['libed.id']),
         sa.ForeignKeyConstraint(['right_id'], ['classdistribution.id']),
+        if_not_exists=True,
     )
 
 
