@@ -29,7 +29,9 @@ setTimeout(() => {
     console.error("npm ERR! network unreachable");
     process.exit(1);
   }
-  fs.writeFileSync(path.join(__dirname, "web-ext"), ${JSON.stringify(webExtStub)}, { mode: 0o755 });
+  fs.writeFileSync(path.join(__dirname, "web-ext"), ${JSON.stringify(
+    webExtStub
+  )}, { mode: 0o755 });
 }, 300);
 `;
 
