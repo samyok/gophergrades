@@ -1186,9 +1186,10 @@ test("one word typed with marks around it finds what it finds without them", asy
     "...calculus",
     "(.calculus.)",
   ];
-  const found = await Promise.all(typedWithMarks.map(classNames));
-  found.forEach((names, index) =>
-    assert.deepEqual(names, classes, typedWithMarks[index])
+  await Promise.all(
+    typedWithMarks.map(async (typed) =>
+      assert.deepEqual(await classNames(typed), classes, typed)
+    )
   );
   assert.deepEqual(
     await classNames("algorithms!"),
