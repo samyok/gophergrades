@@ -145,8 +145,8 @@ test("a co-taught section asks for each of its instructors, in the order listed"
   assert.deepEqual(
     sections.map(({ table }) => table.frames[0].src),
     [
-      "https://umn.lol/class/BIOL1003?static=Hammarlund&instructors=Prescott,Hammarlund",
-      "https://umn.lol/class/BIOL1003?static=Hammarlund",
+      "https://umn.lol/class/BIOL1003?static=Hammarlund&instructors=Kristina%20Prescott,Sarah%20Hammarlund",
+      "https://umn.lol/class/BIOL1003?static=Hammarlund&instructors=Sarah%20Hammarlund",
     ]
   );
 });
