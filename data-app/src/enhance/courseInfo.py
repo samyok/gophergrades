@@ -104,9 +104,11 @@ class CourseInfoEnhance(EnhanceBase):
             never_listed = session.query(ClassDistribution).filter(
                 and_(ClassDistribution.dept_abbr == dept_dist.dept_abbr, ClassDistribution.campus == dept_dist.campus, ClassDistribution.onestop.is_(None))
             )
-            libeds = self._libeds_by_name(session)
+            libeds = {}
             for class_dist in never_listed:
                 for libed_name in SUFFIX_LIBEDS.get(class_dist.course_num[-1], []):
+                    if libed_name not in libeds:
+                        libeds[libed_name] = session.query(Libed).options(lazyload(Libed.class_dists)).filter(Libed.name == libed_name).one()
                     if libeds[libed_name] not in class_dist.libeds:
                         class_dist.libeds.append(libeds[libed_name])
             session.commit()
