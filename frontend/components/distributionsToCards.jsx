@@ -128,6 +128,8 @@ const SingleDistribution = ({
           >
             {!dist.hideTitle && (
               <Text
+                // An embedded card is a button, which cannot hold a heading.
+                as={isStatic ? "p" : "h2"}
                 fontSize={dist.isSummary ? "3xl" : "lg"}
                 fontWeight={"bold"}
               >
@@ -319,7 +321,9 @@ const SingleDistribution = ({
 // them) but without the tags and charts that make a card costly to draw.
 const CardPlaceholder = ({ dist }) => (
   <Card href={dist.href}>
-    <b style={{ fontSize: "var(--chakra-fontSizes-lg)" }}>{dist.title}</b>
+    <h2 style={{ fontSize: "var(--chakra-fontSizes-lg)", fontWeight: "bold" }}>
+      {dist.title}
+    </h2>
     <div style={{ fontSize: "var(--chakra-fontSizes-xs)" }}>
       {gradeSummary(dist).label} · {count(dist.students, "student")}
     </div>
