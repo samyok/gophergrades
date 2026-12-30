@@ -45,12 +45,16 @@ class SRT(AbstractSRT):
 
         # One read of the Twin Cities classes and one commit, so a failed run stores nothing.
         with Session() as session:
-            classes = {
-                (classDist.dept_abbr, classDist.course_num): classDist
-                for classDist in session.query(ClassDistribution)
+            classes = {}
+            twin_cities_classes = (
+                session.query(ClassDistribution)
                 .options(lazyload(ClassDistribution.libeds))
                 .filter(ClassDistribution.campus == "UMNTC")
-            }
+                .order_by(ClassDistribution.id)
+            )
+            for classDist in twin_cities_classes:
+                # Rows sharing a department and number: the first is the one the grade import and the site use.
+                classes.setdefault((classDist.dept_abbr, classDist.course_num), classDist)
             for name, row in SRT.dataframe.iterrows():
                 subject, crse_nbr = str(name).split(" ", 1)
                 classDist = classes.get((subject, crse_nbr))
