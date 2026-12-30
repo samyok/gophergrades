@@ -14,3 +14,12 @@ class LoadGradesTest(unittest.TestCase):
 
         self.assertEqual(rows["NAME"].tolist(), ["Ada Ames"])
         self.assertEqual(rows["CLASS_SECTION"].tolist(), ["001"])
+
+    def test_a_file_with_only_digit_course_numbers_keeps_them_as_text(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".csv") as cleaned:
+            cleaned.write("TERM,CATALOG_NBR,CLASS_SECTION,NAME\n1259,1133,001,Ada Ames\n")
+            cleaned.flush()
+
+            rows = load_grades(cleaned.name)
+
+        self.assertEqual(rows["CATALOG_NBR"].tolist(), ["1133"])
