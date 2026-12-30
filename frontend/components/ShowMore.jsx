@@ -62,12 +62,7 @@ const compactListStyles = {
   },
   "& b": { flex: "1 1 16em" },
   "& span": { ...tagStyles, px: 2, py: 1, borderRadius: "md", fontWeight: 500 },
-  "& i": {
-    display: "flex",
-    fontSize: "xs",
-    color: "blackAlpha.800",
-    ...hideInPrint,
-  },
+  "& i": { display: "flex", fontSize: "xs", color: "blackAlpha.800" },
   "& small": {
     ...tagStyles,
     px: 1,

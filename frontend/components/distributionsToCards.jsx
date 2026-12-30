@@ -34,7 +34,6 @@ import {
 import { disabledPages } from "../lib/config";
 import { hasTermRows } from "../lib/termRows.mjs";
 import { gradeSummary } from "../lib/gradeSummary.mjs";
-import { hideInPrint } from "../lib/printStyles.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
@@ -213,7 +212,6 @@ const SingleDistribution = ({
                     role={"img"}
                     aria-label={COVID_NOTE}
                     tabIndex={isIconFocusable ? 0 : undefined}
-                    sx={hideInPrint}
                   >
                     <InfoOutlineIcon />
                   </Tag>
