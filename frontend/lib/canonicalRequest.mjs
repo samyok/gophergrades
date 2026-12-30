@@ -9,7 +9,6 @@
  */
 
 const READ_METHODS = ["GET", "HEAD"];
-const WRITE_ROUTES = { "/api/report": ["POST"] };
 
 // Class and department codes are stored in upper case with no spaces.
 const toCode = (text) => text.replace(/\s/g, "").toUpperCase();
@@ -95,11 +94,8 @@ export const canonicalRequest = (
   searchParams,
   isDataRequest = false
 ) => {
-  const writeMethods = WRITE_ROUTES[pathname];
-  if (writeMethods) {
-    return writeMethods.includes(method)
-      ? null
-      : { status: 405, allow: writeMethods };
+  if (pathname === "/api/report") {
+    return method === "POST" ? null : { status: 405, allow: ["POST"] };
   }
 
   const fixedKeys = FIXED_ROUTES[pathname];

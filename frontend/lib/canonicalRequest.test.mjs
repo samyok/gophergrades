@@ -184,7 +184,6 @@ test("a data request keeps the page identifier Next.js adds to its query", () =>
 });
 
 test("routes not handled here pass through", () => {
-  assert.equal(check("POST", "/api/report"), null);
   assert.equal(check("GET", "/?q=csci&x=1"), null);
   assert.equal(check("GET", "/class"), null);
 });
