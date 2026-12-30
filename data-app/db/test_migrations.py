@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from db.Models import CATALOG_SLIPS, DOUBLED_FULL_STOPS, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
-from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
+from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.srt.srt import SCORES, SRT
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
@@ -1863,6 +1863,39 @@ class ClearRmpValuesOfDifferentlyNamedPeopleTest(unittest.TestCase):
             with self.subTest(name=name):
                 stored = connection.execute("SELECT RMP_link FROM professor WHERE name = ?", (name,)).fetchall()
                 self.assertNotIn((f"https://www.ratemyprofessors.com/professor/{profile}",), stored)
+
+
+class DropLiberalEducationTagsNoClassHasTest(unittest.TestCase):
+    def test_only_the_unused_tags_are_dropped(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            tagged_class = ClassDistribution(
+                campus="UMNTC", dept_abbr="HIST", course_num="1011", class_desc="Class", total_students=0, total_grades={},
+                libeds=[Libed(name="Historical Perspectives")],
+            )
+            session.add_all(
+                [
+                    DepartmentDistribution(campus="UMNTC", dept_abbr="HIST", dept_name="History"),
+                    tagged_class,
+                    Libed(name="Historical Perspective"),
+                    Libed(name="International Perspective Theme"),
+                    Libed(name="Literature"),  # no class here has it, but the catalog does
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "c5e8a1f47b29_drop_liberal_education_tags_no_class_has.py")
+        upgrade(engine, "c5e8a1f47b29_drop_liberal_education_tags_no_class_has.py")
+
+        with Session(engine) as session:
+            self.assertEqual(sorted(libed.name for libed in session.query(Libed)), ["Historical Perspectives", "Literature"])
+            self.assertEqual([libed.name for libed in session.query(ClassDistribution).one().libeds], ["Historical Perspectives"])
+
+    def test_the_shipped_database_has_the_tags_the_import_creates(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            names = [name for (name,) in connection.execute("SELECT name FROM libed")]
+        self.assertCountEqual(names, set(libed_mapping.values()))
 
 
 if __name__ == "__main__":

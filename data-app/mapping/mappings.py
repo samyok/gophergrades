@@ -599,7 +599,6 @@ libed_mapping = {
     "CLE - CIV (Civic Life and Ethics)": "Civic Life and Ethics",
     "CLE - ENV (Environment)": "Environment",
     "CLE - GP (Global Perspectives)": "Global Perspectives",
-    "IP": "International Perspective Theme",  # This is obsolete, no longer utilized 
     "CLE - HIS (Historical Perspectives)": "Historical Perspectives",
     "CLE - LITR (Literature)": "Literature",
     "CLE - MATH (Mathematical Thinking)": "Mathematical Thinking",
@@ -610,7 +609,6 @@ libed_mapping = {
     "CLE - SOCS (Social Sciences)": "Social Sciences",
     "CLE - TS (Technology and Society)": "Technology and Society",
     "CLE - WI (Writing Intensive)": "Writing Intensive",
-    "CLE - HP (Historical Perspective Core)": "Historical Perspective",
     ## Community Engagement Learning
     # "CEL - SERV-LRNG (Service-Learning)": "Service Learning",
     # "CELD - SERV-LRNG (Service-learning)": "Service Learning",  # Alias for above
