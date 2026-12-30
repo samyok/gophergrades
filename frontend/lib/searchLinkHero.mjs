@@ -24,7 +24,9 @@ export const HERO_SIZES =
 // The hero image is lazy so that a search link never downloads it; the plain
 // home page preloads it here, as early as the browser found it in the HTML,
 // with the same candidates as the image so that both pick the same file.
-export const searchLinkScript = `if(location.pathname==="/"){if((new URLSearchParams(location.search).get("q")||"").trim())document.documentElement.setAttribute("${SEARCH_LINK_ATTRIBUTE}","");else{var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";l.imageSrcset="${HERO_SRCSET}";l.imageSizes="${HERO_SIZES}";document.head.appendChild(l)}}`;
+// A browser whose preload cannot take candidates (Safari before 17.2) would
+// preload nothing, so it asks through an image instead, as `preloadHero` does.
+export const searchLinkScript = `if(location.pathname==="/"){if((new URLSearchParams(location.search).get("q")||"").trim())document.documentElement.setAttribute("${SEARCH_LINK_ATTRIBUTE}","");else{var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";if("imageSrcset" in l){l.imageSrcset="${HERO_SRCSET}";l.imageSizes="${HERO_SIZES}";document.head.appendChild(l)}else{var i=new Image;i.sizes="${HERO_SIZES}";i.srcset="${HERO_SRCSET}";i.src="${HERO_IMAGE}"}}}`;
 
 export const HERO_CLASS = "home-hero";
 

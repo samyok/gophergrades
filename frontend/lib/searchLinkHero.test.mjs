@@ -11,21 +11,35 @@ import {
 } from "./searchLinkHero.mjs";
 
 // Runs the script as the browser would for `url`.
-const load = (url) => {
+// `preloadTakesCandidates` is false for Safari before 17.2, whose preload
+// link has no `imageSrcset`.
+const load = (url, { preloadTakesCandidates = true } = {}) => {
   const { pathname, search } = new URL(url, "https://umn.lol");
   const attributes = new Set();
   const headLinks = [];
+  const images = [];
   const document = {
     documentElement: { setAttribute: (name) => attributes.add(name) },
-    createElement: (tagName) => ({ tagName }),
+    createElement: (tagName) =>
+      preloadTakesCandidates
+        ? { tagName, imageSrcset: "", imageSizes: "" }
+        : { tagName },
     head: { appendChild: (element) => headLinks.push(element) },
   };
+  function Image() {
+    Object.defineProperty(this, "src", {
+      set: (src) => {
+        images.push({ sizes: this.sizes, srcset: this.srcset, src });
+      },
+    });
+  }
   runInNewContext(searchLinkScript, {
     location: { pathname, search },
     document,
+    Image,
     URLSearchParams,
   });
-  return { hidesHero: attributes.has("data-search-link"), headLinks };
+  return { hidesHero: attributes.has("data-search-link"), headLinks, images };
 };
 
 const hidesHero = (url) => load(url).hidesHero;
@@ -64,6 +78,16 @@ test("only a home page that shows its hero preloads the hero image", () => {
   assert.deepEqual(load("/?q=%20").headLinks, [preload]);
   assert.deepEqual(load("/?q=csci").headLinks, []);
   assert.deepEqual(load("/class/CSCI1133").headLinks, []);
+});
+
+test("a browser whose preload takes no candidates asks through an image", () => {
+  const oldSafari = { preloadTakesCandidates: false };
+  // the candidates are set before `src`, which starts the request
+  const hero = { sizes: HERO_SIZES, srcset: HERO_SRCSET, src: HERO_IMAGE };
+  assert.deepEqual(load("/", oldSafari).images, [hero]);
+  assert.deepEqual(load("/", oldSafari).headLinks, []);
+  assert.deepEqual(load("/?q=csci", oldSafari).images, []);
+  assert.deepEqual(load("/").images, []);
 });
 
 test("arriving from another page requests the hero image unless it arrives on a search", (t) => {
