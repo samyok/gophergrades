@@ -1160,6 +1160,8 @@ test("one word typed with marks around it finds what it finds without them", asy
   assert.deepEqual(await classNames("garden:"), ["HORT 4113"]);
   // A title with the accents that were typed still comes first.
   assert.deepEqual(await classNames("iró!"), await classNames("iró"));
+  assert.deepEqual(await classNames("“iró”"), await classNames("iró"));
+  assert.deepEqual(await classNames("‘iró’"), await classNames("iró"));
   // Marks alone, and marks between several words, stay as typed.
   assert.equal(withoutMarksAroundOneWord("?"), "?");
   assert.equal(withoutMarksAroundOneWord("..."), "...");

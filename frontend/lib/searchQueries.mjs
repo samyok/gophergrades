@@ -672,8 +672,9 @@ const MAX_CLASS_WORDS_LENGTH = 274;
 // A period that ends a word is left out, as in "intro. psych.", and so is one
 // between the letters and the number of a code, as in "csci.4041"; any other
 // inside a word stays, as in "U.S". An "&" is the word "and", with or without
-// spaces around it.
-const CLASS_WORD_MARKS = /[-,:;()"'/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi;
+// spaces around it. Typographic quotes are marks like the straight ones, for the
+// text of a search as it was typed (see withoutMarksAroundOneWord).
+const CLASS_WORD_MARKS = /[-,:;()"'“”‘’ʼ/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi;
 
 const toTypedClassWords = (text) =>
   withSingleSpaces(
