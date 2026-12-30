@@ -2,12 +2,6 @@ import { MessageBuilder, Webhook } from "discord-webhook-node";
 import { reportEmbed } from "../../lib/reportEmbed.mjs";
 
 export default async (req, res) => {
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    res.status(405).json({ message: "Method Not Allowed" });
-    return;
-  }
-
   const report = reportEmbed(req.body);
 
   if (!report) {

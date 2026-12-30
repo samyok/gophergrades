@@ -4,10 +4,12 @@
  * `CSCI1133`, `01000` for `1000`) is a separate, freshly rendered cache entry.
  * `canonicalRequest` decides, before anything renders or queries, whether a
  * request is refused (anything but GET or HEAD) or sent to the one canonical
- * URL for what it asks for.
+ * URL for what it asks for. The one write route, `/api/report`, is refused
+ * here too unless it is a POST, before its body is parsed.
  */
 
 const READ_METHODS = ["GET", "HEAD"];
+const WRITE_ROUTES = { "/api/report": ["POST"] };
 
 // Class and department codes are stored in upper case with no spaces.
 const toCode = (text) => text.replace(/\s/g, "").toUpperCase();
@@ -84,7 +86,7 @@ const sameSearch = (searchParams, search) =>
  * @param {URLSearchParams} searchParams the request query
  * @param {boolean} [isDataRequest] whether this is a `/_next/data` request,
  *   whose query also carries the page's identifier
- * @returns {{ status: 405 } | { status: 308, pathname: string, search: string } | null}
+ * @returns {{ status: 405, allow: string[] } | { status: 308, pathname: string, search: string } | null}
  *   null when the request is already canonical or is not a route handled here
  */
 export const canonicalRequest = (
@@ -93,6 +95,13 @@ export const canonicalRequest = (
   searchParams,
   isDataRequest = false
 ) => {
+  const writeMethods = WRITE_ROUTES[pathname];
+  if (writeMethods) {
+    return writeMethods.includes(method)
+      ? null
+      : { status: 405, allow: writeMethods };
+  }
+
   const fixedKeys = FIXED_ROUTES[pathname];
   const segments = pathname.split("/").slice(1);
   const route = ID_ROUTES.find(
@@ -101,7 +110,9 @@ export const canonicalRequest = (
   );
 
   if (!fixedKeys && !route) return null;
-  if (!READ_METHODS.includes(method)) return { status: 405 };
+  if (!READ_METHODS.includes(method)) {
+    return { status: 405, allow: READ_METHODS };
+  }
 
   if (fixedKeys) {
     const search = canonicalSearch(searchParams, fixedKeys);
