@@ -337,8 +337,8 @@ LOST_WORDS = {
         for phrase in phrases
     },
 }
-# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, or a space before a comma or a full stop.
-# A repeated word can be meant ("engage in in-depth learning", "What makes these states states?"), so a phrase that is not listed is left alone.
+# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, a space before a comma or a full stop, or none after a comma.
+# A repeated word can be meant ("engage in in-depth learning", "What makes these states states?") and so can an unspaced comma ("prereq:soph,jr,sr", "10,000"), so a phrase that is not listed is left alone.
 CATALOG_SLIPS = {
     # a repeated word
     "6 credits of of COMM 3190H": "6 credits of COMM 3190H",  # COMM 3999W
@@ -365,6 +365,19 @@ CATALOG_SLIPS = {
     "PHYS 1302W , CHEM 2301": "PHYS 1302W, CHEM 2301",  # BBE 4301
     "regarding placement .": "regarding placement.",  # MUS 1152
     "the drug court movement , and": "the drug court movement, and",  # SOC 3243W
+    # a comma with no space after it, one inside its word ("problem,s") and three with the space before instead
+    "(DME,VOR,ILS)": "(DME, VOR, ILS)",  # AEM 8442
+    "(GPS,GLDNASS)": "(GPS, GLDNASS)",  # AEM 8442
+    "affect health?\u201d ,we will": "affect health?\u201d, we will",  # BIOL 1012
+    "and experiences,quality care": "and experiences, quality care",  # EDUC 1002 (Duluth)
+    "at the community level,and the": "at the community level, and the",  # PUBH 3102
+    "Brazil ,and Portuguese-speaking": "Brazil, and Portuguese-speaking",  # PORT 3920
+    "cultural specificities,problems, and": "cultural specificities, problems, and",  # HORT 4112
+    "economic development,environmental concerns": "economic development, environmental concerns",  # SOC 4171, GLOS 4406
+    "military officer ,or other": "military officer, or other",  # PA 5827
+    "odometry, inertial,laser scan": "odometry, inertial, laser scan",  # CSCI 5552
+    "processes, problem,s and resources": "processes, problems, and resources",  # PA 5927
+    "theoretical papers,we will": "theoretical papers, we will",  # ANTH 4009W
 }
 # Titles with no space after a colon or a comma, listed whole so that a time, a ratio or a number in another title is left alone.
 TITLE_SLIPS = {

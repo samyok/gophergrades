@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from db.Models import CATALOG_SLIPS, DOUBLED_FULL_STOPS, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
-from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
+from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.srt.srt import SCORES, SRT
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
@@ -493,9 +493,51 @@ class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
             },
         )
 
-    def test_the_migration_and_the_importer_repair_the_same_slips(self):
-        migration = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py")
-        self.assertEqual(migration.CATALOG_SLIPS, CATALOG_SLIPS)
+    def test_the_migrations_and_the_importer_repair_the_same_slips(self):
+        slips = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py").CATALOG_SLIPS
+        commas = load_migration("b8e4a1c63f27_space_commas_in_class_descriptions.py").UNSPACED_COMMAS
+        self.assertEqual(slips | commas, CATALOG_SLIPS)
+
+
+class SpaceCommasInDescriptionsTest(unittest.TestCase):
+    MIGRATION = "b8e4a1c63f27_space_commas_in_class_descriptions.py"
+
+    def test_listed_commas_get_the_space_after_them_and_other_commas_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("CSCI", "5552"): "motion estimation (odometry, inertial,laser scan matching, vision-based)",
+            ("AEM", "8442"): "Radio-navigation systems (DME,VOR,ILS). Satellite navigation ysstems (GPS,GLDNASS).",
+            ("PA", "5927"): "Grantwriting skills, processes, problem,s and resources for nonprofit organizations.",
+            ("PA", "5827"): "a retired diplomat, military officer ,or other experienced volunteer",
+            ("GCC", "3010"): "empower a community to take action. prereq:soph,jr,sr",
+            ("HIST", "1011"): "more than 10,000 years of \u201chistory,\u201d told",
+            ("PHIL", "1002"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Title", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **descriptions,
+                ("CSCI", "5552"): "motion estimation (odometry, inertial, laser scan matching, vision-based)",
+                ("AEM", "8442"): "Radio-navigation systems (DME, VOR, ILS). Satellite navigation ysstems (GPS, GLDNASS).",
+                ("PA", "5927"): "Grantwriting skills, processes, problems, and resources for nonprofit organizations.",
+                ("PA", "5827"): "a retired diplomat, military officer, or other experienced volunteer",
+            },
+        )
 
 
 class AddMissingSpacesToClassTitlesTest(unittest.TestCase):
@@ -769,6 +811,31 @@ class StripProfessorNamePunctuationTest(unittest.TestCase):
         with Session(engine) as session:
             stored = {prof.id: prof.name for prof in session.query(Professor)}
         self.assertEqual(stored, {**names, 1: "Meixi"})
+
+
+class ClearRmpScoresOfUnratedProfilesTest(unittest.TestCase):
+    def test_scores_of_zero_are_cleared_and_links_and_other_scores_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        link = "https://www.ratemyprofessors.com/professor/%d"
+        values = {
+            39: (0.0, 0.0, link % 2066361),  # Abby Conover, whose profile has no ratings
+            40: (1.0, 5.0, link % 1),
+            41: (4.5, 3.1, link % 2),
+            42: (None, None, None),
+        }
+        with Session(engine) as session:
+            session.add_all([
+                Professor(id=prof_id, name=f"Professor {prof_id}", RMP_score=score, RMP_diff=diff, RMP_link=rmp_link)
+                for prof_id, (score, diff, rmp_link) in values.items()
+            ])
+            session.commit()
+
+        upgrade(engine, "c6f1d8b3a927_clear_rmp_scores_of_unrated_profiles.py")
+
+        with Session(engine) as session:
+            stored = {prof.id: (prof.RMP_score, prof.RMP_diff, prof.RMP_link) for prof in session.query(Professor)}
+        self.assertEqual(stored, {**values, 39: (None, None, link % 2066361)})
 
 
 class KeepFirstNamesReadAsTitlesTest(unittest.TestCase):
@@ -1511,6 +1578,51 @@ class UseFullNamesForSixMoreDepartmentsTest(unittest.TestCase):
 
 
 
+class UseFullNamesForThreeMoreDepartmentsTest(unittest.TestCase):
+    MIGRATION = "e6c1b9a47f32_use_full_names_for_three_more_departments.py"
+
+    def test_abbreviated_names_are_completed_and_other_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNDL", "MBA"): "Master of Business Admin",
+            ("UMNCR", "ITM"): "Information Technology Mgmt",
+            ("UMNTC", "MBA"): "Master of Business Administration",
+            ("UMNTC", "MSID"): "MN Studies in Intl Devel Prog",
+            ("UMNDL", "ITM"): "Information Technology Mgmt",
+            ("UMNCR", "MGMT"): "Management",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_name) for (campus, dept_abbr), dept_name in names.items()
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **names,
+                ("UMNDL", "MBA"): "Master of Business Administration",
+                ("UMNCR", "ITM"): "Information Technology Management",
+                ("UMNTC", "MSID"): "Minnesota Studies in International Development Program",
+            },
+        )
+
+    def test_the_shipped_database_and_new_imports_use_the_full_names(self):
+        full_names = {dept: full for dept, (_, full) in load_migration(self.MIGRATION).FULL_NAMES.items()}
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {(campus, dept_abbr): dept_name for campus, dept_abbr, dept_name in connection.execute("SELECT campus, dept_abbr, dept_name FROM departmentdistribution")}
+
+        self.assertEqual({dept: stored[dept] for dept in full_names}, full_names)
+        self.assertEqual({(campus, dept_abbr): dept_mapping[campus][dept_abbr] for campus, dept_abbr in full_names}, full_names)
+
+
+
 class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
     def test_unrated_classes_get_their_ratings_and_rated_ones_are_kept(self):
         engine = create_engine("sqlite://")
@@ -1776,6 +1888,39 @@ class ClearRmpValuesOfDifferentlyNamedPeopleTest(unittest.TestCase):
             with self.subTest(name=name):
                 stored = connection.execute("SELECT RMP_link FROM professor WHERE name = ?", (name,)).fetchall()
                 self.assertNotIn((f"https://www.ratemyprofessors.com/professor/{profile}",), stored)
+
+
+class DropLiberalEducationTagsNoClassHasTest(unittest.TestCase):
+    def test_only_the_unused_tags_are_dropped(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            tagged_class = ClassDistribution(
+                campus="UMNTC", dept_abbr="HIST", course_num="1011", class_desc="Class", total_students=0, total_grades={},
+                libeds=[Libed(name="Historical Perspectives")],
+            )
+            session.add_all(
+                [
+                    DepartmentDistribution(campus="UMNTC", dept_abbr="HIST", dept_name="History"),
+                    tagged_class,
+                    Libed(name="Historical Perspective"),
+                    Libed(name="International Perspective Theme"),
+                    Libed(name="Literature"),  # no class here has it, but the catalog does
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, "c5e8a1f47b29_drop_liberal_education_tags_no_class_has.py")
+        upgrade(engine, "c5e8a1f47b29_drop_liberal_education_tags_no_class_has.py")
+
+        with Session(engine) as session:
+            self.assertEqual(sorted(libed.name for libed in session.query(Libed)), ["Historical Perspectives", "Literature"])
+            self.assertEqual([libed.name for libed in session.query(ClassDistribution).one().libeds], ["Historical Perspectives"])
+
+    def test_the_shipped_database_has_the_tags_the_import_creates(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            names = [name for (name,) in connection.execute("SELECT name FROM libed")]
+        self.assertCountEqual(names, set(libed_mapping.values()))
 
 
 if __name__ == "__main__":

@@ -234,7 +234,7 @@ dept_mapping = {
         "MRCO": "Arabic Language and Culture in Morocco",
         "MSBA": "Masters of Business Analytics",
         "MSF": "Master of Science in Finance",
-        "MSID": "MN Studies in Intl Devel Prog",
+        "MSID": "Minnesota Studies in International Development Program",
         "MSMK": "Master of Marketing",
         "MST": "Museum Studies",
         "MTHE": "Mathematics Education",
@@ -416,7 +416,7 @@ dept_mapping = {
         "LING": "Linguistics",
         "LSBE": "Labovitz School of Business and Economics",
         "MATH": "Mathematics",
-        "MBA": "Master of Business Admin",
+        "MBA": "Master of Business Administration",
         "ME": "Mechanical Engineering",
         "MED": "Medicine",
         "MGTS": "Management Studies",
@@ -485,7 +485,7 @@ dept_mapping = {
         "HSM": "Health Systems Management",
         "HUM": "Humanities",
         "IBUS": "International Business",
-        "ITM": "Information Technology Mgmt",
+        "ITM": "Information Technology Management",
         "LEAD": "Leadership",
         "MATH": "Mathematics",
         "MGMT": "Management",
@@ -599,7 +599,6 @@ libed_mapping = {
     "CLE - CIV (Civic Life and Ethics)": "Civic Life and Ethics",
     "CLE - ENV (Environment)": "Environment",
     "CLE - GP (Global Perspectives)": "Global Perspectives",
-    "IP": "International Perspective Theme",  # This is obsolete, no longer utilized 
     "CLE - HIS (Historical Perspectives)": "Historical Perspectives",
     "CLE - LITR (Literature)": "Literature",
     "CLE - MATH (Mathematical Thinking)": "Mathematical Thinking",
@@ -610,7 +609,6 @@ libed_mapping = {
     "CLE - SOCS (Social Sciences)": "Social Sciences",
     "CLE - TS (Technology and Society)": "Technology and Society",
     "CLE - WI (Writing Intensive)": "Writing Intensive",
-    "CLE - HP (Historical Perspective Core)": "Historical Perspective",
     ## Community Engagement Learning
     # "CEL - SERV-LRNG (Service-Learning)": "Service Learning",
     # "CELD - SERV-LRNG (Service-learning)": "Service Learning",  # Alias for above

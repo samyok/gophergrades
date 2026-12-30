@@ -20,6 +20,7 @@ import { footerOverrides, latestTerm } from "../../lib/config";
 import { initials, placeholderColors } from "../../lib/avatarPlaceholder.mjs";
 import { avatarUrl } from "../../lib/avatarUrl.mjs";
 import { getContributors } from "../../lib/contributors.mjs";
+import { focusRing } from "../../lib/focusRing.mjs";
 import { hideInPrint } from "../../lib/printStyles.mjs";
 
 const SMALL_AVATAR_PX = 48;
@@ -38,6 +39,7 @@ const GithubAvatar = ({ name, displayName, ...props }) => {
           getInitials={() => initials(displayName)}
           color={color}
           transitionDuration={"200ms"}
+          _focusVisible={focusRing}
           // the picture is dimmed until hovered; the initials never are
           sx={{
             "&:not([data-loaded])": { bg: background },
@@ -190,7 +192,10 @@ export const Footer = () => {
           fontWeight={300}
           color={"gray.600"}
         >
-          <NextLink href={"/"}>Gopher Grades</NextLink> is maintained by{" "}
+          <Box as={NextLink} href={"/"} _focusVisible={focusRing}>
+            Gopher Grades
+          </Box>{" "}
+          is maintained by{" "}
           <LinkButton
             target={"_blank"}
             href={"/social-coding"}

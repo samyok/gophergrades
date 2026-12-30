@@ -366,6 +366,29 @@ class ClassPunctuationTest(unittest.TestCase):
             with self.subTest(description=description):
                 self.assertEqual(ClassDistribution(onestop_desc=description).onestop_desc, description)
 
+    def test_listed_commas_get_the_space_after_them(self):
+        descriptions = {
+            "motion estimation (odometry, inertial,laser scan matching, vision-based)": "motion estimation (odometry, inertial, laser scan matching, vision-based)",
+            "Grantwriting skills, processes, problem,s and resources": "Grantwriting skills, processes, problems, and resources",
+            "to bring Portugal, Brazil ,and Portuguese-speaking Africa": "to bring Portugal, Brazil, and Portuguese-speaking Africa",
+            "exercise affect health?\u201d ,we will consider": "exercise affect health?\u201d, we will consider",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+                self.assertEqual(ClassDistribution(onestop_desc=expected).onestop_desc, expected)
+
+    def test_commas_that_are_not_listed_are_kept(self):
+        descriptions = [
+            "empower a community to take action. prereq:soph,jr,sr",
+            "more than 10,000 years of history",
+            "called the \u201cFinal Frontier,\u201d has always been",
+            "[Phys 1401V or 1501V] , &Math 2374",
+        ]
+        for description in descriptions:
+            with self.subTest(description=description):
+                self.assertEqual(ClassDistribution(onestop_desc=description).onestop_desc, description)
+
 
 class DepartmentCampusTest(unittest.TestCase):
     def test_fresh_database_accepts_a_department_code_on_two_campuses(self):

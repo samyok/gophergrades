@@ -11,7 +11,12 @@ import {
 import React, { useRef } from "react";
 import { InfoOutlineIcon } from "@chakra-ui/icons";
 import Card from "./Card";
+import { focusRing } from "../lib/focusRing.mjs";
 import { hideInPrint } from "../lib/printStyles.mjs";
+import { tapTarget } from "../lib/tapTarget.mjs";
+
+// The label is 18px tall; the extra area is the card's own bottom padding.
+const labelTapTarget = tapTarget({ above: 6, below: 20 });
 
 const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -55,6 +60,8 @@ const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
                 as: "button",
                 type: "button",
                 onClick: onOpen,
+                _focusVisible: focusRing,
+                sx: labelTapTarget,
               })}
               color={"gray.600"}
               background={"transparent"}
