@@ -294,10 +294,6 @@ export const getSearch = async (search) => {
     $search: toContainsPattern(typed),
     $escape: LIKE_ESCAPE,
   };
-  const nameParams = {
-    ...params,
-    $typed_search: toContainsPattern(withoutSpaces(toTypedText(search))),
-  };
 
   const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
     ...params,
@@ -372,7 +368,7 @@ export const getSearch = async (search) => {
   const professors = isBlankSearch(instructorText)
     ? []
     : await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
-        ...nameParams,
+        ...params,
         $search: toContainsPattern(instructorTyped),
         // The apostrophe a name was typed with puts the names that have one
         // first, whichever kind it is, and so do its accents, with or without
