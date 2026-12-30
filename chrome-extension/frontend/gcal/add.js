@@ -297,8 +297,7 @@ const addToGoogleCalendar = async () => {
     const courseNum = classes[i];
     const bundle = bundles[courseNum];
     const colorId = bundleColors[courseNum];
-    const courseName = bundle[0].courseName;
-    const prettyName = bundle[0].prettyName;
+    const summary = calendarEventTitle(bundle[0]);
 
     // once per class: a screen reader reads every write to the status line
     setLoadingMessage(
@@ -322,7 +321,7 @@ const addToGoogleCalendar = async () => {
             .replace("Z", ""),
           timeZone: "America/Chicago",
         },
-        summary: `${courseName}: ${prettyName}`,
+        summary,
         description:
           `<p><b style="font-weight: 500">${escapeHtml(bundle[j].meetingType)}</b>: ${meetingTime(bundle[j])} in <b style="font-weight: 400">${escapeHtml(bundle[j].room)}</b></p>` +
           EVENT_WATERMARK,

@@ -17,6 +17,7 @@ const { rrulestr } = createRequire(import.meta.url)(
 const SCRIPTS = [
   "calendar/utils/date.js",
   "frontend/gcal/colors.js",
+  "calendar/utils/icsFile.js",
   "frontend/gcal/add.js",
 ].map(extensionScript);
 
@@ -555,6 +556,24 @@ test("exams on a single date reach Google Calendar as they do the .ics file", as
       ],
     ]
   );
+  // The file titles each event as Google does, with the meeting type in the
+  // description of both.
+  const title = "STAT 3011: Intro to Statistical Analysis";
+  assert.deepEqual(
+    events.map(({ summary }) => summary),
+    [title, title, title]
+  );
+  assert.deepEqual(
+    ics.match(/^SUMMARY:.*$/gm),
+    Array(3).fill(`SUMMARY:${title}`)
+  );
+  events.forEach(({ description }) =>
+    assert.match(description, />Lecture<\/b>/)
+  );
+  assert.deepEqual(
+    ics.match(/^DESCRIPTION:.*$/gm),
+    Array(3).fill("DESCRIPTION:Lecture")
+  );
   assert.equal(cards.length, 1);
   assert.match(
     cards[0],
@@ -665,14 +684,16 @@ test("the .ics file dates daylight saving by the rules of each era", () => {
   ]);
 });
 
-test("the .ics file escapes punctuation in class names and rooms", () => {
+test("the .ics file escapes punctuation in class names, types and rooms", () => {
   const context = vm.createContext({ console: { log: () => {} } });
   ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
     vm.runInContext(extensionScript(path), context)
   );
   context.meeting = {
     ...COURSE,
-    courseName: "ARTS 1001; Drawing, Painting",
+    courseName: "ARTS 1001",
+    prettyName: "Drawing, Painting; Print",
+    meetingType: "Lecture, Studio",
     room: "Regis Center, West \\ E110",
     calendarStrings: { dtStart: "20270119T132500", dtEnd: "20270119T141500" },
     term: "1273",
@@ -686,5 +707,6 @@ test("the .ics file escapes punctuation in class names and rooms", () => {
   );
 
   assert.ok(lines.includes("LOCATION:Regis Center\\, West \\\\ E110"));
-  assert.ok(lines.includes("SUMMARY:ARTS 1001\\; Drawing\\, Painting Lecture"));
+  assert.ok(lines.includes("SUMMARY:ARTS 1001: Drawing\\, Painting\\; Print"));
+  assert.ok(lines.includes("DESCRIPTION:Lecture\\, Studio"));
 });
