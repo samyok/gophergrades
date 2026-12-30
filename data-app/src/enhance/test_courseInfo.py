@@ -1,12 +1,9 @@
-import io
-import json
 import socket
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import requests
-import urllib3
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -53,8 +50,8 @@ class CourseAttributeTagsTest(unittest.TestCase):
 
     def tags_after_import(self, courses):
         """The tags of each stored class once the catalog lists these courses for the current term."""
-        response = requests.Response()
-        response.raw = urllib3.HTTPResponse(body=io.BytesIO(json.dumps({"courses": courses}).encode()), preload_content=False)
+        response = MagicMock()
+        response.__enter__.return_value.json.return_value = {"courses": courses}
 
         with patch("src.enhance.courseInfo.requests.get", return_value=response):
             CourseInfoEnhance().enhance_helper(self.department())

@@ -5,12 +5,14 @@ from .abstract import EnhanceBase
 from db.Models import DepartmentDistribution, ClassDistribution, Libed, Session, and_
 import requests
 import datetime
-from src.clean.download import read_json
+from src.clean.deadline import finish_within
 from mapping.mappings import libed_mapping, catalog_mapping
 
 API_URL = "https://courses.umn.edu"
-# Seconds to wait for a connection, for the answer to start and for all of it to arrive; without it a stalled server hangs a pool worker forever.
+# Seconds to wait for a connection, and for each read; without it a stalled server hangs a pool worker forever.
 TIMEOUT_SECONDS = 30
+# Seconds for the whole request, to stop a server that keeps sending a little.
+DEADLINE_SECONDS = 60
 
 # The attributes a Twin Cities course number carries in its last letter.
 SUFFIX_LIBEDS = {"W": ["Writing Intensive"], "H": ["Honors"], "V": ["Writing Intensive", "Honors"]}
@@ -49,9 +51,9 @@ class CourseInfoEnhance(EnhanceBase):
         current_term = self._calculate_current_term()
         link = f"{API_URL}/campuses/{campus_str.lower()}/terms/{current_term}/courses.json?q=subject_id={dept}"
 
-        with requests.get(link, timeout=TIMEOUT_SECONDS, stream=True) as url:
+        with finish_within(DEADLINE_SECONDS, lambda: requests.get(link, timeout=TIMEOUT_SECONDS)) as url:
             try:
-                req = read_json(url, TIMEOUT_SECONDS)
+                req = url.json()
                 courses = req.get("courses", [])
             except ValueError as e:
                 print("[CI Enhance] JSON Error:", e)

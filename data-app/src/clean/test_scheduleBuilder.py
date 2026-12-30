@@ -1,13 +1,10 @@
-import io
-import json
 import socket
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pandas as pd
 import requests
-import urllib3
 
 from scheduleBuilder import API_URL, ScheduleBuilderCleaner
 
@@ -15,7 +12,7 @@ from scheduleBuilder import API_URL, ScheduleBuilderCleaner
 def response(status_code, payload=None):
     resp = requests.Response()
     resp.status_code = status_code
-    resp.raw = urllib3.HTTPResponse(body=io.BytesIO(json.dumps(payload).encode()), preload_content=False)
+    resp.json = Mock(return_value=payload)
     return resp
 
 

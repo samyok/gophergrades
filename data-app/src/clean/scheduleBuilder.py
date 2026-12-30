@@ -1,17 +1,19 @@
 import pandas as pd
 from abstract import CleanBase
-from download import read_json
+from deadline import finish_within
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
-from typing import Any, Optional
+from typing import Optional
 
 API_URL = "https://schedulebuilder.umn.edu/api.php"
 # Schedule Builder answers with this for terms and courses it does not serve.
 REJECTED_STATUS = 400
 RETRIED_STATUSES = (500, 502, 503, 504)
-# Seconds to wait for a connection, for the answer to start and for all of it to arrive; without it a stalled server hangs the clean step forever.
+# Seconds to wait for a connection, and for each read; without it a stalled server hangs the clean step forever.
 TIMEOUT_SECONDS = 10
+# Seconds for a whole query, retries included, to stop a server that keeps sending a little.
+DEADLINE_SECONDS = 60
 
 class ScheduleBuilderCleaner(CleanBase):
     def __init__(self):
@@ -20,17 +22,17 @@ class ScheduleBuilderCleaner(CleanBase):
         self.session = requests.Session()
         self.session.mount(API_URL, HTTPAdapter(max_retries=retries))
 
-    def fetch(self, params: dict) -> Optional[Any]:
+    def fetch(self, params: dict) -> Optional[requests.Response]:
         """Query Schedule Builder, retrying outages and stalled requests.
 
-        :return: The parsed answer, or None when Schedule Builder rejects the request.
+        :return: The response, or None when Schedule Builder rejects the request.
         :raises requests.RequestException: If Schedule Builder is still failing, stalled or unreachable after the retries.
         """
-        with self.session.get(API_URL, params=params, timeout=TIMEOUT_SECONDS, stream=True) as resp:
-            if resp.status_code == REJECTED_STATUS:
-                return None
-            resp.raise_for_status()
-            return read_json(resp, TIMEOUT_SECONDS)
+        resp = finish_within(DEADLINE_SECONDS, lambda: self.session.get(API_URL, params=params, timeout=TIMEOUT_SECONDS))
+        if resp.status_code == REJECTED_STATUS:
+            return None
+        resp.raise_for_status()
+        return resp
 
     def fetch_unknown_prof(self, x: pd.DataFrame) -> pd.DataFrame:
         dept = x["SUBJECT"].iloc[0]
@@ -43,7 +45,7 @@ class ScheduleBuilderCleaner(CleanBase):
         institution = str(x["INSTITUTION"].iloc[0])
         campus = str(x["CAMPUS"].iloc[0])
 
-        data = self.fetch(
+        course_resp = self.fetch(
             {
                 "type": "course",
                 "institution": institution,
@@ -54,17 +56,19 @@ class ScheduleBuilderCleaner(CleanBase):
             }
         )
 
-        if data is None:
+        if course_resp is None:
             print(f"[SB REJECTED] No section data for {dept} {catalog_nbr}, using Unknown Instructor")
             return x.fillna({"NAME": "Unknown Instructor"})
 
+        data = course_resp.json()
+        
         sections = data.get("sections", [])
 
         if len(sections) == 0:
             # No data to work with.
             return x.fillna({"NAME": "Unknown Instructor"})
 
-        section_items = self.fetch(
+        sections_resp = self.fetch(
             {
                 "type": "sections",
                 "institution": institution,
@@ -74,13 +78,13 @@ class ScheduleBuilderCleaner(CleanBase):
             }
         )
 
-        if section_items is None:
+        if sections_resp is None:
             print(f"[SB REJECTED] No section data for {dept} {catalog_nbr}, using Unknown Instructor")
             return x.fillna({"NAME": "Unknown Instructor"})
 
         lectures = []
         section_lectures = []
-        for item in section_items:
+        for item in sections_resp.json():
             if not item.get("auto_enroll_sections?"):
                 if not item.get("meetings"):
                     # This course just doesn't meet so skip it
