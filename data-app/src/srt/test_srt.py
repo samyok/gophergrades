@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 import pandas as pd
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -94,6 +94,40 @@ class SRTAverageTest(unittest.TestCase):
         self.assertIsNone(srt_vals["EFFORT"])
         self.assertEqual(srt_vals["RECC"], 1.5)
         self.assertEqual(srt_vals["RESP"], 4)
+
+    def test_update_reads_the_classes_once_and_commits_once(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        Session = sessionmaker(bind=engine)
+        with Session() as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="EE", dept_name="Electrical"))
+            session.add_all(
+                ClassDistribution(
+                    campus="UMNTC", dept_abbr="EE", course_num=course_num,
+                    class_desc="Senior Design", total_students=0, total_grades={},
+                )
+                for course_num in ("4951W", "4952W", "4953W")
+            )
+            session.commit()
+
+        SRT.initialize(io.StringIO("\n".join([
+            HEADER,
+            "EE,4951W,Senior Design,Fall 2021,3,3,3,3,3,3,3,10",
+            "EE,4952W,Senior Design Lab,Fall 2021,6,6,6,6,6,6,6,20",
+            "EE,4953W,Senior Design Seminar,Fall 2021,5,5,5,5,5,5,5,30",
+            "EE,4954W,Not In The Grade Data,Fall 2021,4,4,4,4,4,4,4,40",
+        ])))
+        statements, commits = [], []
+        event.listen(engine, "before_cursor_execute", lambda *args: statements.append(args[2]))
+        event.listen(engine, "commit", commits.append)
+        with patch("src.srt.srt.Session", Session), patch("builtins.print"):
+            SRT.insertReviews()
+
+        self.assertEqual(len([statement for statement in statements if statement.startswith("SELECT")]), 1)
+        self.assertEqual(len(commits), 1)
+        with Session() as session:
+            responses = {c.course_num: c.srt_vals["RESP"] for c in session.query(ClassDistribution)}
+        self.assertEqual(responses, {"4951W": 10, "4952W": 20, "4953W": 30})
 
 
 if __name__ == "__main__":
