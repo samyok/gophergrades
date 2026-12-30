@@ -2,13 +2,6 @@ import { getClassInfo, getDistribution } from "../../../lib/db";
 import { DATA_CACHE_CONTROL } from "../../../lib/cacheControl.mjs";
 
 export default async function handler(req, res) {
-  if (!req.query.classCode) {
-    res
-      .status(400)
-      .json({ success: false, error: "Missing classCode in query string" });
-    return;
-  }
-
   const { classCode } = req.query;
 
   const info = await getClassInfo(classCode);
