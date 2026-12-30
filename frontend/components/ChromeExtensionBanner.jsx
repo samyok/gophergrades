@@ -6,6 +6,7 @@ import {
   EXTENSION_BROWSERS,
   extensionBannerDisplay,
 } from "../lib/extensionBrowser.mjs";
+import { latestTerm } from "../lib/config";
 import { insetFocusRing } from "../lib/focusRing.mjs";
 
 const voidFunc = () => {};
@@ -62,7 +63,7 @@ const BrowserBanner = ({ browser, setShowAlert }) => {
           Thanks for downloading our extension!
         </Text>
         <Text fontSize={"xs"} color={`${colorScheme}.700`}>
-          Now with data from Summer 2026.
+          Now with data from {latestTerm}.
         </Text>
       </VStack>
     </Alert>
