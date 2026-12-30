@@ -37,26 +37,22 @@ CATALOG_CREDITS = {
 }
 
 
-def set_credits(dept_abbr, course_num, stored, wanted) -> None:
-    # Only a class still holding the credits this replaces, so credits imported since are kept.
-    op.execute(
-        classdistribution.update()
-        .where(
-            classdistribution.c.campus == "UMNTC",
-            classdistribution.c.dept_abbr == dept_abbr,
-            classdistribution.c.course_num == course_num,
-            classdistribution.c.cred_min == stored[0],
-            classdistribution.c.cred_max == stored[1],
-        )
-        .values(cred_min=wanted[0], cred_max=wanted[1])
-    )
-
-
 def upgrade() -> None:
     for (dept_abbr, course_num), (stored, catalog) in CATALOG_CREDITS.items():
-        set_credits(dept_abbr, course_num, stored, catalog)
+        # Only a class still holding the credits this replaces, so credits imported since are kept.
+        op.execute(
+            classdistribution.update()
+            .where(
+                classdistribution.c.campus == "UMNTC",
+                classdistribution.c.dept_abbr == dept_abbr,
+                classdistribution.c.course_num == course_num,
+                classdistribution.c.cred_min == stored[0],
+                classdistribution.c.cred_max == stored[1],
+            )
+            .values(cred_min=catalog[0], cred_max=catalog[1])
+        )
 
 
 def downgrade() -> None:
-    for (dept_abbr, course_num), (stored, catalog) in CATALOG_CREDITS.items():
-        set_credits(dept_abbr, course_num, catalog, stored)
+    # The credits are what the catalog lists, and an import may have set them before this ran, so nothing is put back.
+    pass

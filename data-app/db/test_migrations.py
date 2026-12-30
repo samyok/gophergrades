@@ -1766,8 +1766,6 @@ class MatchCreditsToTheCurrentCatalogTest(unittest.TestCase):
             }
 
     def test_listed_classes_holding_the_old_credits_get_the_catalog_credits(self):
-        before = self.stored_credits()
-
         upgrade(self.engine, self.MIGRATION)
         upgrade(self.engine, self.MIGRATION)
 
@@ -1782,10 +1780,11 @@ class MatchCreditsToTheCurrentCatalogTest(unittest.TestCase):
             },
         )
 
+        after = self.stored_credits()
         migration = load_migration(self.MIGRATION)
         with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
             migration.downgrade()
-        self.assertEqual(self.stored_credits(), before)
+        self.assertEqual(self.stored_credits(), after)
 
     def test_every_listed_class_changes_credits(self):
         listed = load_migration(self.MIGRATION).CATALOG_CREDITS
