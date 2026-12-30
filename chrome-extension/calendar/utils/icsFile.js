@@ -140,7 +140,7 @@ const courseToExportJSON = (courseData, usedIds = new Set()) => {
     dtStamp: formatDatetime(new Date()),
     uID: createUniqueId(
       courseData,
-      [...listedTimes, daysOfWeekString],
+      [...listedTimes, daysOfWeekString.replaceAll(",", "")], // a bare comma is not allowed in a UID
       usedIds
     ),
   };

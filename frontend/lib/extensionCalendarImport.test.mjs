@@ -513,6 +513,7 @@ test("exporting a schedule again gives each event the same UID", () => {
 
   assert.deepEqual(icsUids(scheduleWithExams().ics), first);
   assert.equal(new Set(first).size, 3);
+  first.forEach((uid) => assert.match(uid, /^UID:[\w.@-]+$/));
 });
 
 test("a class whose first meeting is cancelled keeps its UIDs", () => {
