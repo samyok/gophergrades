@@ -22,7 +22,7 @@ import { createQuery } from "./database.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
-  DOTTED_CLASS_NAMES_SQL,
+  RESPELLED_CLASS_NAMES_SQL,
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
@@ -39,7 +39,7 @@ import {
   toDistinctWords,
   toInstructorSearchText,
   toPlainNames,
-  toUndottedNames,
+  toRespelledNames,
   toPlainText,
   toTypedText,
   withSingleSpaces,
@@ -247,13 +247,13 @@ export const getInstructorClassCards = async (instructorId) => {
 let plainNames;
 
 // The database is read-only, so its accented names, the titles with a dotted
-// abbreviation and the names of its departments are read once.
+// abbreviation or a symbol and the names of its departments are read once.
 const getPlainNames = () => {
   plainNames ??= Promise.all(
     [
       [ACCENTED_CLASS_NAMES_SQL, toPlainNames],
       [ACCENTED_INSTRUCTOR_NAMES_SQL, toPlainNames],
-      [DOTTED_CLASS_NAMES_SQL, toUndottedNames],
+      [RESPELLED_CLASS_NAMES_SQL, toRespelledNames],
       [EVERY_DEPARTMENT_SQL, toDepartmentNames],
     ].map(async ([sql, toNames]) => toNames(await promisedQuery(sql)))
   ).catch((error) => {
@@ -267,7 +267,7 @@ export const getSearch = async (search) => {
   const [
     plainClassNames,
     plainInstructorNames,
-    undottedClassNames,
+    respelledClassNames,
     departmentNames,
   ] = await getPlainNames();
 
@@ -315,7 +315,7 @@ export const getSearch = async (search) => {
       $numeral_searches: JSON.stringify(toNumeralSearches(classPlainSearch)),
       $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
       $plain_names: plainClassNames,
-      $undotted_names: undottedClassNames,
+      $respelled_names: respelledClassNames,
       $department: department,
     });
   };
