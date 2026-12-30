@@ -26,15 +26,20 @@ export function proxy(request) {
   return NextResponse.redirect(url, 308);
 }
 
+// Vercel serves a dynamic route under any letter case of its fixed segments
+// (`/Class/csci1133` renders the class page) but matches these patterns
+// case-sensitively, so those segments spell out both cases. The other routes
+// 404 unless spelled exactly. The values must stay literals: Next.js reads
+// them at build time.
 export const config = {
   matcher: [
-    "/class/:path*",
-    "/dept/:path*",
-    "/inst/:path*",
-    "/api/class/:path*",
-    "/api/dept/:path*",
-    "/api/prof/:path*",
-    "/api/image/:path*",
+    "/([cC][lL][aA][sS][sS])/:path*",
+    "/([dD][eE][pP][tT])/:path*",
+    "/([iI][nN][sS][tT])/:path*",
+    "/([aA][pP][iI])/([cC][lL][aA][sS][sS])/:path*",
+    "/([aA][pP][iI])/([dD][eE][pP][tT])/:path*",
+    "/([aA][pP][iI])/([pP][rR][oO][fF])/:path*",
+    "/([aA][pP][iI])/([iI][mM][aA][gG][eE])/:path*",
     "/api/search",
     "/api/contributors",
     "/api/report",
