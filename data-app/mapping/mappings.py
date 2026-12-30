@@ -71,7 +71,7 @@ dept_mapping = {
         "CMB": "Comparative and Molecular Biosciences",
         "CMBA": "Carlson Executive MBA",
         "CMGT": "Construction Management",
-        "CNES": "Classical and Near Eastern Religions and Cultures",
+        "CNES": "Classical and Near Eastern Studies",
         "CNRC": "Classical and Near Eastern Religions and Cultures",
         "COMM": "Communication Studies",
         "CONS": "Conservation Sciences",
