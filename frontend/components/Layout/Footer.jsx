@@ -211,7 +211,7 @@ export const Footer = () => {
         <LinkButton
           color={"gray.900"}
           fontWeight={"300"}
-          target={"_blank"}
+          as={NextLink}
           href={"/privacy"}
         >
           Privacy Policy
