@@ -31,6 +31,7 @@ import {
   toClassCodeWords,
   toClassWords,
   toDepartmentWords,
+  withoutMarksAroundOneWord,
   toNumeralSearches,
   toDistinctWords,
   toInstructorSearchText,
@@ -40,6 +41,7 @@ import {
   withSingleSpaces,
   withoutRepeatedWord,
   withStraightApostrophes,
+  withoutInstructorMarks,
   withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
@@ -319,31 +321,47 @@ export const getSearch = async (search) => {
     ),
   });
   const classSearch = withoutRepeatedWord(search);
+  const classTypedSearch = withoutInvisibleCharacters(classSearch);
+  const searchClasses = (classPlainSearch, typedSearch) => {
+    const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
+    const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
+    const classWords = toClassWords(classPlainSearch);
+    return promisedQuery(CLASS_SEARCH_SQL, {
+      $search: toContainsPattern(withoutSpaces(classPlainSearch)),
+      $escape: LIKE_ESCAPE,
+      $typed_search: toContainsPattern(withoutSpaces(typedSearch)),
+      $class_typed: classTyped,
+      $class_search: toContainsPattern(classTyped),
+      $title_start_search: toContainsPattern(
+        ` ${toClassTitleStart(classPlainSearch)}`
+      ),
+      $joined_title_start_search:
+        joinedTitleStart === null
+          ? null
+          : toContainsPattern(` ${joinedTitleStart}`),
+      $word_searches: JSON.stringify(classWords.map(toContainsPattern)),
+      $numeral_searches: JSON.stringify(toNumeralSearches(classPlainSearch)),
+      $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
+      $plain_names: plainClassNames,
+      $undotted_names: undottedClassNames,
+    });
+  };
+  // One word that finds nothing as typed is looked up again without the marks
+  // around it (see withoutMarksAroundOneWord), and without them in the text it
+  // is typed as too, so a title with its accents still comes first.
   const classPlainSearch = toPlainText(classSearch);
-  const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
-  const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
-  const classWords = toClassWords(classPlainSearch);
-  const classes = await promisedQuery(CLASS_SEARCH_SQL, {
-    $search: toContainsPattern(withoutSpaces(classPlainSearch)),
-    $escape: LIKE_ESCAPE,
-    $typed_search: toContainsPattern(
-      withoutSpaces(withoutInvisibleCharacters(classSearch))
-    ),
-    $class_typed: classTyped,
-    $class_search: toContainsPattern(classTyped),
-    $title_start_search: toContainsPattern(
-      ` ${toClassTitleStart(classPlainSearch)}`
-    ),
-    $joined_title_start_search:
-      joinedTitleStart === null
-        ? null
-        : toContainsPattern(` ${joinedTitleStart}`),
-    $word_searches: JSON.stringify(classWords.map(toContainsPattern)),
-    $numeral_searches: JSON.stringify(toNumeralSearches(classPlainSearch)),
-    $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
-    $plain_names: plainClassNames,
-    $undotted_names: undottedClassNames,
-  });
+  const classWord = withoutMarksAroundOneWord(classPlainSearch);
+  const classesAsTyped = await searchClasses(
+    classPlainSearch,
+    classTypedSearch
+  );
+  const classes =
+    classesAsTyped.length === 0 && classWord !== classPlainSearch
+      ? await searchClasses(
+          classWord,
+          withoutMarksAroundOneWord(classTypedSearch)
+        )
+      : classesAsTyped;
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)
@@ -352,10 +370,13 @@ export const getSearch = async (search) => {
         ...nameParams,
         $search: toContainsPattern(instructorTyped),
         // The apostrophe a name was typed with puts the names that have one
-        // first, whichever kind it is.
+        // first, whichever kind it is, and so do its accents, with or without
+        // marks around it: "Lê?" shows Adam Lê first, as "Lê" does.
         $typed_search: toContainsPattern(
           withoutSpaces(
-            withStraightApostrophes(withoutInvisibleCharacters(search))
+            withoutInstructorMarks(
+              withStraightApostrophes(withoutInvisibleCharacters(search))
+            )
           )
         ),
         $plain_names: plainInstructorNames,

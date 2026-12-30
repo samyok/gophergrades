@@ -1,3 +1,5 @@
+import socket
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -124,6 +126,18 @@ class FetchUnknownProfTest(unittest.TestCase):
     def test_network_error_stops_the_import(self):
         with self.assertRaises(requests.ConnectionError):
             self.fetch_unknown_prof([requests.ConnectionError("unreachable")])
+
+    def test_a_stalled_server_stops_the_import_instead_of_hanging(self):
+        # A listening socket that never answers: the connection opens, then nothing comes back.
+        with socket.create_server(("127.0.0.1", 0)) as stalled:
+            url = f"http://127.0.0.1:{stalled.getsockname()[1]}/api.php"
+            cleaner = ScheduleBuilderCleaner()
+            started = time.monotonic()
+            with patch("scheduleBuilder.API_URL", url), patch("scheduleBuilder.TIMEOUT_SECONDS", 0.2):
+                with self.assertRaises(requests.Timeout):
+                    cleaner.fetch_unknown_prof(missing_instructor_rows())
+
+        self.assertLess(time.monotonic() - started, 5)
 
     def test_outages_are_retried(self):
         retries = ScheduleBuilderCleaner().session.get_adapter(API_URL).max_retries

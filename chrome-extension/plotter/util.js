@@ -100,13 +100,13 @@ class Mapper {
    * draws the map based on provided values
    *
    * @param schedule{PlotterSchedule}
+   * @param pictures{(HTMLImageElement | undefined)[]} the campus and the logo;
+   * one that could not load is left out
    */
-  drawMap(schedule) {
+  drawMap(schedule, [campus, logo] = []) {
     this.ctx.clearRect(0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
-    const imgTag = document.querySelector("#gg-map-image")
-    this.ctx.drawImage(imgTag, 0, 0)
-    const logoTag = document.querySelector("#gg-logo-image")
-    this.ctx.drawImage(logoTag, 60, 400)
+    if (campus) this.ctx.drawImage(campus, 0, 0)
+    if (logo) this.ctx.drawImage(logo, 60, 400)
     this.ctx.lineWidth = 8
 
     const { sections, highlight } = schedule
@@ -137,11 +137,10 @@ class Mapper {
     //draw uncolored, then colored circles so colored ones appear on top
     if (highlight) {
       sections.forEach(section => {
-        if (section.id !== highlight)
-          //a section associated with the highlighted
-          // section will still have color
+        if (section.id !== highlight) {
           section.color = "rgb(221, 221, 221)"
           this.doCircle(section);
+        }
       });
       //a section has a stop for each of its meetings that day, or none if
       // it is not in this day's schedule

@@ -315,6 +315,27 @@ LOST_WORDS = {
     "JPN1011).?": "JPN1011).\u3000",
     "various means.? Students": "various means.\u2029 Students",
     "various means.?Students": "various means.\u2029Students",
+    # Nothing where two sentences meet. Each gets the separator its class has in the catalog or Schedule Builder, or a space where they run it together too.
+    # Only listed phrases change, so abbreviations, URLs, decimals and course codes are never split.
+    **{
+        phrase: re.sub(r"(?<=[.?])", lambda _: separator, phrase, count=1)
+        for separator, phrases in {
+            " ": (
+                "1040.Students who", "3015?Congratulations", "3101.Team participation", "addiction.Credit for", "algorithms.Credit for",
+                "category.Maximum credits", "class.English majors", "communities.The purpose", "competencies.IBH 6121", "concurrently.Credit will",
+                "context.Impact of", "credit.Prerequisites", "Department.Students registering", "developments.For each", "healthy.This course",
+                "ideas.Pre-req", "language.Prereqs", "practice.Taught utilizing", "problem.This is", "properties.Recommended prereq",
+                "setting.This course", "society.To apply", "society?In particular", "society?Understanding that", "solutions.Prerequisites",
+                "system.This course", "universe.This course",
+            ),
+            "\n": ("changes.The solutions", "impacts.Risk management"),
+            "\n\n": (
+                "7976.Prereq", "exams.This is", "nothing?In this", "resources.This is", "society?Indeed", "Steinem.To arrive", "them.Some of",
+                "well.Specifically", "Zealand.An island",
+            ),
+        }.items()
+        for phrase in phrases
+    },
 }
 # Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, a space before a comma or a full stop, or none after a comma.
 # A repeated word can be meant ("engage in in-depth learning", "What makes these states states?") and so can an unspaced comma ("prereq:soph,jr,sr", "10,000"), so a phrase that is not listed is left alone.
@@ -358,6 +379,17 @@ CATALOG_SLIPS = {
     "processes, problem,s and resources": "processes, problems, and resources",  # PA 5927
     "theoretical papers,we will": "theoretical papers, we will",  # ANTH 4009W
 }
+# Sentences the catalog ends with two full stops, which Schedule Builder serves too.
+# Two full stops can be a pause ("like, well.. like nothing else" in HSEM 2074H), so a sentence that is not listed is left alone.
+DOUBLED_FULL_STOPS = (
+    "Chan/Zen, etc",  # ALL 3377, AMES 3377
+    "classroom exercises/experiences",  # OUE 1086
+    "influences on behavior",  # PSY 1511 (Rochester)
+    "or instr consent",  # CSPH 5318, as ". ."
+    "research paper, project",  # ANTH 5405
+    "two interconnected parts",  # HECU 3573
+)
+DOUBLED_FULL_STOP = re.compile("(" + "|".join(map(re.escape, DOUBLED_FULL_STOPS)) + r")\. ?\.(?!\.)")
 
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
 
@@ -407,7 +439,7 @@ def repair_lost_words(text: str) -> str:
 
 
 def repair_punctuation(text: str) -> str:
-    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters and "?" placeholders, and drops invisible characters."""
+    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters, "?" placeholders and the break between two sentences, and drops invisible characters."""
     for broken, repaired in LOST_CHARACTERS.items():
         text = text.replace(broken, repaired)
     text = repair_lost_words(text)
@@ -419,7 +451,7 @@ def repair_punctuation(text: str) -> str:
 def repair_catalog_slips(text: str) -> str:
     for slip, repaired in CATALOG_SLIPS.items():
         text = text.replace(slip, repaired)
-    return text
+    return DOUBLED_FULL_STOP.sub(r"\1.", text)
 
 libedAssociationTable = Table(
     "libedAssociationTable",

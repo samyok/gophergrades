@@ -9,7 +9,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import CATALOG_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
+from db.Models import CATALOG_SLIPS, DOUBLED_FULL_STOPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.srt.srt import SCORES, SRT
 
@@ -376,6 +376,48 @@ class RepairRemainingLostCharactersTest(unittest.TestCase):
         )
 
 
+class SeparateRunTogetherSentencesTest(unittest.TestCase):
+    def test_listed_sentences_are_separated_and_other_full_stops_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("ENGL", "3007"): ("Shakespeare", "disability, and class.English majors/minors must take this course A-F."),
+            ("CHIC", "1915"): ("Freshman Seminar", "in U.S. society?Understanding that the process is contested?Indeed, scholars ask about U.S. society?Indeed, a number do."),
+            ("PHAR", "3800"): ("Pharmacotherapy", "quizzes and exams.This is a completely online course. Contact phar3800@umn.edu or 612-624-7976.Prereq: Anatomy"),
+            ("GEOG", "1913"): ("Freshman Seminar", "coming to terms with climate changes.The solutions will be threefold."),
+            ("AST", "1045"): ("Astronomy", "credit already received for AST 1040.Students who are science majors should take AST 1045."),
+            ("MGMT", "4018"): ("Nonprofit Consulting", "the nonprofit sector.They learn the best practices"),
+            ("PUBH", "7485"): ("Methods", "PubH 8485 is appropriate for Ph.D students. See z.umn.edu/Methods.This or page 3.5.The U.S.Congress"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "a6d3f9b25c84_separate_run_together_sentences.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **classes,
+                ("ENGL", "3007"): ("Shakespeare", "disability, and class. English majors/minors must take this course A-F."),
+                ("CHIC", "1915"): ("Freshman Seminar", "in U.S. society? Understanding that the process is contested?Indeed, scholars ask about U.S. society?\n\nIndeed, a number do."),
+                ("PHAR", "3800"): ("Pharmacotherapy", "quizzes and exams.\n\nThis is a completely online course. Contact phar3800@umn.edu or 612-624-7976.\n\nPrereq: Anatomy"),
+                ("GEOG", "1913"): ("Freshman Seminar", "coming to terms with climate changes.\nThe solutions will be threefold."),
+                ("AST", "1045"): ("Astronomy", "credit already received for AST 1040. Students who are science majors should take AST 1045."),
+            },
+        )
+        self.assertEqual({desc: repair_punctuation(desc) for _, desc in stored.values() if desc}, {desc: desc for _, desc in stored.values() if desc})
+
+
 class RepairCooperativesDashTest(unittest.TestCase):
     def test_the_listed_dash_is_restored_and_other_question_marks_are_kept(self):
         engine = create_engine("sqlite://")
@@ -496,6 +538,54 @@ class SpaceCommasInDescriptionsTest(unittest.TestCase):
                 ("PA", "5827"): "a retired diplomat, military officer, or other experienced volunteer",
             },
         )
+
+
+class RepairDoubledFullStopsTest(unittest.TestCase):
+    def test_listed_full_stops_are_repaired_and_ellipses_and_pauses_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("OUE", "1086"): "reading/writing assignments, classroom exercises/experiences..\n\nprereq: 1st-yr student athletes",
+            ("HECU", "3573"): "comprised of two interconnected parts.. The internship is concentrated practice",
+            ("AMES", "3377"): 'Major "schools": Tiantai, Huayan, Chan/Zen, etc.. Cultural activities of monks',
+            ("ANTH", "5405"): "Quizzes, exams, research paper, project..",
+            ("PSY", "1511"): "biological and environmental influences on behavior..",
+            ("CSPH", "5318"): "jr or sr or grad; or instr consent. .",
+            ("HSEM", "2074H"): "a world and its story, like, well.. like nothing else.",
+            ("ENGL", "1001"): "influences on behavior... and more. Papers, a project...",
+            ("PHIL", "1001"): "See the syllabus.. Ethics, logic, etc.",
+            ("PHIL", "1002"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, "b4e7a2c95d16_repair_doubled_full_stops.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **descriptions,
+                ("OUE", "1086"): "reading/writing assignments, classroom exercises/experiences.\n\nprereq: 1st-yr student athletes",
+                ("HECU", "3573"): "comprised of two interconnected parts. The internship is concentrated practice",
+                ("AMES", "3377"): 'Major "schools": Tiantai, Huayan, Chan/Zen, etc. Cultural activities of monks',
+                ("ANTH", "5405"): "Quizzes, exams, research paper, project.",
+                ("PSY", "1511"): "biological and environmental influences on behavior.",
+                ("CSPH", "5318"): "jr or sr or grad; or instr consent.",
+            },
+        )
+
+    def test_the_importer_repairs_every_full_stop_the_migration_repairs(self):
+        migration = load_migration("b4e7a2c95d16_repair_doubled_full_stops.py")
+        self.assertEqual(migration.DOUBLED_FULL_STOPS, DOUBLED_FULL_STOPS)
 
 
 class RemoveInvisibleCharactersFromDescriptionsTest(unittest.TestCase):

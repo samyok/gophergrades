@@ -1,7 +1,7 @@
 """Add the space after commas class descriptions run into the next word
 
 Revision ID: b8e4a1c63f27
-Revises: d7a3f1c85e29
+Revises: b4e7a2c95d16
 Create Date: 2026-12-30 10:30:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'b8e4a1c63f27'
-down_revision = 'd7a3f1c85e29'
+down_revision = 'b4e7a2c95d16'
 branch_labels = None
 depends_on = None
 
