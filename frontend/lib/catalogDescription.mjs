@@ -55,18 +55,28 @@ export const joinWrappedLines = (text) => {
 // paragraphs.
 const BLANK_LINES = /\n(?:[^\S\n]*\n){2,}/g;
 
-const withoutPlaceholder = (text) => {
+// Letters and digits only, so "Thesis Credit: Doctoral" and
+// "Thesis credit: doctoral." compare equal.
+const comparable = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+// Whether the line says nothing: a placeholder, or the class title again.
+const isEmptyLine = (line, title) =>
+  PLACEHOLDER_LINE.test(line) ||
+  (comparable(line) !== "" && comparable(line) === comparable(title));
+
+const withoutEmptyFirstLine = (text, title) => {
   const lineEnd = text.indexOf("\n");
   const firstLine = lineEnd === -1 ? text : text.slice(0, lineEnd);
-  if (!PLACEHOLDER_LINE.test(firstLine.trim())) return text;
+  if (!isEmptyLine(firstLine.trim(), title)) return text;
   return lineEnd === -1 ? "" : text.slice(lineEnd).trim();
 };
 
-// The catalog description to show: no leading placeholder, one blank line
-// between paragraphs, and hand-wrapped sentences on one line.
-export const catalogDescription = (onestopDesc) => {
+// The catalog description to show: no leading placeholder or repeat of the
+// class title, one blank line between paragraphs, and hand-wrapped sentences
+// on one line.
+export const catalogDescription = (onestopDesc, title = "") => {
   const text = (onestopDesc ?? "").trim().replace(LEADING_PLACEHOLDER, "");
   return joinWrappedLines(
-    withoutPlaceholder(text).replace(BLANK_LINES, "\n\n")
+    withoutEmptyFirstLine(text, title ?? "").replace(BLANK_LINES, "\n\n")
   );
 };
