@@ -24,3 +24,12 @@
 #gg-map-btn button.active:hover {
     background-color: rgb(225, 176, 131);
 }
+
+/* between 992 and 1199px the page's three buttons fill their half-width
+   column, so a fourth only fits beside them with narrower side padding */
+@media (min-width: 992px) and (max-width: 1199px) {
+    .btn-group-justified:has(> #gg-map-btn) .btn {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+}
