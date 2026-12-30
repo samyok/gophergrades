@@ -116,15 +116,6 @@ export default function Prof({ profData }) {
 }
 
 export async function getServerSideProps({ res, params }) {
-  if (!params.profCode) {
-    return {
-      redirect: {
-        destination: `/`,
-        permanent: false,
-      },
-    };
-  }
-
   const { profCode } = params;
 
   const info = isInstructorId(profCode)
