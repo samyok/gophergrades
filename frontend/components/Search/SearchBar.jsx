@@ -23,8 +23,7 @@ const SearchBar = ({ value, onChange, placeholder }) => {
     : DEFAULT_PLACEHOLDER;
 
   return (
-    // A typed search stays on paper as the heading of its results.
-    <InputGroup sx={value ? undefined : hideInPrint}>
+    <InputGroup sx={hideInPrint}>
       <InputLeftElement pointerEvents={"none"}>
         <Search2Icon color={"black"} />
       </InputLeftElement>
