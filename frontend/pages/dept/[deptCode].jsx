@@ -66,6 +66,7 @@ export default function Dept({ deptData }) {
 
   return (
     <PageLayout
+      search={showPage ? "" : search}
       title={`${deptAbbr}: ${deptName} | Gopher Grades`}
       description={departmentDescription({
         ...deptData,

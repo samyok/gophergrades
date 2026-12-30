@@ -1171,7 +1171,7 @@ test("a title without an apostrophe is not found as a possessive", async () => {
 test("one word typed with marks around it finds what it finds without them", async () => {
   const classes = await classNames("calculus");
   assert.equal(classes.length, 10);
-  for (const typed of [
+  const typedWithMarks = [
     "calculus.",
     "calculus,",
     "calculus?",
@@ -1185,9 +1185,12 @@ test("one word typed with marks around it finds what it finds without them", asy
     ".calculus",
     "...calculus",
     "(.calculus.)",
-  ]) {
-    assert.deepEqual(await classNames(typed), classes, typed);
-  }
+  ];
+  await Promise.all(
+    typedWithMarks.map(async (typed) =>
+      assert.deepEqual(await classNames(typed), classes, typed)
+    )
+  );
   assert.deepEqual(
     await classNames("algorithms!"),
     await classNames("algorithms")

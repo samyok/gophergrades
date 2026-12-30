@@ -9,7 +9,7 @@ const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 // fakeid01, delivers one message to it, and returns what it posts back and
 // the URLs it opens in a new tab. The page holds two grade frames, 110px tall:
 // the first shows the page the message comes from, unless `source` names
-// another window.
+// another window, or null: the window of a frame removed since it posted.
 const deliver = ({ source: sender, ...message }) => {
   const listeners = {};
   const elements = {
@@ -59,7 +59,10 @@ const deliver = ({ source: sender, ...message }) => {
     },
   });
 
-  listeners.message({ ...message, source: sender ?? source });
+  listeners.message({
+    ...message,
+    source: sender === undefined ? source : sender,
+  });
   return {
     replies,
     opened,
@@ -75,6 +78,17 @@ test("answers the site's request for the internet ID once, to the site only", ()
   assert.deepEqual(
     repliesTo({ origin: "https://umn.lol", data: { requestEmail: true } }),
     [{ email: "fakeid01", targetOrigin: "https://umn.lol" }]
+  );
+});
+
+test("ignores a request from a frame removed before its message arrives", () => {
+  assert.deepEqual(
+    repliesTo({
+      origin: "https://umn.lol",
+      data: { requestEmail: true },
+      source: null,
+    }),
+    []
   );
 });
 

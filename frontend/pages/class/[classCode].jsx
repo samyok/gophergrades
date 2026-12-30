@@ -145,7 +145,7 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
     ));
 
   return (
-    <PageLayout {...pageLayoutProps}>
+    <PageLayout {...pageLayoutProps} search={showPage ? "" : search}>
       <Box py={8} align={"start"} width={"100%"}>
         <SearchBar value={search} onChange={handleChange} />
         <SearchResults

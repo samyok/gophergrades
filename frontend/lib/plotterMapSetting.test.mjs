@@ -18,6 +18,7 @@ const MAP_SETTING = "sb:showMapOfClasses";
 // `shown` says what the script has on the
 // page: Schedule Builder has two button bars, so a shown map has two buttons.
 const openSchedule = async ({ settings, storageAnswers, campus = "UMNTC" }) => {
+  let currentCampus = campus;
   const page = { storageReads: 0 };
   const root = {};
   const added = [];
@@ -62,7 +63,7 @@ const openSchedule = async ({ settings, storageAnswers, campus = "UMNTC" }) => {
     },
     // main.js takes these from sidebar/sidebar.js and plotter/util.js
     htmlToElement: (html) => node(html.trim()),
-    getCampus: () => ({ campus }),
+    getCampus: () => ({ campus: currentCampus }),
     log: () => {},
     debug: () => {},
     document: {
@@ -99,7 +100,7 @@ const openSchedule = async ({ settings, storageAnswers, campus = "UMNTC" }) => {
   // Schedule Builder changes campus in place, and the extension then rewrites
   // the campus on the root element
   page.changeCampus = async (newCampus) => {
-    campus = newCampus;
+    currentCampus = newCampus;
     await pageChanged([
       { type: "attributes", target: root, attributeName: "data-gg-campus" },
     ]);
