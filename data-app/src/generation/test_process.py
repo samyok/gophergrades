@@ -65,6 +65,12 @@ class ProfessorLetterCaseTest(unittest.TestCase):
             },
         )
 
+    def test_a_name_with_a_numeral_for_a_first_name_is_stored_under_the_full_name(self):
+        spellings = Process.process_profs(["IV Lassiter", "Jack Lassiter", "II Woods"])
+
+        self.assertEqual(spellings, {"IV Lassiter": "Jack Lassiter IV", "Jack Lassiter": "Jack Lassiter", "II Woods": "Timothy Woods"})
+        self.assertEqual(self.professor_names(), ["Jack Lassiter IV", "Jack Lassiter", "Timothy Woods"])
+
     def test_a_later_file_keeps_the_stored_spelling(self):
         Process.process_profs(["Neil McKay"])
 
@@ -92,7 +98,7 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         }
         kept = [
             "Linda de Jong", "Jennifer van de Ligt", "Sandra van den Bosse", "Eva von Dassow", "Sarah da Silva Benevenute",
-            "MA Healy", "MPH Taneja", "RN Alexander", "DNP Moore", "III Evans", "II Woods", "FNU Zeenat", "JD Erickson",
+            "MA Healy", "MPH Taneja", "RN Alexander", "DNP Moore", "III Tanaka", "II Olson", "FNU Zeenat", "JD Erickson",
             "AK Wright", "EK Lu", "JB Shank", "J.B. Mayo", "MT MT", "PharmD Swanoski", "Neil McKay", "Amanda Mccann",
             "Robert delMas", "Chang'aa Mweti", "Frederick Bw'ombongi", "'t Hooft", "Ru-yu Lai", "Unknown Instructor",
         ]

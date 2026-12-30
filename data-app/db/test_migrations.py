@@ -1523,6 +1523,62 @@ class MergeProfessorsSplitByNicknameOrChangedSurnameTest(unittest.TestCase):
         self.assertEqual({variant: professor_name_variants.get(variant) for variant in merged}, merged)
 
 
+class NameProfessorsStoredByARomanNumeralTest(unittest.TestCase):
+    MIGRATION = "b2f7c4a9d1e6_name_professors_stored_by_a_roman_numeral.py"
+
+    def test_the_listed_names_get_their_first_name_and_keep_their_terms(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def taught(class_dist, terms):
+            return Distribution(
+                classdist=class_dist,
+                term_dists=[TermDistribution(term=term, students=sum(grades.values()), grades=grades) for term, grades in terms.items()],
+            )
+
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="COMM", dept_name="Communication Studies"))
+            speaking = ClassDistribution(campus="UMNTC", dept_abbr="COMM", course_num="1101", class_desc="Public Speaking", total_students=0, total_grades={})
+            session.add_all(
+                [
+                    Professor(id=1, name="IV Lassiter", dists=[taught(speaking, {1199: {"A": 25}})]),
+                    # The row of the terms imported since stays apart: it is not merged.
+                    Professor(id=2, name="Jack Lassiter", RMP_score=5.0, dists=[taught(speaking, {1229: {"A": 13}})]),
+                    Professor(id=3, name="II Woods", dists=[taught(speaking, {1213: {"B": 118}})]),
+                    Professor(id=4, name="III Tanaka", dists=[taught(speaking, {1203: {"A": 6}})]),  # not listed
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            professors = {
+                prof.id: (
+                    prof.name,
+                    prof.RMP_score,
+                    {dist.classdist.course_num: {term_dist.term: (term_dist.students, term_dist.grades) for term_dist in dist.term_dists} for dist in prof.dists},
+                )
+                for prof in session.query(Professor)
+            }
+        self.assertEqual(
+            professors,
+            {
+                1: ("Jack Lassiter IV", None, {"1101": {1199: (25, {"A": 25})}}),
+                2: ("Jack Lassiter", 5.0, {"1101": {1229: (13, {"A": 13})}}),
+                3: ("Timothy Woods", None, {"1101": {1213: (118, {"B": 118})}}),
+                4: ("III Tanaka", None, {"1101": {1203: (6, {"A": 6})}}),
+            },
+        )
+
+    def test_every_renamed_name_is_listed_for_the_import(self):
+        renamed = load_migration(self.MIGRATION).FULL_NAMES
+
+        self.assertEqual(len(renamed), 4)
+        self.assertEqual({stored_name: professor_name_variants.get(stored_name) for stored_name in renamed}, renamed)
+
+
 class TagWritingIntensiveAndHonorsClassesBySuffixTest(unittest.TestCase):
     def test_the_listed_classes_get_the_tag_of_their_suffix(self):
         engine = create_engine("sqlite://")
