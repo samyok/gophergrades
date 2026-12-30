@@ -27,6 +27,11 @@ export const toPlainText = (text) =>
       .normalize("NFC")
   ).replace(/[“”]/g, '"');
 
+// The search as it was typed, for the names that hold it with its accents and
+// come first: its full-width characters are the plain ones here too.
+export const toTypedText = (text) =>
+  withoutInvisibleCharacters(text).normalize("NFKC");
+
 // SQLite cannot ignore accents and only ignores case for ASCII, so the few
 // stored names that are not plain ASCII are read once with these, and their
 // plain text is given to each search as $plain_names (see toPlainNames).

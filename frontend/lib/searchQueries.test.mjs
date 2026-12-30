@@ -25,6 +25,7 @@ import {
   toInstructorSearchText,
   toPlainNames,
   toPlainText,
+  toTypedText,
   toUndottedNames,
   withSingleSpaces,
   withoutMarksAroundOneWord,
@@ -73,9 +74,7 @@ const instructorNames = async (text) => {
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
     $typed_search: `%${withoutSpaces(
-      withoutInstructorMarks(
-        withStraightApostrophes(withoutInvisibleCharacters(text))
-      )
+      withoutInstructorMarks(withStraightApostrophes(toTypedText(text)))
     )}%`,
     $escape: "\\",
     $typed: typed,
@@ -119,7 +118,7 @@ const classRowsAsTyped = async (search) => {
   const text = withoutRepeatedWord(search);
   const plainText = toPlainText(text);
   const word = toLooserClassSearch(plainText);
-  const typedText = withoutInvisibleCharacters(text);
+  const typedText = toTypedText(text);
   const rows = await classRowsOf(plainText, typedText);
   return rows.length === 0 && word !== plainText
     ? classRowsOf(word, toLooserClassSearch(typedText))
@@ -531,6 +530,10 @@ test("a search typed in full-width characters finds what the plain one does", as
   assert.deepEqual(await instructorNames("Ｓｅｐｕｌｖｅｄａ"), [
     "Daniela Sepúlveda Soto",
   ]);
+  assert.deepEqual(
+    await instructorNames("Ｏ＇Ｂ"),
+    await instructorNames("O'B")
+  );
 });
 
 test("a class is found by its code followed by its title", async () => {

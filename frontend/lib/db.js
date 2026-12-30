@@ -41,11 +41,11 @@ import {
   toPlainNames,
   toUndottedNames,
   toPlainText,
+  toTypedText,
   withSingleSpaces,
   withoutRepeatedWord,
   withStraightApostrophes,
   withoutInstructorMarks,
-  withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
 // get the database from the root of the repo
@@ -296,9 +296,7 @@ export const getSearch = async (search) => {
   };
   const nameParams = {
     ...params,
-    $typed_search: toContainsPattern(
-      withoutSpaces(withoutInvisibleCharacters(search))
-    ),
+    $typed_search: toContainsPattern(withoutSpaces(toTypedText(search))),
   };
 
   const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
@@ -311,7 +309,7 @@ export const getSearch = async (search) => {
     ),
   });
   const classSearch = withoutRepeatedWord(search);
-  const classTypedSearch = withoutInvisibleCharacters(classSearch);
+  const classTypedSearch = toTypedText(classSearch);
   const searchClasses = (classPlainSearch, typedSearch, department = null) => {
     const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
     const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
@@ -381,9 +379,7 @@ export const getSearch = async (search) => {
         // marks around it: "Lê?" shows Adam Lê first, as "Lê" does.
         $typed_search: toContainsPattern(
           withoutSpaces(
-            withoutInstructorMarks(
-              withStraightApostrophes(withoutInvisibleCharacters(search))
-            )
+            withoutInstructorMarks(withStraightApostrophes(toTypedText(search)))
           )
         ),
         $plain_names: plainInstructorNames,
