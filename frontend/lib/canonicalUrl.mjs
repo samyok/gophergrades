@@ -2,9 +2,12 @@ const SITE_URL = "https://umn.lol";
 
 export const canonicalUrl = (path) => `${SITE_URL}${path.split(/[?#]/)[0]}`;
 
-// A missing address has no canonical URL: pages/404.jsx renders for every one.
+// A missing or failing address has no canonical URL: pages/404.jsx and
+// pages/500.jsx render for every one.
+const ERROR_PAGES = ["/404", "/500"];
+
 export const pageUrl = ({ pathname, asPath }) =>
-  pathname === "/404" ? null : canonicalUrl(asPath);
+  ERROR_PAGES.includes(pathname) ? null : canonicalUrl(asPath);
 
 // Production serves share images from the site's own address; a preview
 // deployment serves them itself, so its previews show its own images.

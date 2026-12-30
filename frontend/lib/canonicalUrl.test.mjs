@@ -24,6 +24,11 @@ test("the not-found page has no canonical URL", () => {
   );
 });
 
+test("the server error page has no canonical URL", () => {
+  assert.equal(pageUrl({ pathname: "/500", asPath: "/class/CSCI2041" }), null);
+  assert.equal(pageUrl({ pathname: "/500", asPath: "/500" }), null);
+});
+
 const shareImageUrlOn = async (env) => {
   Object.assign(process.env, {
     NEXT_PUBLIC_VERCEL_ENV: "",
