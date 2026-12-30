@@ -40,7 +40,6 @@ const loadPlotter = () => {
     },
     debug: () => {},
     document: {
-      body: { appendChild: () => {} },
       querySelector: (selector) =>
         selector === "#rightside"
           ? { children: [], insertBefore: () => {} }

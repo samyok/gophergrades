@@ -4,6 +4,9 @@ let showMapOfClasses
 let schedulePresented = false
 let plotterPresented = false
 
+// the days that have a button above the map, in the buttons' order
+const BUTTON_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+
 let daySelected = "Monday"
 
 // counts map updates, so one that waited on the network can tell it is stale
@@ -14,6 +17,9 @@ const RETRY_DELAY = 5000
 
 // when (ms) that is; never, unless the last load failed
 let retryMapAt = Infinity
+
+// the map is a picture of the Twin Cities campus; the other campuses have none
+const campusHasMap = () => getCampus().campus === "UMNTC"
 
 /**
  * updates the UI to match the current state of the page
@@ -28,6 +34,9 @@ let retryMapAt = Infinity
 async function onChange(mutations) {
   if (!showMapOfClasses) return;
 
+  // the page can change campus without reloading
+  if (!campusHasMap()) return removeUI();
+
   //update iff schedule view is present
   if (!presentUI()) return;
 
@@ -38,8 +47,9 @@ async function onChange(mutations) {
   if (mutations.length === 0) return;
 
   // update button only when necessary
-  // (changes to DOM structure, e.g. button is removed)
-  let doUpdateButton = mutations.find(m => m.type === "childList")
+  // (changes to DOM structure, e.g. button is removed, or a change to a
+  // campus that has a map)
+  let doUpdateButton = mutations.find(m => m.type === "childList" || m.target === document.documentElement)
 
   if (doUpdateButton) updateButton();
   if (plotterPresented && (Date.now() >= retryMapAt || mutations.some(changesMap))) await updateMap();
@@ -117,7 +127,7 @@ function applyMapSetting(settings) {
   const wasShown = showMapOfClasses
   showMapOfClasses = withDefaultSettings(settings)["sb:showMapOfClasses"]
   if (showMapOfClasses) {
-    if (presentUI()) updateButton()
+    if (campusHasMap() && presentUI()) updateButton()
   } else if (wasShown) removeUI()
 }
 
@@ -147,7 +157,6 @@ function updateButton() {
 function toggleMap() {
   plotterPresented = !plotterPresented
   const plotter = document.querySelector("#gg-plotter")
-  // const map = document.querySelector("#gg-plotter-map")
   plotter.style.display = plotterPresented ? "block" : "none"
   // the page shows one of its two button bars, depending on the window width
   document.querySelectorAll("#gg-map-btn-btn").forEach(button => {
@@ -172,11 +181,7 @@ function toggleMap() {
  *    - (buttons obliterate entire main content view and replace it)
  */
 function createUI() {
-  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const right = document.querySelector("#rightside");
-
-  //we must know from updateUI this is already false
-  // if (!right) return
 
   //prepare map to be drawn on
   //todo: needs to detect sat and sun, but always add mon-fri by default
@@ -184,8 +189,7 @@ function createUI() {
   const plotterTemplate = `
 <div id="gg-plotter">
     <div class="btn-group btn-group-justified hidden-print" style="margin-bottom: 1em;">
-    ${days.map(day => {
-    //NOW WE'rE CODING
+    ${BUTTON_DAYS.map(day => {
     return `
         <div class="btn-group">
             <button id="gg-plotter-${day.toLowerCase()}-btn" type="button" class="btn btn-default" aria-pressed="false">
@@ -220,7 +224,7 @@ function createUI() {
   // place plotter to the right of the schedule?
 
   //add button functionality
-  days.forEach(day => {
+  BUTTON_DAYS.forEach(day => {
     const button = document.querySelector(`#gg-plotter-${day.toLowerCase()}-btn`)
     button.onclick = async function () {
       setDayButtonSelected(day)
@@ -230,22 +234,6 @@ function createUI() {
   })
   //the UI is rebuilt on every view switch; keep the day the map still draws
   setDayButtonSelected(daySelected)
-  // const mapDiv = document.createElement("div")
-  // mapDiv.id = "gg-plotter-slippy"
-  // mapDiv.style.aspectRatio = "auto 2304/1296";
-  // right.appendChild(mapDiv)
-
-  // const map = L.map('gg-plotter-slippy').setView([44.9742, -93.2326], 13);
-
-  // // we should not be using openstreetmap in production as it is a free service
-  // // that is funded by donations
-  // L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  //     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  // }).addTo(map);
-
-  // L.marker([44.9742, -93.2326]).addTo(map)
-  //     .bindPopup('meme<br>memes')
-  //     .openPopup();
 }
 
 /**
@@ -255,10 +243,8 @@ function createUI() {
  * @param activeDay string of day to switch to active styling
  */
 function setDayButtonSelected(activeDay) {
-  //maybe make global at this point
-  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   //reset button styling
-  days.forEach(day => {
+  BUTTON_DAYS.forEach(day => {
     const button = document.querySelector(`#gg-plotter-${day.toLowerCase()}-btn`)
     const active = day === activeDay
     button.className = active ? "btn btn-default active" : "btn btn-default";
@@ -311,12 +297,15 @@ async function updateMap() {
   retryMapAt = Infinity
   let retryAt = Infinity
   // if the request fails the map is drawn empty rather than left on the previous schedule
-  const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
-      .catch(error => {
-        log("could not load sections: " + error)
-        retryAt = Date.now() + RETRY_DELAY
-        return []
-      })
+  const [section_data, pictures] = await Promise.all([
+    SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
+        .catch(error => {
+          log("could not load sections: " + error)
+          retryAt = Date.now() + RETRY_DELAY
+          return []
+        }),
+    loadMapPictures(),
+  ])
   // a newer update started while this one waited; the map is that one's to draw
   if (update !== latestMapUpdate) return
   // the page left the schedule view while this one waited; nothing is left to draw on
@@ -330,26 +319,15 @@ async function updateMap() {
   // monitor changes and update map
   const ctx = canvas.getContext("2d")
   const mapper = new Mapper(ctx)
-  mapper.drawMap(schedule)
+  mapper.drawMap(schedule, pictures)
   canvas.setAttribute("aria-label", describeMap(daySelected, sections))
 
   const miles = calculateDistances(sections)
   const dist = miles.toLocaleString(undefined, {maximumFractionDigits: 2})
-  // determines whether or not the difference between subsequent sections is greater than 1 mile
-  let interCampusTravel = false
-  let prev = null
-  for (let i = 0; i < sections.length; i++) {
-    const curr = sections[i].location.x
-    if (prev && (curr > 1500) !== (prev > 1500)) {
-      interCampusTravel = true
-      break
-    }
-    prev = curr
-  }
   // a day with fewer than two stops, or with every stop in one building,
   // has nothing to walk between
   document.querySelector("#gg-plotter-distance").textContent = miles === 0 ? "" :
-      `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
+      `Distance: >${dist} miles`
 
   const latLongs = pixelsToLatLong(sections);
   const link = "https://www.google.com/maps/dir/" +
@@ -460,19 +438,33 @@ function getScheduleSections() {
   return new PlotterSchedule(sections, selected)
 }
 
-//load map image as an img tag
-// (this seems to be the most valid way for some reason)
-function loadMapImage() {
-  const imageTemplate = (imageURL, id) => `
-  <img src="${imageURL}" id="${id}" style="display: none;">`
+// the pictures drawn on the map: the campus and the logo
+const MAP_PICTURES = ["plotter/walking.webp", "static/icons/icon-128.png"]
 
-  const mapURL = chrome.runtime.getURL('plotter/walking.webp')
-  const mapTag = htmlToElement(imageTemplate(mapURL, "gg-map-image"))
-  document.body.appendChild(mapTag)
+// each picture's load, once the map has been opened
+const mapPictureLoads = {}
 
-  const logoURL = chrome.runtime.getURL('static/icons/icon-128.png')
-  const logoTag = htmlToElement(imageTemplate(logoURL, "gg-logo-image"))
-  document.body.appendChild(logoTag)
+/**
+ * loads the pictures the first time the map is drawn rather than on every
+ * page: the campus is 0.46 MB. they are kept off the page, where adding or
+ * removing one would count as a page change and redraw the map
+ *
+ * @returns {Promise<(HTMLImageElement | undefined)[]>} the pictures, in the
+ * order above; one that could not load is missing, and is tried again by the
+ * next call
+ */
+function loadMapPictures() {
+  return Promise.all(MAP_PICTURES.map(path => {
+    mapPictureLoads[path] ??= (() => {
+      const picture = new Image()
+      picture.src = chrome.runtime.getURL(path)
+      return picture.decode().then(() => picture, error => {
+        log("could not load " + path + ": " + error)
+        delete mapPictureLoads[path]
+      })
+    })()
+    return mapPictureLoads[path]
+  }))
 }
 
 // initialization; keep out of global scope
@@ -482,9 +474,6 @@ function loadMapImage() {
     attributes: true,
     subtree: true
   });
-
-  //load only once
-  loadMapImage()
 
   // a change that arrives before this read answers is newer than its result
   chrome.storage.sync.get("settings").then((result) => {

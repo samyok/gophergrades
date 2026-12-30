@@ -13,9 +13,10 @@ window.addEventListener("message", (event) => {
     window.open(url, "_blank");
     return;
   }
-  // the "no data" page asks who is reporting, so bug reports can be followed up on
+  // the "no data" page asks who is reporting, so bug reports can be followed up on;
+  // one whose frame was removed before its message arrived has no window to answer
   if (requestEmail) {
-    event.source.postMessage({ email: getInternetId() }, event.origin);
+    event.source?.postMessage({ email: getInternetId() }, event.origin);
     return;
   }
   // an embedded page reports how tall its content is

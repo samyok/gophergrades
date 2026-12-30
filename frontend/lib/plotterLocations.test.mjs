@@ -47,6 +47,7 @@ const scheduleBuilderNames = [
   "Ridder Arena Baseline Tenn Fac",
   "Mariucci Arena",
   "1425 University Av",
+  "Plant Growth Facility",
 ];
 
 scheduleBuilderNames.forEach((name) => {

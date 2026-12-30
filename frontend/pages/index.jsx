@@ -46,7 +46,7 @@ const Home = () => {
   useEffect(() => showHero, []);
 
   return (
-    <PageLayout>
+    <PageLayout search={showPage ? "" : search}>
       <Flex
         alignItems={"start"}
         justifyContent={"space-between"}

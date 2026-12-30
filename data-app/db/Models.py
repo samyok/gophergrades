@@ -1,7 +1,7 @@
 import html
 import re
 
-from sqlalchemy import Column, ForeignKeyConstraint, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
+from sqlalchemy import Column, ForeignKeyConstraint, Index, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker, validates
 from mapping.mappings import term_to_name
 
@@ -219,7 +219,7 @@ LOST_WORDS = {
         "choices?but Christ?would cinema?and citizens?using class?are class?go class?it clearer?and Code?among Communication?Work "
         "communities?including communities?play companies?from companies?require components?strategy conflicts?both consolidated?from "
         "constructions?participles content?and context?agency Control?Integrated coronavirus?forced course?in course?near course?so "
-        "courses?and craft?a Cybersecurity?also day?as decolonization?exploring democracy?through department?hence development?as "
+        "courses?and craft?a Cybersecurity?also day?as decolonization?exploring democracy?through department?hence design?invites development?as "
         "development?both development?in developments?with difference?including discourse?and discussions?race disruption?all doing?in "
         'dwellings"?inside earlier?and economics?reparations economy?fixity economy?sometimes Education?Inclusive element?compassion '
         "entity?the environment?as environment?from etc.?and etc.?as Europe?as evaluated?reliability evaluators?the events?colonialism "
@@ -246,10 +246,10 @@ LOST_WORDS = {
         "telemedicine?for television?the territories?the testing?soil theme?and themselves?from theories?such theory?as times?from "
         "to?childhood today?in today?showing today?which tool?and tools?which topics?cognitive toward?an transformations?from use?including "
         'UX)?design validity?as valued?they vernacular"?in Vietnam?Tet view?but view?to violence?which visualization?its with?art '
-        "woman?that women?farmers women?gets works?his works?the world?from world?racial written?and "
+        "woman?that women?farmers women?gets works?his works?the world?from world?racial world?whether written?and "
         "capital?are civilizations?and competence?a counsel?acute culture?Rome?as divisions?in flows?both futures?of "
         "historiography?how history?and humans?or mail?our merits?both Mexico?and others?about philosophies?from today?good "
-        "topics?such wellbeing?are "
+        "topics?such wellbeing?are social?f "
     ).split()},
     # "?" for an en dash
     **{word: word.replace("?", "\u2013") for word in (
@@ -292,7 +292,7 @@ LOST_WORDS = {
     "creditors? (?ABC?)": "creditors\u2019 (\u201cABC\u201d)",  # LAW 6902 as the catalog serves it, quotation marks lost too
     # "?" for a symbol or a letter
     "About ? of the course grade": "About \u2153 of the course grade",
-    "any sport? related": "any sport\u2011 related",
+    "any sport? related": "any sport-related",
     "Cisco? Certified": "Cisco\u00ae Certified",
     "(CCNA?) exam": "(CCNA\u00ae) exam",
     "DC: 0-5? framework": "DC: 0-5\u2122 framework",
@@ -301,7 +301,7 @@ LOST_WORDS = {
     "vis-?-vis": "vis-\u00e0-vis",
     "years ago (? 500 million": "years ago (\u00b1 500 million",
     "your car mechanic?\n-Why": "your car mechanic\u2026\n-Why",
-    # "?" for a no-break space, which is stored as a plain space or not at all, as INVISIBLE_CHARACTERS would leave it
+    # "?" for a no-break space, an ideographic space or a paragraph separator, which is stored as a plain space or not at all, as STRAY_CHARACTERS would leave it
     "(cohort program).?5051-5052": "(cohort program). 5051-5052",
     "(cohort program).?5053-5054": "(cohort program). 5053-5054",
     "(cohort program).?5055-5056": "(cohort program). 5055-5056",
@@ -310,14 +310,34 @@ LOST_WORDS = {
     "planning course not regularly offered. ?Topics": "planning course not regularly offered. Topics",  # JOUR 4890; JOUR 4790 has "?" at the source
     "preparing for NAVLE.?": "preparing for NAVLE.",
     "specified in Class Schedule. ?Students": "specified in Class Schedule. Students",
-    # "?" for an ideographic space or a paragraph separator
-    "explain things!?Technical": "explain things!\u2029Technical",
-    "JPN1011).?": "JPN1011).\u3000",
-    "various means.? Students": "various means.\u2029 Students",
-    "various means.?Students": "various means.\u2029Students",
+    "explain things!?Technical": "explain things! Technical",
+    "JPN1011).?": "JPN1011).",
+    "various means.? Students": "various means. Students",
+    "various means.?Students": "various means. Students",
+    # Nothing where two sentences meet. Each gets the separator its class has in the catalog or Schedule Builder, or a space where they run it together too.
+    # Only listed phrases change, so abbreviations, URLs, decimals and course codes are never split.
+    **{
+        phrase: re.sub(r"(?<=[.?])", lambda _: separator, phrase, count=1)
+        for separator, phrases in {
+            " ": (
+                "1040.Students who", "3015?Congratulations", "3101.Team participation", "addiction.Credit for", "algorithms.Credit for",
+                "category.Maximum credits", "class.English majors", "communities.The purpose", "competencies.IBH 6121", "concurrently.Credit will",
+                "context.Impact of", "credit.Prerequisites", "Department.Students registering", "developments.For each", "healthy.This course",
+                "ideas.Pre-req", "language.Prereqs", "practice.Taught utilizing", "problem.This is", "properties.Recommended prereq",
+                "setting.This course", "society.To apply", "society?In particular", "society?Understanding that", "solutions.Prerequisites",
+                "system.This course", "universe.This course",
+            ),
+            "\n": ("changes.The solutions", "impacts.Risk management"),
+            "\n\n": (
+                "7976.Prereq", "exams.This is", "nothing?In this", "resources.This is", "society?Indeed", "Steinem.To arrive", "them.Some of",
+                "well.Specifically", "Zealand.An island",
+            ),
+        }.items()
+        for phrase in phrases
+    },
 }
-# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, or a space before a comma or a full stop.
-# A repeated word can be meant ("engage in in-depth learning", "What makes these states states?"), so a phrase that is not listed is left alone.
+# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, a space before a comma or a full stop, or none after a comma.
+# A repeated word can be meant ("engage in in-depth learning", "What makes these states states?") and so can an unspaced comma ("prereq:soph,jr,sr", "10,000"), so a phrase that is not listed is left alone.
 CATALOG_SLIPS = {
     # a repeated word
     "6 credits of of COMM 3190H": "6 credits of COMM 3190H",  # COMM 3999W
@@ -344,7 +364,47 @@ CATALOG_SLIPS = {
     "PHYS 1302W , CHEM 2301": "PHYS 1302W, CHEM 2301",  # BBE 4301
     "regarding placement .": "regarding placement.",  # MUS 1152
     "the drug court movement , and": "the drug court movement, and",  # SOC 3243W
+    # a comma with no space after it, one inside its word ("problem,s") and three with the space before instead
+    "(DME,VOR,ILS)": "(DME, VOR, ILS)",  # AEM 8442
+    "(GPS,GLDNASS)": "(GPS, GLDNASS)",  # AEM 8442
+    "affect health?\u201d ,we will": "affect health?\u201d, we will",  # BIOL 1012
+    "and experiences,quality care": "and experiences, quality care",  # EDUC 1002 (Duluth)
+    "at the community level,and the": "at the community level, and the",  # PUBH 3102
+    "Brazil ,and Portuguese-speaking": "Brazil, and Portuguese-speaking",  # PORT 3920
+    "cultural specificities,problems, and": "cultural specificities, problems, and",  # HORT 4112
+    "economic development,environmental concerns": "economic development, environmental concerns",  # SOC 4171, GLOS 4406
+    "military officer ,or other": "military officer, or other",  # PA 5827
+    "odometry, inertial,laser scan": "odometry, inertial, laser scan",  # CSCI 5552
+    "processes, problem,s and resources": "processes, problems, and resources",  # PA 5927
+    "theoretical papers,we will": "theoretical papers, we will",  # ANTH 4009W
 }
+# Titles with no space after a colon or a comma, listed whole so that a time, a ratio or a number in another title is left alone.
+TITLE_SLIPS = {
+    # the catalog's own wording, which Schedule Builder serves too
+    "Architecture Studio 03:Program": "Architecture Studio 03: Program",  # ARCH 4283
+    "Fighting for History:Historical Roots of Contemporary Crises in Africa": "Fighting for History: Historical Roots of Contemporary Crises in Africa",  # AFRO 3436, HIST 3436
+    "Healthcare Delivery Innovations:Optimizing Cost and Quality": "Healthcare Delivery Innovations: Optimizing Cost and Quality",  # MILI 6992
+    "Honors:Principles of Marketing": "Honors: Principles of Marketing",  # MKTG 3001H
+    "Marketing Analytics:Decision Making": "Marketing Analytics: Decision Making",  # MSMK 6052
+    "Marketing Analytics:Insights": "Marketing Analytics: Insights",  # MSMK 6053
+    "Resilience in Children & Youth:Global Perspectives": "Resilience in Children & Youth: Global Perspectives",  # MONT 4312
+    # the registrar's short titles, of classes whose catalog title has the space
+    "Bible:Context & Interpretation": "Bible: Context & Interpretation",  # CNES 1201
+    "Fire Prevention,Emergency Prep": "Fire Prevention, Emergency Prep",  # Duluth SAFE 6201
+    "US History:From Nixon to Trump": "US History: From Nixon to Trump",  # Morris HIST 3467
+    "VSNM:Digitally Assisted Design": "VSNM: Digitally Assisted Design",  # Morris ARTS 1002
+}
+# Sentences the catalog ends with two full stops, which Schedule Builder serves too.
+# Two full stops can be a pause ("like, well.. like nothing else" in HSEM 2074H), so a sentence that is not listed is left alone.
+DOUBLED_FULL_STOPS = (
+    "Chan/Zen, etc",  # ALL 3377, AMES 3377
+    "classroom exercises/experiences",  # OUE 1086
+    "influences on behavior",  # PSY 1511 (Rochester)
+    "or instr consent",  # CSPH 5318, as ". ."
+    "research paper, project",  # ANTH 5405
+    "two interconnected parts",  # HECU 3573
+)
+DOUBLED_FULL_STOP = re.compile("(" + "|".join(map(re.escape, DOUBLED_FULL_STOPS)) + r")\. ?\.(?!\.)")
 
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
 
@@ -375,17 +435,21 @@ LOST_PUNCTUATION = (
 )
 
 
-# Characters that show as a stray gap: a soft hyphen is dropped, and spaces around a no-break space become one plain space, or none before a closing bracket or the end of a line.
-INVISIBLE_CHARACTERS = (
-    (re.compile("\u00ad"), ""),
-    (re.compile(r"[ \u00a0]*\u00a0[ \u00a0]*(?=[)\]\n]|\Z)"), ""),
-    (re.compile(r"[ \u00a0]*\u00a0[ \u00a0]*"), " "),
+# Characters the catalog leaves in from a word processor. A soft hyphen, or the "¬" a line-break hyphen became inside a word, is dropped.
+# Spaces around a no-break space, an ideographic space or a paragraph separator become one plain space, or none before a closing bracket or the end of a line.
+# A phrase between a low and a reversed quotation mark gets the usual pair.
+STRAY_CHARACTERS = (
+    (re.compile("\u00ad|(?<=[a-z])\u00ac(?=[a-z])"), ""),
+    (re.compile(r"[ \u00a0\u2029\u3000]*[\u00a0\u2029\u3000][ \u00a0\u2029\u3000]*(?=[)\]\n]|\Z)"), ""),
+    (re.compile(r"[ \u00a0\u2029\u3000]*[\u00a0\u2029\u3000][ \u00a0\u2029\u3000]*"), " "),
+    (re.compile("\u201e([^\u201e\u201f\n]*)\u201f"), "\u201c\\1\u201d"),
+    (re.compile("(?<=any sport)\u2011 (?=related)"), "-"),  # KIN 4385
 )
 
 
-def repair_invisible_characters(text: str) -> str:
-    for invisible, repaired in INVISIBLE_CHARACTERS:
-        text = invisible.sub(repaired, text)
+def repair_stray_characters(text: str) -> str:
+    for stray, repaired in STRAY_CHARACTERS:
+        text = stray.sub(repaired, text)
     return text
 
 
@@ -394,19 +458,19 @@ def repair_lost_words(text: str) -> str:
 
 
 def repair_punctuation(text: str) -> str:
-    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters and "?" placeholders, and drops invisible characters."""
+    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters, "?" placeholders and the break between two sentences, and drops stray characters."""
     for broken, repaired in LOST_CHARACTERS.items():
         text = text.replace(broken, repaired)
     text = repair_lost_words(text)
     for lost, repaired in LOST_PUNCTUATION:
         text = lost.sub(repaired, text)
-    return repair_invisible_characters(html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252))
+    return repair_stray_characters(html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252))
 
 
 def repair_catalog_slips(text: str) -> str:
     for slip, repaired in CATALOG_SLIPS.items():
         text = text.replace(slip, repaired)
-    return text
+    return DOUBLED_FULL_STOP.sub(r"\1.", text)
 
 libedAssociationTable = Table(
     "libedAssociationTable",
@@ -498,12 +562,14 @@ class ClassDistribution(Base):
 
     __table_args__ = (
         ForeignKeyConstraint(['campus','dept_abbr'], ['departmentdistribution.campus','departmentdistribution.dept_abbr']),
+        Index('ix_classdistribution_campus_dept_abbr_course_num','campus','dept_abbr','course_num'),
     )
 
     @validates("class_desc")
     def normalize_class_desc(self, key: str, class_desc: str) -> str:
         # Source titles arrive with line breaks, tabs and padding, which search cannot match.
-        return " ".join(repair_punctuation(class_desc).split())
+        title = " ".join(repair_punctuation(class_desc).split())
+        return TITLE_SLIPS.get(title, title)
 
     @validates("onestop_desc")
     def repair_onestop_desc(self, key: str, onestop_desc: str | None) -> str | None:

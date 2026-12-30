@@ -5,14 +5,58 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from db.Models import Base, Professor
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Professor
 from src.rmp.rmp import RMP
 
 SHARED_LINK = "https://www.ratemyprofessors.com/professor/1406081"
 
 
 def rmp_result(first_name, last_name, legacy_id=2543210):
-    return {"node": {"firstName": first_name, "lastName": last_name, "avgRating": 4.5, "avgDifficulty": 3.1, "legacyId": legacy_id}}
+    return {"node": {"firstName": first_name, "lastName": last_name, "avgRating": 4.5, "avgDifficulty": 3.1, "numRatings": 12, "legacyId": legacy_id}}
+
+
+def unrated_rmp_result(first_name, last_name, legacy_id=2066361):
+    """A profile nobody has rated, as RMP returns it: averages of 0 on its scale of 1 to 5."""
+    return {"node": {"firstName": first_name, "lastName": last_name, "avgRating": 0, "avgDifficulty": 0, "numRatings": 0, "legacyId": legacy_id}}
+
+
+class TransportTest(unittest.TestCase):
+    def test_requests_verify_the_tls_certificate(self):
+        self.assertIs(RMP().transport.ssl, True)
+
+
+class ShownProfsTest(unittest.TestCase):
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine)
+        patcher = patch("src.rmp.abstract.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        def taught(campus):
+            return [Distribution(classdist=ClassDistribution(campus=campus, dept_abbr="MATH", course_num="1271", class_desc="Calculus I", total_students=0, total_grades={}))]
+
+        with self.Session() as session:
+            session.add_all(DepartmentDistribution(campus=campus, dept_abbr="MATH", dept_name="Mathematics") for campus in ["UMNTC", "UMNDL"])
+            session.add_all([
+                Professor(id=1, name="Zoe Twin Cities", dists=taught("UMNTC")),
+                Professor(id=2, name="Duluth Only", dists=taught("UMNDL")),
+                Professor(id=3, name="Both Campuses", dists=taught("UMNDL") + taught("UMNTC")),
+                Professor(id=4, name="No Classes"),
+            ])
+            session.commit()
+
+    def test_only_professors_of_a_twin_cities_class_are_returned_by_name(self):
+        self.assertEqual([prof.name for prof in RMP().shown_profs()], ["Both Campuses", "Zoe Twin Cities"])
+
+    def test_only_shown_professors_are_searched_for(self):
+        searched = []
+        rmp = RMP()
+        with patch("src.rmp.abstract.Pool") as pool:
+            pool.return_value.__enter__.return_value.map.side_effect = lambda update, profs: searched.extend(prof.name for prof in profs)
+            rmp.update_profs()
+        self.assertEqual(searched, ["Both Campuses", "Zoe Twin Cities"])
 
 
 class UpdateProfByNameTest(unittest.TestCase):
@@ -55,6 +99,12 @@ class UpdateProfByNameTest(unittest.TestCase):
         self.assertEqual(
             self.update_with_results(results),
             (4.5, 3.1, "https://www.ratemyprofessors.com/professor/2543210"),
+        )
+
+    def test_unrated_profile_is_linked_without_a_score(self):
+        self.assertEqual(
+            self.update_with_results([unrated_rmp_result("Mackenzie", "Havey")]),
+            (None, None, "https://www.ratemyprofessors.com/professor/2066361"),
         )
 
     def test_failed_search_keeps_stored_values(self):

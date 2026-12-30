@@ -233,7 +233,6 @@ class ClassPunctuationTest(unittest.TestCase):
 
     def test_question_marks_inside_words_that_are_not_listed_are_kept(self):
         texts = [
-            "But, do we do nothing?In this course, we will explore",
             "the late Baroque period (approximately 1650?1700)",
             "throughout the American past?and shaped policy",
             "Why do children?and adults?learn?",
@@ -242,6 +241,17 @@ class ClassPunctuationTest(unittest.TestCase):
         for text in texts:
             with self.subTest(text=text):
                 self.assertEqual(ClassDistribution(onestop_desc=text).onestop_desc, text)
+
+    def test_listed_run_together_sentences_are_separated(self):
+        repaired = {
+            "for this class.English majors": "for this class. English majors",
+            "But, do we do nothing?In this course, we will explore": "But, do we do nothing?\n\nIn this course, we will explore",
+            "climate changes.The solutions": "climate changes.\nThe solutions",
+        }
+        for served, expected in repaired.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+                self.assertEqual(ClassDistribution(onestop_desc=expected).onestop_desc, expected)
 
     def test_a_lost_fraction_is_not_given_a_dash(self):
         served = "About ? of the final grade will be based on exams."
@@ -253,12 +263,12 @@ class ClassPunctuationTest(unittest.TestCase):
             "to evaluate firms? M&A choices": "to evaluate firms\u2019 M&A choices",
             # The catalog serves the quotation marks as "?" too, and they are repaired after the listed phrases.
             "assignment for the benefit of creditors? (?ABC?) law": "assignment for the benefit of creditors\u2019 (\u201cABC\u201d) law",
-            "biochemistry, or any sport? related areas.": "biochemistry, or any sport\u2011 related areas.",
+            "biochemistry, or any sport? related areas.": "biochemistry, or any sport-related areas.",
             "the latest Cisco? Certified Network Associate (CCNA?) exam": "the latest Cisco\u00ae Certified Network Associate (CCNA\u00ae) exam",
             "dictatorship vis-?-vis Japanese": "dictatorship vis-\u00e0-vis Japanese",
             "UV-VIS, ESR, M[?]ssbauer and magnetism": "UV-VIS, ESR, M[\u00f6]ssbauer and magnetism",
             "credit was received for BA 3000.?)\n\nprereq: Carlson": "credit was received for BA 3000.)\n\nprereq: Carlson",
-            "They explain things!?Technical communicators": "They explain things!\u2029Technical communicators",
+            "They explain things!?Technical communicators": "They explain things! Technical communicators",
             "historical research.??\n\nprereq: Grad": "historical research.\n\nprereq: Grad",
             "certificate student (cohort program).?5051-5052 must be taken": "certificate student (cohort program). 5051-5052 must be taken",
             "planning course not regularly offered. ?Topics and prerequisites specified in Class Schedule. ?Students must": (
@@ -278,6 +288,22 @@ class ClassPunctuationTest(unittest.TestCase):
             "and preparing for NAVLE.\u00a0": "and preparing for NAVLE.",
             "a lattice-\u00adbased algorithm to discover the ideal-\u00adgas law": "a lattice-based algorithm to discover the ideal-gas law",
             "taught in English&nbsp;[and Spanish&nbsp;]": "taught in English [and Spanish]",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_stray_characters_are_removed_and_the_same_characters_in_use_are_kept(self):
+        descriptions = {
+            "They explain things!\u2029Technical communicators use various means.\u2029 Students will": "They explain things! Technical communicators use various means. Students will",
+            "learned in JPN1011).\u3000\n\nprereq: JPN1011": "learned in JPN1011).\n\nprereq: JPN1011",
+            "the concepts of al\u00acgorithm, representation": "the concepts of algorithm, representation",
+            "the history of \u201eEurope\u201f as a cultural idea": "the history of \u201cEurope\u201d as a cultural idea",
+            "biochemistry, or any sport\u2011 related areas.": "biochemistry, or any sport-related areas.",
+            "Designing the material world?whether apparel or interior design?invites a fusion": "Designing the material world\u2014whether apparel or interior design\u2014invites a fusion",
+            "the connectives \u00acp and p \u2228 q": "the connectives \u00acp and p \u2228 q",
+            "Goethes \u201eFaust\u201c in translation": "Goethes \u201eFaust\u201c in translation",
+            "pre\u2011 and post\u2011test design": "pre\u2011 and post\u2011test design",
         }
         for served, expected in descriptions.items():
             with self.subTest(served=served):
@@ -325,12 +351,55 @@ class ClassPunctuationTest(unittest.TestCase):
             with self.subTest(served=served):
                 self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
 
+    def test_listed_doubled_full_stops_are_repaired(self):
+        descriptions = {
+            "classroom exercises/experiences..\n\nprereq: 1st-yr student athletes": "classroom exercises/experiences.\n\nprereq: 1st-yr student athletes",
+            'Major "schools": Tiantai, Huayan, Chan/Zen, etc.. Cultural activities': 'Major "schools": Tiantai, Huayan, Chan/Zen, etc. Cultural activities',
+            "jr or sr or grad; or instr consent. .": "jr or sr or grad; or instr consent.",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_ellipses_and_full_stops_that_are_not_listed_are_kept(self):
+        descriptions = [
+            "a world and its story, like, well.. like nothing else.",
+            "biological and environmental influences on behavior... and more",
+            "See the syllabus.. Ethics, logic, etc.",
+        ]
+        for description in descriptions:
+            with self.subTest(description=description):
+                self.assertEqual(ClassDistribution(onestop_desc=description).onestop_desc, description)
+
     def test_repeated_words_and_spaces_that_are_not_listed_are_kept(self):
         descriptions = [
             "This course provides an opportunity to engage in in-depth learning",
             "What makes these states states?  What are the social needs of development?",
             "Prereq: Food Science Grad Student\nStudent may select grading basis",
             "the the syllabus , see below .",
+        ]
+        for description in descriptions:
+            with self.subTest(description=description):
+                self.assertEqual(ClassDistribution(onestop_desc=description).onestop_desc, description)
+
+    def test_listed_commas_get_the_space_after_them(self):
+        descriptions = {
+            "motion estimation (odometry, inertial,laser scan matching, vision-based)": "motion estimation (odometry, inertial, laser scan matching, vision-based)",
+            "Grantwriting skills, processes, problem,s and resources": "Grantwriting skills, processes, problems, and resources",
+            "to bring Portugal, Brazil ,and Portuguese-speaking Africa": "to bring Portugal, Brazil, and Portuguese-speaking Africa",
+            "exercise affect health?\u201d ,we will consider": "exercise affect health?\u201d, we will consider",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+                self.assertEqual(ClassDistribution(onestop_desc=expected).onestop_desc, expected)
+
+    def test_commas_that_are_not_listed_are_kept(self):
+        descriptions = [
+            "empower a community to take action. prereq:soph,jr,sr",
+            "more than 10,000 years of history",
+            "called the \u201cFinal Frontier,\u201d has always been",
+            "[Phys 1401V or 1501V] , &Math 2374",
         ]
         for description in descriptions:
             with self.subTest(description=description):

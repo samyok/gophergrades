@@ -3,7 +3,7 @@ import path from "path";
 import {
   CLASS_CODE_MATCHES_SQL,
   CLASS_LIBEDS_SQL,
-  toClassCode,
+  toClassCodeParams,
 } from "./classQueries.mjs";
 import {
   DEPARTMENT_CLASS_CARDS_SQL,
@@ -18,6 +18,7 @@ import {
 import { isBlankSearch } from "./blankSearch.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 import { catalogLink } from "./catalogLink.mjs";
+import { tryJSONParse } from "./tryJSONParse.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
@@ -31,6 +32,7 @@ import {
   toClassCodeWords,
   toClassWords,
   toDepartmentWords,
+  withoutMarksAroundOneWord,
   toNumeralSearches,
   toDistinctWords,
   toInstructorSearchText,
@@ -40,6 +42,7 @@ import {
   withSingleSpaces,
   withoutRepeatedWord,
   withStraightApostrophes,
+  withoutInstructorMarks,
   withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
@@ -47,16 +50,6 @@ import {
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
 const db = new Database(dbPath, OPEN_READONLY);
-
-const tryJSONParse = (str, err) => {
-  try {
-    if (JSON.parse(str)) return JSON.parse(str);
-    return err;
-  } catch (e) {
-    if (err) return err;
-    return str;
-  }
-};
 
 const parseJSONFromRow = (row) => {
   const newRow = { ...row };
@@ -139,11 +132,7 @@ export const getDistribution = async (classCode) => {
         ${CLASS_CODE_MATCHES_SQL}
       ${TERM_ROW_ORDER}`;
 
-  const params = {
-    $class_code: toClassCode(classCode),
-  };
-
-  const rows = await promisedQuery(sql, params);
+  const rows = await promisedQuery(sql, toClassCodeParams(classCode));
 
   return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "professor_id"));
 };
@@ -156,11 +145,7 @@ export const getClassInfo = async (classCode) => {
       WHERE classdistribution.campus == "UMNTC" AND
       ${CLASS_CODE_MATCHES_SQL}`;
 
-  const params = {
-    $class_code: toClassCode(classCode),
-  };
-
-  const rows = await promisedQuery(sql, params);
+  const rows = await promisedQuery(sql, toClassCodeParams(classCode));
 
   return rows.map(parseJSONFromRow);
 };
@@ -319,31 +304,47 @@ export const getSearch = async (search) => {
     ),
   });
   const classSearch = withoutRepeatedWord(search);
+  const classTypedSearch = withoutInvisibleCharacters(classSearch);
+  const searchClasses = (classPlainSearch, typedSearch) => {
+    const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
+    const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
+    const classWords = toClassWords(classPlainSearch);
+    return promisedQuery(CLASS_SEARCH_SQL, {
+      $search: toContainsPattern(withoutSpaces(classPlainSearch)),
+      $escape: LIKE_ESCAPE,
+      $typed_search: toContainsPattern(withoutSpaces(typedSearch)),
+      $class_typed: classTyped,
+      $class_search: toContainsPattern(classTyped),
+      $title_start_search: toContainsPattern(
+        ` ${toClassTitleStart(classPlainSearch)}`
+      ),
+      $joined_title_start_search:
+        joinedTitleStart === null
+          ? null
+          : toContainsPattern(` ${joinedTitleStart}`),
+      $word_searches: JSON.stringify(classWords.map(toContainsPattern)),
+      $numeral_searches: JSON.stringify(toNumeralSearches(classPlainSearch)),
+      $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
+      $plain_names: plainClassNames,
+      $undotted_names: undottedClassNames,
+    });
+  };
+  // One word that finds nothing as typed is looked up again without the marks
+  // around it (see withoutMarksAroundOneWord), and without them in the text it
+  // is typed as too, so a title with its accents still comes first.
   const classPlainSearch = toPlainText(classSearch);
-  const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
-  const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
-  const classWords = toClassWords(classPlainSearch);
-  const classes = await promisedQuery(CLASS_SEARCH_SQL, {
-    $search: toContainsPattern(withoutSpaces(classPlainSearch)),
-    $escape: LIKE_ESCAPE,
-    $typed_search: toContainsPattern(
-      withoutSpaces(withoutInvisibleCharacters(classSearch))
-    ),
-    $class_typed: classTyped,
-    $class_search: toContainsPattern(classTyped),
-    $title_start_search: toContainsPattern(
-      ` ${toClassTitleStart(classPlainSearch)}`
-    ),
-    $joined_title_start_search:
-      joinedTitleStart === null
-        ? null
-        : toContainsPattern(` ${joinedTitleStart}`),
-    $word_searches: JSON.stringify(classWords.map(toContainsPattern)),
-    $numeral_searches: JSON.stringify(toNumeralSearches(classPlainSearch)),
-    $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
-    $plain_names: plainClassNames,
-    $undotted_names: undottedClassNames,
-  });
+  const classWord = withoutMarksAroundOneWord(classPlainSearch);
+  const classesAsTyped = await searchClasses(
+    classPlainSearch,
+    classTypedSearch
+  );
+  const classes =
+    classesAsTyped.length === 0 && classWord !== classPlainSearch
+      ? await searchClasses(
+          classWord,
+          withoutMarksAroundOneWord(classTypedSearch)
+        )
+      : classesAsTyped;
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)
@@ -352,10 +353,13 @@ export const getSearch = async (search) => {
         ...nameParams,
         $search: toContainsPattern(instructorTyped),
         // The apostrophe a name was typed with puts the names that have one
-        // first, whichever kind it is.
+        // first, whichever kind it is, and so do its accents, with or without
+        // marks around it: "Lê?" shows Adam Lê first, as "Lê" does.
         $typed_search: toContainsPattern(
           withoutSpaces(
-            withStraightApostrophes(withoutInvisibleCharacters(search))
+            withoutInstructorMarks(
+              withStraightApostrophes(withoutInvisibleCharacters(search))
+            )
           )
         ),
         $plain_names: plainInstructorNames,

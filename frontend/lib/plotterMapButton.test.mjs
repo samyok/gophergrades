@@ -89,10 +89,10 @@ const openSchedule = async () => {
     // main.js takes these from sidebar/sidebar.js and plotter/util.js
     htmlToElement: (html) =>
       html.includes('id="gg-map-btn"') ? mapButton(html) : map,
+    getCampus: () => ({ campus: "UMNTC" }),
     log: () => {},
     debug: () => {},
     document: {
-      body: { appendChild: () => {} },
       querySelector: (selector) => {
         if (selector === "#schedule-main") return {};
         if (selector === "#rightside") return rightside;

@@ -5,8 +5,10 @@ import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { disabledPages } from "../lib/config";
 import { count, formatNumber } from "../lib/count.mjs";
 import { COVID_NOTE, hasCovidNote } from "../lib/covidNote.mjs";
+import { focusRing } from "../lib/focusRing.mjs";
 import { gradeSummary } from "../lib/gradeSummary.mjs";
 import { letterToColor } from "../lib/letterTo";
+import { hideInPrint } from "../lib/printStyles.mjs";
 
 const PAGE_SIZE = 25;
 
@@ -59,6 +61,7 @@ const compactListStyles = {
     background: "rgba(255,255,255,0.25)",
     boxShadow: "0px 0px 4px rgba(111, 19, 29, 0.175)",
   },
+  "& > li > a:focus-visible": focusRing,
   "& b": { flex: "1 1 16em" },
   "& span": { ...tagStyles, px: 2, py: 1, borderRadius: "md", fontWeight: 500 },
   "& i": { display: "flex", fontSize: "xs", color: "blackAlpha.800" },
@@ -152,7 +155,7 @@ export default function ShowMore({ children, itemName = "results" }) {
           <Text fontSize={"sm"} color={"gray.600"}>
             {formatNumber(remaining)} more {itemName}
           </Text>
-          <HStack spacing={2}>
+          <HStack spacing={2} sx={hideInPrint}>
             <Button
               size={"sm"}
               variant={"outline"}

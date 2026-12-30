@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/router";
 import { disabledPages } from "../lib/config";
+import { focusRing, insetFocusRing } from "../lib/focusRing.mjs";
 
 export const CARD_PADDING_X = 20;
 
@@ -12,7 +13,6 @@ export default function Card({
   style,
   isSummary,
   isExternal = false,
-  onClick = () => {},
   onNavigate = () => {},
   isStatic = false,
   ...props
@@ -34,7 +34,6 @@ export default function Card({
   const summaryStyles = isSummary
     ? {
         background: "rgba(255,255,255,0.85)",
-        boxShadow: "0px 0px 6px rgba(111, 19, 29, 0.175)",
         padding: "36px 20px",
       }
     : {};
@@ -42,9 +41,14 @@ export default function Card({
     ? {
         padding: 0,
         margin: 0,
-        boxShadow: "none",
       }
     : {};
+  // A style prop, not inline, so the focus ring can replace it.
+  let boxShadow = "0px 0px 4px rgba(111, 19, 29, 0.1)";
+  if (isSummary) boxShadow = "0px 0px 6px rgba(111, 19, 29, 0.175)";
+  if (isStatic) boxShadow = "none";
+  // An embedded card fills its iframe, which would clip a ring drawn outside it.
+  const ring = isStatic ? insetFocusRing : focusRing;
   const isLink = Boolean(href) && !isStatic;
   let elementProps = { as: "div" };
   if (isLink) {
@@ -66,7 +70,9 @@ export default function Card({
   return (
     <Box
       background={"rgba(255,255,255,0.35)"}
-      boxShadow={"0px 0px 4px rgba(111, 19, 29, 0.1)"}
+      boxShadow={boxShadow}
+      // also while hovered, where the hover shadow would otherwise replace it
+      _focusVisible={{ ...ring, _hover: ring }}
       {...elementProps}
       sx={{ "@media print": { breakInside: "avoid" } }}
       style={{
@@ -80,17 +86,17 @@ export default function Card({
         ...staticStyles,
       }}
       _hover={hoverStyles}
-      onClick={() => {
-        if (isStatic) {
-          const path = router.asPath.split("?")[0];
-          window.parent.postMessage(
-            { url: `https://umn.lol${path}?ref=ext` },
-            "*"
-          );
-          onClick();
-        }
-        onClick();
-      }}
+      onClick={
+        isStatic
+          ? () => {
+              const path = router.asPath.split("?")[0];
+              window.parent.postMessage(
+                { url: `https://umn.lol${path}?ref=ext` },
+                "*"
+              );
+            }
+          : undefined
+      }
       {...props}
     >
       {children}

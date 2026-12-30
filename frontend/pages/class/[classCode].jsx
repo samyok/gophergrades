@@ -24,7 +24,7 @@ import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import {
-  isUnknownInstructor,
+  hasUnknownAmongNamed,
   staticEmbedData,
 } from "../../lib/staticEmbed.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
@@ -33,6 +33,10 @@ import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
 import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
+import { tapTarget } from "../../lib/tapTarget.mjs";
+
+// The link is 17px tall; the area below stays inside the 16px gap under it.
+const catalogLinkTapTarget = tapTarget({ above: 14, below: 13 });
 
 const SPECIAL_TAGS = ["Honors", "Freshman Seminar", "Topics Course"];
 
@@ -48,7 +52,7 @@ const DepartmentButton = ({ deptAbbr }) => (
   </ChakraLink>
 );
 
-export default function Class({ classData, staticFilter }) {
+export default function Class({ classData, staticFilter, unknownAmongNamed }) {
   const {
     class_desc: classDesc,
     onestop_desc: onestopDesc,
@@ -72,8 +76,6 @@ export default function Class({ classData, staticFilter }) {
     handleChange,
   } = useSearch();
 
-  const hasUnknownInstructor = distributions.some(isUnknownInstructor);
-
   const totalDistributions = distributionsToCards(
     [
       {
@@ -82,7 +84,7 @@ export default function Class({ classData, staticFilter }) {
         title: "All Instructors",
         distribution_id: classData.id,
         isSummary: true,
-        info: hasUnknownInstructor
+        info: unknownAmongNamed
           ? "This total also includes data from semesters with unknown instructors."
           : undefined,
       },
@@ -124,7 +126,7 @@ export default function Class({ classData, staticFilter }) {
     isMobile
   );
 
-  const libEdTags = libEds
+  const libEdTags = [...libEds]
     .sort(
       (a, b) =>
         SPECIAL_TAGS.includes(b.name) - SPECIAL_TAGS.includes(a.name) ||
@@ -143,7 +145,7 @@ export default function Class({ classData, staticFilter }) {
     ));
 
   return (
-    <PageLayout {...pageLayoutProps}>
+    <PageLayout {...pageLayoutProps} search={showPage ? "" : search}>
       <Box py={8} align={"start"} width={"100%"}>
         <SearchBar value={search} onChange={handleChange} />
         <SearchResults
@@ -171,7 +173,7 @@ export default function Class({ classData, staticFilter }) {
             {libEdTags}
           </Flex>
           <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
-            {catalogDescription(onestopDesc)}
+            {catalogDescription(onestopDesc, classDesc)}
           </Text>
           <Text mb={4} fontSize={"sm"}>
             {onestop && (
@@ -180,6 +182,7 @@ export default function Class({ classData, staticFilter }) {
                 href={onestop}
                 isExternal
                 color={"gray.600"}
+                sx={catalogLinkTapTarget}
               >
                 View on University Catalog
                 <ExternalLinkIcon mx={1} mb={1} />
@@ -256,6 +259,7 @@ export async function getServerSideProps({ res, params, query }) {
     props: {
       classData,
       staticFilter: staticFilter ?? null,
+      unknownAmongNamed: hasUnknownAmongNamed(distributions),
     },
   };
 }

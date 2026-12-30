@@ -100,13 +100,13 @@ class Mapper {
    * draws the map based on provided values
    *
    * @param schedule{PlotterSchedule}
+   * @param pictures{(HTMLImageElement | undefined)[]} the campus and the logo;
+   * one that could not load is left out
    */
-  drawMap(schedule) {
+  drawMap(schedule, [campus, logo] = []) {
     this.ctx.clearRect(0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
-    const imgTag = document.querySelector("#gg-map-image")
-    this.ctx.drawImage(imgTag, 0, 0)
-    const logoTag = document.querySelector("#gg-logo-image")
-    this.ctx.drawImage(logoTag, 60, 400)
+    if (campus) this.ctx.drawImage(campus, 0, 0)
+    if (logo) this.ctx.drawImage(logo, 60, 400)
     this.ctx.lineWidth = 8
 
     const { sections, highlight } = schedule
@@ -137,11 +137,10 @@ class Mapper {
     //draw uncolored, then colored circles so colored ones appear on top
     if (highlight) {
       sections.forEach(section => {
-        if (section.id !== highlight)
-          //a section associated with the highlighted
-          // section will still have color
+        if (section.id !== highlight) {
           section.color = "rgb(221, 221, 221)"
           this.doCircle(section);
+        }
       });
       //a section has a stop for each of its meetings that day, or none if
       // it is not in this day's schedule
@@ -163,15 +162,28 @@ class Mapper {
   }
 }
 
+/**
+ * Miles between the day's stops in order, in a straight line. Measured between
+ * coordinates rather than map pixels, because the map draws the St. Paul
+ * campus as an inset beside the Minneapolis one.
+ *
+ * @param sections{PlotterSection[]}
+ * @returns {number}
+ */
 function calculateDistances(sections) {
+  const earthRadiusMiles = 3958.8
+  const radians = degrees => degrees * Math.PI / 180
+  const stops = pixelsToLatLong(sections)
   let dist = 0
-  for (let i = 1; i < sections.length; i++) {
-    const loc0 = sections[i - 1].location
-    const loc1 = sections[i].location
-    dist += Math.sqrt(Math.pow(loc1.x - loc0.x, 2) + Math.pow(loc1.y - loc0.y, 2))
+  for (let i = 1; i < stops.length; i++) {
+    const [lat0, long0] = stops[i - 1]
+    const [lat1, long1] = stops[i]
+    const haversine = Math.sin(radians(lat1 - lat0) / 2) ** 2 +
+        Math.cos(radians(lat0)) * Math.cos(radians(lat1)) *
+        Math.sin(radians(long1 - long0) / 2) ** 2
+    dist += 2 * earthRadiusMiles * Math.asin(Math.sqrt(haversine))
   }
-  //scale pixels to miles
-  return dist / 144 * 500 / 5280
+  return dist
 }
 
 /**
@@ -349,6 +361,7 @@ const locations = function () {
     {location: "Ridder Arena Baseline Tenn Fac", x: 1280, y: 310},
     {location: "Mariucci Arena", x: 1400, y: 385},
     {location: "1425 University Av", x: 850, y: 263},
+    {location: "Plant Growth Facility", x: 2053, y: 320},
   ];
 
   return locs.map(loc => new PlotterLocation(loc.location, loc.x, loc.y))

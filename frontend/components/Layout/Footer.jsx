@@ -16,10 +16,12 @@ import NextLink from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 import { FaGithub, FaHome, FaLinkedinIn } from "react-icons/fa";
 import LinkButton from "../LinkButton";
-import { footerOverrides } from "../../lib/config";
+import { footerOverrides, latestTerm } from "../../lib/config";
 import { initials, placeholderColors } from "../../lib/avatarPlaceholder.mjs";
 import { avatarUrl } from "../../lib/avatarUrl.mjs";
 import { getContributors } from "../../lib/contributors.mjs";
+import { focusRing } from "../../lib/focusRing.mjs";
+import { hideInPrint } from "../../lib/printStyles.mjs";
 
 const SMALL_AVATAR_PX = 48;
 const BIG_AVATAR_PX = 96;
@@ -37,6 +39,7 @@ const GithubAvatar = ({ name, displayName, ...props }) => {
           getInitials={() => initials(displayName)}
           color={color}
           transitionDuration={"200ms"}
+          _focusVisible={focusRing}
           // the picture is dimmed until hovered; the initials never are
           sx={{
             "&:not([data-loaded])": { bg: background },
@@ -63,6 +66,7 @@ const ContributorGroup = () => {
         .filter((contrib) => footerOverrides[contrib?.login]?.big)
         .map((contrib) => ({
           ...contrib,
+          name: contrib.name || contrib.login,
           ...footerOverrides[contrib?.login],
         }))
         .sort((a, b) => (a.index > b.index ? 1 : -1));
@@ -84,11 +88,11 @@ const ContributorGroup = () => {
   }, []);
 
   return (
-    <VStack ref={groupRef} spacing={0} mb={4}>
+    <VStack ref={groupRef} spacing={0} mb={4} sx={hideInPrint}>
       <Wrap spacing={10} overflow={"visible"} justify={"center"} mb={4}>
         {bigContributors &&
           bigContributors.map((c) => (
-            <WrapItem>
+            <WrapItem key={c.login}>
               <VStack
                 boxShadow={"0px 0px 8px rgba(111, 19, 29, 0.1)"}
                 backgroundColor={"rgba(255,255,255,0.4)"}
@@ -116,7 +120,7 @@ const ContributorGroup = () => {
                       target={"_blank"}
                       as={"a"}
                       size={"sm"}
-                      aria-label={"LinkedIn"}
+                      aria-label={`${c.name} on LinkedIn`}
                       icon={<FaLinkedinIn size={20} />}
                     />
                   )}
@@ -126,7 +130,7 @@ const ContributorGroup = () => {
                       target={"_blank"}
                       as={"a"}
                       size={"sm"}
-                      aria-label={"Website"}
+                      aria-label={`${c.name}'s website`}
                       icon={<FaHome size={20} />}
                     />
                   )}
@@ -136,7 +140,7 @@ const ContributorGroup = () => {
                       target={"_blank"}
                       as={"a"}
                       size={"sm"}
-                      aria-label={"Github"}
+                      aria-label={`${c.name} on GitHub`}
                       icon={<FaGithub size={20} />}
                     />
                   )}
@@ -171,7 +175,7 @@ const ContributorGroup = () => {
         target={"_blank"}
         href={"https://github.com/samyok/gophergrades"}
       >
-        Contribute on our Github
+        Contribute on our GitHub
       </Button>
     </VStack>
   );
@@ -189,7 +193,10 @@ export const Footer = () => {
           fontWeight={300}
           color={"gray.600"}
         >
-          <NextLink href={"/"}>Gopher Grades</NextLink> is maintained by{" "}
+          <Box as={NextLink} href={"/"} _focusVisible={focusRing}>
+            Gopher Grades
+          </Box>{" "}
+          is maintained by{" "}
           <LinkButton
             target={"_blank"}
             href={"/social-coding"}
@@ -197,7 +204,7 @@ export const Footer = () => {
           >
             Social Coding
           </LinkButton>{" "}
-          with data from Summer 2017 to Summer 2026 provided by the University
+          with data from Summer 2017 to {latestTerm} provided by the University
           in response to a public records request
         </Text>
         <Text
