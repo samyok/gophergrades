@@ -24,11 +24,11 @@ classdistribution = sa.table(
 )
 
 # The "\u00ac" a line-break hyphen became inside a word is dropped.
-# Spaces around an ideographic space or a paragraph separator become one plain space, or none before the end of a line.
+# Spaces around an ideographic space or a paragraph separator become one plain space, or none before a closing bracket or the end of a line.
 # A phrase between a low and a reversed quotation mark gets the usual pair.
 STRAY_CHARACTERS = (
     (re.compile("(?<=[a-z])\u00ac(?=[a-z])"), ""),
-    (re.compile(r"[ \u2029\u3000]*[\u2029\u3000][ \u2029\u3000]*(?=\n|\Z)"), ""),
+    (re.compile(r"[ \u2029\u3000]*[\u2029\u3000][ \u2029\u3000]*(?=[)\]\n]|\Z)"), ""),
     (re.compile(r"[ \u2029\u3000]*[\u2029\u3000][ \u2029\u3000]*"), " "),
     (re.compile("\u201e([^\u201e\u201f\n]*)\u201f"), "\u201c\\1\u201d"),
     (re.compile("(?<=any sport)\u2011 (?=related)"), "-"),  # KIN 4385
