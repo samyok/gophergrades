@@ -74,7 +74,9 @@ const openSchedule = async ({ settings, storageAnswers, campus = "UMNTC" }) => {
       documentElement: root,
       querySelector: (selector) => {
         if (selector === "#schedule-main") return schedule;
-        if (selector === "#gg-map-btn") return withId("gg-map-btn")[0];
+        if (selector === "#gg-map-btn" || selector === "#gg-map-btn-narrow") {
+          return withId(selector.slice(1))[0];
+        }
         if (selector === "#gg-plotter") return withId("gg-plotter")[0];
         // the day buttons inside the map
         if (/^#gg-plotter-\w+-btn$/.test(selector)) {

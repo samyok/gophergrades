@@ -72,6 +72,9 @@ const openSchedule = async () => {
   const wide = buttonBar();
   const narrow = buttonBar();
   const map = element();
+  map.contains = () => false;
+  const schedule = {};
+  let pageChanged;
   const rightside = { children: [], insertBefore: () => {} };
   const mapButtons = () =>
     [wide, narrow].flatMap((bar) =>
@@ -96,10 +99,12 @@ const openSchedule = async () => {
     debug: () => {},
     document: {
       querySelector: (selector) => {
-        if (selector === "#schedule-main") return {};
+        if (selector === "#schedule-main") return schedule;
         if (selector === "#rightside") return rightside;
         if (selector === "#gg-plotter") return map;
-        if (selector === "#gg-map-btn") return mapButtons()[0];
+        if (selector === "#gg-map-btn" || selector === "#gg-map-btn-narrow") {
+          return mapButtons().find(({ id }) => `#${id}` === selector) ?? null;
+        }
         if (selector === "div#rightside div.btn-group") return wide;
         if (selector.startsWith("#button-bar >")) return narrow;
         // nothing to draw on: these tests are about the buttons
@@ -112,7 +117,8 @@ const openSchedule = async () => {
           ? mapButtons().map((wrapper) => wrapper.children[0])
           : [],
     },
-    MutationObserver: function MutationObserver() {
+    MutationObserver: function MutationObserver(callback) {
+      pageChanged = callback;
       this.observe = () => {};
     },
   });
@@ -122,12 +128,16 @@ const openSchedule = async () => {
     (wrapper) => wrapper.children[0]
   );
   return {
-    ids: mapButtons().flatMap((wrapper) => [
-      wrapper.id,
-      wrapper.children[0].id,
-    ]),
+    ids: () =>
+      mapButtons().flatMap((wrapper) => [wrapper.id, wrapper.children[0].id]),
     wideButton,
     narrowButton,
+    // Schedule Builder draws one of its bars again, without the Map button
+    redraw: async (bar) => {
+      const drawn = { wide, narrow }[bar];
+      drawn.children = drawn.children.filter((child) => !child.isMapButton);
+      await pageChanged([{ type: "childList", target: {} }]);
+    },
     mapShown: () => map.style.display === "block",
     pressed: () => ({
       wide: wideButton.classList.contains("active"),
@@ -140,6 +150,12 @@ const openSchedule = async () => {
   };
 };
 
+const BOTH_BUTTONS = [
+  "gg-map-btn",
+  "gg-map-btn-btn",
+  "gg-map-btn-narrow",
+  "gg-map-btn-narrow-btn",
+];
 const PRESSED = { wide: true, narrow: true };
 const RELEASED = { wide: false, narrow: false };
 
@@ -199,10 +215,15 @@ test("aria-pressed on both Map buttons follows the map", async () => {
 test("no two elements of the Map buttons share an id", async () => {
   const page = await openSchedule();
 
-  assert.deepEqual(page.ids, [
-    "gg-map-btn",
-    "gg-map-btn-btn",
-    "gg-map-btn-narrow",
-    "gg-map-btn-narrow-btn",
-  ]);
+  assert.deepEqual(page.ids(), BOTH_BUTTONS);
 });
+
+for (const bar of ["wide", "narrow"]) {
+  test(`a ${bar} bar drawn again gets its Map button back, and only that`, async () => {
+    const page = await openSchedule();
+
+    await page.redraw(bar);
+
+    assert.deepEqual(page.ids(), BOTH_BUTTONS);
+  });
+}

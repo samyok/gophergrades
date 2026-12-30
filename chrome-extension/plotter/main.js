@@ -19,9 +19,13 @@ const RETRY_DELAY = 5000
 let retryMapAt = Infinity
 
 // the Map button sits in both of the page's button bars: one for wide windows,
-// one for narrow ones
-const MAP_BUTTON_GROUPS = "#gg-map-btn, #gg-map-btn-narrow"
-const MAP_BUTTONS = "#gg-map-btn-btn, #gg-map-btn-narrow-btn"
+// one for narrow ones. Each entry is the button's id and the bar it goes in
+const MAP_BUTTON_BARS = [
+  ["gg-map-btn", "div#rightside div.btn-group"],
+  ["gg-map-btn-narrow", "#button-bar > div.btn-group.btn-group-justified.hidden-print.visible-sm.visible-xs"],
+]
+const MAP_BUTTON_GROUPS = MAP_BUTTON_BARS.map(([id]) => `#${id}`).join(", ")
+const MAP_BUTTONS = MAP_BUTTON_BARS.map(([id]) => `#${id}-btn`).join(", ")
 
 // the map is a picture of the Twin Cities campus; the other campuses have none
 const campusHasMap = () => getCampus().campus === "UMNTC"
@@ -122,11 +126,6 @@ function applyMapSetting(settings) {
 }
 
 function updateButton() {
-  const group = document.querySelector("div#rightside div.btn-group")
-  const buttonPresent = document.querySelector("#gg-map-btn")
-  //button bar not loaded yet or button already exists
-  if (!group || buttonPresent) return;
-
   const buttonTemplate = (id, active) => `
   <div id="${id}" class="btn-group">
     <button id="${id}-btn" type="button" class="btn btn-default ${active ? "active" : ""}" aria-pressed="${active}">
@@ -135,9 +134,12 @@ function updateButton() {
   </div>
   `;
 
-  group.insertBefore(htmlToElement(buttonTemplate("gg-map-btn", plotterPresented)), group.children[2])
-  const group2 = document.querySelector("#button-bar > div.btn-group.btn-group-justified.hidden-print.visible-sm.visible-xs")
-  group2.insertBefore(htmlToElement(buttonTemplate("gg-map-btn-narrow", plotterPresented)), group2.children[2])
+  for (const [id, barSelector] of MAP_BUTTON_BARS) {
+    const group = document.querySelector(barSelector)
+    //button bar not loaded yet or button already exists
+    if (!group || document.querySelector(`#${id}`)) continue;
+    group.insertBefore(htmlToElement(buttonTemplate(id, plotterPresented)), group.children[2])
+  }
   document.querySelectorAll(MAP_BUTTONS).forEach(node => {
     node.onclick = toggleMap
   });
