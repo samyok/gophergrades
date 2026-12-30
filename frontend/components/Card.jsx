@@ -102,7 +102,8 @@ export default function Card({
     >
       {children}
       {clicked && (
-        <Spinner size={"sm"} ml={2} position={"absolute"} left={-1.5} top={4} />
+        // 12px wide, centred in the 20px left padding beside the first title line
+        <Spinner size={"xs"} position={"absolute"} left={1} top={5} />
       )}
     </Box>
   );
