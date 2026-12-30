@@ -9,8 +9,8 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import CATALOG_SLIPS, DOUBLED_FULL_STOPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
+from db.Models import CATALOG_SLIPS, DOUBLED_FULL_STOPS, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from src.srt.srt import SCORES, SRT
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
@@ -496,6 +496,47 @@ class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
     def test_the_migration_and_the_importer_repair_the_same_slips(self):
         migration = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py")
         self.assertEqual(migration.CATALOG_SLIPS, CATALOG_SLIPS)
+
+
+class AddMissingSpacesToClassTitlesTest(unittest.TestCase):
+    MIGRATION = "e4c9a7b2d518_add_missing_spaces_to_class_titles.py"
+
+    def test_listed_titles_get_their_space_and_other_titles_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        titles = {
+            ("CNES", "1201"): "Bible:Context & Interpretation",
+            ("SAFE", "6201"): "Fire Prevention,Emergency Prep",
+            ("CNES", "3061"): '"Bread and Circuses:" Spectacles and Mass Culture in Antiquity',
+            ("PSY", "1926"): "Our Innovating Minds:Introducing the Cognitive and Brain Sciences of Individual and Group Creativity",
+            ("MATH", "1001"): "Excursions in Mathematics",
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [{"dept_abbr": dept, "course_num": num, "class_desc": title, "total_students": 0, "total_grades": {}} for (dept, num), title in titles.items()],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.class_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **titles,
+                ("CNES", "1201"): "Bible: Context & Interpretation",
+                ("SAFE", "6201"): "Fire Prevention, Emergency Prep",
+            },
+        )
+
+    def test_the_migration_and_the_importer_repair_the_same_titles(self):
+        self.assertEqual(load_migration(self.MIGRATION).TITLE_SLIPS, TITLE_SLIPS)
+
+    def test_the_importer_repairs_a_listed_title(self):
+        imported = ClassDistribution(class_desc="Honors:Principles of Marketing")
+        self.assertEqual(imported.class_desc, "Honors: Principles of Marketing")
 
 
 class RepairDoubledFullStopsTest(unittest.TestCase):
