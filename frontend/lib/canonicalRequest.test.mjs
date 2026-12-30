@@ -41,8 +41,23 @@ test("other methods are refused on every read route", () => {
     "/sitemap.xml",
   ].forEach((url) => {
     ["POST", "PUT", "DELETE", "PATCH", "OPTIONS"].forEach((method) => {
-      assert.deepEqual(check(method, url), { status: 405 }, `${method} ${url}`);
+      assert.deepEqual(
+        check(method, url),
+        { status: 405, allow: ["GET", "HEAD"] },
+        `${method} ${url}`
+      );
     });
+  });
+});
+
+test("the report route takes only a POST", () => {
+  assert.equal(check("POST", "/api/report"), null);
+  ["GET", "HEAD", "PUT", "DELETE"].forEach((method) => {
+    assert.deepEqual(
+      check(method, "/api/report"),
+      { status: 405, allow: ["POST"] },
+      method
+    );
   });
 });
 
@@ -169,7 +184,6 @@ test("a data request keeps the page identifier Next.js adds to its query", () =>
 });
 
 test("routes not handled here pass through", () => {
-  assert.equal(check("POST", "/api/report"), null);
   assert.equal(check("GET", "/?q=csci&x=1"), null);
   assert.equal(check("GET", "/class"), null);
 });
