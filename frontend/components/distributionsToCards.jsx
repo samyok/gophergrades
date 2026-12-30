@@ -34,7 +34,7 @@ import {
 } from "../lib/covidNote.mjs";
 import { disabledPages } from "../lib/config";
 import { hasTermRows } from "../lib/termRows.mjs";
-import { gradeSummary } from "../lib/gradeSummary.mjs";
+import { gradeSummary, hasAverage } from "../lib/gradeSummary.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
@@ -188,7 +188,7 @@ const SingleDistribution = ({
                 </Tooltip>
               )}
 
-              {dist.averageGPA > 0 && (
+              {hasAverage(dist) && (
                 <Tag
                   size={"sm"}
                   textAlign={"center"}
@@ -257,7 +257,7 @@ const SingleDistribution = ({
                 to reach into. */}
             <HStack maxW={isStatic ? "100%" : "calc(100% + 24px)"}>
               {dist.BarChart}
-              {dist.averageGPA > 0 && dist.Component}
+              {hasAverage(dist) && dist.Component}
             </HStack>
           </VStack>
         </HStack>
