@@ -25,6 +25,12 @@ const settingTemplate = (prefix, setting, settings) => `
 const settingsKey = (settings) =>
   JSON.stringify(settings, Object.keys(settings).sort());
 
+const show = (settings) =>
+  Object.entries(settings).forEach(([code, on]) => {
+    const checkbox = document.getElementById(code);
+    if (checkbox) checkbox.checked = on;
+  });
+
 chrome.storage.sync.get("settings", (data) => {
   const settings = withDefaultSettings(data.settings);
   document.getElementById("settings").innerHTML = defaultSettings
@@ -37,17 +43,21 @@ chrome.storage.sync.get("settings", (data) => {
   // Another open popup or options page may store a change too, and only the
   // settings that write changed are taken over. News of a write this page is
   // still waiting on is skipped, so that it does not undo a change made here
-  // since.
+  // since, except that the last one also settles what the checkboxes show.
   const beingSaved = [];
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "sync" || !changes.settings) return;
     const { oldValue = {}, newValue = {} } = changes.settings;
-    if (beingSaved.includes(settingsKey(newValue))) return;
-    Object.keys(newValue)
-      .filter((code) => newValue[code] !== oldValue[code])
-      .forEach((code) => {
-        stored[code] = newValue[code];
-      });
+    const key = settingsKey(newValue);
+    if (beingSaved.includes(key)) {
+      if (key === beingSaved.at(-1)) show(newValue);
+      return;
+    }
+    const changed = Object.fromEntries(
+      Object.entries(newValue).filter(([code, on]) => on !== oldValue[code])
+    );
+    Object.assign(stored, changed);
+    show(changed);
   });
   document.querySelectorAll("input").forEach((input) => {
     input.addEventListener("change", (event) => {
