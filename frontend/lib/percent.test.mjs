@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { percentsOf } from "./percent.mjs";
+import { percentsOf, pointsOf } from "./percent.mjs";
 
 const sum = (percents) =>
   Object.values(percents).reduce(
@@ -60,4 +60,10 @@ test("a count of zero is 0%", () => {
 test("a count too small to get a point is <1%, never 0%", () => {
   assert.deepEqual(percentsOf({ A: 12417, F: 33 }), { A: "100%", F: "<1%" });
   assert.deepEqual(percentsOf({ S: 200, N: 1 }), { S: "100%", N: "<1%" });
+});
+
+test("points are the same shares as numbers", () => {
+  // BIOL 1301: S is 91.46%, and gets the point 91 + 6 + 2 leaves over
+  assert.deepEqual(pointsOf({ N: 18, S: 257, W: 6 }), { N: 6, S: 92, W: 2 });
+  assert.deepEqual(pointsOf({ S: 0 }), { S: 0 });
 });
