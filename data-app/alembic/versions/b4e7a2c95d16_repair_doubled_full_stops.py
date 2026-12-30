@@ -1,7 +1,7 @@
 """Repair doubled full stops in class descriptions
 
 Revision ID: b4e7a2c95d16
-Revises: d7a3f1c85e29
+Revises: a6d3f9b25c84
 Create Date: 2026-12-30 10:30:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'b4e7a2c95d16'
-down_revision = 'd7a3f1c85e29'
+down_revision = 'a6d3f9b25c84'
 branch_labels = None
 depends_on = None
 

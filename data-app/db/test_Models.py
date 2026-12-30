@@ -233,7 +233,6 @@ class ClassPunctuationTest(unittest.TestCase):
 
     def test_question_marks_inside_words_that_are_not_listed_are_kept(self):
         texts = [
-            "But, do we do nothing?In this course, we will explore",
             "the late Baroque period (approximately 1650?1700)",
             "throughout the American past?and shaped policy",
             "Why do children?and adults?learn?",
@@ -242,6 +241,17 @@ class ClassPunctuationTest(unittest.TestCase):
         for text in texts:
             with self.subTest(text=text):
                 self.assertEqual(ClassDistribution(onestop_desc=text).onestop_desc, text)
+
+    def test_listed_run_together_sentences_are_separated(self):
+        repaired = {
+            "for this class.English majors": "for this class. English majors",
+            "But, do we do nothing?In this course, we will explore": "But, do we do nothing?\n\nIn this course, we will explore",
+            "climate changes.The solutions": "climate changes.\nThe solutions",
+        }
+        for served, expected in repaired.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+                self.assertEqual(ClassDistribution(onestop_desc=expected).onestop_desc, expected)
 
     def test_a_lost_fraction_is_not_given_a_dash(self):
         served = "About ? of the final grade will be based on exams."

@@ -137,11 +137,10 @@ class Mapper {
     //draw uncolored, then colored circles so colored ones appear on top
     if (highlight) {
       sections.forEach(section => {
-        if (section.id !== highlight)
-          //a section associated with the highlighted
-          // section will still have color
+        if (section.id !== highlight) {
           section.color = "rgb(221, 221, 221)"
           this.doCircle(section);
+        }
       });
       //a section has a stop for each of its meetings that day, or none if
       // it is not in this day's schedule

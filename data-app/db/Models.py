@@ -315,6 +315,27 @@ LOST_WORDS = {
     "JPN1011).?": "JPN1011).\u3000",
     "various means.? Students": "various means.\u2029 Students",
     "various means.?Students": "various means.\u2029Students",
+    # Nothing where two sentences meet. Each gets the separator its class has in the catalog or Schedule Builder, or a space where they run it together too.
+    # Only listed phrases change, so abbreviations, URLs, decimals and course codes are never split.
+    **{
+        phrase: re.sub(r"(?<=[.?])", lambda _: separator, phrase, count=1)
+        for separator, phrases in {
+            " ": (
+                "1040.Students who", "3015?Congratulations", "3101.Team participation", "addiction.Credit for", "algorithms.Credit for",
+                "category.Maximum credits", "class.English majors", "communities.The purpose", "competencies.IBH 6121", "concurrently.Credit will",
+                "context.Impact of", "credit.Prerequisites", "Department.Students registering", "developments.For each", "healthy.This course",
+                "ideas.Pre-req", "language.Prereqs", "practice.Taught utilizing", "problem.This is", "properties.Recommended prereq",
+                "setting.This course", "society.To apply", "society?In particular", "society?Understanding that", "solutions.Prerequisites",
+                "system.This course", "universe.This course",
+            ),
+            "\n": ("changes.The solutions", "impacts.Risk management"),
+            "\n\n": (
+                "7976.Prereq", "exams.This is", "nothing?In this", "resources.This is", "society?Indeed", "Steinem.To arrive", "them.Some of",
+                "well.Specifically", "Zealand.An island",
+            ),
+        }.items()
+        for phrase in phrases
+    },
 }
 # Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, or a space before a comma or a full stop.
 # A repeated word can be meant ("engage in in-depth learning", "What makes these states states?"), so a phrase that is not listed is left alone.
@@ -405,7 +426,7 @@ def repair_lost_words(text: str) -> str:
 
 
 def repair_punctuation(text: str) -> str:
-    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters and "?" placeholders, and drops invisible characters."""
+    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters, "?" placeholders and the break between two sentences, and drops invisible characters."""
     for broken, repaired in LOST_CHARACTERS.items():
         text = text.replace(broken, repaired)
     text = repair_lost_words(text)
