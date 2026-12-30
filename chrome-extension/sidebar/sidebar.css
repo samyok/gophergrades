@@ -18,6 +18,19 @@
     margin-bottom: 12px;
 }
 
+/* a frame given up on, and the card of a built schedule holding it (see
+   sidebar.js). Out of the flow it takes no room, yet the browser still draws
+   it, so a page that arrives late can report its height and show */
+.gopher-grades-container[inert],
+.gopher-grades-portal[inert] {
+    position: absolute;
+    opacity: 0;
+}
+
+:host([inert]) .gopher-grades-result-iframe {
+    animation: none;
+}
+
 .gopher-grades-portal {
     margin: 15px;
     position: relative;

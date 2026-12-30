@@ -31,7 +31,57 @@ const resizeFrame = (source, height) => {
     document.querySelectorAll(".gopher-grades-container"),
     (container) => container.shadowRoot.querySelector("iframe")
   ).find((iframe) => iframe.contentWindow === source);
-  if (frame) frame.style.height = `${Math.min(height, MAX_FRAME_HEIGHT)}px`;
+  if (!frame) return;
+  frame.style.height = `${Math.min(height, MAX_FRAME_HEIGHT)}px`;
+  // only a page of the site reports a height, so this is the one sign that the
+  // frame's page arrived: it covers the loading logo, which stops animating
+  frame.classList.add("loaded");
+  setUnavailable(frame.getRootNode().host, false);
+};
+
+// a frame given up on, and the card of a built schedule it is in, take no room
+// and cannot be seen or reached (see sidebar.css), which leaves the page as
+// Schedule Builder draws it; a page that arrives after all shows again
+const setUnavailable = (container, unavailable) => {
+  [container, container.closest(".gopher-grades-portal")].forEach((part) => {
+    if (part) part.inert = unavailable;
+  });
+};
+
+// `load` also fires for the browser's own error page and for an error the
+// server answers with. A page of the site reports its height about 20ms after
+// its `load`, or after it comes on screen: how long one may take
+const REPORT_GRACE_MS = 1000;
+
+// a request that is never answered fires no `load`: how long a frame on screen
+// may take to show its page
+const ANSWER_TIMEOUT_MS = 10000;
+
+// the frame containers whose `load` fired
+const answered = new WeakSet();
+
+// frames load lazily, and the browser does not draw a frame that is off screen,
+// so its page cannot report a height from there: the wait for a frame's page
+// starts when it is on screen, and the frame is given up on at its end
+const framesOnScreen = new IntersectionObserver((entries) => {
+  entries
+    .filter((entry) => entry.isIntersecting)
+    .forEach(({ target }) => {
+      framesOnScreen.unobserve(target);
+      setTimeout(
+        () => {
+          const frame = target.shadowRoot.querySelector("iframe");
+          if (!frame.classList.contains("loaded")) setUnavailable(target, true);
+        },
+        answered.has(target) ? REPORT_GRACE_MS : ANSWER_TIMEOUT_MS
+      );
+    });
+});
+
+// starts the wait for the page of the frame in `container`, again if it had begun
+const expectPage = (container) => {
+  framesOnScreen.unobserve(container);
+  framesOnScreen.observe(container);
 };
 
 // a debounce function to prevent the findCourses function from being called too many times
@@ -101,10 +151,11 @@ const placePortal = (iframeId, target, courseName, previous) => {
   // moving a card reloads its frame, which shows its loading logo again
   const move = (anchor, position) => {
     anchor[position](portal);
-    portal
-      .querySelector(".gopher-grades-container")
-      ?.shadowRoot.querySelector("iframe")
-      .classList.remove("loaded");
+    const container = portal.querySelector(".gopher-grades-container");
+    if (!container) return;
+    container.shadowRoot.querySelector("iframe").classList.remove("loaded");
+    answered.delete(container);
+    expectPage(container);
   };
   // so one already in its place stays
   if (previous) {
@@ -130,9 +181,12 @@ const prependFrame = (url, title, elem, direction = "prepend") => {
   frameContainer.attachShadow({ mode: "open" }).append(...frameContainer.childNodes);
   frame.src = url.replace(/ /g, "");
   frame.title = title;
-  // the page covers the loading logo: stop animating what can no longer be seen
-  frame.onload = () => frame.classList.add("loaded");
+  frame.onload = () => {
+    answered.add(frameContainer);
+    expectPage(frameContainer);
+  };
   elem[direction](frameContainer);
+  expectPage(frameContainer);
 };
 
 // if we need to go the other way, we can use this function (append instead of prepend)

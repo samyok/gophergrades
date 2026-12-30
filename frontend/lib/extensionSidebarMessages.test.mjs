@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
-import { readExtensionScript } from "./extensionScript.mjs";
+import { OffScreenObserver, readExtensionScript } from "./extensionScript.mjs";
 
 const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 
@@ -25,6 +25,8 @@ const deliver = ({ source: sender, ...message }) => {
   const frames = [source, {}].map((contentWindow) => ({
     contentWindow,
     style: { height: "110px" },
+    classList: { add: () => {} },
+    getRootNode: () => ({ host: { closest: () => null } }),
   }));
   const window = {
     addEventListener: (type, listener) => {
@@ -54,6 +56,7 @@ const deliver = ({ source: sender, ...message }) => {
             }))
           : [],
     },
+    IntersectionObserver: OffScreenObserver,
     MutationObserver: function MutationObserver() {
       this.observe = () => {};
     },
