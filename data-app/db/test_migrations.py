@@ -1790,7 +1790,81 @@ class NewDatabaseTest(unittest.TestCase):
             return schema, connection.execute("SELECT version_num FROM alembic_version").fetchall()
 
 
+class MatchCreditsToTheCurrentCatalogTest(unittest.TestCase):
+    MIGRATION = "a9c4e7d25f13_match_credits_to_the_current_catalog.py"
+
+    def setUp(self):
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def new_class(campus, dept_abbr, course_num, cred_min, cred_max):
+            return ClassDistribution(
+                campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="Class", total_students=0, total_grades={}, cred_min=cred_min, cred_max=cred_max
+            )
+
+        with Session(self.engine) as session:
+            session.add_all(
+                [DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr) for campus in ("UMNTC", "UMNDL") for dept_abbr in ("MSMK", "PA", "PSY")]
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "PA", "5631", 1.5, 1.5),
+                    new_class("UMNTC", "MSMK", "6901", 0, 2),
+                    new_class("UMNTC", "PSY", "8881", 4, 4),  # imported since with other credits
+                    new_class("UMNTC", "PA", "5632", 1.5, 1.5),  # not listed
+                    new_class("UMNDL", "PA", "5631", 1.5, 1.5),  # listed on UMNTC only
+                ]
+            )
+            session.commit()
+
+    def stored_credits(self):
+        with self.engine.connect() as connection:
+            return {
+                (campus, dept_abbr, course_num): (cred_min, cred_max)
+                for campus, dept_abbr, course_num, cred_min, cred_max in connection.exec_driver_sql(
+                    "SELECT campus, dept_abbr, course_num, cred_min, cred_max FROM classdistribution"
+                )
+            }
+
+    def test_listed_classes_holding_the_old_credits_get_the_catalog_credits(self):
+        upgrade(self.engine, self.MIGRATION)
+        upgrade(self.engine, self.MIGRATION)
+
+        self.assertEqual(
+            self.stored_credits(),
+            {
+                ("UMNTC", "PA", "5631"): (3, 3),
+                ("UMNTC", "MSMK", "6901"): (2, 2),
+                ("UMNTC", "PSY", "8881"): (4, 4),
+                ("UMNTC", "PA", "5632"): (1.5, 1.5),
+                ("UMNDL", "PA", "5631"): (1.5, 1.5),
+            },
+        )
+
+        after = self.stored_credits()
+        migration = load_migration(self.MIGRATION)
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            migration.downgrade()
+        self.assertEqual(self.stored_credits(), after)
+
+    def test_every_listed_class_changes_credits(self):
+        listed = load_migration(self.MIGRATION).CATALOG_CREDITS
+        self.assertEqual([class_ for class_, (stored, catalog) in listed.items() if stored == catalog], [])
+
+
 class ShippedDatabaseTest(unittest.TestCase):
+    def test_every_class_listed_with_catalog_credits_has_them(self):
+        listed = load_migration(MatchCreditsToTheCurrentCatalogTest.MIGRATION).CATALOG_CREDITS
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {
+                (dept_abbr, course_num): (cred_min, cred_max)
+                for dept_abbr, course_num, cred_min, cred_max in connection.execute(
+                    "SELECT dept_abbr, course_num, cred_min, cred_max FROM classdistribution WHERE campus = 'UMNTC'"
+                )
+            }
+
+        self.assertEqual({class_: stored.get(class_) for class_ in listed}, {class_: catalog for class_, (_, catalog) in listed.items()})
+
     def test_every_class_listed_with_a_tag_of_an_earlier_catalog_term_has_it(self):
         listed = load_migration(RestoreTagsFromEarlierCatalogTermsTest.MIGRATION).TAGGED_CLASSES
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:

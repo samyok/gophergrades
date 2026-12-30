@@ -7,6 +7,6 @@ export const gradeSummary = (dist) => {
     grade,
     label: hasAverage
       ? `${grade} Average (${dist.averageGPA})`
-      : `Most Common: ${grade} (${dist.mostStudentsPercent}%)`,
+      : `Most Common: ${grade} (${dist.mostStudentsShare})`,
   };
 };
