@@ -197,3 +197,38 @@ test("a co-taught section's frame keeps its list of instructors", () => {
     null
   );
 });
+
+test("route names in another letter case redirect to lower case", () => {
+  [
+    ["/Class/csci1133?junk=1", "/class/CSCI1133", ""],
+    ["/CLASS/CSCI1133?static=all", "/class/CSCI1133", "?static=all"],
+    ["/Dept/pubh", "/dept/PUBH", ""],
+    ["/Inst/04357", "/inst/4357", ""],
+    ["/INST/4357/some-slug", "/inst/4357", ""],
+    ["/Api/class/CSCI1133?junk=1", "/api/class/CSCI1133", ""],
+    ["/api/Dept/PUBH", "/api/dept/PUBH", ""],
+    ["/API/prof/1000", "/api/prof/1000", ""],
+    ["/Api/Image/Class/csci1133", "/api/image/class/CSCI1133", ""],
+  ].forEach(([url, pathname, search]) => {
+    assert.deepEqual(check("GET", url), { status: 308, pathname, search }, url);
+  });
+});
+
+test("methods are refused under any letter case of the route name", () => {
+  ["/Class/CSCI1133", "/Api/Prof/1000"].forEach((url) => {
+    assert.deepEqual(
+      check("POST", url),
+      { status: 405, allow: ["GET", "HEAD"] },
+      url
+    );
+  });
+});
+
+test("routes Vercel serves in one spelling only are left to 404", () => {
+  [
+    "/Api/Search?q=csci&junk=1",
+    "/api/Contributors",
+    "/Api/Report",
+    "/Sitemap.XML",
+  ].forEach((url) => assert.equal(check("GET", url), null, url));
+});

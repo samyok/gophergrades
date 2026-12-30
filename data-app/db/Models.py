@@ -651,5 +651,4 @@ class DepartmentDistribution(Base):
 
 # An import waits up to ten minutes for another to finish storing a term, which takes about half a minute.
 engine = create_engine("sqlite:///../ProcessedData.db",echo=False,future=True,connect_args={"timeout": 600})
-Base.metadata.create_all(engine)
 Session = sessionmaker(bind=engine, autoflush=False)

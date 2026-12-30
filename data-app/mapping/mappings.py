@@ -805,6 +805,7 @@ professor_name_variants = {
     "Hardeman": "Rachel Hardeman",
     "Hartmann": "Douglas Hartmann",
     "II Haynes": "David Haynes",
+    "AIA Hilger": "A Hilger",  # "Hilger,AIA,A Peter": the name the cleaner gives now, which the stored row was renamed to
     "Hozalski": "Raymond Hozalski",
     "Inoue": "Yuhei Inoue",
     "Jehangir": "Rashné Jehangir",

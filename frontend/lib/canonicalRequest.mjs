@@ -54,8 +54,10 @@ const FIXED_ROUTES = {
   "/sitemap.xml": [],
 };
 
+// Vercel serves these routes under any letter case of their fixed segments,
+// so they are matched in any case and redirected to lower case.
 const startsWith = (segments, prefix) =>
-  prefix.every((segment, i) => segments[i] === segment);
+  prefix.every((segment, i) => segments[i]?.toLowerCase() === segment);
 
 const safeDecode = (text) => {
   try {

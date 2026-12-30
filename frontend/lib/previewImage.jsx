@@ -3,6 +3,7 @@ import path from "path";
 import { ImageResponse } from "next/og";
 import Stats from "../components/Stats";
 import { DATA_CACHE_CONTROL } from "./cacheControl.mjs";
+import { hasAverage } from "./gradeSummary.mjs";
 
 // Make sure the font exists in the specified path:
 const IBMPlexSans = readFile(
@@ -16,7 +17,7 @@ const previewImage = async ({ title, titleFontSize = 65, grades }) => {
     isStatic: true,
   });
   const { averageGPA, averageGradeLetter } = stats;
-  const hasGrades = !Number.isNaN(averageGPA) && averageGPA > 0;
+  const hasGrades = hasAverage(stats);
 
   const space = <span style={{ color: "transparent" }}>i</span>;
   return new ImageResponse(

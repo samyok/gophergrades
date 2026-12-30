@@ -13,3 +13,4 @@ aiohttp = "*"
 gql = "*"
 
 [dev-packages]
+pytest = "*"

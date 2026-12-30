@@ -38,13 +38,20 @@ export const pointsOf = (grades) => {
 };
 
 // { S: "98%", N: "1%", W: "1%" }: `pointsOf` as text. A count too small to
-// get a point reads "<1%", so only a count of zero is ever "0%".
+// get a point reads "<1%" and one just short of the total reads ">99%", so
+// only a count of zero is ever "0%" and only the whole total is ever "100%".
 export const percentsOf = (grades) => {
   const points = pointsOf(grades);
+  const total = Object.values(grades).reduce((sum, count) => sum + count, 0);
+  const percentOf = (grade, count) => {
+    if (count > 0 && points[grade] === 0) return "<1%";
+    if (count < total && points[grade] === 100) return ">99%";
+    return `${points[grade]}%`;
+  };
   return Object.fromEntries(
     Object.entries(grades).map(([grade, count]) => [
       grade,
-      count > 0 && points[grade] === 0 ? "<1%" : `${points[grade]}%`,
+      percentOf(grade, count),
     ])
   );
 };

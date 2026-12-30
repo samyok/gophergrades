@@ -1,6 +1,6 @@
 import argparse
 import pandas as pd
-from db.Models import Session, Professor, DepartmentDistribution
+from db.Models import Base, Session, Professor, DepartmentDistribution, engine
 
 from src.generation.process import Process
 from src.enhance.courseInfo import CourseInfoEnhance
@@ -28,6 +28,8 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
     clean_filename = args.clean_filename
+
+    Base.metadata.create_all(engine)
 
     print("[MAIN] Loading Data")
     df = load_grades(clean_filename)
@@ -58,7 +60,7 @@ if __name__ == "__main__":
     diff_list = set(zip(df['CAMPUS'], df["SUBJECT"])).difference(set(dept_list))
     if len(diff_list) > 0:
         missingDepts = []
-        for x in diff_list:
+        for x in sorted(diff_list):
             print(f"[MAIN] Processing Department: {x[0], x[1]}")
             try:
                 Process.process_dept(x)
