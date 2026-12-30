@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import sqlite3
 import unittest
 from pathlib import Path
@@ -2128,6 +2129,87 @@ class DropLiberalEducationTagsNoClassHasTest(unittest.TestCase):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
             names = [name for (name,) in connection.execute("SELECT name FROM libed")]
         self.assertCountEqual(names, set(libed_mapping.values()))
+
+
+
+class DropRatingsRowsOfOtherClassesTest(unittest.TestCase):
+    MIGRATION = "a3c7e9d15f48_drop_ratings_rows_of_other_classes.py"
+    IMPORTED_SINCE = {"RECC": 5.5, "RESP": 12.0}
+
+    def setUp(self):
+        self.migration = load_migration(self.MIGRATION)
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def new_class(campus, dept_abbr, course_num, srt_vals):
+            return ClassDistribution(campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="", total_students=0, total_grades={}, srt_vals=srt_vals)
+
+        mixed = self.migration.PREVIOUS_SRT_VALS
+        with Session(self.engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr)
+                for campus, dept_abbr in (("UMNTC", "MKTG"), ("UMNTC", "MICB"), ("UMNTC", "SPAN"), ("UMNDL", "MKTG"))
+            )
+            session.add_all(
+                [
+                    *(new_class("UMNTC", dept_abbr, course_num, mixed[(dept_abbr, course_num)]) for dept_abbr, course_num in (("MKTG", "6082"), ("MICB", "4235"), ("SPAN", "3972W"))),
+                    new_class("UMNDL", "MKTG", "6082", mixed[("MKTG", "6082")]),
+                    new_class("UMNTC", "MKTG", "6075", self.IMPORTED_SINCE),
+                    new_class("UMNTC", "MKTG", "4080", mixed[("MKTG", "6082")]),
+                ]
+            )
+            session.commit()
+
+    def srt_vals(self):
+        with Session(self.engine) as session:
+            return {(c.campus, c.dept_abbr, c.course_num): c.srt_vals for c in session.query(ClassDistribution)}
+
+    def test_listed_classes_get_the_ratings_of_their_single_row_terms(self):
+        upgrade(self.engine, self.MIGRATION)
+
+        srt_vals = self.srt_vals()
+        for dept_abbr, course_num in (("MKTG", "6082"), ("MICB", "4235"), ("SPAN", "3972W")):
+            self.assertEqual(srt_vals[("UMNTC", dept_abbr, course_num)], self.migration.SRT_VALS[(dept_abbr, course_num)])
+        self.assertEqual(srt_vals[("UMNTC", "MKTG", "6082")]["RESP"], 139)
+
+    def test_other_classes_and_ratings_imported_since_are_kept(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        srt_vals = self.srt_vals()
+        for unlisted in (("UMNDL", "MKTG", "6082"), ("UMNTC", "MKTG", "6075"), ("UMNTC", "MKTG", "4080")):
+            self.assertEqual(srt_vals[unlisted], before[unlisted])
+
+    def test_downgrade_restores_what_the_classes_held(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            self.migration.downgrade()
+
+        self.assertEqual(self.srt_vals(), before)
+
+    def test_ratings_file_has_one_row_a_term_for_the_listed_classes(self):
+        ratings = pd.read_csv(SRT_DATA, usecols=[0, 1, 3], names=["SUBJECT", "CATALOG_NBR", "TERM"], header=0)
+        for dept_abbr, course_num in self.migration.SRT_VALS:
+            rows_a_term = ratings[(ratings["SUBJECT"] == dept_abbr) & (ratings["CATALOG_NBR"] == course_num)].groupby("TERM").size()
+            self.assertFalse(rows_a_term.empty)
+            self.assertEqual(rows_a_term[rows_a_term > 1].to_dict(), {}, f"{dept_abbr} {course_num}")
+
+    def test_migration_stores_what_the_import_stores(self):
+        self.addCleanup(setattr, SRT, "dataframe", None)
+        SRT.initialize(SRT_DATA)
+
+        imported = {(dept_abbr, course_num): SRT.dataframe.loc[f"{dept_abbr} {course_num}"].to_dict() for dept_abbr, course_num in self.migration.SRT_VALS}
+        self.assertEqual(self.migration.SRT_VALS, imported)
+
+    def test_the_shipped_database_holds_what_the_import_stores(self):
+        with sqlite3.connect(SHIPPED_DATABASE) as connection:
+            for (dept_abbr, course_num), srt_vals in self.migration.SRT_VALS.items():
+                (stored,) = connection.execute(
+                    "SELECT srt_vals FROM classdistribution WHERE campus = 'UMNTC' AND dept_abbr = ? AND course_num = ?", (dept_abbr, course_num)
+                ).fetchone()
+                self.assertEqual(json.loads(stored), srt_vals)
 
 
 if __name__ == "__main__":
