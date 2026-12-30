@@ -38,7 +38,10 @@ and decide to either add the events to your calendar or download an .ics file to
 other calendars.
 
 export default function MDXPage({children}) {
-  return <PageLayout title={"Browser Extension Information | Gopher Grades"}>
+  return <PageLayout
+    title={"Browser Extension Information | Gopher Grades"}
+    description={"See grade distributions in Schedule Builder on Chrome and Firefox. On Chrome, also map your classes and add them to your calendar."}
+  >
     <Heading
       as={"h1"}
       fontSize={["50px", "55px", "90px"]}

@@ -151,8 +151,7 @@ test("a failed scrape stops the export after the alert", async () => {
     sendMessage: (message) => sentMessages.push(message),
     document: {
       createElement: () => ({ content: { firstChild: loadingPage } }),
-      getElementsByClassName: () =>
-        Array.from({ length: 5 }, () => ({ insertBefore() {} })),
+      getElementsByClassName: () => [{ after() {} }],
       querySelector: () => null, // no week heading, so the scrape throws
     },
   });
@@ -326,8 +325,7 @@ const alertsAfterExport = async (
         tag === "template"
           ? { content: { firstChild: loadingPage } }
           : weekPage,
-      getElementsByClassName: () =>
-        Array.from({ length: 5 }, () => ({ insertBefore() {} })),
+      getElementsByClassName: () => [{ after() {} }],
       querySelector: (selector) =>
         ({
           ".myu_heading-nav": {

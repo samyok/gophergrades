@@ -171,3 +171,43 @@ test("a run of blank lines between paragraphs is shown as one", () => {
     assert.equal(catalogDescription(description), shown);
   });
 });
+
+test("a first line that repeats the class title is dropped", () => {
+  [
+    ["Financial Accounting ", "Financial Accounting", ""],
+    ["Topics in Design.", "Topics in Design", ""],
+    [
+      "Men's Varsity track and field - Outdoor",
+      "Men's Varsity Track and Field-Outdoor",
+      "",
+    ],
+    [
+      `Thesis credit: doctoral.\n\n${PREREQ}`,
+      "Thesis Credit: Doctoral",
+      PREREQ,
+    ],
+    [
+      "Human Threats to Ocean Health\n\nThis grand challenge course addresses the oceans.",
+      "Human Threats to Ocean Health",
+      "This grand challenge course addresses the oceans.",
+    ],
+  ].forEach(([description, title, shown]) => {
+    assert.equal(catalogDescription(description, title), shown);
+  });
+});
+
+test("a description that only starts with the class title is kept", () => {
+  [
+    ["Financial Accounting for managers.", "Financial Accounting"],
+    [
+      "Directed research in music.\n\nprereq: instr consent",
+      "Directed Research",
+    ],
+    ["An introduction.\n\nFinancial Accounting", "Financial Accounting"],
+    ["Financial Accounting", undefined],
+    ["Financial Accounting", null],
+    ["...", "?"],
+  ].forEach(([description, title]) => {
+    assert.equal(catalogDescription(description, title), description);
+  });
+});
