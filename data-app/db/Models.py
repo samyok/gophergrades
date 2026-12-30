@@ -355,6 +355,15 @@ def repair_punctuation(text: str) -> str:
         text = lost.sub(repaired, text)
     return html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252)
 
+# A run of blank lines between two paragraphs of a description.
+BLANK_LINES = re.compile(r"\n(?:[^\S\n]*\n){2,}(?=[^\S\n]*\S)")
+
+
+def collapse_blank_lines(text: str) -> str:
+    """Leaves one blank line between paragraphs, as the catalog shows them."""
+    return BLANK_LINES.sub("\n\n", text)
+
+
 libedAssociationTable = Table(
     "libedAssociationTable",
     Base.metadata,
@@ -454,7 +463,7 @@ class ClassDistribution(Base):
 
     @validates("onestop_desc")
     def repair_onestop_desc(self, key: str, onestop_desc: str | None) -> str | None:
-        return onestop_desc and repair_punctuation(onestop_desc)
+        return onestop_desc and collapse_blank_lines(repair_punctuation(onestop_desc))
 
     def __str__(self) -> str:
         return f"{self.dept_abbr} {self.course_num}: {self.total_grades}"
