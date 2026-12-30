@@ -1,7 +1,7 @@
 """Drop liberal education tags no class has
 
 Revision ID: c5e8a1f47b29
-Revises: e4c9a7b2d518
+Revises: b8e4a1c63f27
 Create Date: 2026-12-30 11:00:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'c5e8a1f47b29'
-down_revision = 'e4c9a7b2d518'
+down_revision = 'b8e4a1c63f27'
 branch_labels = None
 depends_on = None
 

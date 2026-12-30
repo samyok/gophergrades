@@ -16,7 +16,7 @@ export function proxy(request) {
   if (result.status === 405) {
     return new NextResponse("Method Not Allowed", {
       status: 405,
-      headers: { Allow: "GET, HEAD" },
+      headers: { Allow: result.allow.join(", ") },
     });
   }
 
@@ -37,6 +37,7 @@ export const config = {
     "/api/image/:path*",
     "/api/search",
     "/api/contributors",
+    "/api/report",
     "/sitemap.xml",
   ],
 };

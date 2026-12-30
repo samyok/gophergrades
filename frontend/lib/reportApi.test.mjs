@@ -26,8 +26,11 @@ const post = async (handler, body) => {
   return answer;
 };
 
-/** A local stand-in for Discord that records the webhook calls it gets. */
-const listen = () =>
+/**
+ * A local stand-in for Discord that records the webhook calls it gets and
+ * answers them with `status` (Discord's own answer to a webhook is 204).
+ */
+const listen = (status = 204) =>
   new Promise((resolve) => {
     const received = [];
     const server = createServer((req, res) => {
@@ -37,7 +40,7 @@ const listen = () =>
       });
       req.on("end", () => {
         received.push(JSON.parse(body));
-        res.writeHead(204).end();
+        res.writeHead(status).end();
       });
     });
     server.listen(0, "127.0.0.1", () => resolve({ server, received }));
@@ -83,6 +86,20 @@ test("a report is sent to the configured webhook", async () => {
       received[0].embeds[0].description,
       "Reported by goldy@umn.edu on the website"
     );
+  } finally {
+    server.close();
+  }
+});
+
+test("a report gets a JSON error when Discord does not take it", async () => {
+  const { server } = await listen(500);
+  process.env.DISCORD_WEBHOOK = `http://127.0.0.1:${server.address().port}/`;
+
+  try {
+    const answer = await post(await loadHandler(), report);
+
+    assert.equal(answer.status, 502);
+    assert.deepEqual(answer.body, { message: "Report could not be sent" });
   } finally {
     server.close();
   }
