@@ -17,7 +17,6 @@ depends_on = None
 
 classdistribution = sa.table(
     'classdistribution',
-    sa.column('id', sa.Integer),
     sa.column('onestop_desc', sa.VARCHAR),
 )
 
@@ -27,19 +26,11 @@ REPAIRED = "economic and social\u2014f coops"
 
 
 def upgrade() -> None:
-    connection = op.get_bind()
-
-    classes = connection.execute(
-        sa.select(classdistribution.c.id, classdistribution.c.onestop_desc).where(
-            classdistribution.c.onestop_desc.contains(LOST_DASH, autoescape=True)
-        )
+    op.execute(
+        classdistribution.update()
+        .where(classdistribution.c.onestop_desc.contains(LOST_DASH, autoescape=True))
+        .values(onestop_desc=sa.func.replace(classdistribution.c.onestop_desc, LOST_DASH, REPAIRED))
     )
-    for class_id, description in classes.fetchall():
-        connection.execute(
-            classdistribution.update()
-            .where(classdistribution.c.id == class_id)
-            .values(onestop_desc=description.replace(LOST_DASH, REPAIRED))
-        )
 
 
 def downgrade() -> None:
