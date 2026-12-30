@@ -1,12 +1,11 @@
 const REPORT_URL = "https://umn.lol/api/report";
 // the pages that embed this notice (see the manifest)
 const SCHEDULE_BUILDER = /^https:\/\/([\w-]+\.)*schedulebuilder\.umn\.edu$/;
-const HINT =
-  "Please click the report button if this is a mistake, and we'll be pinged on Discord.";
 const FAILED = "We couldn't send your report. Please try again.";
 
 const notice = document.querySelector("#notice");
 const hint = document.querySelector("#hint");
+const HINT = hint.textContent;
 const button = document.querySelector("#report");
 const course = new URLSearchParams(window.location.search).get("course");
 let email = "";
