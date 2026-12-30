@@ -373,6 +373,39 @@ class RepairRemainingLostCharactersTest(unittest.TestCase):
         )
 
 
+class RepairCooperativesDashTest(unittest.TestCase):
+    def test_the_listed_dash_is_restored_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("LAW", "6807"): ("Cooperatives", "debate the merits\u2014both economic and social?f coops as a business form."),
+            ("DES", "3151"): ("Italian Design Studio", "Designing the material world?whether apparel or interior design?invites a fusion"),
+            ("SOC", "1001"): ("Sociology", "Is it social?forces shape us. Is it social?f"),
+            ("SOC", "1002"): ("Sociology", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "d7a3f1c85e29_repair_cooperatives_dash.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **classes,
+                ("LAW", "6807"): ("Cooperatives", "debate the merits\u2014both economic and social\u2014f coops as a business form."),
+            },
+        )
+
+
 class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
     def test_quotation_marks_and_dashes_are_restored_and_other_question_marks_are_kept(self):
         engine = create_engine("sqlite://")
