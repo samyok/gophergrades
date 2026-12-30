@@ -143,3 +143,31 @@ test("a list ends at the next blank line", () => {
     "Topics:\nkinetics\nthermodynamics\n\nStudents study both in depth."
   );
 });
+
+test("a run of blank lines between paragraphs is shown as one", () => {
+  [
+    [
+      "computer graphics.\n\n\nprereq: coreq CSci 2033",
+      "computer graphics.\n\nprereq: coreq CSci 2033",
+    ],
+    [
+      "decision-making.\n\n \n\nStudents will exit",
+      "decision-making.\n\nStudents will exit",
+    ],
+    [
+      "studying in Spain.  \n\n\nPrereq: C- or better",
+      "studying in Spain.  \n\nPrereq: C- or better",
+    ],
+    [
+      "Sales.\n\n\n\n\nprereq: SMGT major\n\n\nFall, Spring",
+      "Sales.\n\nprereq: SMGT major\n\nFall, Spring",
+    ],
+    [
+      `TBD\n\n\nfirst paragraph\n \n \n${PREREQ}`,
+      `first paragraph\n\n${PREREQ}`,
+    ],
+    ["private sectors\n\n\n", "private sectors"],
+  ].forEach(([description, shown]) => {
+    assert.equal(catalogDescription(description), shown);
+  });
+});

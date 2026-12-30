@@ -8,6 +8,10 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 
+export const MDXLink = (params) => (
+  <Link color={"rgb(91, 0, 19)"} textDecoration={"underline"} {...params} />
+);
+
 export function useMDXComponents(components) {
   const chakraComponents = {
     h1: (params) => (
@@ -27,9 +31,7 @@ export function useMDXComponents(components) {
     ul: (params) => <UnorderedList py={1} {...params} />,
     ol: (params) => <OrderedList py={1} {...params} />,
     li: (params) => <ListItem {...params} />,
-    a: (params) => (
-      <Link color={"rgb(91, 0, 19)"} textDecoration={"underline"} {...params} />
-    ),
+    a: MDXLink,
   };
   return { ...components, ...chakraComponents };
 }
