@@ -31,7 +31,9 @@ import {
   toJoinedClassTitleStart,
   toClassCodeWords,
   toClassWords,
+  toDepartmentNames,
   toDepartmentWords,
+  withDepartmentCode,
   withoutMarksAroundOneWord,
   toNumeralSearches,
   toDistinctWords,
@@ -256,14 +258,15 @@ export const getInstructorClassCards = async (instructorId) => {
 
 let plainNames;
 
-// The database is read-only, so its accented names and the titles with a
-// dotted abbreviation are read once.
+// The database is read-only, so its accented names, the titles with a dotted
+// abbreviation and the names of its departments are read once.
 const getPlainNames = () => {
   plainNames ??= Promise.all(
     [
       [ACCENTED_CLASS_NAMES_SQL, toPlainNames],
       [ACCENTED_INSTRUCTOR_NAMES_SQL, toPlainNames],
       [DOTTED_CLASS_NAMES_SQL, toUndottedNames],
+      [EVERY_DEPARTMENT_SQL, toDepartmentNames],
     ].map(async ([sql, toNames]) => toNames(await promisedQuery(sql)))
   ).catch((error) => {
     plainNames = undefined;
@@ -273,8 +276,12 @@ const getPlainNames = () => {
 };
 
 export const getSearch = async (search) => {
-  const [plainClassNames, plainInstructorNames, undottedClassNames] =
-    await getPlainNames();
+  const [
+    plainClassNames,
+    plainInstructorNames,
+    undottedClassNames,
+    departmentNames,
+  ] = await getPlainNames();
 
   const plainSearch = toPlainText(search);
   const typed = withoutSpaces(plainSearch);
@@ -338,13 +345,20 @@ export const getSearch = async (search) => {
     classPlainSearch,
     classTypedSearch
   );
-  const classes =
+  const classesOfWord =
     classesAsTyped.length === 0 && classWord !== classPlainSearch
       ? await searchClasses(
           classWord,
           withoutMarksAroundOneWord(classTypedSearch)
         )
       : classesAsTyped;
+  // A search that still finds nothing is looked up with the department name it
+  // holds as the code: "physics 1301" is "PHYS 1301".
+  const classCodeSearch = withDepartmentCode(classPlainSearch, departmentNames);
+  const classes =
+    classesOfWord.length === 0 && classCodeSearch !== classPlainSearch
+      ? await searchClasses(classCodeSearch, classCodeSearch)
+      : classesOfWord;
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)

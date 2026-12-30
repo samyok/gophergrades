@@ -3,6 +3,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
 import { isBlankSearch } from "./blankSearch.mjs";
+import { EVERY_DEPARTMENT_SQL } from "./departmentQueries.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
@@ -15,6 +16,7 @@ import {
   toJoinedClassTitleStart,
   toClassCodeWords,
   toClassWords,
+  toDepartmentNames,
   toDepartmentWords,
   toDistinctWords,
   toNumeralSearches,
@@ -22,6 +24,7 @@ import {
   toPlainNames,
   toPlainText,
   toUndottedNames,
+  withDepartmentCode,
   withSingleSpaces,
   withoutMarksAroundOneWord,
   withoutRepeatedWord,
@@ -110,7 +113,7 @@ const classNamesOf = async (plainText, typedText) => {
 
 // Like getSearch, one word that finds nothing as typed is looked up again
 // without the marks around it.
-const classNames = async (search) => {
+const classNamesAsTyped = async (search) => {
   const text = withoutRepeatedWord(search);
   const plainText = toPlainText(text);
   const word = withoutMarksAroundOneWord(plainText);
@@ -118,6 +121,20 @@ const classNames = async (search) => {
   const names = await classNamesOf(plainText, typedText);
   return names.length === 0 && word !== plainText
     ? classNamesOf(word, withoutMarksAroundOneWord(typedText))
+    : names;
+};
+
+// Like getSearch, a search that still finds nothing is looked up with the
+// department name it holds as the code.
+const classNames = async (search) => {
+  const names = await classNamesAsTyped(search);
+  const plainText = toPlainText(withoutRepeatedWord(search));
+  const codeText = withDepartmentCode(
+    plainText,
+    toDepartmentNames(await query(EVERY_DEPARTMENT_SQL))
+  );
+  return names.length === 0 && codeText !== plainText
+    ? classNamesOf(codeText, codeText)
     : names;
 };
 
@@ -1222,4 +1239,61 @@ test("class search reads its classes from the index alone", async () => {
   );
 
   assert.match(classRead.detail, /USING COVERING INDEX .* \(campus=\?\)/);
+});
+
+[
+  ["physics 1301", "phys 1301"],
+  ["psychology 1001", "psy 1001"],
+  ["chemistry 1061", "chem 1061"],
+  ["computer science 2041", "csci 2041"],
+  ["Computer  Science, 2041", "csci 2041"],
+  ["2041 computer science", "2041 csci"],
+  ["history of medicine 3001w", "hmed 3001w"],
+  ["asian and middle eastern studies 3679", "ames 3679"],
+  ["physics 1301 introductory", "phys 1301 introductory"],
+].forEach(([named, coded]) => {
+  test(`"${named}" finds the classes "${coded}" does`, async () => {
+    const classes = await classNames(coded);
+    assert.notDeepEqual(classes, []);
+    assert.deepEqual(await classNamesAsTyped(named), []);
+    assert.deepEqual(await classNames(named), classes);
+  });
+});
+
+test("a department name is the code only where a search finds no class", async () => {
+  // Each of these finds classes as typed, by the words of their titles.
+  for (const search of [
+    "math 1271",
+    "calculus 1",
+    "econ 1101 micro",
+    "physics for science",
+    "art history",
+    "computer science",
+  ]) {
+    const classes = await classNamesAsTyped(search);
+    assert.notDeepEqual(classes, [], search);
+    assert.deepEqual(await classNames(search), classes, search);
+  }
+});
+
+test("withDepartmentCode puts the code where the whole name is typed", async () => {
+  const names = toDepartmentNames(await query(EVERY_DEPARTMENT_SQL));
+  const coded = (text) => withDepartmentCode(text, names);
+
+  assert.equal(coded("physics 1301"), "PHYS 1301");
+  assert.equal(coded("Computer Science 2041"), "CSCI 2041");
+  assert.equal(coded("english: literature 1001"), "ENGL 1001");
+  assert.equal(coded("veterinary & biomedical sciences 8134"), "VBS 8134");
+  // The longest name: History of Medicine is not History.
+  assert.equal(coded("history of medicine 3001"), "HMED 3001");
+  assert.equal(coded("history 1301"), "HIST 1301");
+  // Part of a word, the name alone and a name that is its code stay as typed.
+  assert.equal(coded("astrophysics 1301"), "astrophysics 1301");
+  assert.equal(coded("physics"), "physics");
+  assert.equal(coded("urdu 1101"), "urdu 1101");
+  // CNES and CNRC share a name.
+  assert.equal(
+    coded("classical and near eastern religions and cultures 1001"),
+    "classical and near eastern religions and cultures 1001"
+  );
 });

@@ -702,6 +702,36 @@ export const withoutMarksAroundOneWord = (text) => {
   return word === "" || word.includes(" ") ? text : word;
 };
 
+// A class is also typed with the name of its department where its code has the
+// letters: "physics 1301" is PHYS 1301. These are the names as the words they
+// are typed in, the longest first, so that "history of medicine 3001" is HMED
+// rather than HIST. A name that is the code already is left out, and so is one
+// that two departments share, which names neither.
+export const toDepartmentNames = (rows) => {
+  const names = rows.map(({ dept_abbr: code, dept_name: name }) => [
+    toTypedClassWords(toPlainText(name).toLowerCase()).join(" "),
+    code,
+  ]);
+  const isShared = (name) =>
+    names.filter(([other]) => other === name).length > 1;
+  return names
+    .filter(([name, code]) => name !== code.toLowerCase() && !isShared(name))
+    .sort(([a], [b]) => b.length - a.length);
+};
+
+// The search with the department name it holds as that department's code, for
+// a search that finds no class as typed. The name is whole words of the search
+// and not all of it: a name alone already finds its department.
+export const withDepartmentCode = (text, departmentNames) => {
+  const typed = ` ${toTypedClassWords(text.toLowerCase()).join(" ")} `;
+  const department = departmentNames.find(
+    ([name]) => typed.includes(` ${name} `) && typed !== ` ${name} `
+  );
+  if (!department) return text;
+  const [name, code] = department;
+  return typed.replace(` ${name} `, ` ${code} `).trim();
+};
+
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
 // "intro" does not. One that starts "and" stays, as "and" also finds the "&"
