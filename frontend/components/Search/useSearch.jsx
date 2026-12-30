@@ -75,7 +75,7 @@ export const useSearch = () => {
       router.events.off("hashChangeStart", cancelOnLeave);
       debouncedUpdateAddress.cancel();
     };
-  }, []);
+  }, [debouncedUpdateAddress, router.events]);
 
   const handleChange = (value) => {
     latestSearch.cancel();
@@ -109,7 +109,7 @@ export const useSearch = () => {
       latestSearch.cancel();
       debouncedSearch.cancel();
     }
-  }, [query, router.asPath]);
+  }, [query, router.asPath, debouncedSearch, latestSearch, runSearch]);
 
   return {
     search,
