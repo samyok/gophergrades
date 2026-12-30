@@ -228,7 +228,6 @@ const openSchedule = async () => {
     calculateDistances: () => 0,
     pixelsToLatLong: () => [],
     document: {
-      body: { appendChild: () => {} },
       querySelector: (selector) =>
         all.find((node) => node.is(selector)) ?? element(plotter),
       querySelectorAll: (list) => all.filter((node) => node.matches(list)),

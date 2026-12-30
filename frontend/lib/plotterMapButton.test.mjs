@@ -93,7 +93,6 @@ const openSchedule = async () => {
     log: () => {},
     debug: () => {},
     document: {
-      body: { appendChild: () => {} },
       querySelector: (selector) => {
         if (selector === "#schedule-main") return {};
         if (selector === "#rightside") return rightside;

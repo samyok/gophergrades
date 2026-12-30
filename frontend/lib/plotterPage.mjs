@@ -33,7 +33,6 @@ export const loadPlotter = ({
       },
     },
     document: {
-      body: { appendChild: () => {} },
       querySelector,
     },
     // main.js takes these from sidebar/sidebar.js
