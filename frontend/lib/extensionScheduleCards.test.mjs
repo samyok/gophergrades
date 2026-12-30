@@ -16,7 +16,18 @@ class StubElement {
     Object.assign(this, { className, id, label, children: [], parent: null });
     this.childNodes = [];
     this.placements = 0;
-    this.attachShadow = () => ({ append: () => {} });
+    const classes = new Set();
+    this.frame = {
+      classList: {
+        add: (name) => classes.add(name),
+        remove: (name) => classes.delete(name),
+        contains: (name) => classes.has(name),
+      },
+    };
+    this.attachShadow = () => {
+      this.shadowRoot = { append: () => {}, querySelector: () => this.frame };
+      return this.shadowRoot;
+    };
   }
 
   detach() {
@@ -62,7 +73,9 @@ class StubElement {
   }
 
   querySelector(selector) {
-    return selector === "iframe" ? {} : this.querySelectorAll(selector)[0];
+    return selector === "iframe"
+      ? this.frame
+      : this.querySelectorAll(selector)[0];
   }
 }
 
@@ -245,6 +258,18 @@ test("Next reorders the cards when the schedule reorders its classes", async () 
 
   assert.deepEqual(page.cards(), [MATH1001, PHYS1221, CSCI1913]);
   assert.equal(page.firstElement().className, "schedule");
+});
+
+test("a card Next moves shows its loading logo again, one left in place does not", async () => {
+  const page = await openSchedulePage();
+  page.show(CSCI1913, MATH1001, PHYS1221);
+  const frameOf = (label) => page.card(label).children[0].frame;
+  [CSCI1913, MATH1001, PHYS1221].forEach((label) => frameOf(label).onload());
+
+  page.show(MATH1001, PHYS1221, CSCI1913);
+
+  assert.equal(frameOf(MATH1001).classList.contains("loaded"), false);
+  assert.equal(frameOf(CSCI1913).classList.contains("loaded"), true);
 });
 
 test("a schedule whose class rows have not loaded yet keeps its cards", async () => {

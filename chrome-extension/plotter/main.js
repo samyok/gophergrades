@@ -255,6 +255,20 @@ function describeMap(day, sections) {
 }
 
 /**
+ * @param plotterSections{PlotterSection[]} sections scraped from the page
+ * @param day{string} name of the day
+ * @returns {PlotterSection[]} the sections in the day's column of the page's
+ * week grid, which names each class by its label
+ */
+function getPageDaySections(plotterSections, day) {
+  const column = document.querySelector(
+      `td.itin-day[data-day="${BUTTON_DAYS.indexOf(day)}"]`)
+  if (!column) return []
+  const labels = Array.from(column.querySelectorAll(".itinblock-bg"), block => block.title)
+  return plotterSections.filter(section => labels.includes(section.label))
+}
+
+/**
  * plots on the map the representation of all the classes in a schedule from
  * information on the page (namely the section list in the left column)
  */
@@ -264,16 +278,8 @@ async function updateMap() {
   if (!canvas) return
 
   let schedule = getScheduleSections()
-  const invalidSections = schedule.sections.filter(sec => sec.location === undefined)
   const section_nbrs = schedule.sections.map(s => s.id)
   const term = Number(getTermStrm())
-
-  //report if there are any sections that do not have a location
-  // (known from the page alone, so it does not wait for the api)
-  const reportNode = document.querySelector("#gg-plotter-report")
-  const missing = invalidSections.length
-  reportNode.textContent = missing === 0 ? "" :
-      `Warning: ${missing} ${missing === 1 ? "section does" : "sections do"} not have a location`
 
   //fetch data from api
   //this await is necessary despite saying it's not idk it's async bro
@@ -297,7 +303,18 @@ async function updateMap() {
   if (!canvas.isConnected) return
   retryMapAt = retryAt
 
-  const sections = getDaySections(schedule.sections, section_data, daySelected)
+  const stops = getDayStops(schedule.sections, section_data, daySelected)
+  //a building that is not on the map cannot be drawn
+  const sections = stops.filter(stop => stop.location)
+
+  //report the sections that meet on this day but do not have a location
+  //if the request failed, the page's week grid still tells which ones meet
+  const missing = retryAt === Infinity
+      ? new Set(stops.filter(stop => !stop.location).map(stop => stop.id)).size
+      : getPageDaySections(schedule.sections, daySelected).filter(sec => !sec.location).length
+  document.querySelector("#gg-plotter-report").textContent = missing === 0 ? "" :
+      `Warning: ${missing} ${missing === 1 ? "section does" : "sections do"} not have a location`
+
   //maybe this object stuff is kinda gross, where should this parsing go
   schedule.sections = sections
 
@@ -333,9 +350,10 @@ async function updateMap() {
  * @param plotterSections{PlotterSection[]} sections scraped from the page
  * @param sectionData{SBSection[]} the same sections' meetings from the API
  * @param day{string} name of the day
- * @returns {PlotterSection[]} a stop for each of the day's meetings, where it is held
+ * @returns {PlotterSection[]} a stop for each of the day's meetings, where it
+ * is held; without a location if its building is not on the map
  */
-function getDaySections(plotterSections, sectionData, day) {
+function getDayStops(plotterSections, sectionData, day) {
   //the API's week starts on Monday, unlike the day buttons
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   const dayIndex = days.indexOf(day)
@@ -350,8 +368,6 @@ function getDaySections(plotterSections, sectionData, day) {
         const location = locations.find(loc => loc.location === meeting.building)
         return new PlotterSection(id, location, color)
       })
-      //a building that is not on the map cannot be drawn
-      .filter(section => section.location)
 }
 
 /**
@@ -363,6 +379,7 @@ function getDaySections(plotterSections, sectionData, day) {
  */
 function getScheduleSections() {
   let currColor = null
+  let currCourse = null
   const scheduleBody = document.querySelector(
       "#schedule-courses > div > div > table > tbody");
   const scheduleList = Array.from(scheduleBody.children)
@@ -376,6 +393,8 @@ function getScheduleSections() {
     //class header
     if (tds.length === 3) {
       currColor = tds[0].style.backgroundColor
+      //"CSCI 2021: Machine Architecture and Organization"
+      currCourse = tds[1].textContent.split(":")[0].trim()
       return
     }
 
@@ -407,7 +426,9 @@ function getScheduleSections() {
       }
     }
 
-    const newSection = new PlotterSection(sectionNbr, location, currColor);
+    //as the week grid names it: "CSCI 2021 001 LEC"
+    const label = `${currCourse} ${tds[2].textContent.trim()}`
+    const newSection = new PlotterSection(sectionNbr, location, currColor, label);
     sections.push(newSection)
   });
 
