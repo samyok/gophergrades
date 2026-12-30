@@ -301,15 +301,18 @@ LOST_WORDS = {
     "vis-?-vis": "vis-\u00e0-vis",
     "years ago (? 500 million": "years ago (\u00b1 500 million",
     "your car mechanic?\n-Why": "your car mechanic\u2026\n-Why",
-    # "?" for a no-break space, an ideographic space or a paragraph separator
-    "(cohort program).?5051-5052": "(cohort program).\u00a05051-5052",
-    "(cohort program).?5053-5054": "(cohort program).\u00a05053-5054",
-    "(cohort program).?5055-5056": "(cohort program).\u00a05055-5056",
-    "BA 3000.?)": "BA 3000.\u00a0)",
+    # "?" for a no-break space, which is stored as a plain space or not at all, as INVISIBLE_CHARACTERS would leave it
+    "(cohort program).?5051-5052": "(cohort program). 5051-5052",
+    "(cohort program).?5053-5054": "(cohort program). 5053-5054",
+    "(cohort program).?5055-5056": "(cohort program). 5055-5056",
+    "BA 3000.?)": "BA 3000.)",
+    "historical research.??": "historical research.",
+    "planning course not regularly offered. ?Topics": "planning course not regularly offered. Topics",  # JOUR 4890; JOUR 4790 has "?" at the source
+    "preparing for NAVLE.?": "preparing for NAVLE.",
+    "specified in Class Schedule. ?Students": "specified in Class Schedule. Students",
+    # "?" for an ideographic space or a paragraph separator
     "explain things!?Technical": "explain things!\u2029Technical",
-    "historical research.??": "historical research.\u00a0\u00a0",
     "JPN1011).?": "JPN1011).\u3000",
-    "preparing for NAVLE.?": "preparing for NAVLE.\u00a0",
     "various means.? Students": "various means.\u2029 Students",
     "various means.?Students": "various means.\u2029Students",
 }
@@ -372,18 +375,32 @@ LOST_PUNCTUATION = (
 )
 
 
+# Characters that show as a stray gap: a soft hyphen is dropped, and spaces around a no-break space become one plain space, or none before a closing bracket or the end of a line.
+INVISIBLE_CHARACTERS = (
+    (re.compile("\u00ad"), ""),
+    (re.compile(r"[ \u00a0]*\u00a0[ \u00a0]*(?=[)\]\n]|\Z)"), ""),
+    (re.compile(r"[ \u00a0]*\u00a0[ \u00a0]*"), " "),
+)
+
+
+def repair_invisible_characters(text: str) -> str:
+    for invisible, repaired in INVISIBLE_CHARACTERS:
+        text = invisible.sub(repaired, text)
+    return text
+
+
 def repair_lost_words(text: str) -> str:
     return LOST_WORD.sub(lambda word: LOST_WORDS[word[0]], text)
 
 
 def repair_punctuation(text: str) -> str:
-    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters and "?" placeholders."""
+    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters and "?" placeholders, and drops invisible characters."""
     for broken, repaired in LOST_CHARACTERS.items():
         text = text.replace(broken, repaired)
     text = repair_lost_words(text)
     for lost, repaired in LOST_PUNCTUATION:
         text = lost.sub(repaired, text)
-    return html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252)
+    return repair_invisible_characters(html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252))
 
 
 def repair_catalog_slips(text: str) -> str:
