@@ -435,6 +435,8 @@ CORRECTED_TITLES = {
     "IBUS 4325 - Behavioral Finance": "Behavioral Finance",  # IBUS 4325
     # the registrar and the catalog keep 100 characters of the title; the department's own page (gcc.umn.edu) has the rest
     "Introduction to Ecosystem Health: Challenges at the Intersection of Human, Animal, and Environmental": "Introduction to Ecosystem Health: Challenges at the Intersection of Human, Animal, and Environmental Health",  # GCC 1909
+    # the registrar and the catalog misspell a word, which Schedule Builder serves too
+    "Ways of Knowing in Youth Development Leadership: Using Research and Evlauation to Support Community": "Ways of Knowing in Youth Development Leadership: Using Research and Evaluation to Support Community",  # YOST 5950, YOST 5951
 }
 # Sentences the catalog ends with two full stops, which Schedule Builder serves too.
 # Two full stops can be a pause ("like, well.. like nothing else" in HSEM 2074H), so a sentence that is not listed is left alone.
