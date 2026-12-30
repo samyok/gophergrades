@@ -157,30 +157,59 @@ const loadCourses = (courseList) => {
   setTimeout(() => debouncedFindCourses(courseList), 200);
 };
 
+// Schedule Builder draws a class's sections as each answer with some arrives,
+// then draws the whole list again 25ms after the last (the debounced render of
+// its CourseSectionView), which throws away the first drawing and any frame put
+// in it. Section frames wait until Schedule Builder has all its answers and the
+// page has then been still for longer than that.
+const SECTIONS_SETTLE_MS = 100;
+
+// whether Schedule Builder is still waiting for data, as sidebar/campus.js
+// reads it from Schedule Builder
+const isLoading = () => document.documentElement.dataset.ggLoading === "true";
+
+// the class a course info page is about, as its heading reads: "CSCI 2021"
+const getCourseId = (courseInfo) =>
+  courseInfo.querySelector("h2").innerText.split(":")[0];
+
+// add a frame to each section of the class on the course info page, showing
+// the instructors with the last name of the one teaching it
+const loadSectionFrames = debounce(
+  () => {
+    const courseInfo = document.querySelector("#crse-info");
+    // the wait may end after the option was turned off or the page was left;
+    // the end of loading starts the wait again
+    if (!courseInfo || !shouldDisplayGraphs() || isLoading()) return;
+    const courseId = getCourseId(courseInfo);
+
+    Array.from(document.querySelectorAll(".panel-body")).forEach((panel) => {
+      const prof = panel
+        ?.querySelector("table tbody tr td:nth-of-type(4)")
+        ?.innerText.trim()
+        ?.split(" ")
+        ?.reverse()[0];
+      if (!prof) return;
+
+      appendFrame(
+        `${BASE_URL}/class/${courseId}?static=${prof}`,
+        frameTitle(courseId, prof),
+        panel.querySelector(".table-responsive")
+      );
+    });
+  },
+  SECTIONS_SETTLE_MS,
+  false
+);
+
 // if we're on the course info page, load the course with all the professors and sections
 const loadCourseInfo = (courseInfo) => {
-  const courseTitle = courseInfo.querySelector("h2");
-  const courseId = courseTitle.innerText.split(":")[0];
-
-  const url = `${BASE_URL}/class/${courseId}?static=all`;
-  appendFrame(url, frameTitle(courseId), courseInfo);
-
-  // load all panels
-  Array.from(document.querySelectorAll(".panel-body")).forEach((panel) => {
-    const prof = panel
-      ?.querySelector("table tbody tr td:nth-of-type(4)")
-      ?.innerText.trim()
-      ?.split(" ")
-      ?.reverse()[0];
-    if (!prof) return;
-
-    const url = `${BASE_URL}/class/${courseId}?static=${prof}`;
-    appendFrame(
-      url,
-      frameTitle(courseId, prof),
-      panel.querySelector(".table-responsive")
-    );
-  });
+  const courseId = getCourseId(courseInfo);
+  appendFrame(
+    `${BASE_URL}/class/${courseId}?static=all`,
+    frameTitle(courseId),
+    courseInfo
+  );
+  loadSectionFrames();
 };
 
 // if we're on a built schedule, show one card per class in it, in its order
@@ -223,11 +252,13 @@ const loadCourseSchedule = () => {
 // whether the option to load the graphs inline is on; undefined until it is known
 let displayGraphsInline;
 
+// umn.lol only has Twin Cities classes; other campuses use the same codes
+// for different classes (Duluth's SOC 1101 is not Twin Cities')
+const shouldDisplayGraphs = () =>
+  displayGraphsInline && getCampus().campus === "UMNTC";
+
 const onAppChange = () => {
-  if (!displayGraphsInline) return;
-  // umn.lol only has Twin Cities classes; other campuses use the same codes
-  // for different classes (Duluth's SOC 1101 is not Twin Cities')
-  if (getCampus().campus !== "UMNTC") return;
+  if (!shouldDisplayGraphs()) return;
 
   const courseList = document.querySelector(".course-list-results");
   const courseInfo = document.querySelector("#crse-info");
@@ -270,6 +301,9 @@ const onLoad = () => {
   const appObserver = new MutationObserver(onAppChange);
 
   appObserver.observe(app, { childList: true, subtree: true });
+  appObserver.observe(document.documentElement, {
+    attributeFilter: ["data-gg-loading"],
+  });
 };
 
 window.addEventListener("load", onLoad);
