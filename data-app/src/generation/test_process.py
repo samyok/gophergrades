@@ -151,6 +151,14 @@ class ProfessorLetterCaseTest(unittest.TestCase):
             ["Vivian Franco Díaz", "Milagros Gomez", "María Sánchez Muñiz", "C.J. Sinner", "Rashné Jehangir", "Maria Sanchez Muniz"],
         )
 
+    def test_a_name_with_or_without_the_degree_before_it_is_one_professor(self):
+        Process.process_profs(["A Hilger"])
+
+        spellings = Process.process_profs(["AIA Hilger", "A Hilger"])
+
+        self.assertEqual(spellings, {"AIA Hilger": "A Hilger", "A Hilger": "A Hilger"})
+        self.assertEqual(self.professor_names(), ["A Hilger"])
+
     def test_a_nickname_or_earlier_surname_is_the_professor_it_is_listed_under(self):
         Process.process_profs(["Geoff Maas", "Rielle Perttu"])
         names = ["Geoffrey Maas", "PAUL ROUZER", "Christine Schilling", "Rielle Swanson"]
