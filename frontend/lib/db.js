@@ -23,17 +23,17 @@ import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
   DOTTED_CLASS_NAMES_SQL,
+  CLASS_SEARCH_LIMIT,
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
-  isClassOfDepartment,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
   toClassCodeWords,
   toClassWords,
   toDepartmentNames,
-  toDepartmentCodeSearch,
+  toDepartmentCodeSearches,
   toDepartmentWords,
   withoutMarksAroundOneWord,
   toNumeralSearches,
@@ -313,7 +313,7 @@ export const getSearch = async (search) => {
   });
   const classSearch = withoutRepeatedWord(search);
   const classTypedSearch = withoutInvisibleCharacters(classSearch);
-  const searchClasses = (classPlainSearch, typedSearch) => {
+  const searchClasses = (classPlainSearch, typedSearch, department = null) => {
     const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
     const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
     const classWords = toClassWords(classPlainSearch);
@@ -335,6 +335,7 @@ export const getSearch = async (search) => {
       $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
       $plain_names: plainClassNames,
       $undotted_names: undottedClassNames,
+      $department: department,
     });
   };
   // One word that finds nothing as typed is looked up again without the marks
@@ -354,16 +355,24 @@ export const getSearch = async (search) => {
         )
       : classesAsTyped;
   // A search that still finds nothing is looked up with the department name it
-  // holds as the code: "physics 1301" is "PHYS 1301".
-  const codeSearch =
+  // holds as the code, among the classes of that department: "physics 1301" is
+  // "PHYS 1301".
+  const codeSearches =
     classesOfWord.length === 0
-      ? toDepartmentCodeSearch(classPlainSearch, departmentNames)
-      : null;
-  const classes = codeSearch
-    ? (await searchClasses(codeSearch.search, codeSearch.search)).filter(
-        isClassOfDepartment(codeSearch.code)
-      )
-    : classesOfWord;
+      ? toDepartmentCodeSearches(classPlainSearch, departmentNames)
+      : [];
+  const classes =
+    codeSearches.length === 0
+      ? classesOfWord
+      : (
+          await Promise.all(
+            codeSearches.map(({ code, search: codeSearch }) =>
+              searchClasses(codeSearch, codeSearch, code)
+            )
+          )
+        )
+          .flat()
+          .slice(0, CLASS_SEARCH_LIMIT);
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)

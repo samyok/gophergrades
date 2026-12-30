@@ -540,10 +540,15 @@ const CLASS_HAS_EVERY_WORD = `(
 // words, those with every number as typed come first (see
 // CLASS_HAS_NUMBERS_AS_TYPED). Classes tied on everything keep the order they
 // were added in, whichever index the query reads them through.
+export const CLASS_SEARCH_LIMIT = 10;
+
+// $department keeps the search to the classes of one department; null is all
+// of them.
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
-      WHERE campus == "UMNTC" AND 
+      WHERE campus == "UMNTC" AND
+        ($department IS NULL OR dept_abbr = $department) AND
         (
           ${CLASS_MATCHES_SEARCH}
           OR ${CLASS_STARTS_WORD_WITHOUT_APOSTROPHES}
@@ -561,7 +566,7 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL},${CLASS
         ${CLASS_STARTS_WITH_SEARCH} DESC,
         total_students DESC,
         id
-      LIMIT 10`;
+      LIMIT ${CLASS_SEARCH_LIMIT}`;
 
 // Exact matches come first here too, then names with any word that starts with
 // the search, so that "kim" finds Minjung Kim as well as Kimberly Kosto. Each
@@ -704,39 +709,36 @@ export const withoutMarksAroundOneWord = (text) => {
 
 // A class is also typed with the name of its department where its code has the
 // letters: "physics 1301" is PHYS 1301. These are the names as the words they
-// are typed in, the longest first, so that "history of medicine 3001" is HMED
-// rather than HIST. A name that is the code already is left out, and so is one
-// that two departments share, which names neither.
+// are typed in, each with the codes of the departments it names, the longest
+// first, so that "history of medicine 3001" is HMED rather than HIST. A name
+// that is the code already is left out.
 export const toDepartmentNames = (rows) => {
-  const names = rows.map(({ dept_abbr: code, dept_name: name }) => [
-    toTypedClassWords(toPlainText(name).toLowerCase()).join(" "),
-    code,
-  ]);
-  const isShared = (name) =>
-    names.filter(([other]) => other === name).length > 1;
-  return names
-    .filter(([name, code]) => name !== code.toLowerCase() && !isShared(name))
-    .sort(([a], [b]) => b.length - a.length);
+  const codesOfName = new Map();
+  rows.forEach(({ dept_abbr: code, dept_name: departmentName }) => {
+    const name = toTypedClassWords(
+      toPlainText(departmentName).toLowerCase()
+    ).join(" ");
+    if (name === code.toLowerCase()) return;
+    codesOfName.set(name, [...(codesOfName.get(name) ?? []), code]);
+  });
+  return [...codesOfName].sort(([a], [b]) => b.length - a.length);
 };
 
-// The search with the department name it holds as that department's code,
-// and the code, for a search that finds no class as typed; null when it holds
-// none. The name is whole words of the search and not all of it: a name alone
-// already finds its department.
-export const toDepartmentCodeSearch = (text, departmentNames) => {
+// The search with the department name it holds as the code, and the code, for
+// each department of that name, for a search that finds no class as typed;
+// none when it holds no name. The name is whole words of the search and not
+// all of it: a name alone already finds its department.
+export const toDepartmentCodeSearches = (text, departmentNames) => {
   const typed = ` ${toTypedClassWords(text.toLowerCase()).join(" ")} `;
-  const department = departmentNames.find(
-    ([name]) => typed.includes(` ${name} `) && typed !== ` ${name} `
-  );
-  if (!department) return null;
-  const [name, code] = department;
-  return { code, search: typed.replace(` ${name} `, ` ${code} `).trim() };
+  const [name, codes] =
+    departmentNames.find(
+      ([words]) => typed.includes(` ${words} `) && typed !== ` ${words} `
+    ) ?? [];
+  return (codes ?? []).map((code) => ({
+    code,
+    search: typed.replace(` ${name} `, ` ${code} `).trim(),
+  }));
 };
-
-// The code stands for the department alone, so the classes of another one that
-// its letters find, as "phys" finds a title with "Physical", are left out.
-export const isClassOfDepartment = (code) => (row) =>
-  row.class_name.startsWith(`${code} `);
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
