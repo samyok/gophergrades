@@ -1239,6 +1239,10 @@ test("several words that end in an ellipsis find what they do without it", async
   assert.deepEqual(await classNames("(glaciers, global warming...)"), glaciers);
   assert.deepEqual(await classNames("“glaciers, global warming...”"), glaciers);
   assert.deepEqual(await classNames("glaciers, global warming...?"), glaciers);
+  assert.deepEqual(
+    await classNames("lit...&music"),
+    await classNames("lit and music")
+  );
   // Words that find a class as typed keep finding it: a dotted word typed twice
   // is not looked up without its period.
   assert.deepEqual(await classNames("adv.; adv."), ["NURS 6504"]);
