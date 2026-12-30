@@ -1,14 +1,7 @@
-import { getClassDistribtionsInDept, getDeptInfo } from "../../../lib/db";
+import { getClassDistributionsInDept, getDeptInfo } from "../../../lib/db";
 import { DATA_CACHE_CONTROL } from "../../../lib/cacheControl.mjs";
 
 export default async function handler(req, res) {
-  if (!req.query.deptCode) {
-    res
-      .status(400)
-      .json({ success: false, error: "Missing deptCode in query string" });
-    return;
-  }
-
   const { deptCode } = req.query;
 
   const info = await getDeptInfo(deptCode);
@@ -18,7 +11,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const distributions = await getClassDistribtionsInDept(deptCode);
+  const distributions = await getClassDistributionsInDept(deptCode);
 
   res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   res.status(200).json({
