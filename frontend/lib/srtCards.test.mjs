@@ -68,11 +68,9 @@ test("a rating of 0 gets no card and leaves nothing behind", () => {
   ]);
 });
 
-test("the tooltip counts a single response in the singular", () => {
-  assert.equal(
-    srtCards({ ...ratings, RESP: 1 })[0].tooltip,
-    "I would recommend this class to a friend. (1 response)"
-  );
+test("a class needs five responses to get rating cards", () => {
+  assert.deepEqual(sources({ ...ratings, RESP: 4 }), []);
+  assert.equal(sources({ ...ratings, RESP: 5 }).length, 5);
 });
 
 test("a missing rating gets no card", () => {
