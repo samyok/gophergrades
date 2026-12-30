@@ -1,7 +1,7 @@
 """Name professors stored by a Roman numeral
 
 Revision ID: b2f7c4a9d1e6
-Revises: a3c7e9d15f48
+Revises: b5d9e3a7c241
 Create Date: 2026-12-30 13:30:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'b2f7c4a9d1e6'
-down_revision = 'a3c7e9d15f48'
+down_revision = 'b5d9e3a7c241'
 branch_labels = None
 depends_on = None
 
@@ -36,17 +36,20 @@ professor = sa.table(
 )
 
 
-def rename(connection, names: dict[str, str]) -> None:
+def rename(names: dict[str, str]) -> None:
     """Gives each stored name its new one, unless the new one is stored already as another row."""
-    stored_names = {name.casefold(): name for (name,) in connection.execute(sa.select(professor.c.name)).fetchall()}
     for old_name, new_name in names.items():
-        if old_name.casefold() in stored_names and new_name.casefold() not in stored_names:
-            connection.execute(professor.update().where(professor.c.name == stored_names[old_name.casefold()]).values(name=new_name))
+        op.execute(
+            professor.update()
+            .where(sa.func.lower(professor.c.name) == old_name.lower())
+            .where(~sa.exists().where(sa.func.lower(sa.alias(professor, 'other').c.name) == new_name.lower()))
+            .values(name=new_name)
+        )
 
 
 def upgrade() -> None:
-    rename(op.get_bind(), FULL_NAMES)
+    rename(FULL_NAMES)
 
 
 def downgrade() -> None:
-    rename(op.get_bind(), {full_name: stored_name for stored_name, full_name in FULL_NAMES.items()})
+    rename({full_name: stored_name for stored_name, full_name in FULL_NAMES.items()})

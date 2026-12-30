@@ -18,6 +18,8 @@ import { searchDurations } from "../lib/config";
 import {
   HERO_CLASS,
   HERO_IMAGE,
+  HERO_SIZES,
+  HERO_SRCSET,
   preloadHero,
   showHero,
 } from "../lib/searchLinkHero.mjs";
@@ -86,6 +88,8 @@ const Home = () => {
                 // before `src`: React sets them in order, and an image
                 // created in the browser is requested as its `src` is set
                 loading={"lazy"}
+                sizes={HERO_SIZES}
+                srcSet={HERO_SRCSET}
                 src={HERO_IMAGE}
                 alt={""}
                 style={{
