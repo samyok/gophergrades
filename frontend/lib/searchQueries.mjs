@@ -540,10 +540,13 @@ const CLASS_HAS_EVERY_WORD = `(
 // words, those with every number as typed come first (see
 // CLASS_HAS_NUMBERS_AS_TYPED). Classes tied on everything keep the order they
 // were added in, whichever index the query reads them through.
+// $department keeps the search to the classes of one department; null is all
+// of them.
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
       FROM classdistribution
-      WHERE campus == "UMNTC" AND 
+      WHERE campus == "UMNTC" AND
+        ($department IS NULL OR dept_abbr = $department) AND
         (
           ${CLASS_MATCHES_SEARCH}
           OR ${CLASS_STARTS_WORD_WITHOUT_APOSTROPHES}
@@ -714,6 +717,52 @@ export const toLooserClassSearch = (text) => {
   if (word !== text) return word;
   const words = text.replace(PERIODS_ENDING_A_WORD, "");
   return withoutSpaces(words) === "" ? text : words;
+};
+
+// A class is also typed with the name of its department where its code has the
+// letters: "physics 1301" is PHYS 1301. These are the names as the words they
+// are typed in, each with the code of its department, the longest first, so
+// that "history of medicine 3001" is HMED rather than HIST. A name that is the
+// code already is left out. A name with hyphens is also typed without any of
+// them, as the department search takes it: "Inter-College Program" is
+// "intercollege program" too.
+const toTypedDepartmentNames = (departmentName) => {
+  const [start, ...parts] = toPlainText(departmentName)
+    .toLowerCase()
+    .split("-");
+  return parts
+    .reduce(
+      (names, part) =>
+        names.flatMap((name) => [`${name} ${part}`, `${name}${part}`]),
+      [start]
+    )
+    .map((name) => toTypedClassWords(name).join(" "));
+};
+
+export const toDepartmentNames = (rows) => {
+  const codeOfName = new Map();
+  rows.forEach(({ dept_abbr: code, dept_name: departmentName }) => {
+    toTypedDepartmentNames(departmentName).forEach((name) => {
+      if (name !== code.toLowerCase() && !codeOfName.has(name))
+        codeOfName.set(name, code);
+    });
+  });
+  return [...codeOfName].sort(([a], [b]) => b.length - a.length);
+};
+
+// The search with the department name it holds as the code, and that code, for
+// a search that finds no class as typed; null when it holds no name. The name
+// is whole words of the search and not all of it: a name alone already finds
+// its department.
+export const toDepartmentCodeSearch = (text, departmentNames) => {
+  const typed = ` ${toTypedClassWords(text.toLowerCase()).join(" ")} `;
+  const [name, code] =
+    departmentNames.find(
+      ([words]) => typed.includes(` ${words} `) && typed !== ` ${words} `
+    ) ?? [];
+  return name === undefined
+    ? null
+    : { code, search: typed.replace(` ${name} `, ` ${code} `).trim() };
 };
 
 // The words of a search that classes are looked up by.

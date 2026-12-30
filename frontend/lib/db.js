@@ -32,6 +32,8 @@ import {
   toLooserClassSearch,
   toClassCodeWords,
   toClassWords,
+  toDepartmentNames,
+  toDepartmentCodeSearch,
   toDepartmentWords,
   toNumeralSearches,
   toDistinctWords,
@@ -256,14 +258,15 @@ export const getInstructorClassCards = async (instructorId) => {
 
 let plainNames;
 
-// The database is read-only, so its accented names and the titles with a
-// dotted abbreviation are read once.
+// The database is read-only, so its accented names, the titles with a dotted
+// abbreviation and the names of its departments are read once.
 const getPlainNames = () => {
   plainNames ??= Promise.all(
     [
       [ACCENTED_CLASS_NAMES_SQL, toPlainNames],
       [ACCENTED_INSTRUCTOR_NAMES_SQL, toPlainNames],
       [DOTTED_CLASS_NAMES_SQL, toUndottedNames],
+      [EVERY_DEPARTMENT_SQL, toDepartmentNames],
     ].map(async ([sql, toNames]) => toNames(await promisedQuery(sql)))
   ).catch((error) => {
     plainNames = undefined;
@@ -273,8 +276,12 @@ const getPlainNames = () => {
 };
 
 export const getSearch = async (search) => {
-  const [plainClassNames, plainInstructorNames, undottedClassNames] =
-    await getPlainNames();
+  const [
+    plainClassNames,
+    plainInstructorNames,
+    undottedClassNames,
+    departmentNames,
+  ] = await getPlainNames();
 
   const plainSearch = toPlainText(search);
   const typed = withoutSpaces(plainSearch);
@@ -305,7 +312,7 @@ export const getSearch = async (search) => {
   });
   const classSearch = withoutRepeatedWord(search);
   const classTypedSearch = withoutInvisibleCharacters(classSearch);
-  const searchClasses = (classPlainSearch, typedSearch) => {
+  const searchClasses = (classPlainSearch, typedSearch, department = null) => {
     const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
     const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
     const classWords = toClassWords(classPlainSearch);
@@ -327,6 +334,7 @@ export const getSearch = async (search) => {
       $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
       $plain_names: plainClassNames,
       $undotted_names: undottedClassNames,
+      $department: department,
     });
   };
   // A search that finds nothing as typed is looked up again without the marks
@@ -339,13 +347,28 @@ export const getSearch = async (search) => {
     classPlainSearch,
     classTypedSearch
   );
-  const classes =
+  const classesOfWord =
     classesAsTyped.length === 0 && looserClassSearch !== classPlainSearch
       ? await searchClasses(
           looserClassSearch,
           toLooserClassSearch(classTypedSearch)
         )
       : classesAsTyped;
+  // A search that still finds nothing is looked up with the department name it
+  // holds as the code, among the classes of that department: "physics 1301" is
+  // "PHYS 1301".
+  const codeSearch =
+    classesOfWord.length === 0
+      ? toDepartmentCodeSearch(looserClassSearch, departmentNames)
+      : null;
+  const classes =
+    codeSearch === null
+      ? classesOfWord
+      : await searchClasses(
+          codeSearch.search,
+          codeSearch.search,
+          codeSearch.code
+        );
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)
