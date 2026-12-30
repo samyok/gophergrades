@@ -31,12 +31,12 @@ import {
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
+  toLooserClassSearch,
   toClassCodeWords,
   toClassWords,
   toDepartmentNames,
   toDepartmentCodeSearches,
   toDepartmentWords,
-  withoutMarksAroundOneWord,
   toNumeralSearches,
   toDistinctWords,
   toInstructorSearchText,
@@ -339,20 +339,21 @@ export const getSearch = async (search) => {
       $department: department,
     });
   };
-  // One word that finds nothing as typed is looked up again without the marks
-  // around it (see withoutMarksAroundOneWord), and without them in the text it
-  // is typed as too, so a title with its accents still comes first.
+  // A search that finds nothing as typed is looked up again without the marks
+  // around its one word or the periods that end its words (see
+  // toLooserClassSearch), and without them in the text it is typed as too, so
+  // a title with its accents still comes first.
   const classPlainSearch = toPlainText(classSearch);
-  const classWord = withoutMarksAroundOneWord(classPlainSearch);
+  const looserClassSearch = toLooserClassSearch(classPlainSearch);
   const classesAsTyped = await searchClasses(
     classPlainSearch,
     classTypedSearch
   );
   const classesOfWord =
-    classesAsTyped.length === 0 && classWord !== classPlainSearch
+    classesAsTyped.length === 0 && looserClassSearch !== classPlainSearch
       ? await searchClasses(
-          classWord,
-          withoutMarksAroundOneWord(classTypedSearch)
+          looserClassSearch,
+          toLooserClassSearch(classTypedSearch)
         )
       : classesAsTyped;
   // A search that still finds nothing is looked up with the department name it

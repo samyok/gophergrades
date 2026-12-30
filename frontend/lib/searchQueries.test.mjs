@@ -16,6 +16,7 @@ import {
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
+  toLooserClassSearch,
   toClassCodeWords,
   toClassWords,
   toDepartmentCodeSearches,
@@ -114,16 +115,16 @@ const classRowsOf = async (plainText, typedText, department = null) => {
   return rows;
 };
 
-// Like getSearch, one word that finds nothing as typed is looked up again
-// without the marks around it.
+// Like getSearch, a search that finds nothing as typed is looked up again
+// without the marks around its one word or the periods that end its words.
 const classRowsAsTyped = async (search) => {
   const text = withoutRepeatedWord(search);
   const plainText = toPlainText(text);
-  const word = withoutMarksAroundOneWord(plainText);
+  const word = toLooserClassSearch(plainText);
   const typedText = withoutInvisibleCharacters(text);
   const rows = await classRowsOf(plainText, typedText);
   return rows.length === 0 && word !== plainText
-    ? classRowsOf(word, withoutMarksAroundOneWord(typedText))
+    ? classRowsOf(word, toLooserClassSearch(typedText))
     : rows;
 };
 
@@ -134,12 +135,12 @@ const classNamesAsTyped = async (search) =>
 
 // Like getSearch, a search that still finds nothing is looked up with the
 // department name it holds as the code, among the classes of that department.
-const classNames = async (search) => {
+const classNames = async (search, departments) => {
   const rows = await classRowsAsTyped(search);
   if (rows.length > 0) return toClassNames(rows);
   const codeSearches = toDepartmentCodeSearches(
     toPlainText(withoutRepeatedWord(search)),
-    toDepartmentNames(await query(EVERY_DEPARTMENT_SQL))
+    toDepartmentNames(departments ?? (await query(EVERY_DEPARTMENT_SQL)))
   );
   const found = await Promise.all(
     codeSearches.map(({ code, search: codeSearch }) =>
@@ -1305,20 +1306,30 @@ test("a department name finds its classes past those of other departments", asyn
   assert.deepEqual(named, ["LA 2301", "LA 2302", "LA 5772"]);
 });
 
+// No two departments share a name now, as CNES and CNRC once did, so these
+// give them one.
+const SHARED_NAME_DEPARTMENTS = ["CNES", "CNRC"].map((code) => ({
+  dept_abbr: code,
+  dept_name: "Classical and Near Eastern",
+}));
+
 test("a name two departments share finds the classes of both", async () => {
   assert.deepEqual(
-    await classNames("classical and near eastern religions and cultures 1002"),
+    await classNames(
+      "classical and near eastern 1002",
+      SHARED_NAME_DEPARTMENTS
+    ),
     [...(await classNames("cnes 1002")), ...(await classNames("cnrc 1002"))]
   );
 });
 
 test("departments that share a name each show their first classes", async () => {
-  const name = "classical and near eastern religions and cultures";
+  const name = "classical and near eastern";
   const [cnes, cnrc] = [await classNames("cnes 3"), await classNames("cnrc 3")];
   // Either department alone fills the ten.
   assert.ok(cnes.filter((code) => code.startsWith("CNES ")).length >= 5);
   assert.ok(cnrc.filter((code) => code.startsWith("CNRC ")).length >= 5);
-  const named = await classNames(`${name} 3`);
+  const named = await classNames(`${name} 3`, SHARED_NAME_DEPARTMENTS);
   assert.equal(named.length, CLASS_SEARCH_LIMIT);
   assert.equal(named.filter((code) => code.startsWith("CNES ")).length, 5);
   assert.equal(named.filter((code) => code.startsWith("CNRC ")).length, 5);
@@ -1347,9 +1358,38 @@ test("toDepartmentCodeSearches puts the code where the whole name is typed", asy
   assert.deepEqual(coded("astrophysics 1301"), []);
   assert.deepEqual(coded("physics"), []);
   assert.deepEqual(coded("urdu 1101"), []);
-  // CNES and CNRC share a name.
+  // A name two departments share is the code of each.
   assert.deepEqual(
-    searches("classical and near eastern religions and cultures 1002").sort(),
+    toDepartmentCodeSearches(
+      "classical and near eastern 1002",
+      toDepartmentNames(SHARED_NAME_DEPARTMENTS)
+    ).map(({ search }) => search),
     ["CNES 1002", "CNRC 1002"]
   );
+});
+
+test("several words that end in an ellipsis find what they do without it", async () => {
+  // The registrar's cut-off title of ESCI 1912, with its code and without.
+  const glaciers = await classNames("glaciers, global warming");
+  assert.deepEqual(glaciers, ["ESCI 1912"]);
+  assert.deepEqual(await classNames("glaciers, global warming..."), glaciers);
+  assert.deepEqual(
+    await classNames("esci 1912 glaciers, global warming..."),
+    glaciers
+  );
+  // The same title in quotes or brackets, where a mark follows the ellipsis.
+  assert.deepEqual(await classNames('"glaciers, global warming..."'), glaciers);
+  assert.deepEqual(await classNames("(glaciers, global warming...)"), glaciers);
+  assert.deepEqual(await classNames("“glaciers, global warming...”"), glaciers);
+  assert.deepEqual(await classNames("glaciers, global warming...?"), glaciers);
+  assert.deepEqual(
+    await classNames("lit...&music"),
+    await classNames("lit and music")
+  );
+  // Words that find a class as typed keep finding it: a dotted word typed twice
+  // is not looked up without its period.
+  assert.deepEqual(await classNames("adv.; adv."), ["NURS 6504"]);
+  assert.equal(toLooserClassSearch("... .."), "... ..");
+  const periods = ".".repeat(100000);
+  assert.equal(toLooserClassSearch(`a${periods} b${periods}`), "a b");
 });

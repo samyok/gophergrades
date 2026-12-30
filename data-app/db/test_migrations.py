@@ -10,7 +10,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import CATALOG_SLIPS, DOUBLED_FULL_STOPS, LOST_WORDS, REPEATED_LINES, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
+from db.Models import CATALOG_SLIPS, CORRECTED_TITLES, DOUBLED_FULL_STOPS, LOST_WORDS, REPEATED_LINES, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.srt.srt import SCORES, SRT
 
@@ -581,6 +581,65 @@ class AddMissingSpacesToClassTitlesTest(unittest.TestCase):
     def test_the_importer_repairs_a_listed_title(self):
         imported = ClassDistribution(class_desc="Honors:Principles of Marketing")
         self.assertEqual(imported.class_desc, "Honors: Principles of Marketing")
+
+
+class CorrectSixClassTitlesTest(unittest.TestCase):
+    MIGRATION = "a2f6c8e41b73_correct_six_class_titles.py"
+
+    def test_listed_titles_are_corrected_and_other_titles_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        titles = {
+            ("IBUS", "4325"): "IBUS 4325 - Behavioral Finance",
+            ("BLAW", "6158"): "The study of laws affecting private business and publicly-traded companies.",
+            ("SEA", "3029"): "Leadership in a Dynamic Envir.",
+            ("MADR", "3014"): "Corporate Soc Responsibility",
+            ("MADR", "3031"): "Intro Sensation and Perception",
+            ("ESCI", "1912"): "Glaciers, Global Warming...",
+            ("FINA", "4325"): "Behavioral Finance",
+            ("FORS", "3313"): "HIST 3313 Global Surf Culture - Study Abroad",
+            ("PSY", "3031"): "Introduction to Sensation and Perception",
+            ("SCO", "3048"): "Corporate Responsibility",
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [{"dept_abbr": dept, "course_num": num, "class_desc": title, "total_students": 0, "total_grades": {}} for (dept, num), title in titles.items()],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.class_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **titles,
+                ("IBUS", "4325"): "Behavioral Finance",
+                ("BLAW", "6158"): "American Business Law",
+                ("SEA", "3029"): "Leadership in a Dynamic Environment",
+                ("MADR", "3014"): "Corporate Social Responsibility",
+                ("MADR", "3031"): "Introduction to Sensation and Perception",
+                ("ESCI", "1912"): "Glaciers, Global Warming, and the Future",
+            },
+        )
+
+    def test_the_migration_and_the_importer_correct_the_same_titles(self):
+        self.assertEqual(load_migration(self.MIGRATION).CORRECTED_TITLES, CORRECTED_TITLES)
+
+    def test_the_importer_corrects_the_title_the_registrar_and_the_catalog_send(self):
+        imported = ClassDistribution(class_desc="Leadership in a Dynamic Envir.")
+        self.assertEqual(imported.class_desc, "Leadership in a Dynamic Environment")
+        # The catalog step of an import writes its own title over the stored one.
+        imported = ClassDistribution(class_desc="American Business Law")
+        imported.class_desc = "The study of laws affecting private business and publicly-traded companies."
+        self.assertEqual(imported.class_desc, "American Business Law")
+
+    def test_the_shipped_database_holds_no_listed_title(self):
+        with sqlite3.connect(SHIPPED_DATABASE) as connection:
+            stored = {title for (title,) in connection.execute("SELECT class_desc FROM classdistribution")}
+        self.assertEqual([title for title in CORRECTED_TITLES if title in stored], [])
 
 
 class RepairDoubledFullStopsTest(unittest.TestCase):
@@ -1855,6 +1914,39 @@ class UseFullNamesForThreeMoreDepartmentsTest(unittest.TestCase):
         self.assertEqual({dept: stored[dept] for dept in full_names}, full_names)
         self.assertEqual({(campus, dept_abbr): dept_mapping[campus][dept_abbr] for campus, dept_abbr in full_names}, full_names)
 
+
+
+class RenameCnesToItsOwnNameTest(unittest.TestCase):
+    MIGRATION = "b4e7c1a93d58_rename_cnes_to_its_own_name.py"
+
+    def test_only_cnes_is_renamed(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNTC", "CNES"): "Classical and Near Eastern Religions and Cultures",
+            ("UMNTC", "CNRC"): "Classical and Near Eastern Religions and Cultures",
+            ("UMNTC", "CLAS"): "Classics",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_name) for (campus, dept_abbr), dept_name in names.items()
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(stored, {**names, ("UMNTC", "CNES"): "Classical and Near Eastern Studies"})
+
+    def test_the_shipped_database_and_new_imports_use_the_name(self):
+        own_name = load_migration(self.MIGRATION).OWN_NAME
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = connection.execute("SELECT dept_name FROM departmentdistribution WHERE campus = 'UMNTC' AND dept_abbr = 'CNES'").fetchone()[0]
+
+        self.assertEqual(stored, own_name)
+        self.assertEqual(dept_mapping["UMNTC"]["CNES"], own_name)
 
 
 class AddRatingsFiledWithoutTheWTest(unittest.TestCase):

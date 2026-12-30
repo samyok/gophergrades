@@ -707,6 +707,20 @@ export const withoutMarksAroundOneWord = (text) => {
   return word === "" || word.includes(" ") ? text : word;
 };
 
+// Several words that find no class are looked up without the periods that end
+// them, before a space, a mark or an "&": "glaciers, global warming..." and
+// "(global warming...)" find what "glaciers, global warming" does. One word is
+// looked up without the marks around it (see withoutMarksAroundOneWord).
+// Periods alone stay as typed.
+const PERIODS_ENDING_A_WORD = /(?<!\.)\.+(?=[-\s&,:;()"'“”‘’ʼ/?!]|$)/g;
+
+export const toLooserClassSearch = (text) => {
+  const word = withoutMarksAroundOneWord(text);
+  if (word !== text) return word;
+  const words = text.replace(PERIODS_ENDING_A_WORD, "");
+  return withoutSpaces(words) === "" ? text : words;
+};
+
 // A class is also typed with the name of its department where its code has the
 // letters: "physics 1301" is PHYS 1301. These are the names as the words they
 // are typed in, each with the codes of the departments it names, the longest
