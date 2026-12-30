@@ -39,7 +39,7 @@ test("the proxy runs on every canonicalized route", () => {
   ].forEach((pathname) => assert.equal(runsProxy(pathname), true, pathname));
 });
 
-test("the proxy runs on those routes in any letter case", () => {
+test("the proxy runs on the dynamic routes in any letter case", () => {
   [
     "/Class/csci1133",
     "/DEPT/pubh",
@@ -48,10 +48,6 @@ test("the proxy runs on those routes in any letter case", () => {
     "/api/Dept/PUBH",
     "/API/PROF/1000",
     "/Api/Image/class/CSCI1133",
-    "/Api/Search",
-    "/api/Contributors",
-    "/API/report",
-    "/Sitemap.XML",
   ].forEach((pathname) => assert.equal(runsProxy(pathname), true, pathname));
 });
 
@@ -61,6 +57,10 @@ test("the proxy stays off every other path", () => {
     "/classy",
     "/about",
     "/api/searching",
+    "/Api/Search",
+    "/api/Contributors",
+    "/API/report",
+    "/Sitemap.XML",
     "/api/other/CSCI1133",
     "/sitemapXxml",
     "/images/hero.png",

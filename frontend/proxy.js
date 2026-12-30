@@ -26,9 +26,11 @@ export function proxy(request) {
   return NextResponse.redirect(url, 308);
 }
 
-// Vercel serves a page or API route under any letter case of its path but
-// matches these patterns case-sensitively, so each fixed segment spells out
-// both cases. The values must stay literals: Next.js reads them at build time.
+// Vercel serves a dynamic route under any letter case of its fixed segments
+// (`/Class/csci1133` renders the class page) but matches these patterns
+// case-sensitively, so those segments spell out both cases. The other routes
+// 404 unless spelled exactly. The values must stay literals: Next.js reads
+// them at build time.
 export const config = {
   matcher: [
     "/([cC][lL][aA][sS][sS])/:path*",
@@ -38,9 +40,9 @@ export const config = {
     "/([aA][pP][iI])/([dD][eE][pP][tT])/:path*",
     "/([aA][pP][iI])/([pP][rR][oO][fF])/:path*",
     "/([aA][pP][iI])/([iI][mM][aA][gG][eE])/:path*",
-    "/([aA][pP][iI])/([sS][eE][aA][rR][cC][hH])",
-    "/([aA][pP][iI])/([cC][oO][nN][tT][rR][iI][bB][uU][tT][oO][rR][sS])",
-    "/([aA][pP][iI])/([rR][eE][pP][oO][rR][tT])",
-    "/([sS][iI][tT][eE][mM][aA][pP][.][xX][mM][lL])",
+    "/api/search",
+    "/api/contributors",
+    "/api/report",
+    "/sitemap.xml",
   ],
 };

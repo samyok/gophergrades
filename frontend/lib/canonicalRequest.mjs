@@ -54,7 +54,8 @@ const FIXED_ROUTES = {
   "/sitemap.xml": [],
 };
 
-// Route names are matched in any letter case and redirected to lower case.
+// Vercel serves these routes under any letter case of their fixed segments,
+// so they are matched in any case and redirected to lower case.
 const startsWith = (segments, prefix) =>
   prefix.every((segment, i) => segments[i]?.toLowerCase() === segment);
 
@@ -95,12 +96,11 @@ export const canonicalRequest = (
   searchParams,
   isDataRequest = false
 ) => {
-  const lowerPath = pathname.toLowerCase();
-  if (lowerPath === "/api/report") {
+  if (pathname === "/api/report") {
     return method === "POST" ? null : { status: 405, allow: ["POST"] };
   }
 
-  const fixedKeys = FIXED_ROUTES[lowerPath];
+  const fixedKeys = FIXED_ROUTES[pathname];
   const segments = pathname.split("/").slice(1);
   const route = ID_ROUTES.find(
     ({ prefix }) =>
@@ -114,9 +114,9 @@ export const canonicalRequest = (
 
   if (fixedKeys) {
     const search = canonicalSearch(searchParams, fixedKeys);
-    return pathname === lowerPath && sameSearch(searchParams, search)
+    return sameSearch(searchParams, search)
       ? null
-      : { status: 308, pathname: lowerPath, search };
+      : { status: 308, pathname, search };
   }
 
   const { prefix, toId, param, slug, query } = route;
