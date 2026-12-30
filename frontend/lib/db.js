@@ -41,11 +41,11 @@ import {
   toPlainNames,
   toUndottedNames,
   toPlainText,
+  toTypedText,
   withSingleSpaces,
   withoutRepeatedWord,
   withStraightApostrophes,
   withoutInstructorMarks,
-  withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
 // get the database from the root of the repo
@@ -294,12 +294,6 @@ export const getSearch = async (search) => {
     $search: toContainsPattern(typed),
     $escape: LIKE_ESCAPE,
   };
-  const nameParams = {
-    ...params,
-    $typed_search: toContainsPattern(
-      withoutSpaces(withoutInvisibleCharacters(search))
-    ),
-  };
 
   const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
     ...params,
@@ -311,7 +305,7 @@ export const getSearch = async (search) => {
     ),
   });
   const classSearch = withoutRepeatedWord(search);
-  const classTypedSearch = withoutInvisibleCharacters(classSearch);
+  const classTypedSearch = toTypedText(classSearch);
   const searchClasses = (classPlainSearch, typedSearch, department = null) => {
     const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
     const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
@@ -374,16 +368,14 @@ export const getSearch = async (search) => {
   const professors = isBlankSearch(instructorText)
     ? []
     : await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
-        ...nameParams,
+        ...params,
         $search: toContainsPattern(instructorTyped),
         // The apostrophe a name was typed with puts the names that have one
         // first, whichever kind it is, and so do its accents, with or without
         // marks around it: "Lê?" shows Adam Lê first, as "Lê" does.
         $typed_search: toContainsPattern(
           withoutSpaces(
-            withoutInstructorMarks(
-              withStraightApostrophes(withoutInvisibleCharacters(search))
-            )
+            withoutInstructorMarks(withStraightApostrophes(toTypedText(search)))
           )
         ),
         $plain_names: plainInstructorNames,
