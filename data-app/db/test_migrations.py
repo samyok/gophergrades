@@ -8,7 +8,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_lost_words, repair_punctuation
+from db.Models import CATALOG_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
@@ -371,6 +371,53 @@ class RepairRemainingLostCharactersTest(unittest.TestCase):
                 ("CSPH", "4311"): ("Yoga I", f"This course is the first {yoga.replace('?', chr(0x2019))} to register"),
             },
         )
+
+
+class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
+    def test_listed_slips_are_repaired_and_meant_repetitions_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("GEOG", "3401"): ("Weather and Climate", "fronts, cyclonic storms, and the the distribution and classification of climates."),
+            ("APEC", "8213"): ("Econometric Analysis II", "non-random data samples.  It show show these nonlinear models can be used"),
+            ("GCC", "3025"): ("Seeking the Good Life", "both what it says about about human and natural systems"),
+            ("MUS", "1152"): ("Piano: Class Lessons II", "for information regarding placement .\n\nprereq: MUS 1151 "),
+            ("ENGW", "3102W"): ("Fiction Writing", "prereq: [EngW 1101 , 1101W, 1102]"),
+            ("EPSY", "5681"): ("Education of Multilingual Learners", "an opportunity to engage in in-depth learning"),
+            ("HIST", "2515"): ("Precolonial Africa", "What makes these states states?  What are the social needs"),
+            ("FSCN", "5131"): ("Food Quality", "Prereq: Food Science Grad Student\nStudent may select grading basis"),
+            ("PHIL", "1001"): ("Logic", "the the syllabus , see below ."),
+            ("PHIL", "1002"): ("Ethics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **classes,
+                ("GEOG", "3401"): ("Weather and Climate", "fronts, cyclonic storms, and the distribution and classification of climates."),
+                ("APEC", "8213"): ("Econometric Analysis II", "non-random data samples.  It shows how these nonlinear models can be used"),
+                ("GCC", "3025"): ("Seeking the Good Life", "both what it says about human and natural systems"),
+                ("MUS", "1152"): ("Piano: Class Lessons II", "for information regarding placement.\n\nprereq: MUS 1151 "),
+                ("ENGW", "3102W"): ("Fiction Writing", "prereq: [EngW 1101, 1101W, 1102]"),
+            },
+        )
+
+    def test_the_migration_and_the_importer_repair_the_same_slips(self):
+        migration = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py")
+        self.assertEqual(migration.CATALOG_SLIPS, CATALOG_SLIPS)
 
 
 class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
@@ -1158,6 +1205,12 @@ class ShippedDatabaseTest(unittest.TestCase):
             descriptions = [text for (text,) in connection.execute("SELECT onestop_desc FROM classdistribution WHERE onestop_desc IS NOT NULL")]
 
         self.assertEqual([text for text in descriptions if repair_punctuation(text) != text], [])
+
+    def test_no_description_is_stored_with_a_slip_the_importer_repairs(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            descriptions = [text for (text,) in connection.execute("SELECT onestop_desc FROM classdistribution WHERE onestop_desc IS NOT NULL")]
+
+        self.assertEqual([text for text in descriptions if repair_catalog_slips(text) != text], [])
 
 
 class UseFullDepartmentNamesTest(unittest.TestCase):
