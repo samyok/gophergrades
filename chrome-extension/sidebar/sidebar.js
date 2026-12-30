@@ -139,10 +139,16 @@ const prependFrame = (url, title, elem, direction = "prepend") => {
 const appendFrame = (url, title, elem) =>
   prependFrame(url, title, elem, "append");
 
+// whether Schedule Builder is still waiting for data, as sidebar/campus.js
+// reads it from Schedule Builder
+const isLoading = () => document.documentElement.dataset.ggLoading === "true";
+
 // find courses in the course list
 const debouncedFindCourses = debounce((courseList) => {
-  // the delayed second look may come after the option was turned off
-  if (!displayGraphsInline) return;
+  // the delayed second look may come after the option was turned off. Schedule
+  // Builder draws the list again when its last answer arrives, which throws
+  // away any frame put in it before: the end of loading brings a new look
+  if (!displayGraphsInline || isLoading()) return;
 
   // list all ".panel" elements in the course list
   const coursePanels = courseList.querySelectorAll(".panel");
@@ -174,10 +180,6 @@ const loadCourses = (courseList) => {
 // in it. Section frames wait until Schedule Builder has all its answers and the
 // page has then been still for longer than that.
 const SECTIONS_SETTLE_MS = 100;
-
-// whether Schedule Builder is still waiting for data, as sidebar/campus.js
-// reads it from Schedule Builder
-const isLoading = () => document.documentElement.dataset.ggLoading === "true";
 
 // the class a course info page is about, as its heading reads: "CSCI 2021"
 const getCourseId = (courseInfo) =>

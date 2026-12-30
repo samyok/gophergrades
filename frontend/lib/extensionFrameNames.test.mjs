@@ -202,6 +202,32 @@ test("names each frame in a course list after its class", async () => {
   ]);
 });
 
+test("a course list gets its frames once Schedule Builder has stopped loading", async () => {
+  const body = element();
+  const entry = element({
+    "a[name]": { getAttribute: () => "PSY1001" },
+    ".panel-heading": { innerText: " PSY 1001: Introduction to Psychology " },
+    ".panel-body": body,
+  });
+
+  const page = await openPage(
+    {
+      "#app-container": {},
+      ".course-list-results": element({
+        ".panel": [{ parentElement: entry }],
+      }),
+    },
+    "true"
+  );
+  page.wait();
+  assert.equal(body.frames.length, 0, "none in a list that will be redrawn");
+
+  page.dataset.ggLoading = "false";
+  page.change();
+  page.wait();
+  assert.equal(body.frames.length, 1);
+});
+
 test("names each frame on a built schedule after its class", async () => {
   const column = {
     cards: [],
