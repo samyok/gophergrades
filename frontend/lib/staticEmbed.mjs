@@ -18,6 +18,16 @@ const embedClassInfo = (info) => ({
   total_grades: info.total_grades,
 });
 
+// A co-taught section's filter lists its instructors' last names, separated
+// by commas: the card is for the first of them with grades in this class.
+const firstInstructorWithGrades = (distributions, filter) =>
+  filter
+    .split(",")
+    .map((lastName) =>
+      filterByInstructor(distributions, (dist) => dist.professor_name, lastName)
+    )
+    .find((matches) => matches.length > 0) ?? [];
+
 /**
  * The part of a class's data that `/class/<code>?static=<filter>` draws. The
  * "all" card shows the class totals alone. An instructor's card shows which
@@ -28,11 +38,7 @@ export const staticEmbedData = (info, distributions, filter) => ({
   distributions:
     filter === "all"
       ? []
-      : filterByInstructor(
-          distributions,
-          (dist) => dist.professor_name,
-          filter
-        ).map((dist) => ({
+      : firstInstructorWithGrades(distributions, filter).map((dist) => ({
           ...dist,
           terms: dist.terms.map(({ term }) => ({ term })),
         })),

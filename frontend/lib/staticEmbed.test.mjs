@@ -63,3 +63,15 @@ test("an instructor embed carries nobody when no name matches", () => {
   const { distributions } = staticEmbedData(INFO, [SMITH], "Kauffman");
   assert.deepEqual(distributions, []);
 });
+
+test("a co-taught section's embed carries the first listed instructor who has grades", () => {
+  const smith = { ...SMITH, terms: [{ term: 1233 }, { term: 1239 }] };
+  const thornton = { ...THORNTON, terms: [{ term: 1233 }] };
+  const embed = (filter) =>
+    staticEmbedData(INFO, [SMITH, THORNTON, UNKNOWN], filter).distributions;
+
+  assert.deepEqual(embed("Newcomer,Smith"), [smith]);
+  assert.deepEqual(embed("Smith,Newcomer"), [smith]);
+  assert.deepEqual(embed("Thornton,Smith"), [thornton]);
+  assert.deepEqual(embed("Newcomer,Stranger"), []);
+});

@@ -174,7 +174,7 @@ const getCourseId = (courseInfo) =>
   courseInfo.querySelector("h2").innerText.split(":")[0];
 
 // add a frame to each section of the class on the course info page, showing
-// the instructors with the last name of the one teaching it
+// the instructors with the last name of one teaching it
 const loadSectionFrames = debounce(
   () => {
     const courseInfo = document.querySelector("#crse-info");
@@ -184,16 +184,18 @@ const loadSectionFrames = debounce(
     const courseId = getCourseId(courseInfo);
 
     Array.from(document.querySelectorAll(".panel-body")).forEach((panel) => {
-      const prof = panel
+      // a co-taught section lists one instructor a line; the page shows the
+      // first of them it has grades for
+      const profs = panel
         ?.querySelector("table tbody tr td:nth-of-type(4)")
-        ?.innerText.trim()
-        ?.split(" ")
-        ?.reverse()[0];
-      if (!prof) return;
+        ?.innerText.split("\n")
+        .map((name) => name.trim().split(" ").reverse()[0])
+        .filter(Boolean);
+      if (!profs?.length) return;
 
       appendFrame(
-        `${BASE_URL}/class/${courseId}?static=${prof}`,
-        frameTitle(courseId, prof),
+        `${BASE_URL}/class/${courseId}?static=${profs.join(",")}`,
+        frameTitle(courseId, profs.join(" or ")),
         panel.querySelector(".table-responsive")
       );
     });
