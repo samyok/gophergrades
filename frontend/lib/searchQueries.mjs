@@ -674,14 +674,12 @@ export const toDistinctWords = (text) => [
 // characters in all (see CLASS_HAS_EVERY_WORD).
 const MAX_CLASS_WORDS_LENGTH = 274;
 
-// Periods that end a word are left out, as in "intro. psych." and
-// "warming...", also before a mark, as in "(warming...)", and so is one between
-// the letters and the number of a code, as in "csci.4041"; any other inside a
-// word stays, as in "U.S". An "&" is the word "and", with or without
+// A period that ends a word is left out, as in "intro. psych.", and so is one
+// between the letters and the number of a code, as in "csci.4041"; any other
+// inside a word stays, as in "U.S". An "&" is the word "and", with or without
 // spaces around it. Typographic quotes are marks like the straight ones, for the
 // text of a search as it was typed (see withoutMarksAroundOneWord).
-const CLASS_WORD_MARKS =
-  /[-,:;()"'“”‘’ʼ/?!]|(?<!\.)\.+(?=[-\s,:;()"'“”‘’ʼ/?!]|$)|(?<=[a-z])\.(?=\d)/gi;
+const CLASS_WORD_MARKS = /[-,:;()"'“”‘’ʼ/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi;
 
 const toTypedClassWords = (text) =>
   withSingleSpaces(
@@ -702,6 +700,20 @@ export const withoutMarksAroundOneWord = (text) => {
     text.replace(CLASS_WORD_MARKS, " ").replace(PERIODS_AROUND_A_WORD, " ")
   );
   return word === "" || word.includes(" ") ? text : word;
+};
+
+// Several words that find no class are looked up without the periods that end
+// them, before a space or a mark: "glaciers, global warming..." and
+// "(global warming...)" find what "glaciers, global warming" does. One word is
+// looked up without the marks around it (see withoutMarksAroundOneWord).
+// Periods alone stay as typed.
+const PERIODS_ENDING_A_WORD = /(?<!\.)\.+(?=[-\s,:;()"'“”‘’ʼ/?!]|$)/g;
+
+export const toLooserClassSearch = (text) => {
+  const word = withoutMarksAroundOneWord(text);
+  if (word !== text) return word;
+  const words = text.replace(PERIODS_ENDING_A_WORD, "");
+  return withoutSpaces(words) === "" ? text : words;
 };
 
 // The words of a search that classes are looked up by.

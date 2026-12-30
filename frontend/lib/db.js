@@ -29,10 +29,10 @@ import {
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
+  toLooserClassSearch,
   toClassCodeWords,
   toClassWords,
   toDepartmentWords,
-  withoutMarksAroundOneWord,
   toNumeralSearches,
   toDistinctWords,
   toInstructorSearchText,
@@ -329,20 +329,21 @@ export const getSearch = async (search) => {
       $undotted_names: undottedClassNames,
     });
   };
-  // One word that finds nothing as typed is looked up again without the marks
-  // around it (see withoutMarksAroundOneWord), and without them in the text it
-  // is typed as too, so a title with its accents still comes first.
+  // A search that finds nothing as typed is looked up again without the marks
+  // around its one word or the periods that end its words (see
+  // toLooserClassSearch), and without them in the text it is typed as too, so
+  // a title with its accents still comes first.
   const classPlainSearch = toPlainText(classSearch);
-  const classWord = withoutMarksAroundOneWord(classPlainSearch);
+  const looserClassSearch = toLooserClassSearch(classPlainSearch);
   const classesAsTyped = await searchClasses(
     classPlainSearch,
     classTypedSearch
   );
   const classes =
-    classesAsTyped.length === 0 && classWord !== classPlainSearch
+    classesAsTyped.length === 0 && looserClassSearch !== classPlainSearch
       ? await searchClasses(
-          classWord,
-          withoutMarksAroundOneWord(classTypedSearch)
+          looserClassSearch,
+          toLooserClassSearch(classTypedSearch)
         )
       : classesAsTyped;
   // A search of nothing but punctuation that names are found without would

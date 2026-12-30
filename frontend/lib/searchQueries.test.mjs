@@ -13,6 +13,7 @@ import {
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
+  toLooserClassSearch,
   toClassCodeWords,
   toClassWords,
   toDepartmentWords,
@@ -108,16 +109,16 @@ const classNamesOf = async (plainText, typedText) => {
   return rows.map((row) => row.class_name);
 };
 
-// Like getSearch, one word that finds nothing as typed is looked up again
-// without the marks around it.
+// Like getSearch, a search that finds nothing as typed is looked up again
+// without the marks around its one word or the periods that end its words.
 const classNames = async (search) => {
   const text = withoutRepeatedWord(search);
   const plainText = toPlainText(text);
-  const word = withoutMarksAroundOneWord(plainText);
+  const word = toLooserClassSearch(plainText);
   const typedText = withoutInvisibleCharacters(text);
   const names = await classNamesOf(plainText, typedText);
   return names.length === 0 && word !== plainText
-    ? classNamesOf(word, withoutMarksAroundOneWord(typedText))
+    ? classNamesOf(word, toLooserClassSearch(typedText))
     : names;
 };
 
@@ -1237,8 +1238,11 @@ test("several words that end in an ellipsis find what they do without it", async
   assert.deepEqual(await classNames('"glaciers, global warming..."'), glaciers);
   assert.deepEqual(await classNames("(glaciers, global warming...)"), glaciers);
   assert.deepEqual(await classNames("“glaciers, global warming...”"), glaciers);
-  assert.deepEqual(
-    await classNames("intro... to psych.."),
-    await classNames("intro to psych")
-  );
+  assert.deepEqual(await classNames("glaciers, global warming...?"), glaciers);
+  // Words that find a class as typed keep finding it: a dotted word typed twice
+  // is not looked up without its period.
+  assert.deepEqual(await classNames("adv.; adv."), ["NURS 6504"]);
+  assert.equal(toLooserClassSearch("... .."), "... ..");
+  const periods = ".".repeat(100000);
+  assert.equal(toLooserClassSearch(`a${periods} b${periods}`), "a b");
 });
