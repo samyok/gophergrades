@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
-from db.Models import Professor, Session
+from db.Models import ClassDistribution, Distribution, Professor, Session
 from multiprocessing import Pool
+from sqlalchemy import select
 from aiohttp import BasicAuth
 from gql.transport.aiohttp import AIOHTTPTransport
 from gql import Client, gql
@@ -68,10 +69,17 @@ class AbstractRMP(ABC):
     def update_prof_by_name(self, prof: Professor) -> None:
         pass
 
+    def shown_profs(self) -> list[Professor]:
+        """Returns the professors the site has a page for: those who taught a Twin Cities class."""
+        twin_cities_prof_ids = select(Distribution.professor_id).join(ClassDistribution, Distribution.class_id == ClassDistribution.id).where(ClassDistribution.campus == "UMNTC")
+        session = Session()
+        try:
+            return session.query(Professor).filter(Professor.id.in_(twin_cities_prof_ids)).order_by(Professor.name).all()
+        finally:
+            session.close()
+
     def update_profs(self) -> None:
+        profs = self.shown_profs()
         # Any higher gets rate limited by RMP
         with Pool(5) as p:
-            session = Session()
-            profs = session.query(Professor).order_by(Professor.name).all()
-            session.close()
             p.map(self.update_prof_by_name, profs)
