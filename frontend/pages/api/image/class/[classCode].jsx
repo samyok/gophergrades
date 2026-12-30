@@ -1,15 +1,12 @@
+import { getClassInfo } from "../../../../lib/db";
 import { classImageTitle } from "../../../../lib/classImageTitle";
 import { previewImageHandler } from "../../../../lib/previewImage";
 import { isClassCode } from "../../../../lib/previewIds.mjs";
 
-export const config = {
-  runtime: "edge",
-};
-
 export default previewImageHandler({
   param: "classCode",
-  kind: "class",
   isId: isClassCode,
+  load: async (classCode) => (await getClassInfo(classCode))[0] ?? null,
   notFound: "Class not found",
   describe: (classData) => ({
     title: classImageTitle(classData),
