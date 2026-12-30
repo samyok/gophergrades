@@ -4,9 +4,11 @@ import { runInNewContext } from "node:vm";
 import {
   detectExtensionBrowser,
   EXTENSION_BROWSERS,
+  extensionBannerDisplay,
   extensionBrowserScript,
   TOUCH_ONLY_QUERY,
 } from "./extensionBrowser.mjs";
+import { hideInPrint } from "./printStyles.mjs";
 
 const EDGE =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
@@ -119,5 +121,14 @@ test("the inlined script names the same browser as detectExtensionBrowser", () =
 test("every detectable browser has a banner", () => {
   [EDGE, CHROME, FIREFOX].forEach((userAgent) => {
     assert.ok(EXTENSION_BROWSERS.includes(detectExtensionBrowser(userAgent)));
+  });
+});
+
+test("the banner shown for a browser is hidden in print", () => {
+  const styles = extensionBannerDisplay("chrome", "flex");
+  assert.equal(styles.display, "none");
+  assert.deepEqual(styles['html[data-extension-browser="chrome"] &'], {
+    display: "flex",
+    ...hideInPrint,
   });
 });
