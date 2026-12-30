@@ -45,16 +45,22 @@ const query = (sql, params = {}) =>
     db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)));
   });
 
-test("every class code splits into its own department and number", async () => {
+test("every class code splits into the department and number of one class", async () => {
   const classes = await query(
-    `SELECT dept_abbr AS "$class_dept", course_num AS "$class_number"
-     FROM classdistribution`
+    `SELECT dept_abbr AS "$class_dept", course_num AS "$class_number",
+            COUNT(*) AS matches
+     FROM classdistribution
+     WHERE campus = 'UMNTC'
+     GROUP BY dept_abbr, course_num`
   );
 
   assert.ok(classes.length > 0);
   classes.forEach((row) =>
     assert.deepEqual(
-      toClassCodeParams(row.$class_dept + row.$class_number),
+      {
+        ...toClassCodeParams(row.$class_dept + row.$class_number),
+        matches: 1,
+      },
       row
     )
   );
