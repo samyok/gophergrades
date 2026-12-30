@@ -50,6 +50,7 @@ export const loadPlotter = ({
       this.observe = () => {};
     },
     fetch,
+    URLSearchParams,
   });
   ["../settings.js", "apiapi.js", "util.js", "main.js"].forEach((name) =>
     vm.runInContext(script(name), context)

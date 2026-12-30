@@ -2,9 +2,12 @@
 // page lists settings.js in its manifest instead.
 if (typeof importScripts === "function") importScripts("settings.js");
 
-chrome.omnibox.onInputEntered.addListener((text) => {
-  const newURL = "https://umn.lol/?ref=omni&q=" + encodeURIComponent(text);
-  chrome.tabs.update({ url: newURL });
+chrome.omnibox.onInputEntered.addListener((text, disposition) => {
+  const url = "https://umn.lol/?ref=omni&q=" + encodeURIComponent(text);
+  if (disposition === "newForegroundTab") chrome.tabs.create({ url });
+  else if (disposition === "newBackgroundTab")
+    chrome.tabs.create({ url, active: false });
+  else chrome.tabs.update({ url });
 });
 
 const RuntimeMessages = {
@@ -17,8 +20,9 @@ const RuntimeMessages = {
   },
 };
 
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  const { type } = request;
+chrome.runtime.onMessage.addListener((request) => {
+  const type = request?.type;
+  if (!Object.hasOwn(RuntimeMessages, type)) return;
   RuntimeMessages[type](request);
 });
 

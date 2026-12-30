@@ -15,6 +15,11 @@ def rmp_result(first_name, last_name, legacy_id=2543210):
     return {"node": {"firstName": first_name, "lastName": last_name, "avgRating": 4.5, "avgDifficulty": 3.1, "legacyId": legacy_id}}
 
 
+class TransportTest(unittest.TestCase):
+    def test_requests_verify_the_tls_certificate(self):
+        self.assertIs(RMP().transport.ssl, True)
+
+
 class UpdateProfByNameTest(unittest.TestCase):
     def setUp(self):
         engine = create_engine("sqlite://", poolclass=StaticPool)
