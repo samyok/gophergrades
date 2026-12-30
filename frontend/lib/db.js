@@ -23,11 +23,9 @@ import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
   DOTTED_CLASS_NAMES_SQL,
-  CLASS_SEARCH_LIMIT,
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
-  inTurn,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
@@ -35,7 +33,7 @@ import {
   toClassCodeWords,
   toClassWords,
   toDepartmentNames,
-  toDepartmentCodeSearches,
+  toDepartmentCodeSearch,
   toDepartmentWords,
   toNumeralSearches,
   toDistinctWords,
@@ -358,21 +356,19 @@ export const getSearch = async (search) => {
       : classesAsTyped;
   // A search that still finds nothing is looked up with the department name it
   // holds as the code, among the classes of that department: "physics 1301" is
-  // "PHYS 1301". Departments that share the name take turns.
-  const codeSearches =
+  // "PHYS 1301".
+  const codeSearch =
     classesOfWord.length === 0
-      ? toDepartmentCodeSearches(classPlainSearch, departmentNames)
-      : [];
+      ? toDepartmentCodeSearch(looserClassSearch, departmentNames)
+      : null;
   const classes =
-    codeSearches.length === 0
+    codeSearch === null
       ? classesOfWord
-      : inTurn(
-          await Promise.all(
-            codeSearches.map(({ code, search: codeSearch }) =>
-              searchClasses(codeSearch, codeSearch, code)
-            )
-          )
-        ).slice(0, CLASS_SEARCH_LIMIT);
+      : await searchClasses(
+          codeSearch.search,
+          codeSearch.search,
+          codeSearch.code
+        );
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)

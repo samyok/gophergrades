@@ -540,8 +540,6 @@ const CLASS_HAS_EVERY_WORD = `(
 // words, those with every number as typed come first (see
 // CLASS_HAS_NUMBERS_AS_TYPED). Classes tied on everything keep the order they
 // were added in, whichever index the query reads them through.
-export const CLASS_SEARCH_LIMIT = 10;
-
 // $department keeps the search to the classes of one department; null is all
 // of them.
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
@@ -566,7 +564,7 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL},${CLASS
         ${CLASS_STARTS_WITH_SEARCH} DESC,
         total_students DESC,
         id
-      LIMIT ${CLASS_SEARCH_LIMIT}`;
+      LIMIT 10`;
 
 // Exact matches come first here too, then names with any word that starts with
 // the search, so that "kim" finds Minjung Kim as well as Kimberly Kosto. Each
@@ -723,61 +721,49 @@ export const toLooserClassSearch = (text) => {
 
 // A class is also typed with the name of its department where its code has the
 // letters: "physics 1301" is PHYS 1301. These are the names as the words they
-// are typed in, each with the codes of the departments it names, the longest
-// first, so that "history of medicine 3001" is HMED rather than HIST. A name
-// that is the code already is left out. A name with hyphens is also typed
-// without them, from each one on, as the department search takes it (see
-// departmentNameWords): "Inter-College Program" is "intercollege program" too.
+// are typed in, each with the code of its department, the longest first, so
+// that "history of medicine 3001" is HMED rather than HIST. A name that is the
+// code already is left out. A name with hyphens is also typed without any of
+// them, as the department search takes it: "Inter-College Program" is
+// "intercollege program" too.
 const toTypedDepartmentNames = (departmentName) => {
-  const plain = toPlainText(departmentName).toLowerCase();
-  const hyphens = plain.split("-").length - 1;
-  return new Set(
-    Array.from({ length: hyphens + 1 }, (_, joinedFrom) => {
-      let hyphen = 0;
-      const typed = plain.replaceAll("-", () => {
-        hyphen += 1;
-        return hyphen > joinedFrom ? "" : " ";
-      });
-      return toTypedClassWords(typed).join(" ");
-    })
-  );
+  const [start, ...parts] = toPlainText(departmentName)
+    .toLowerCase()
+    .split("-");
+  return parts
+    .reduce(
+      (names, part) =>
+        names.flatMap((name) => [`${name} ${part}`, `${name}${part}`]),
+      [start]
+    )
+    .map((name) => toTypedClassWords(name).join(" "));
 };
 
 export const toDepartmentNames = (rows) => {
-  const codesOfName = new Map();
+  const codeOfName = new Map();
   rows.forEach(({ dept_abbr: code, dept_name: departmentName }) => {
     toTypedDepartmentNames(departmentName).forEach((name) => {
-      if (name === code.toLowerCase()) return;
-      codesOfName.set(name, [...(codesOfName.get(name) ?? []), code]);
+      if (name !== code.toLowerCase() && !codeOfName.has(name))
+        codeOfName.set(name, code);
     });
   });
-  return [...codesOfName].sort(([a], [b]) => b.length - a.length);
+  return [...codeOfName].sort(([a], [b]) => b.length - a.length);
 };
 
-// The search with the department name it holds as the code, and the code, for
-// each department of that name, for a search that finds no class as typed;
-// none when it holds no name. The name is whole words of the search and not
-// all of it: a name alone already finds its department.
-export const toDepartmentCodeSearches = (text, departmentNames) => {
+// The search with the department name it holds as the code, and that code, for
+// a search that finds no class as typed; null when it holds no name. The name
+// is whole words of the search and not all of it: a name alone already finds
+// its department.
+export const toDepartmentCodeSearch = (text, departmentNames) => {
   const typed = ` ${toTypedClassWords(text.toLowerCase()).join(" ")} `;
-  const [name, codes] =
+  const [name, code] =
     departmentNames.find(
       ([words]) => typed.includes(` ${words} `) && typed !== ` ${words} `
     ) ?? [];
-  return (codes ?? []).map((code) => ({
-    code,
-    search: typed.replace(` ${name} `, ` ${code} `).trim(),
-  }));
+  return name === undefined
+    ? null
+    : { code, search: typed.replace(` ${name} `, ` ${code} `).trim() };
 };
-
-// The rows of several lists one from each in turn, so that the first of every
-// list come before the rest of any.
-export const inTurn = (lists) =>
-  Array.from(
-    { length: Math.max(0, ...lists.map((list) => list.length)) },
-    (_, index) =>
-      lists.filter((list) => index < list.length).map((list) => list[index])
-  ).flat();
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that

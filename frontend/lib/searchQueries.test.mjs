@@ -7,19 +7,17 @@ import { EVERY_DEPARTMENT_SQL } from "./departmentQueries.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
-  CLASS_SEARCH_LIMIT,
   CLASS_SEARCH_SQL,
   DOTTED_CLASS_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
-  inTurn,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
   toLooserClassSearch,
   toClassCodeWords,
   toClassWords,
-  toDepartmentCodeSearches,
+  toDepartmentCodeSearch,
   toDepartmentNames,
   toDepartmentWords,
   toDistinctWords,
@@ -135,19 +133,18 @@ const classNamesAsTyped = async (search) =>
 
 // Like getSearch, a search that still finds nothing is looked up with the
 // department name it holds as the code, among the classes of that department.
-const classNames = async (search, departments) => {
+const classNames = async (search) => {
   const rows = await classRowsAsTyped(search);
   if (rows.length > 0) return toClassNames(rows);
-  const codeSearches = toDepartmentCodeSearches(
-    toPlainText(withoutRepeatedWord(search)),
-    toDepartmentNames(departments ?? (await query(EVERY_DEPARTMENT_SQL)))
+  const codeSearch = toDepartmentCodeSearch(
+    toLooserClassSearch(toPlainText(withoutRepeatedWord(search))),
+    toDepartmentNames(await query(EVERY_DEPARTMENT_SQL))
   );
-  const found = await Promise.all(
-    codeSearches.map(({ code, search: codeSearch }) =>
-      classRowsOf(codeSearch, codeSearch, code)
-    )
-  );
-  return toClassNames(inTurn(found).slice(0, CLASS_SEARCH_LIMIT));
+  return codeSearch === null
+    ? []
+    : toClassNames(
+        await classRowsOf(codeSearch.search, codeSearch.search, codeSearch.code)
+      );
 };
 
 test("a department is found by a name of several words", async () => {
@@ -1266,6 +1263,8 @@ test("class search reads its classes from the index alone", async () => {
   ["asian and middle eastern studies 3679", "ames 3679"],
   ["inter-college program 3101w", "icp 3101w"],
   ["intercollege program 3101w", "icp 3101w"],
+  ["speechlanguage hearing sciences 1302", "slhs 1302"],
+  ["physics 1301...", "phys 1301"],
   ["physics 1301 introductory", "phys 1301 introductory"],
 ].forEach(([named, coded]) => {
   test(`"${named}" finds the classes "${coded}" does`, async () => {
@@ -1306,66 +1305,25 @@ test("a department name finds its classes past those of other departments", asyn
   assert.deepEqual(named, ["LA 2301", "LA 2302", "LA 5772"]);
 });
 
-// No two departments share a name now, as CNES and CNRC once did, so these
-// give them one.
-const SHARED_NAME_DEPARTMENTS = ["CNES", "CNRC"].map((code) => ({
-  dept_abbr: code,
-  dept_name: "Classical and Near Eastern",
-}));
-
-test("a name two departments share finds the classes of both", async () => {
-  assert.deepEqual(
-    await classNames(
-      "classical and near eastern 1002",
-      SHARED_NAME_DEPARTMENTS
-    ),
-    [...(await classNames("cnes 1002")), ...(await classNames("cnrc 1002"))]
-  );
-});
-
-test("departments that share a name each show their first classes", async () => {
-  const name = "classical and near eastern";
-  const [cnes, cnrc] = [await classNames("cnes 3"), await classNames("cnrc 3")];
-  // Either department alone fills the ten.
-  assert.ok(cnes.filter((code) => code.startsWith("CNES ")).length >= 5);
-  assert.ok(cnrc.filter((code) => code.startsWith("CNRC ")).length >= 5);
-  const named = await classNames(`${name} 3`, SHARED_NAME_DEPARTMENTS);
-  assert.equal(named.length, CLASS_SEARCH_LIMIT);
-  assert.equal(named.filter((code) => code.startsWith("CNES ")).length, 5);
-  assert.equal(named.filter((code) => code.startsWith("CNRC ")).length, 5);
-
-  assert.deepEqual(inTurn([[1, 2, 3], [], [4]]), [1, 4, 2, 3]);
-  assert.deepEqual(inTurn([]), []);
-});
-
-test("toDepartmentCodeSearches puts the code where the whole name is typed", async () => {
+test("toDepartmentCodeSearch puts the code where the whole name is typed", async () => {
   const names = toDepartmentNames(await query(EVERY_DEPARTMENT_SQL));
-  const coded = (text) => toDepartmentCodeSearches(text, names);
-  const searches = (text) => coded(text).map(({ search }) => search);
+  const coded = (text) => toDepartmentCodeSearch(text, names);
+  const search = (text) => coded(text).search;
 
-  assert.deepEqual(coded("physics 1301"), [
-    { code: "PHYS", search: "PHYS 1301" },
-  ]);
-  assert.deepEqual(searches("Computer Science 2041"), ["CSCI 2041"]);
-  assert.deepEqual(searches("english: literature 1001"), ["ENGL 1001"]);
-  assert.deepEqual(searches("veterinary & biomedical sciences 8134"), [
-    "VBS 8134",
-  ]);
+  assert.deepEqual(coded("physics 1301"), {
+    code: "PHYS",
+    search: "PHYS 1301",
+  });
+  assert.equal(search("Computer Science 2041"), "CSCI 2041");
+  assert.equal(search("english: literature 1001"), "ENGL 1001");
+  assert.equal(search("veterinary & biomedical sciences 8134"), "VBS 8134");
   // The longest name: History of Medicine is not History.
-  assert.deepEqual(searches("history of medicine 3001"), ["HMED 3001"]);
-  assert.deepEqual(searches("history 1301"), ["HIST 1301"]);
+  assert.equal(search("history of medicine 3001"), "HMED 3001");
+  assert.equal(search("history 1301"), "HIST 1301");
   // Part of a word, the name alone and a name that is its code hold none.
-  assert.deepEqual(coded("astrophysics 1301"), []);
-  assert.deepEqual(coded("physics"), []);
-  assert.deepEqual(coded("urdu 1101"), []);
-  // A name two departments share is the code of each.
-  assert.deepEqual(
-    toDepartmentCodeSearches(
-      "classical and near eastern 1002",
-      toDepartmentNames(SHARED_NAME_DEPARTMENTS)
-    ).map(({ search }) => search),
-    ["CNES 1002", "CNRC 1002"]
-  );
+  assert.equal(coded("astrophysics 1301"), null);
+  assert.equal(coded("physics"), null);
+  assert.equal(coded("urdu 1101"), null);
 });
 
 test("several words that end in an ellipsis find what they do without it", async () => {
