@@ -30,13 +30,17 @@ const openSchedule = async ({ settings, storageAnswers, campus = "UMNTC" }) => {
       html,
       style: {},
       contains: () => false,
-      cloneNode: () => node(html),
       remove: () => added.splice(added.indexOf(element), 1),
     };
     return element;
   };
   const withId = (id) =>
     added.filter(({ html }) => html.includes(`id="${id}"`));
+  // one in each of the page's two button bars
+  const mapButtons = () => [
+    ...withId("gg-map-btn"),
+    ...withId("gg-map-btn-narrow"),
+  ];
   const schedule = {};
   const container = {
     children: [],
@@ -79,8 +83,8 @@ const openSchedule = async ({ settings, storageAnswers, campus = "UMNTC" }) => {
         return container;
       },
       querySelectorAll: (selector) =>
-        selector === "#gg-plotter, #gg-map-btn"
-          ? [...withId("gg-plotter"), ...withId("gg-map-btn")]
+        selector === "#gg-plotter, #gg-map-btn, #gg-map-btn-narrow"
+          ? [...withId("gg-plotter"), ...mapButtons()]
           : [],
     },
     MutationObserver: function MutationObserver(callback) {
@@ -92,7 +96,7 @@ const openSchedule = async ({ settings, storageAnswers, campus = "UMNTC" }) => {
 
   page.shown = () => ({
     maps: withId("gg-plotter").length,
-    mapButtons: withId("gg-map-btn").length,
+    mapButtons: mapButtons().length,
   });
   page.changeDom = async () => {
     await pageChanged([{ type: "childList", target: {} }]);

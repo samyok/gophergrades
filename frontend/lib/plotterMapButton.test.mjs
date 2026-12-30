@@ -54,12 +54,14 @@ const buttonBar = () => {
 // button that is pressed.
 const mapButton = (html) => {
   const wrapper = element();
+  [, wrapper.id] = /<div id="([^"]*)"/.exec(html);
   const pressed = /<button[^>]*class="[^"]*\bactive\b/.test(html);
   const button = element(`btn btn-default${pressed ? " active" : ""}`);
+  [, button.id] = /<button id="([^"]*)"/.exec(html);
   const ariaPressed = /<button[^>]*aria-pressed="([^"]*)"/.exec(html);
   if (ariaPressed) button.setAttribute("aria-pressed", ariaPressed[1]);
   wrapper.children = [button];
-  wrapper.cloneNode = () => mapButton(html);
+  wrapper.isMapButton = true;
   return wrapper;
 };
 
@@ -73,7 +75,7 @@ const openSchedule = async () => {
   const rightside = { children: [], insertBefore: () => {} };
   const mapButtons = () =>
     [wide, narrow].flatMap((bar) =>
-      bar.children.filter((child) => child.cloneNode)
+      bar.children.filter((child) => child.isMapButton)
     );
 
   vm.runInNewContext(source, {
@@ -88,7 +90,7 @@ const openSchedule = async () => {
     },
     // main.js takes these from sidebar/sidebar.js and plotter/util.js
     htmlToElement: (html) =>
-      html.includes('id="gg-map-btn"') ? mapButton(html) : map,
+      html.includes('id="gg-map-btn') ? mapButton(html) : map,
     getCampus: () => ({ campus: "UMNTC" }),
     log: () => {},
     debug: () => {},
@@ -106,7 +108,7 @@ const openSchedule = async () => {
         return element();
       },
       querySelectorAll: (selector) =>
-        selector === "#gg-map-btn-btn"
+        selector === "#gg-map-btn-btn, #gg-map-btn-narrow-btn"
           ? mapButtons().map((wrapper) => wrapper.children[0])
           : [],
     },
@@ -120,6 +122,10 @@ const openSchedule = async () => {
     (wrapper) => wrapper.children[0]
   );
   return {
+    ids: mapButtons().flatMap((wrapper) => [
+      wrapper.id,
+      wrapper.children[0].id,
+    ]),
     wideButton,
     narrowButton,
     mapShown: () => map.style.display === "block",
@@ -188,4 +194,15 @@ test("aria-pressed on both Map buttons follows the map", async () => {
 
   page.wideButton.onclick();
   assert.deepEqual(page.ariaPressed(), { wide: "false", narrow: "false" });
+});
+
+test("no two elements of the Map buttons share an id", async () => {
+  const page = await openSchedule();
+
+  assert.deepEqual(page.ids, [
+    "gg-map-btn",
+    "gg-map-btn-btn",
+    "gg-map-btn-narrow",
+    "gg-map-btn-narrow-btn",
+  ]);
 });
