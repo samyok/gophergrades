@@ -93,8 +93,13 @@ const buttonBody = async () => {
     scrape = await scrapeASemester(formatDate(currentWeek, "yyyy-mm-dd"));
   } catch (error) {
     console.error(error);
+    // a page that is not the schedule (e.g. a sign-in page) has no classes on it either,
+    // so the week is only empty if the open page shows none
+    const weekIsEmpty =
+      error instanceof EmptyWeekError &&
+      !document.querySelector(".myu_calendar-class:not(.no-class)");
     alert(
-      error instanceof EmptyWeekError
+      weekIsEmpty
         ? "Please navigate to a week with scheduled courses and try again."
         : "Gopher Grades could not read your schedule from MyU. Please reload the page and try again."
     );

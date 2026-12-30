@@ -310,8 +310,12 @@ const meetingsInWeekOf = (courses, day) => {
 };
 
 // Clicks the export button on a MyU page showing the week of 09/08/2025 and
-// returns the alerts shown. `weekPage` is the page `fetch` gets for that week.
-const alertsAfterExport = async (fetchPage, weekPage = {}) => {
+// returns the alerts shown. `weekPage` is the page `fetch` gets for that week;
+// `shownClass` is a class the open page shows in it, if any.
+const alertsAfterExport = async (
+  fetchPage,
+  { weekPage = {}, shownClass = null } = {}
+) => {
   const alerts = [];
   const loadingPage = { remove() {} };
   const context = loadCalendarScripts({
@@ -325,9 +329,12 @@ const alertsAfterExport = async (fetchPage, weekPage = {}) => {
       getElementsByClassName: () =>
         Array.from({ length: 5 }, () => ({ insertBefore() {} })),
       querySelector: (selector) =>
-        selector === ".myu_heading-nav"
-          ? { querySelector: () => ({ innerText: "Week of 09/08/2025" }) }
-          : null,
+        ({
+          ".myu_heading-nav": {
+            querySelector: () => ({ innerText: "Week of 09/08/2025" }),
+          },
+          ".myu_calendar-class:not(.no-class)": shownClass,
+        }[selector] ?? null),
     },
   });
   context.fetch = fetchPage;
@@ -338,15 +345,25 @@ const alertsAfterExport = async (fetchPage, weekPage = {}) => {
 
 const EMPTY_WEEK_ALERT = /navigate to a week with scheduled courses/;
 
+const OK_PAGE = async () => ({ ok: true, text: async () => "" });
+// a page with no schedule on it, e.g. an empty week or a sign-in page
+const NO_SCHEDULE = { weekPage: { querySelector: () => null } };
+
 test("a week without classes asks for a week that has some", async () => {
-  const emptyWeek = { querySelector: () => null };
-  const alerts = await alertsAfterExport(
-    async () => ({ ok: true, text: async () => "" }),
-    emptyWeek
-  );
+  const alerts = await alertsAfterExport(OK_PAGE, NO_SCHEDULE);
 
   assert.equal(alerts.length, 1);
   assert.match(alerts[0], EMPTY_WEEK_ALERT);
+});
+
+test("a page without a schedule is a failure when the open week shows classes", async () => {
+  const alerts = await alertsAfterExport(OK_PAGE, {
+    ...NO_SCHEDULE,
+    shownClass: {},
+  });
+
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /could not read your schedule/i);
 });
 
 test("a schedule that fails to load is not reported as an empty week", async () => {
