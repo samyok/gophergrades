@@ -36,11 +36,13 @@ class PlotterSection {
    * @param id{int?}
    * @param location{PlotterLocation}
    * @param color
+   * @param label{string?} the section's name in the page's week grid
    */
-  constructor(id, location, color) {
+  constructor(id, location, color, label) {
     this.id = id
     this.location = location
     this.color = color
+    this.label = label
   }
 }
 

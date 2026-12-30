@@ -36,7 +36,7 @@ export const loadPlotter = ({
       querySelector,
     },
     // main.js takes these from sidebar/sidebar.js
-    htmlToElement: () => ({}),
+    htmlToElement: () => ({ style: {} }),
     getCampus: () => campus,
     Image: function Image() {
       this.decode = async () => {

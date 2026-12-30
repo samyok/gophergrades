@@ -482,7 +482,7 @@ Object.entries(SCHEDULES).forEach(([name, { exDate, ...schedule }]) =>
 
 // A weekly lecture with two evening exams, exported by the extension's own
 // code and stored the way chrome.storage keeps it (as JSON).
-const scheduleWithExams = () => {
+const scheduleWithExams = (firstDate = "2027-01-20") => {
   const context = vm.createContext({ console: { log: () => {} } });
   ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
     vm.runInContext(extensionScript(path), context)
@@ -495,7 +495,7 @@ const scheduleWithExams = () => {
     courseNum: "54321",
     timeRange: "09:05 AM - 09:55 AM",
     daysOfWeek: [false, true, false, true, false, true, false],
-    firstDate: new Date("2027-01-20"),
+    firstDate: new Date(firstDate),
     dateRange: [new Date("2027-01-20"), new Date("2027-05-03")],
     excludedDates: [],
   };
@@ -519,6 +519,42 @@ const scheduleWithExams = () => {
     )
   );
 };
+
+const icsUids = (ics) => ics.match(/^UID:.*$/gm);
+
+test("exporting a schedule again gives each event the same UID", () => {
+  const first = icsUids(scheduleWithExams().ics);
+
+  assert.deepEqual(icsUids(scheduleWithExams().ics), first);
+  assert.equal(new Set(first).size, 3);
+  first.forEach((uid) => assert.match(uid, /^UID:[\w.@-]+$/));
+});
+
+test("a class whose first meeting is cancelled keeps its UIDs", () => {
+  assert.deepEqual(
+    icsUids(scheduleWithExams("2027-01-22").ics),
+    icsUids(scheduleWithExams().ics)
+  );
+});
+
+test("two meetings of a class at the same time keep separate UIDs", () => {
+  const context = vm.createContext({ console: { log: () => {} } });
+  ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
+    vm.runInContext(extensionScript(path), context)
+  );
+  const exam = {
+    term: "1273",
+    courseNum: "54321",
+    timeRange: "06:00 - 08:00 PM",
+    date: new Date("2027-02-18"),
+  };
+  context.scraped = { coursesInfo: [], additionalMeetings: [exam, exam] };
+  const uids = icsUids(
+    vm.runInContext("portableToIcsBlob(dataToExportJSON(scraped))", context)
+  );
+
+  assert.equal(new Set(uids).size, 2);
+});
 
 test("exams on a single date reach Google Calendar as they do the .ics file", async () => {
   const { cal, ics } = scheduleWithExams();

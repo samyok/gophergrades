@@ -94,7 +94,8 @@ const loadPage = (sections) =>
 // declared with class, so it is not a property of the context
 const loadApi = (sections) => vm.runInContext("SBAPI", loadPage(sections));
 
-// the stops the map draws for a day, for a schedule of these API sections
+// a day's stops for a schedule of these API sections, each with its building
+// on the map, if it has one
 const stopsOn = async (
   day,
   sections,
@@ -105,12 +106,12 @@ const stopsOn = async (
     .runInContext("SBAPI", context)
     .fetchSectionInformation(ids, 1269, twinCities);
   return context
-    .getDaySections(
+    .getDayStops(
       ids.map((id) => ({ id, color: "red" })),
       sectionData,
       day
     )
-    .map((stop) => [stop.id, stop.location.location]);
+    .map((stop) => [stop.id, stop.location?.location]);
 };
 
 test("a section's meeting gives its days and times", async () => {
@@ -170,7 +171,7 @@ test("a one-off exam is not drawn as a weekly class", async () => {
   ]);
 });
 
-test("a meeting in a building off the map is left off, not drawn elsewhere", async () => {
+test("a meeting in a building off the map has no place on it, not another meeting's", async () => {
   const [lecture, elsewhere] = lectureWithSecondDay.meetings;
   const offTheMap = {
     id: 23232,
@@ -180,7 +181,9 @@ test("a meeting in a building off the map is left off, not drawn elsewhere", asy
     ],
   };
 
-  assert.deepEqual(await stopsOn("Thursday", [offTheMap]), []);
+  assert.deepEqual(await stopsOn("Thursday", [offTheMap]), [
+    [23232, undefined],
+  ]);
   assert.deepEqual(await stopsOn("Monday", [offTheMap]), [
     [23232, "John T. Tate Hall"],
   ]);
