@@ -26,6 +26,7 @@ import {
   withoutRepeatedWord,
   withStraightApostrophes,
   withoutAbbreviationPeriods,
+  withoutInstructorMarks,
   withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
@@ -67,7 +68,9 @@ const instructorNames = async (text) => {
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
     $typed_search: `%${withoutSpaces(
-      withStraightApostrophes(withoutInvisibleCharacters(text))
+      withoutInstructorMarks(
+        withStraightApostrophes(withoutInvisibleCharacters(text))
+      )
     )}%`,
     $escape: "\\",
     $typed: typed,
@@ -590,6 +593,40 @@ test("an instructor is found by a name typed last name first with a comma", asyn
   assert.deepEqual(await instructorNames("smith, john"), ["John Smith"]);
   assert.deepEqual(await instructorNames("Smith,John"), ["John Smith"]);
   assert.deepEqual(await instructorNames("O'Brien, John"), ["John O'Brien"]);
+});
+
+test("an instructor is found by a name typed with marks around it", async () => {
+  const smiths = await instructorNames("smith");
+  assert.equal(smiths.length, 10);
+  const marked = [
+    "smith?",
+    "smith!",
+    "smith;",
+    "smith:",
+    "(smith)",
+    '"smith"',
+    "“smith”",
+    "smith/",
+  ];
+  assert.deepEqual(
+    await Promise.all(marked.map(instructorNames)),
+    marked.map(() => smiths)
+  );
+  assert.deepEqual(await instructorNames("john smith?"), ["John Smith"]);
+  assert.deepEqual(await instructorNames("smith; john"), ["John Smith"]);
+  assert.deepEqual(await instructorNames("(J.B. Mayo)"), ["J.B. Mayo"]);
+  assert.deepEqual(await instructorNames("lee-yang!"), ["May Lee-Yang"]);
+  assert.deepEqual(await instructorNames("Lê?"), await instructorNames("Lê"));
+  assert.deepEqual(
+    await instructorNames("(o'b)"),
+    await instructorNames("o'b")
+  );
+  assert.deepEqual(
+    await instructorNames("“o’brien”"),
+    await instructorNames("o'brien")
+  );
+  assert.deepEqual(await instructorNames("?"), []);
+  assert.deepEqual(await instructorNames('("!")'), []);
 });
 
 test("a name typed with its apostrophe still shows those names first", async () => {

@@ -40,6 +40,7 @@ import {
   withSingleSpaces,
   withoutRepeatedWord,
   withStraightApostrophes,
+  withoutInstructorMarks,
   withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
@@ -352,10 +353,13 @@ export const getSearch = async (search) => {
         ...nameParams,
         $search: toContainsPattern(instructorTyped),
         // The apostrophe a name was typed with puts the names that have one
-        // first, whichever kind it is.
+        // first, whichever kind it is, and so do its accents, with or without
+        // marks around it: "Lê?" shows Adam Lê first, as "Lê" does.
         $typed_search: toContainsPattern(
           withoutSpaces(
-            withStraightApostrophes(withoutInvisibleCharacters(search))
+            withoutInstructorMarks(
+              withStraightApostrophes(withoutInvisibleCharacters(search))
+            )
           )
         ),
         $plain_names: plainInstructorNames,
