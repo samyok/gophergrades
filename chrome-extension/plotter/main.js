@@ -318,14 +318,14 @@ async function updateMap() {
   retryMapAt = Infinity
   let retryAt = Infinity
   // if the request fails the map is drawn empty rather than left on the previous schedule
-  const [section_data] = await Promise.all([
+  const [section_data, pictures] = await Promise.all([
     SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
         .catch(error => {
           log("could not load sections: " + error)
           retryAt = Date.now() + RETRY_DELAY
           return []
         }),
-    loadMapImages(),
+    loadMapPictures(),
   ])
   // a newer update started while this one waited; the map is that one's to draw
   if (update !== latestMapUpdate) return
@@ -340,7 +340,7 @@ async function updateMap() {
   // monitor changes and update map
   const ctx = canvas.getContext("2d")
   const mapper = new Mapper(ctx)
-  mapper.drawMap(schedule)
+  mapper.drawMap(schedule, pictures)
   canvas.setAttribute("aria-label", describeMap(daySelected, sections))
 
   const miles = calculateDistances(sections)
@@ -470,37 +470,32 @@ function getScheduleSections() {
   return new PlotterSchedule(sections, selected)
 }
 
-// the pictures drawn on the map, by the id of their img tag
-const MAP_IMAGES = {
-  "gg-map-image": "plotter/walking.webp",
-  "gg-logo-image": "static/icons/icon-128.png",
-}
+// the pictures drawn on the map: the campus and the logo
+const MAP_PICTURES = ["plotter/walking.webp", "static/icons/icon-128.png"]
 
 // each picture's load, once the map has been opened
-const mapImageLoads = {}
+const mapPictureLoads = {}
 
 /**
- * loads the map picture and the logo as hidden img tags, the first time the
- * map is drawn rather than on every page: the picture is 0.46 MB
- * (img tags seem to be the most valid way for some reason)
+ * loads the pictures the first time the map is drawn rather than on every
+ * page: the campus is 0.46 MB. they are kept off the page, where adding or
+ * removing one would count as a page change and redraw the map
  *
- * @returns {Promise} settles when each is ready to draw, or could not load
+ * @returns {Promise<(HTMLImageElement | undefined)[]>} the pictures, in the
+ * order above; one that could not load is missing, and is tried again by the
+ * next call
  */
-function loadMapImages() {
-  return Promise.all(Object.entries(MAP_IMAGES).map(([id, path]) => {
-    mapImageLoads[id] ??= (() => {
-      const image = htmlToElement(
-          `<img src="${chrome.runtime.getURL(path)}" id="${id}" style="display: none;">`)
-      document.body.appendChild(image)
-      // a picture that cannot load is taken back off the page: the map is
-      // drawn without it, and the next draw tries it again
-      return image.decode().catch(error => {
+function loadMapPictures() {
+  return Promise.all(MAP_PICTURES.map(path => {
+    mapPictureLoads[path] ??= (() => {
+      const picture = new Image()
+      picture.src = chrome.runtime.getURL(path)
+      return picture.decode().then(() => picture, error => {
         log("could not load " + path + ": " + error)
-        image.remove()
-        delete mapImageLoads[id]
+        delete mapPictureLoads[path]
       })
     })()
-    return mapImageLoads[id]
+    return mapPictureLoads[path]
   }))
 }
 

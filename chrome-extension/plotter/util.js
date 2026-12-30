@@ -100,14 +100,13 @@ class Mapper {
    * draws the map based on provided values
    *
    * @param schedule{PlotterSchedule}
+   * @param pictures{(HTMLImageElement | undefined)[]} the campus and the logo;
+   * one that could not load is left out
    */
-  drawMap(schedule) {
+  drawMap(schedule, [campus, logo] = []) {
     this.ctx.clearRect(0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
-    // main.js puts these on the page; one that could not load is not there
-    const imgTag = document.querySelector("#gg-map-image")
-    if (imgTag) this.ctx.drawImage(imgTag, 0, 0)
-    const logoTag = document.querySelector("#gg-logo-image")
-    if (logoTag) this.ctx.drawImage(logoTag, 60, 400)
+    if (campus) this.ctx.drawImage(campus, 0, 0)
+    if (logo) this.ctx.drawImage(logo, 60, 400)
     this.ctx.lineWidth = 8
 
     const { sections, highlight } = schedule

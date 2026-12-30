@@ -157,7 +157,6 @@ const element = (parent, ...selectors) => {
     getContext: () => ({}),
     setAttribute: () => {},
     insertBefore: () => {},
-    decode: async () => {},
     contains: (other) =>
       other === node || Boolean(other?.parent && node.contains(other.parent)),
     is: (selector) => selectors.includes(selector),
@@ -219,6 +218,9 @@ const openSchedule = async () => {
         if (network.down) throw new Error("Failed to fetch");
         return [];
       },
+    },
+    Image: function Image() {
+      this.decode = async () => {};
     },
     Mapper: function Mapper() {
       this.drawMap = () => {};
