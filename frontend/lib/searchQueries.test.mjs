@@ -1214,3 +1214,12 @@ test("one word typed with marks around it finds what it finds without them", asy
   assert.equal(withoutMarksAroundOneWord("c/c"), "c/c");
   assert.equal(withoutMarksAroundOneWord("calculus i."), "calculus i.");
 });
+
+test("class search reads its classes from the index alone", async () => {
+  const plan = await query(`EXPLAIN QUERY PLAN ${CLASS_SEARCH_SQL}`);
+  const classRead = plan.find(({ detail }) =>
+    detail.includes("classdistribution")
+  );
+
+  assert.match(classRead.detail, /USING COVERING INDEX .* \(campus=\?\)/);
+});

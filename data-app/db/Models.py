@@ -562,7 +562,9 @@ class ClassDistribution(Base):
 
     __table_args__ = (
         ForeignKeyConstraint(['campus','dept_abbr'], ['departmentdistribution.campus','departmentdistribution.dept_abbr']),
-        Index('ix_classdistribution_campus_dept_abbr_course_num','campus','dept_abbr','course_num'),
+        # Class lookups use the first three columns. Class search reads all five
+        # and nothing else, so it never opens the class rows.
+        Index('ix_classdistribution_search','campus','dept_abbr','course_num','class_desc','total_students'),
     )
 
     @validates("class_desc")
