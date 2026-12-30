@@ -74,6 +74,6 @@ With no `ProcessedData.db` in place, `alembic upgrade head` builds an empty one 
 ## Tests
 
 ```bash
-pip install pytest     # not in the Pipfile
-PYTHONPATH=src/clean python -m pytest
+pipenv install --dev   # also installs pytest
+python -m pytest
 ```

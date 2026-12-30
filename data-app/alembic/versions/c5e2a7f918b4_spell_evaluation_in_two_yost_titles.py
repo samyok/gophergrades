@@ -1,7 +1,7 @@
 """Spell Evaluation in two YOST titles
 
 Revision ID: c5e2a7f918b4
-Revises: a9c4e7d25f13
+Revises: d3b8f6a41c92
 Create Date: 2026-12-30 19:30:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'c5e2a7f918b4'
-down_revision = 'a9c4e7d25f13'
+down_revision = 'd3b8f6a41c92'
 branch_labels = None
 depends_on = None
 

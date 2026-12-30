@@ -2149,6 +2149,81 @@ class RenameCnesToItsOwnNameTest(unittest.TestCase):
         self.assertEqual(dept_mapping["UMNTC"]["CNES"], own_name)
 
 
+class NameAiaHilgerAsTheCleanerDoesTest(unittest.TestCase):
+    MIGRATION = "d3b8f6a41c92_name_aia_hilger_as_the_cleaner_does.py"
+
+    def professors_after_upgrade(self, names):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            session.add_all(Professor(id=prof_id, name=name) for prof_id, name in names.items())
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            return {prof.id: prof.name for prof in session.query(Professor)}
+
+    def test_only_aia_hilger_is_renamed_and_keeps_his_row(self):
+        names = {4: "AIA Hilger", 5: "Sarah Hilger", 6: "AIA Larson", 7: "A Adams"}
+
+        self.assertEqual(self.professors_after_upgrade(names), {**names, 4: "A Hilger"})
+
+    def test_a_row_an_import_added_under_the_name_since_is_merged_into_his(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="CMGT", dept_name="Construction Management"))
+            taught_before, taught_since = (
+                ClassDistribution(campus="UMNTC", dept_abbr="CMGT", course_num=course_num, class_desc="", total_students=0, total_grades={})
+                for course_num in ("4011", "4031")
+            )
+            stored, added = Professor(id=4, name="AIA Hilger"), Professor(id=9, name="A Hilger")
+            session.add_all(
+                [
+                    Distribution(classdist=taught_before, prof=stored, term_dists=[TermDistribution(term=1265, students=30, grades={"A": 30})]),
+                    Distribution(classdist=taught_before, prof=added, term_dists=[TermDistribution(term=1269, students=20, grades={"A": 20})]),
+                    Distribution(classdist=taught_since, prof=added, term_dists=[TermDistribution(term=1269, students=10, grades={"B": 10})]),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            self.assertEqual([(prof.id, prof.name) for prof in session.query(Professor)], [(4, "A Hilger")])
+            terms = sorted(
+                (dist.professor_id, dist.classdist.course_num, term_dist.term, term_dist.students)
+                for dist in session.query(Distribution)
+                for term_dist in dist.term_dists
+            )
+        self.assertEqual(terms, [(4, "4011", 1265, 30), (4, "4011", 1269, 20), (4, "4031", 1269, 10)])
+
+    def test_downgrade_changes_no_name(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            session.add(Professor(id=9, name="A Hilger"))
+            session.commit()
+
+        with engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            load_migration(self.MIGRATION).downgrade()
+
+        with Session(engine) as session:
+            self.assertEqual([prof.name for prof in session.query(Professor)], ["A Hilger"])
+
+    def test_the_shipped_database_and_new_imports_use_the_name(self):
+        migration = load_migration(self.MIGRATION)
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = connection.execute("SELECT id, name FROM professor WHERE name LIKE '% Hilger' AND name NOT IN ('Sarah Hilger', 'Ryan Hilger')").fetchall()
+
+        self.assertEqual(stored, [(4, migration.CLEANED_NAME)])
+        self.assertEqual(professor_name_variants[migration.STORED_NAME], migration.CLEANED_NAME)
+
+
 class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
     def test_unrated_classes_get_their_ratings_and_rated_ones_are_kept(self):
         engine = create_engine("sqlite://")
