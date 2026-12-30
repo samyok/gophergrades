@@ -66,7 +66,9 @@ const importClasses = async ({
   const elements = page;
   const element = (selector) => {
     elements[selector] ??= {
-      hidden: selector === "#loading-screen" || selector === "#add-error",
+      hidden: ["#loading-screen", "#no-schedule-screen", "#add-error"].includes(
+        selector
+      ),
       checked: true,
       textContent: "",
       listeners: {},
@@ -193,6 +195,18 @@ test("Firefox, which has no Google sign-in, is not offered the Google import", a
 
   assert.equal(chromePage.body, undefined);
   assert.deepEqual(firefoxPage.body.classes, ["no-google"]);
+});
+
+test("with no saved schedule the page says so instead of offering buttons", async () => {
+  const page = {};
+  const result = await importClasses({
+    cal: null,
+    clicks: 0,
+    elements: page,
+  });
+
+  assert.equal(result.reviewScreenShown, false);
+  assert.equal(page["#no-schedule-screen"]?.hidden, false);
 });
 
 test("a double click on Continue with Google imports the classes once", async () => {

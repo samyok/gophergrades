@@ -74,6 +74,13 @@ const unifyClasses = (classes) => {
 let cal;
 chrome.storage.local.get(["cal"], (result) => {
   cal = result.cal;
+  // Nothing is saved until the "Add Classes to Calendar" button on MyU is used,
+  // e.g. when this page is opened from a bookmark or after a reinstall.
+  if (!cal) {
+    document.querySelector("#initial-screen").classList.add("hidden");
+    document.querySelector("#no-schedule-screen").classList.remove("hidden");
+    return;
+  }
 
   // add cards for each class: its weekly meetings, then its single-date ones (e.g. exams)
   const classes = [...cal.courses, ...(cal.additionalMeetings ?? [])];
