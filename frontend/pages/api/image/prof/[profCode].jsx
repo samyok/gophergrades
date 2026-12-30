@@ -1,4 +1,4 @@
-import { getInstructorClasses, getInstructorInfo } from "../../../../lib/db";
+import { getInstructorClassCards, getInstructorInfo } from "../../../../lib/db";
 import { sumGrades } from "../../../../lib/gpa.mjs";
 import { isInstructorId } from "../../../../lib/instructorId.mjs";
 import { previewImageHandler } from "../../../../lib/previewImage";
@@ -12,7 +12,7 @@ export default previewImageHandler({
 
     return {
       ...info,
-      distributions: await getInstructorClasses(instructorId),
+      distributions: await getInstructorClassCards(instructorId),
     };
   },
   notFound: "Professor not found",
