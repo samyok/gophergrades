@@ -66,7 +66,7 @@ export default function Dept({ deptData }) {
 
   return (
     <PageLayout
-      title={`${deptAbbr}: ${deptName} | GopherGrades`}
+      title={`${deptAbbr}: ${deptName} | Gopher Grades`}
       description={departmentDescription({
         ...deptData,
         classes: distributions.length,

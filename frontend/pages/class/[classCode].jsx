@@ -97,7 +97,7 @@ export default function Class({ classData, staticFilter }) {
   );
 
   const pageLayoutProps = {
-    title: `${classDesc} (${className}) | GopherGrades`,
+    title: `${classDesc} (${className}) | Gopher Grades`,
     description: classDescription(classData),
     url: classUrl(classData),
     imageURL: shareImageUrl(`/api/image/class/${deptAbbr}${classNumber}`),
