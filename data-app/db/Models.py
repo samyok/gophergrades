@@ -345,6 +345,22 @@ CATALOG_SLIPS = {
     "regarding placement .": "regarding placement.",  # MUS 1152
     "the drug court movement , and": "the drug court movement, and",  # SOC 3243W
 }
+# Commas the catalog serves with no space after them, one inside its word ("problem,s") and three with the space before instead.
+# A comma can be meant to stand alone ("prereq:soph,jr,sr", "10,000"), so a phrase that is not listed is left alone.
+UNSPACED_COMMAS = {
+    "(DME,VOR,ILS)": "(DME, VOR, ILS)",  # AEM 8442
+    "(GPS,GLDNASS)": "(GPS, GLDNASS)",  # AEM 8442
+    "affect health?\u201d ,we will": "affect health?\u201d, we will",  # BIOL 1012
+    "and experiences,quality care": "and experiences, quality care",  # EDUC 1002 (Duluth)
+    "at the community level,and the": "at the community level, and the",  # PUBH 3102
+    "Brazil ,and Portuguese-speaking": "Brazil, and Portuguese-speaking",  # PORT 3920
+    "cultural specificities,problems, and": "cultural specificities, problems, and",  # HORT 4112
+    "economic development,environmental concerns": "economic development, environmental concerns",  # SOC 4171, GLOS 4406
+    "military officer ,or other": "military officer, or other",  # PA 5827
+    "odometry, inertial,laser scan": "odometry, inertial, laser scan",  # CSCI 5552
+    "processes, problem,s and resources": "processes, problems, and resources",  # PA 5927
+    "theoretical papers,we will": "theoretical papers, we will",  # ANTH 4009W
+}
 
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
 
@@ -404,7 +420,7 @@ def repair_punctuation(text: str) -> str:
 
 
 def repair_catalog_slips(text: str) -> str:
-    for slip, repaired in CATALOG_SLIPS.items():
+    for slip, repaired in (CATALOG_SLIPS | UNSPACED_COMMAS).items():
         text = text.replace(slip, repaired)
     return text
 

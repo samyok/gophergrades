@@ -9,7 +9,7 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import CATALOG_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
+from db.Models import CATALOG_SLIPS, UNSPACED_COMMAS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
 from mapping.mappings import dept_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.srt.srt import SCORES, SRT
 
@@ -421,6 +421,50 @@ class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
     def test_the_migration_and_the_importer_repair_the_same_slips(self):
         migration = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py")
         self.assertEqual(migration.CATALOG_SLIPS, CATALOG_SLIPS)
+
+
+class SpaceCommasInDescriptionsTest(unittest.TestCase):
+    MIGRATION = "b8e4a1c63f27_space_commas_in_class_descriptions.py"
+
+    def test_listed_commas_get_the_space_after_them_and_other_commas_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("CSCI", "5552"): "motion estimation (odometry, inertial,laser scan matching, vision-based)",
+            ("AEM", "8442"): "Radio-navigation systems (DME,VOR,ILS). Satellite navigation ysstems (GPS,GLDNASS).",
+            ("PA", "5927"): "Grantwriting skills, processes, problem,s and resources for nonprofit organizations.",
+            ("PA", "5827"): "a retired diplomat, military officer ,or other experienced volunteer",
+            ("GCC", "3010"): "empower a community to take action. prereq:soph,jr,sr",
+            ("HIST", "1011"): "more than 10,000 years of \u201chistory,\u201d told",
+            ("PHIL", "1002"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Title", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **descriptions,
+                ("CSCI", "5552"): "motion estimation (odometry, inertial, laser scan matching, vision-based)",
+                ("AEM", "8442"): "Radio-navigation systems (DME, VOR, ILS). Satellite navigation ysstems (GPS, GLDNASS).",
+                ("PA", "5927"): "Grantwriting skills, processes, problems, and resources for nonprofit organizations.",
+                ("PA", "5827"): "a retired diplomat, military officer, or other experienced volunteer",
+            },
+        )
+
+    def test_the_migration_and_the_importer_space_the_same_commas(self):
+        self.assertEqual(load_migration(self.MIGRATION).UNSPACED_COMMAS, UNSPACED_COMMAS)
 
 
 class RemoveInvisibleCharactersFromDescriptionsTest(unittest.TestCase):
