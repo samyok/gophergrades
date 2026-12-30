@@ -677,13 +677,30 @@ const MAX_CLASS_WORDS_LENGTH = 274;
 // A period that ends a word is left out, as in "intro. psych.", and so is one
 // between the letters and the number of a code, as in "csci.4041"; any other
 // inside a word stays, as in "U.S". An "&" is the word "and", with or without
-// spaces around it.
+// spaces around it. Typographic quotes are marks like the straight ones, for the
+// text of a search as it was typed (see withoutMarksAroundOneWord).
+const CLASS_WORD_MARKS = /[-,:;()"'“”‘’ʼ/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi;
+
 const toTypedClassWords = (text) =>
   withSingleSpaces(
-    text
-      .replaceAll("&", " and ")
-      .replace(/[-,:;()"'/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi, " ")
+    text.replaceAll("&", " and ").replace(CLASS_WORD_MARKS, " ")
   ).split(" ");
+
+// One word alone is found as typed (see toClassWords), so one that finds no
+// class with the marks typed around it is looked up without them: "calculus."
+// and "(calculus)" find what "calculus" does. Marks alone, and a search they
+// leave several words of, stay as typed.
+// Taking a mark out can leave periods at the end of a word, as in
+// "(calculus.)" and "calculus...", so those are taken out after it, with the
+// periods a word starts with, as in "...calculus".
+const PERIODS_AROUND_A_WORD = /(?<=^|\s)\.+|(?<!\.)\.+(?=\s|$)/g;
+
+export const withoutMarksAroundOneWord = (text) => {
+  const word = withSingleSpaces(
+    text.replace(CLASS_WORD_MARKS, " ").replace(PERIODS_AROUND_A_WORD, " ")
+  );
+  return word === "" || word.includes(" ") ? text : word;
+};
 
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
