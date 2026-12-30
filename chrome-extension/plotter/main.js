@@ -470,32 +470,38 @@ function getScheduleSections() {
   return new PlotterSchedule(sections, selected)
 }
 
-// the map picture and the logo drawn on it, once the map has been opened
-let mapImages
+// the pictures drawn on the map, by the id of their img tag
+const MAP_IMAGES = {
+  "gg-map-image": "plotter/walking.webp",
+  "gg-logo-image": "static/icons/icon-128.png",
+}
+
+// each picture's load, once the map has been opened
+const mapImageLoads = {}
 
 /**
  * loads the map picture and the logo as hidden img tags, the first time the
  * map is drawn rather than on every page: the picture is 0.46 MB
  * (img tags seem to be the most valid way for some reason)
  *
- * @returns {Promise} settles when both are ready to draw, or could not load
+ * @returns {Promise} settles when each is ready to draw, or could not load
  */
 function loadMapImages() {
-  mapImages ??= Promise.all([
-    ["plotter/walking.webp", "gg-map-image"],
-    ["static/icons/icon-128.png", "gg-logo-image"],
-  ].map(([path, id]) => {
-    const image = htmlToElement(
-        `<img src="${chrome.runtime.getURL(path)}" id="${id}" style="display: none;">`)
-    document.body.appendChild(image)
-    // a picture that cannot load is taken back off the page, and the map is
-    // drawn without it
-    return image.decode().catch(error => {
-      log("could not load " + path + ": " + error)
-      image.remove()
-    })
+  return Promise.all(Object.entries(MAP_IMAGES).map(([id, path]) => {
+    mapImageLoads[id] ??= (() => {
+      const image = htmlToElement(
+          `<img src="${chrome.runtime.getURL(path)}" id="${id}" style="display: none;">`)
+      document.body.appendChild(image)
+      // a picture that cannot load is taken back off the page: the map is
+      // drawn without it, and the next draw tries it again
+      return image.decode().catch(error => {
+        log("could not load " + path + ": " + error)
+        image.remove()
+        delete mapImageLoads[id]
+      })
+    })()
+    return mapImageLoads[id]
   }))
-  return mapImages
 }
 
 // initialization; keep out of global scope

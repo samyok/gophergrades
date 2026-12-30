@@ -39,8 +39,9 @@ const classRows = ([nbr, building], highlighted) => [
 // off the page, as leaving the schedule view does. `requests` are the
 // queries of the API requests made, and `campus` the campus the page shows.
 // `images` are the pictures on the page, `drawn.images` the ones drawn on the
-// map, and those whose address contains `brokenImage` fail to load.
+// map, and those whose address contains `pictures.broken` fail to load.
 const openMap = (campus, brokenImage) => {
+  const pictures = { broken: brokenImage };
   const requests = [];
   const images = [];
   const drawn = { circles: 0, text: [], images: [] };
@@ -98,7 +99,7 @@ const openMap = (campus, brokenImage) => {
   const context = loadPlotter({
     campus,
     images,
-    imagesLoad: (html) => !(brokenImage && html.includes(brokenImage)),
+    imagesLoad: (html) => !(pictures.broken && html.includes(pictures.broken)),
     querySelector: (selector) =>
       elements[selector] ??
       (selector.endsWith("-image")
@@ -153,7 +154,7 @@ const openMap = (campus, brokenImage) => {
   const leave = () => {
     canvas.isConnected = false;
   };
-  return { show, read, leave, network, requests, images };
+  return { show, read, leave, network, requests, images, pictures };
 };
 
 const oneWithoutRoom = [
@@ -363,11 +364,17 @@ test("the map picture and logo are loaded when the map is first drawn, once", as
   assert.deepEqual(sources(again.images), [MAP_PICTURE, LOGO]);
 });
 
-test("a map picture that cannot load leaves the route and the logo", async () => {
-  const { show, images } = openMap(undefined, MAP_PICTURE);
+test("a map picture that cannot load leaves the route and the logo, and is tried again", async () => {
+  const { show, images, pictures } = openMap(undefined, MAP_PICTURE);
   const map = await show(allWithRooms);
   assert.deepEqual(sources(images), [LOGO]);
   assert.deepEqual(sources(map.images), [LOGO]);
   assert.equal(map.circles, 2);
   assert.match(map.distance, /^Distance: >0\.\d+ miles$/);
+
+  // the next draw asks for the missing picture alone
+  pictures.broken = undefined;
+  const retried = await show(allWithRooms);
+  assert.deepEqual(sources(images), [LOGO, MAP_PICTURE]);
+  assert.deepEqual(sources(retried.images), [MAP_PICTURE, LOGO]);
 });
