@@ -27,6 +27,7 @@ import {
   toClassCodeWords,
   toClassWords,
   toDepartmentWords,
+  withoutMarksAroundOneWord,
   toNumeralSearches,
   toDistinctWords,
   toInstructorSearchText,
@@ -320,31 +321,41 @@ export const getSearch = async (search) => {
     ),
   });
   const classSearch = withoutRepeatedWord(search);
+  const searchClasses = (classPlainSearch) => {
+    const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
+    const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
+    const classWords = toClassWords(classPlainSearch);
+    return promisedQuery(CLASS_SEARCH_SQL, {
+      $search: toContainsPattern(withoutSpaces(classPlainSearch)),
+      $escape: LIKE_ESCAPE,
+      $typed_search: toContainsPattern(
+        withoutSpaces(withoutInvisibleCharacters(classSearch))
+      ),
+      $class_typed: classTyped,
+      $class_search: toContainsPattern(classTyped),
+      $title_start_search: toContainsPattern(
+        ` ${toClassTitleStart(classPlainSearch)}`
+      ),
+      $joined_title_start_search:
+        joinedTitleStart === null
+          ? null
+          : toContainsPattern(` ${joinedTitleStart}`),
+      $word_searches: JSON.stringify(classWords.map(toContainsPattern)),
+      $numeral_searches: JSON.stringify(toNumeralSearches(classPlainSearch)),
+      $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
+      $plain_names: plainClassNames,
+      $undotted_names: undottedClassNames,
+    });
+  };
+  // One word that finds nothing as typed is looked up again without the marks
+  // around it (see withoutMarksAroundOneWord).
   const classPlainSearch = toPlainText(classSearch);
-  const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
-  const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
-  const classWords = toClassWords(classPlainSearch);
-  const classes = await promisedQuery(CLASS_SEARCH_SQL, {
-    $search: toContainsPattern(withoutSpaces(classPlainSearch)),
-    $escape: LIKE_ESCAPE,
-    $typed_search: toContainsPattern(
-      withoutSpaces(withoutInvisibleCharacters(classSearch))
-    ),
-    $class_typed: classTyped,
-    $class_search: toContainsPattern(classTyped),
-    $title_start_search: toContainsPattern(
-      ` ${toClassTitleStart(classPlainSearch)}`
-    ),
-    $joined_title_start_search:
-      joinedTitleStart === null
-        ? null
-        : toContainsPattern(` ${joinedTitleStart}`),
-    $word_searches: JSON.stringify(classWords.map(toContainsPattern)),
-    $numeral_searches: JSON.stringify(toNumeralSearches(classPlainSearch)),
-    $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
-    $plain_names: plainClassNames,
-    $undotted_names: undottedClassNames,
-  });
+  const classWord = withoutMarksAroundOneWord(classPlainSearch);
+  const classesAsTyped = await searchClasses(classPlainSearch);
+  const classes =
+    classesAsTyped.length === 0 && classWord !== classPlainSearch
+      ? await searchClasses(classWord)
+      : classesAsTyped;
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)
