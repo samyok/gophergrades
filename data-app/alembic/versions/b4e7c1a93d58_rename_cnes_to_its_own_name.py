@@ -1,7 +1,7 @@
 """Give CNES its own name instead of the name of its successor CNRC
 
 Revision ID: b4e7c1a93d58
-Revises: a3c7e9d15f48
+Revises: b5d9e3a7c241
 Create Date: 2026-12-30 14:00:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'b4e7c1a93d58'
-down_revision = 'a3c7e9d15f48'
+down_revision = 'b5d9e3a7c241'
 branch_labels = None
 depends_on = None
 
