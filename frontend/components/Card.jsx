@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/router";
 import { disabledPages } from "../lib/config";
+import { focusRing } from "../lib/focusRing.mjs";
 
 export const CARD_PADDING_X = 20;
 
@@ -34,7 +35,6 @@ export default function Card({
   const summaryStyles = isSummary
     ? {
         background: "rgba(255,255,255,0.85)",
-        boxShadow: "0px 0px 6px rgba(111, 19, 29, 0.175)",
         padding: "36px 20px",
       }
     : {};
@@ -42,9 +42,12 @@ export default function Card({
     ? {
         padding: 0,
         margin: 0,
-        boxShadow: "none",
       }
     : {};
+  // A style prop, not inline, so the focus ring can replace it.
+  let boxShadow = "0px 0px 4px rgba(111, 19, 29, 0.1)";
+  if (isSummary) boxShadow = "0px 0px 6px rgba(111, 19, 29, 0.175)";
+  if (isStatic) boxShadow = "none";
   const isLink = Boolean(href) && !isStatic;
   let elementProps = { as: "div" };
   if (isLink) {
@@ -66,7 +69,8 @@ export default function Card({
   return (
     <Box
       background={"rgba(255,255,255,0.35)"}
-      boxShadow={"0px 0px 4px rgba(111, 19, 29, 0.1)"}
+      boxShadow={boxShadow}
+      _focusVisible={focusRing}
       {...elementProps}
       sx={{ "@media print": { breakInside: "avoid" } }}
       style={{

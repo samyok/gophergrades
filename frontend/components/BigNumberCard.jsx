@@ -11,6 +11,7 @@ import {
 import React, { useRef } from "react";
 import { InfoOutlineIcon } from "@chakra-ui/icons";
 import Card from "./Card";
+import { focusRing } from "../lib/focusRing.mjs";
 
 const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -54,6 +55,7 @@ const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
                 as: "button",
                 type: "button",
                 onClick: onOpen,
+                _focusVisible: focusRing,
               })}
               color={"gray.600"}
               background={"transparent"}
