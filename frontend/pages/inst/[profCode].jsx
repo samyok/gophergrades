@@ -66,10 +66,11 @@ export default function Prof({ profData }) {
     distribution_id: id,
   };
 
-  const totalDistributions = distributionsToCards(
-    [totalDistribution],
-    isMobile
-  );
+  // The total of a single course is that course's own card over again, and
+  // its note about other classes would not be true.
+  const hasTotal = formattedDistributions.length !== 1;
+  const totalDistributions =
+    hasTotal && distributionsToCards([totalDistribution], isMobile);
 
   const renderedDistributions = distributionsToCards(
     formattedDistributions,
@@ -134,14 +135,16 @@ export default function Prof({ profData }) {
                   />
                 </Wrap>
               )}
-              <Divider
-                orientation={"horizontal"}
-                style={{
-                  borderColor: "#49080F",
-                  borderBottomWidth: 1,
-                  opacity: 0.15,
-                }}
-              />
+              {(hasTotal || RMPScore) && (
+                <Divider
+                  orientation={"horizontal"}
+                  style={{
+                    borderColor: "#49080F",
+                    borderBottomWidth: 1,
+                    opacity: 0.15,
+                  }}
+                />
+              )}
               <ShowMore key={id} itemName={"courses"}>
                 {renderedDistributions}
               </ShowMore>
