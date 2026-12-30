@@ -275,32 +275,10 @@ test("hovering a class brings each of its stops that day to the front", () => {
   const Mapper = vm.runInContext("Mapper", context);
   new Mapper(canvas).drawMap({ sections: stops, highlight: 101 });
 
-  const onTop = Object.fromEntries(filled);
-  assert.deepEqual(onTop, { "1,1": "red", "2,2": "red" });
-});
-
-test("a map with a hovered class draws each stop once", () => {
-  const context = loadPage([]);
-  const drawn = [];
-  const canvas = new Proxy(
-    { canvas: {} },
-    {
-      get: (target, key) => {
-        if (key in target) return target[key];
-        if (key === "arc") return (x, y) => drawn.push(`${x},${y}`);
-        return () => {};
-      },
-    }
-  );
-  const stops = [
-    { id: 101, location: { x: 1, y: 1 }, color: "red" },
-    { id: 102, location: { x: 2, y: 2 }, color: "blue" },
-    { id: 103, location: { x: 3, y: 3 }, color: "green" },
-  ];
-
-  const Mapper = vm.runInContext("Mapper", context);
-  new Mapper(canvas).drawMap({ sections: stops, highlight: 102 });
-
-  // the hovered stop goes last so it sits on top of the grayed ones
-  assert.deepEqual(drawn, ["1,1", "3,3", "2,2"]);
+  // each stop is drawn once, the hovered ones last so they sit on top
+  assert.deepEqual(filled, [
+    ["2,2", "rgb(221, 221, 221)"],
+    ["1,1", "red"],
+    ["2,2", "red"],
+  ]);
 });
