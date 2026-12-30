@@ -14,19 +14,26 @@ const parseJSON = (str) => {
   return result;
 };
 
+// Five cards wrap 3+2, not 4+1: four cards a quarter of the row wide do not
+// fit beside their gaps. A card is never narrower than its content, so rows
+// that hold fewer than four keep their widths. From lg up all five fit.
+const FIVE_CARD_BASIS = { sm: "25%", lg: "auto" };
+
 const SRTValues = ({ srtValues }) => {
   const parsedJson = parseJSON(srtValues);
   if (!parsedJson) return null;
+  const cards = srtCards(parsedJson);
 
   return (
     <Wrap spacing={"8px"} width={"100%"} overflow={"visible"} mb={2}>
-      {srtCards(parsedJson).map(({ source, tooltip, val }) => (
+      {cards.map(({ source, tooltip, val }) => (
         <BigNumberCard
           key={source}
           source={source}
           tooltip={tooltip}
           val={val}
           outOf={6}
+          flexBasis={cards.length === 5 ? FIVE_CARD_BASIS : undefined}
         />
       ))}
     </Wrap>
