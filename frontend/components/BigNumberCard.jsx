@@ -18,13 +18,18 @@ import { tapTarget } from "../lib/tapTarget.mjs";
 // The label is 18px tall; the extra area is the card's own bottom padding.
 const labelTapTarget = tapTarget({ above: 6, below: 20 });
 
+// Below sm every card asks for the same width, so two share a row equally
+// (from 360px wide) or each takes a row; from sm a card is as wide as its
+// content.
+export const PHONE_BASIS = "158px";
+
 const BigNumberCard = ({
   val,
   outOf,
   source,
   href,
   style,
-  flexBasis,
+  flexBasis = { base: PHONE_BASIS, sm: "auto" },
   tooltip = "",
 }) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -44,7 +49,8 @@ const BigNumberCard = ({
         href={href}
         isExternal
       >
-        <VStack align={"center"} spacing={0}>
+        {/* On phones the longest label needs 12px of the 20px side padding. */}
+        <VStack align={"center"} spacing={0} mx={{ base: -3, sm: 0 }}>
           <HStack align={"start"}>
             <Heading as={"p"} color={"black"} size={"2xl"} m={0}>
               {val}
