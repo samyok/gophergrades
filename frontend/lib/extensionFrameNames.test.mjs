@@ -108,7 +108,7 @@ test("names the frames on a class's page after the class and the last name each 
   ]);
 });
 
-test("adds no frame to a section of a class's page that has no instructor", async () => {
+test("shows a section with no instructor the extension's own notice, not a page of the site", async () => {
   const courseInfo = element({
     h2: { innerText: "MATH 1271: Calculus I" },
   });
@@ -122,10 +122,26 @@ test("adds no frame to a section of a class's page that has no instructor", asyn
     ".panel-body": sections.map(({ panel }) => panel),
   });
 
-  assert.deepEqual(names(courseInfo, ...sections.map(({ table }) => table)), [
-    "Grades for MATH 1271",
-    "Grades for MATH 1271, instructors named Luo",
-  ]);
+  const frames = [courseInfo, ...sections.map(({ table }) => table)].flatMap(
+    (place) => place.frames
+  );
+  assert.deepEqual(
+    frames.map(({ title, src }) => ({ title, src })),
+    [
+      {
+        title: "Grades for MATH 1271",
+        src: "https://umn.lol/class/MATH1271?static=all",
+      },
+      {
+        title: "Grades for MATH 1271, instructors named Luo",
+        src: "https://umn.lol/class/MATH1271?static=Luo",
+      },
+      {
+        title: "Grades for MATH 1271: no instructor listed",
+        src: "sidebar/noInstructor.html?course=MATH%201271",
+      },
+    ]
+  );
 });
 
 test("names each frame in a course list after its class", async () => {

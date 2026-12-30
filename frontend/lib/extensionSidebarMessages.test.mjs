@@ -36,7 +36,7 @@ const deliver = ({ source: sender, ...message }) => {
     window,
     console: { log: () => {} },
     chrome: {
-      runtime: { getURL: (path) => path },
+      runtime: { getURL: (path) => `chrome-extension://gophergrades/${path}` },
       storage: {
         sync: {
           // the graphs are not under test here
@@ -75,6 +75,16 @@ test("answers the site's request for the internet ID once, to the site only", ()
   assert.deepEqual(
     repliesTo({ origin: "https://umn.lol", data: { requestEmail: true } }),
     [{ email: "fakeid01", targetOrigin: "https://umn.lol" }]
+  );
+});
+
+test("answers the same request from the extension's notice for a section with no instructor", () => {
+  assert.deepEqual(
+    repliesTo({
+      origin: "chrome-extension://gophergrades",
+      data: { requestEmail: true },
+    }),
+    [{ email: "fakeid01", targetOrigin: "chrome-extension://gophergrades" }]
   );
 });
 

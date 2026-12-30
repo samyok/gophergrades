@@ -1,8 +1,12 @@
 const BASE_URL = "https://umn.lol";
+// the notice for a section with no instructor is a page of the extension
+const NO_INSTRUCTOR_URL = chrome.runtime.getURL("sidebar/noInstructor.html");
+const isFrameOrigin = (origin) =>
+  origin === BASE_URL || NO_INSTRUCTOR_URL.startsWith(`${origin}/`);
 
-// listen for messages from the embedded umn.lol iframes; any other frame is ignored
+// listen for messages from the embedded grade frames; any other frame is ignored
 window.addEventListener("message", (event) => {
-  if (event.origin !== BASE_URL) return;
+  if (!isFrameOrigin(event.origin)) return;
   const { url, requestEmail, height } = event.data ?? {};
   // a clicked card asks for its class page, which opens in a new tab
   if (typeof url === "string" && url.startsWith(`${BASE_URL}/`)) {
@@ -11,7 +15,7 @@ window.addEventListener("message", (event) => {
   }
   // the "no data" page asks who is reporting, so bug reports can be followed up on
   if (requestEmail) {
-    event.source.postMessage({ email: getInternetId() }, BASE_URL);
+    event.source.postMessage({ email: getInternetId() }, event.origin);
     return;
   }
   // an embedded page reports how tall its content is
@@ -170,17 +174,23 @@ const loadCourseInfo = (courseInfo) => {
     const instructorCell = panel.querySelector(
       "table tbody tr td:nth-of-type(4)"
     );
-    // a section with no instructor has a muted "None listed." in place of a name
-    if (!instructorCell || instructorCell.querySelector(".text-muted")) return;
+    if (!instructorCell) return;
+    const section = panel.querySelector(".table-responsive");
+    // a section with no instructor has a muted "None listed." in place of a
+    // name: umn.lol has no page for it, so the notice comes with the extension
+    if (instructorCell.querySelector(".text-muted")) {
+      appendFrame(
+        `${NO_INSTRUCTOR_URL}?course=${encodeURIComponent(courseId)}`,
+        `Grades for ${courseId}: no instructor listed`,
+        section
+      );
+      return;
+    }
     const prof = instructorCell.innerText.trim().split(" ").reverse()[0];
     if (!prof) return;
 
     const url = `${BASE_URL}/class/${courseId}?static=${prof}`;
-    appendFrame(
-      url,
-      frameTitle(courseId, prof),
-      panel.querySelector(".table-responsive")
-    );
+    appendFrame(url, frameTitle(courseId, prof), section);
   });
 };
 
