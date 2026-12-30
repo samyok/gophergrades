@@ -33,7 +33,7 @@ test("grades nobody got are left out", () => {
       grades,
       shown: ["A", "D", "F"],
     }),
-    "Students by letter grade: A 50 (0%), F 1 (0%)"
+    "Students by letter grade: A 50 (<1%), F 1 (<1%)"
   );
 });
 
