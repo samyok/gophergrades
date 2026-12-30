@@ -33,7 +33,7 @@ test("grades nobody got are left out", () => {
       grades,
       shown: ["A", "D", "F"],
     }),
-    "Students by letter grade: A 50 (<1%), F 1 (<1%)"
+    "Students by letter grade: A 50 (1%), F 1 (<1%)"
   );
 });
 
@@ -52,5 +52,16 @@ test("large counts get thousands separators", () => {
   assert.equal(
     chartLabel({ title: "Students by letter grade", grades, shown: ["B"] }),
     "Students by letter grade: B 12,345 (99%)"
+  );
+});
+
+test("percentages of every grade total 100", () => {
+  assert.equal(
+    chartLabel({
+      title: "Students by other grade",
+      grades: { N: 44, S: 2739, W: 21 },
+      shown: ["S", "N", "W"],
+    }),
+    "Students by other grade: S 2,739 (98%), N 44 (1%), W 21 (1%)"
   );
 });

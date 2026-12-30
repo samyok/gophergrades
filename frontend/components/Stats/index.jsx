@@ -1,5 +1,5 @@
 import { gpaSummary } from "../../lib/gpa.mjs";
-import { percentOf } from "../../lib/percent.mjs";
+import { percentsOf, pointsOf } from "../../lib/percent.mjs";
 import { AreaChart } from "./AreaChart";
 import { BarChart } from "./BarChart";
 import { StaticAreaChart } from "./StaticAreaChart";
@@ -14,12 +14,6 @@ export default function Stats({
 
   const allGrades = Object.entries(grades ?? {});
 
-  const totalStudents = allGrades.reduce(
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    (acc, [_, count]) => acc + count,
-    0
-  );
-
   const { averageGPA, averageGradeLetter, hasLetterGrades } =
     gpaSummary(grades);
 
@@ -29,16 +23,11 @@ export default function Stats({
     ["", 0]
   )[0];
 
-  const mostStudentsCount = grades?.[mostStudents] ?? 0;
-
   // what percentage of the students got the most common grade, for ordering
-  const mostStudentsPercent = (
-    (100 * mostStudentsCount) /
-    totalStudents
-  ).toFixed(0);
+  const mostStudentsPercent = pointsOf(grades ?? {})[mostStudents] ?? 0;
 
   // the same share as shown: "97%", or ">99%" when a few students got another
-  const mostStudentsShare = percentOf(mostStudentsCount, totalStudents);
+  const mostStudentsShare = percentsOf(grades ?? {})[mostStudents] ?? "0%";
 
   const AreaChartComponent = isStatic ? StaticAreaChart : AreaChart;
   const BarChartComponent = isStatic ? StaticBarChart : BarChart;
