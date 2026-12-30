@@ -318,12 +318,15 @@ async function updateMap() {
   retryMapAt = Infinity
   let retryAt = Infinity
   // if the request fails the map is drawn empty rather than left on the previous schedule
-  const section_data = await SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
-      .catch(error => {
-        log("could not load sections: " + error)
-        retryAt = Date.now() + RETRY_DELAY
-        return []
-      })
+  const [section_data] = await Promise.all([
+    SBAPI.fetchSectionInformation(section_nbrs, term, getCampus())
+        .catch(error => {
+          log("could not load sections: " + error)
+          retryAt = Date.now() + RETRY_DELAY
+          return []
+        }),
+    loadMapImages(),
+  ])
   // a newer update started while this one waited; the map is that one's to draw
   if (update !== latestMapUpdate) return
   // the page left the schedule view while this one waited; nothing is left to draw on
@@ -467,19 +470,32 @@ function getScheduleSections() {
   return new PlotterSchedule(sections, selected)
 }
 
-//load map image as an img tag
-// (this seems to be the most valid way for some reason)
-function loadMapImage() {
-  const imageTemplate = (imageURL, id) => `
-  <img src="${imageURL}" id="${id}" style="display: none;">`
+// the map picture and the logo drawn on it, once the map has been opened
+let mapImages
 
-  const mapURL = chrome.runtime.getURL('plotter/walking.webp')
-  const mapTag = htmlToElement(imageTemplate(mapURL, "gg-map-image"))
-  document.body.appendChild(mapTag)
-
-  const logoURL = chrome.runtime.getURL('static/icons/icon-128.png')
-  const logoTag = htmlToElement(imageTemplate(logoURL, "gg-logo-image"))
-  document.body.appendChild(logoTag)
+/**
+ * loads the map picture and the logo as hidden img tags, the first time the
+ * map is drawn rather than on every page: the picture is 0.46 MB
+ * (img tags seem to be the most valid way for some reason)
+ *
+ * @returns {Promise} settles when both are ready to draw, or could not load
+ */
+function loadMapImages() {
+  mapImages ??= Promise.all([
+    ["plotter/walking.webp", "gg-map-image"],
+    ["static/icons/icon-128.png", "gg-logo-image"],
+  ].map(([path, id]) => {
+    const image = htmlToElement(
+        `<img src="${chrome.runtime.getURL(path)}" id="${id}" style="display: none;">`)
+    document.body.appendChild(image)
+    // a picture that cannot load is taken back off the page, and the map is
+    // drawn without it
+    return image.decode().catch(error => {
+      log("could not load " + path + ": " + error)
+      image.remove()
+    })
+  }))
+  return mapImages
 }
 
 // initialization; keep out of global scope
@@ -489,9 +505,6 @@ function loadMapImage() {
     attributes: true,
     subtree: true
   });
-
-  //load only once
-  loadMapImage()
 
   // a change that arrives before this read answers is newer than its result
   chrome.storage.sync.get("settings").then((result) => {

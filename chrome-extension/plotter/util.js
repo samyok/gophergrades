@@ -103,10 +103,11 @@ class Mapper {
    */
   drawMap(schedule) {
     this.ctx.clearRect(0, 0, this.ctx.canvas.width, this.ctx.canvas.height);
+    // main.js puts these on the page; one that could not load is not there
     const imgTag = document.querySelector("#gg-map-image")
-    this.ctx.drawImage(imgTag, 0, 0)
+    if (imgTag) this.ctx.drawImage(imgTag, 0, 0)
     const logoTag = document.querySelector("#gg-logo-image")
-    this.ctx.drawImage(logoTag, 60, 400)
+    if (logoTag) this.ctx.drawImage(logoTag, 60, 400)
     this.ctx.lineWidth = 8
 
     const { sections, highlight } = schedule

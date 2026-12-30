@@ -9,13 +9,16 @@ const script = (name) =>
 
 // Runs the plotter content scripts the way the browser does, as plain scripts
 // sharing one global scope, on a stub page. `fetch` answers the Schedule
-// Builder API, `querySelector` supplies the page's elements and `campus` is
-// the campus the page is showing.
+// Builder API, `querySelector` supplies the page's elements, `campus` is the
+// campus the page is showing and `images` collects the pictures the scripts
+// put on the page, each loading unless `imagesLoad` says otherwise.
 export const twinCities = { campus: "UMNTC", institution: "UMNTC" };
 export const loadPlotter = ({
   fetch,
   querySelector = () => ({}),
   campus = twinCities,
+  images = [],
+  imagesLoad = () => true,
 }) => {
   const context = vm.createContext({
     console: { log: () => {}, debug: () => {} },
@@ -30,11 +33,21 @@ export const loadPlotter = ({
       },
     },
     document: {
-      body: { appendChild: () => {} },
+      body: { appendChild: (element) => images.push(element) },
       querySelector,
     },
     // main.js takes these from sidebar/sidebar.js
-    htmlToElement: () => ({}),
+    htmlToElement: (html) => {
+      const element = {
+        html,
+        decode: async () => {
+          if (!imagesLoad(html))
+            throw new Error("The source image cannot be decoded.");
+        },
+        remove: () => images.splice(images.indexOf(element), 1),
+      };
+      return element;
+    },
     getCampus: () => campus,
     MutationObserver: function MutationObserver() {
       this.observe = () => {};
