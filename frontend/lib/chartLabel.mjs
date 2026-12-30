@@ -1,4 +1,5 @@
 import { formatNumber } from "./count.mjs";
+import { percentOf } from "./percent.mjs";
 
 /**
  * What a grade chart says to a screen reader, which cannot hover it:
@@ -15,8 +16,8 @@ export const chartLabel = ({ title, grades, shown }) => {
     .filter((grade) => grades[grade] > 0)
     .map((grade) => {
       const gradeCount = grades[grade];
-      const percent = Math.round((gradeCount * 100) / totalStudents);
-      return `${grade} ${formatNumber(gradeCount)} (${percent}%)`;
+      const percent = percentOf(gradeCount, totalStudents);
+      return `${grade} ${formatNumber(gradeCount)} (${percent})`;
     });
   return `${title}: ${counts.join(", ") || "none"}`;
 };

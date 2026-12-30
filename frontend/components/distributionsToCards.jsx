@@ -13,7 +13,7 @@ import {
   useDisclosure,
   VStack,
 } from "@chakra-ui/react";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -38,8 +38,9 @@ import { gradeSummary } from "../lib/gradeSummary.mjs";
 const sortingFunctions = {
   NONE: (array) => array,
   AVERAGE_GPA: (array) => array.sort(byAverageGPA),
-  RECENCY: (a, b) => (a.term < b.term ? 1 : -1),
 };
+
+const newestFirst = (a, b) => (a.term < b.term ? 1 : -1);
 
 // Phone cards are too narrow to inset a second card around the charts, so
 // per-term rows sit flush inside their parent, separated by a hairline.
@@ -65,12 +66,16 @@ const SingleDistribution = ({
   const { isOpen, onToggle } = useDisclosure();
   const covidNote = useDisclosure();
   const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
+  // `dist.terms` belongs to the page props, so it is sorted as a copy.
+  const terms = useMemo(
+    () => (dist.terms ? [...dist.terms].sort(newestFirst) : []),
+    [dist.terms]
+  );
   const title = dist.title ?? "Unknown";
   let { subtitle } = dist;
   if (!subtitle && dist.terms?.length > 1) {
-    const sortedTerms = dist.terms.sort((a, b) => (a.term < b.term ? -1 : 1));
-    const startTerm = termToName(sortedTerms[0].term);
-    const endTerm = termToName(sortedTerms[sortedTerms.length - 1].term);
+    const startTerm = termToName(terms[terms.length - 1].term);
+    const endTerm = termToName(terms[0].term);
     subtitle = `${dist.terms.length} terms from ${startTerm} to ${endTerm}`;
   } else if (!subtitle && dist.terms?.length === 1) {
     subtitle = termToName(dist.term);
@@ -247,7 +252,7 @@ const SingleDistribution = ({
               pt={3}
               pb={2}
             >
-              {dist.terms?.sort(sortingFunctions.RECENCY).map((term) => (
+              {terms.map((term) => (
                 <SingleDistribution
                   key={term.term}
                   dist={{
