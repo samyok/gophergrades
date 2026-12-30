@@ -569,8 +569,10 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${UNDOTTED_NAMES_SQL},${CLASS
 // A name is often typed without its apostrophe or periods, so neither counts
 // in the typed text or in the names: "obrien" finds John O'Brien and "jb mayo"
 // finds J.B. Mayo. A comma counts as a space: "Smith, John" is John Smith.
+// So does any other mark that no name is stored with: "smith?" and "(smith)"
+// find what "smith" does.
 export const toInstructorSearchText = (text) =>
-  text.replace(/['.]/g, "").replace(/,/g, " ");
+  text.replace(/['.]/g, "").replace(/[,:;()"/?!]/g, " ");
 
 const withoutNamePunctuation = (name) =>
   `REPLACE(REPLACE(${name}, '''', ''), '.', '')`;

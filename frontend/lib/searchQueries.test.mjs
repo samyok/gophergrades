@@ -592,6 +592,31 @@ test("an instructor is found by a name typed last name first with a comma", asyn
   assert.deepEqual(await instructorNames("O'Brien, John"), ["John O'Brien"]);
 });
 
+test("an instructor is found by a name typed with marks around it", async () => {
+  const smiths = await instructorNames("smith");
+  assert.equal(smiths.length, 10);
+  const marked = [
+    "smith?",
+    "smith!",
+    "smith;",
+    "smith:",
+    "(smith)",
+    '"smith"',
+    "“smith”",
+    "smith/",
+  ];
+  assert.deepEqual(
+    await Promise.all(marked.map(instructorNames)),
+    marked.map(() => smiths)
+  );
+  assert.deepEqual(await instructorNames("john smith?"), ["John Smith"]);
+  assert.deepEqual(await instructorNames("smith; john"), ["John Smith"]);
+  assert.deepEqual(await instructorNames("(J.B. Mayo)"), ["J.B. Mayo"]);
+  assert.deepEqual(await instructorNames("lee-yang!"), ["May Lee-Yang"]);
+  assert.deepEqual(await instructorNames("?"), []);
+  assert.deepEqual(await instructorNames('("!")'), []);
+});
+
 test("a name typed with its apostrophe still shows those names first", async () => {
   const names = await instructorNames("o'brien");
   assert.ok(names.includes("Amy OBrien"));
