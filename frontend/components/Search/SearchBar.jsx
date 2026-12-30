@@ -7,10 +7,15 @@ import {
 } from "@chakra-ui/react";
 import { Search2Icon } from "@chakra-ui/icons";
 import { hideInPrint } from "../../lib/printStyles.mjs";
+import useKeyboardFocus from "../../lib/useKeyboardFocus";
 
 const DEFAULT_PLACEHOLDER = "Search by Class, Instructor, or Department";
 // Short enough to fit the search box on a 320px wide screen.
 const MOBILE_PLACEHOLDER = "Class, Instructor, or Dept";
+
+const FOCUS_GLOW = "0px 0px 20px rgba(111, 19, 29, 0.35)";
+// The site's keyboard focus ring (Chakra's "outline" shadow) over the glow.
+const KEYBOARD_FOCUS_SHADOW = `var(--chakra-shadows-outline), ${FOCUS_GLOW}`;
 
 const SearchBar = ({ value, onChange, placeholder }) => {
   const [isMobile] = useMediaQuery("(max-width: 550px)");
@@ -21,6 +26,7 @@ const SearchBar = ({ value, onChange, placeholder }) => {
   const defaultLabel = isMobile
     ? `Search by ${MOBILE_PLACEHOLDER}`
     : DEFAULT_PLACEHOLDER;
+  const { keyboardFocus, focusProps } = useKeyboardFocus();
 
   return (
     <InputGroup sx={hideInPrint}>
@@ -49,8 +55,9 @@ const SearchBar = ({ value, onChange, placeholder }) => {
           background: "rgba(255,255,255,0.7)",
           boxShadow: "0px 0px 20px rgba(111, 19, 29, 0.1)",
         }}
+        {...focusProps}
         _focus={{
-          boxShadow: "0px 0px 20px rgba(111, 19, 29, 0.35)",
+          boxShadow: keyboardFocus ? KEYBOARD_FOCUS_SHADOW : FOCUS_GLOW,
           background: "rgba(255,255,255,0.9)",
         }}
       />
