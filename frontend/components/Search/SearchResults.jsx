@@ -18,6 +18,10 @@ const ChromeExtensionBanner = dynamic(import("../ChromeExtensionBanner"), {
   ssr: false,
 });
 
+// floor for the box holding the results and the page they replace: the page
+// closes before the results open, and without it the footer rises into view
+export const SEARCH_PAGE_MIN_HEIGHT = "100vh";
+
 const Classes = ({ searchResults, onNavigate }) => {
   if (
     searchResults === null ||

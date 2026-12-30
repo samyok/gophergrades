@@ -30,7 +30,9 @@ import {
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
-import SearchResults from "../../components/Search/SearchResults";
+import SearchResults, {
+  SEARCH_PAGE_MIN_HEIGHT,
+} from "../../components/Search/SearchResults";
 import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
 import { tapTarget } from "../../lib/tapTarget.mjs";
@@ -146,7 +148,7 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
 
   return (
     <PageLayout {...pageLayoutProps}>
-      <Box py={8} align={"start"} width={"100%"}>
+      <Box py={8} align={"start"} width={"100%"} minH={SEARCH_PAGE_MIN_HEIGHT}>
         <SearchBar value={search} onChange={handleChange} />
         <SearchResults
           searchResults={searchResults}

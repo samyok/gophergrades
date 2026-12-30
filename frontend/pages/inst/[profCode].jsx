@@ -20,7 +20,9 @@ import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import { useSearch } from "../../components/Search/useSearch";
-import SearchResults from "../../components/Search/SearchResults";
+import SearchResults, {
+  SEARCH_PAGE_MIN_HEIGHT,
+} from "../../components/Search/SearchResults";
 import BigNumberCard from "../../components/BigNumberCard";
 import ShowMore from "../../components/ShowMore";
 
@@ -86,7 +88,7 @@ export default function Prof({ profData }) {
       url={profUrl(profData)}
       imageURL={shareImageUrl(`/api/image/prof/${id}`)}
     >
-      <Box py={8} align={"start"} width={"100%"}>
+      <Box py={8} align={"start"} width={"100%"} minH={SEARCH_PAGE_MIN_HEIGHT}>
         <SearchBar value={search} onChange={handleChange} />
         <SearchResults
           searchResults={searchResults}
