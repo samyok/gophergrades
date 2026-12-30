@@ -157,11 +157,16 @@ const loadCourses = (courseList) => {
   setTimeout(() => debouncedFindCourses(courseList), 200);
 };
 
-// Schedule Builder draws a class's sections as each one arrives, then draws the
-// whole list again 25ms after the last (the debounced render of its
-// CourseSectionView), which throws away the first drawing and any frame put in
-// it. Section frames wait until the page has been still for longer than that.
+// Schedule Builder draws a class's sections as each answer with some arrives,
+// then draws the whole list again 25ms after the last (the debounced render of
+// its CourseSectionView), which throws away the first drawing and any frame put
+// in it. Section frames wait until Schedule Builder has all its answers and the
+// page has then been still for longer than that.
 const SECTIONS_SETTLE_MS = 100;
+
+// whether Schedule Builder is still waiting for data, as sidebar/campus.js
+// reads it from Schedule Builder
+const isLoading = () => document.documentElement.dataset.ggLoading === "true";
 
 // the class a course info page is about, as its heading reads: "CSCI 2021"
 const getCourseId = (courseInfo) =>
@@ -172,8 +177,9 @@ const getCourseId = (courseInfo) =>
 const loadSectionFrames = debounce(
   () => {
     const courseInfo = document.querySelector("#crse-info");
-    // the wait may end after the option was turned off or the page was left
-    if (!courseInfo || !shouldDisplayGraphs()) return;
+    // the wait may end after the option was turned off or the page was left;
+    // the end of loading starts the wait again
+    if (!courseInfo || !shouldDisplayGraphs() || isLoading()) return;
     const courseId = getCourseId(courseInfo);
 
     Array.from(document.querySelectorAll(".panel-body")).forEach((panel) => {
@@ -295,6 +301,9 @@ const onLoad = () => {
   const appObserver = new MutationObserver(onAppChange);
 
   appObserver.observe(app, { childList: true, subtree: true });
+  appObserver.observe(document.documentElement, {
+    attributeFilter: ["data-gg-loading"],
+  });
 };
 
 window.addEventListener("load", onLoad);
