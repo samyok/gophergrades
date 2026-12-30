@@ -187,6 +187,19 @@ test("a successful import shows Done! and opens Google Calendar", async () => {
   });
 });
 
+test("import progress is written to the page as plain text", async () => {
+  const page = {};
+  await importClasses({
+    token: "token",
+    google: () => jsonResponse(200, { id: "new-calendar" }),
+    elements: page,
+  });
+
+  const progress = page["#loading-screen .subtitle"];
+  assert.equal(progress.textContent, "Done!");
+  assert.equal("innerHTML" in progress, false);
+});
+
 test("Firefox, which has no Google sign-in, is not offered the Google import", async () => {
   const chromePage = {};
   const firefoxPage = {};

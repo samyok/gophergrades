@@ -253,7 +253,7 @@ const addToGoogleCalendar = async () => {
   // The button that had focus is hidden now, so focus moves to the new heading.
   document.querySelector("#loading-screen h1").focus();
   const setLoadingMessage = (message) => {
-    document.querySelector("#loading-screen .subtitle").innerHTML = message;
+    document.querySelector("#loading-screen .subtitle").textContent = message;
   };
 
   const createNewCalendar = document.querySelector("#new-calendar")?.checked;
