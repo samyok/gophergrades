@@ -45,6 +45,9 @@ const query = (sql, params = {}) =>
     db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)));
   });
 
+// The page sorts tags itself, so their order out of the database is not pinned.
+const sortedTags = (libEds) => JSON.parse(libEds).sort((a, b) => a.id - b.id);
+
 const libEdsOf = async (classCode) => {
   const [row] = await query(
     `SELECT (${CLASS_LIBEDS_SQL}) AS libEds
@@ -52,13 +55,13 @@ const libEdsOf = async (classCode) => {
      WHERE campus = 'UMNTC' AND ${CLASS_CODE_MATCHES_SQL}`,
     { $class_code: classCode }
   );
-  return JSON.parse(row.libEds);
+  return sortedTags(row.libEds);
 };
 
 test("a class with liberal education tags lists them", async () => {
   assert.deepEqual(await libEdsOf("PHYS1302W"), [
-    { name: "Physical Sciences", id: 16 },
     { name: "Writing Intensive", id: 1 },
+    { name: "Physical Sciences", id: 16 },
   ]);
 });
 
@@ -81,6 +84,9 @@ test("every class lists the tags grouping the whole table gives it", async () =>
 
   assert.ok(grouped.length > 0);
   perClass.forEach((row) => {
-    assert.equal(row.libEds, groupedById.get(row.id) ?? "[]");
+    assert.deepEqual(
+      sortedTags(row.libEds),
+      sortedTags(groupedById.get(row.id) ?? "[]")
+    );
   });
 });
