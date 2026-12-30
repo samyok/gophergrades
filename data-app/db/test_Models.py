@@ -263,12 +263,12 @@ class ClassPunctuationTest(unittest.TestCase):
             "to evaluate firms? M&A choices": "to evaluate firms\u2019 M&A choices",
             # The catalog serves the quotation marks as "?" too, and they are repaired after the listed phrases.
             "assignment for the benefit of creditors? (?ABC?) law": "assignment for the benefit of creditors\u2019 (\u201cABC\u201d) law",
-            "biochemistry, or any sport? related areas.": "biochemistry, or any sport\u2011 related areas.",
+            "biochemistry, or any sport? related areas.": "biochemistry, or any sport-related areas.",
             "the latest Cisco? Certified Network Associate (CCNA?) exam": "the latest Cisco\u00ae Certified Network Associate (CCNA\u00ae) exam",
             "dictatorship vis-?-vis Japanese": "dictatorship vis-\u00e0-vis Japanese",
             "UV-VIS, ESR, M[?]ssbauer and magnetism": "UV-VIS, ESR, M[\u00f6]ssbauer and magnetism",
             "credit was received for BA 3000.?)\n\nprereq: Carlson": "credit was received for BA 3000.)\n\nprereq: Carlson",
-            "They explain things!?Technical communicators": "They explain things!\u2029Technical communicators",
+            "They explain things!?Technical communicators": "They explain things! Technical communicators",
             "historical research.??\n\nprereq: Grad": "historical research.\n\nprereq: Grad",
             "certificate student (cohort program).?5051-5052 must be taken": "certificate student (cohort program). 5051-5052 must be taken",
             "planning course not regularly offered. ?Topics and prerequisites specified in Class Schedule. ?Students must": (
@@ -288,6 +288,22 @@ class ClassPunctuationTest(unittest.TestCase):
             "and preparing for NAVLE.\u00a0": "and preparing for NAVLE.",
             "a lattice-\u00adbased algorithm to discover the ideal-\u00adgas law": "a lattice-based algorithm to discover the ideal-gas law",
             "taught in English&nbsp;[and Spanish&nbsp;]": "taught in English [and Spanish]",
+        }
+        for served, expected in descriptions.items():
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+
+    def test_stray_characters_are_removed_and_the_same_characters_in_use_are_kept(self):
+        descriptions = {
+            "They explain things!\u2029Technical communicators use various means.\u2029 Students will": "They explain things! Technical communicators use various means. Students will",
+            "learned in JPN1011).\u3000\n\nprereq: JPN1011": "learned in JPN1011).\n\nprereq: JPN1011",
+            "the concepts of al\u00acgorithm, representation": "the concepts of algorithm, representation",
+            "the history of \u201eEurope\u201f as a cultural idea": "the history of \u201cEurope\u201d as a cultural idea",
+            "biochemistry, or any sport\u2011 related areas.": "biochemistry, or any sport-related areas.",
+            "Designing the material world?whether apparel or interior design?invites a fusion": "Designing the material world\u2014whether apparel or interior design\u2014invites a fusion",
+            "the connectives \u00acp and p \u2228 q": "the connectives \u00acp and p \u2228 q",
+            "Goethes \u201eFaust\u201c in translation": "Goethes \u201eFaust\u201c in translation",
+            "pre\u2011 and post\u2011test design": "pre\u2011 and post\u2011test design",
         }
         for served, expected in descriptions.items():
             with self.subTest(served=served):

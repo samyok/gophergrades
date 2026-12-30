@@ -219,7 +219,7 @@ LOST_WORDS = {
         "choices?but Christ?would cinema?and citizens?using class?are class?go class?it clearer?and Code?among Communication?Work "
         "communities?including communities?play companies?from companies?require components?strategy conflicts?both consolidated?from "
         "constructions?participles content?and context?agency Control?Integrated coronavirus?forced course?in course?near course?so "
-        "courses?and craft?a Cybersecurity?also day?as decolonization?exploring democracy?through department?hence development?as "
+        "courses?and craft?a Cybersecurity?also day?as decolonization?exploring democracy?through department?hence design?invites development?as "
         "development?both development?in developments?with difference?including discourse?and discussions?race disruption?all doing?in "
         'dwellings"?inside earlier?and economics?reparations economy?fixity economy?sometimes Education?Inclusive element?compassion '
         "entity?the environment?as environment?from etc.?and etc.?as Europe?as evaluated?reliability evaluators?the events?colonialism "
@@ -246,7 +246,7 @@ LOST_WORDS = {
         "telemedicine?for television?the territories?the testing?soil theme?and themselves?from theories?such theory?as times?from "
         "to?childhood today?in today?showing today?which tool?and tools?which topics?cognitive toward?an transformations?from use?including "
         'UX)?design validity?as valued?they vernacular"?in Vietnam?Tet view?but view?to violence?which visualization?its with?art '
-        "woman?that women?farmers women?gets works?his works?the world?from world?racial written?and "
+        "woman?that women?farmers women?gets works?his works?the world?from world?racial world?whether written?and "
         "capital?are civilizations?and competence?a counsel?acute culture?Rome?as divisions?in flows?both futures?of "
         "historiography?how history?and humans?or mail?our merits?both Mexico?and others?about philosophies?from today?good "
         "topics?such wellbeing?are social?f "
@@ -292,7 +292,7 @@ LOST_WORDS = {
     "creditors? (?ABC?)": "creditors\u2019 (\u201cABC\u201d)",  # LAW 6902 as the catalog serves it, quotation marks lost too
     # "?" for a symbol or a letter
     "About ? of the course grade": "About \u2153 of the course grade",
-    "any sport? related": "any sport\u2011 related",
+    "any sport? related": "any sport-related",
     "Cisco? Certified": "Cisco\u00ae Certified",
     "(CCNA?) exam": "(CCNA\u00ae) exam",
     "DC: 0-5? framework": "DC: 0-5\u2122 framework",
@@ -301,7 +301,7 @@ LOST_WORDS = {
     "vis-?-vis": "vis-\u00e0-vis",
     "years ago (? 500 million": "years ago (\u00b1 500 million",
     "your car mechanic?\n-Why": "your car mechanic\u2026\n-Why",
-    # "?" for a no-break space, which is stored as a plain space or not at all, as INVISIBLE_CHARACTERS would leave it
+    # "?" for a no-break space, an ideographic space or a paragraph separator, which is stored as a plain space or not at all, as STRAY_CHARACTERS would leave it
     "(cohort program).?5051-5052": "(cohort program). 5051-5052",
     "(cohort program).?5053-5054": "(cohort program). 5053-5054",
     "(cohort program).?5055-5056": "(cohort program). 5055-5056",
@@ -310,11 +310,10 @@ LOST_WORDS = {
     "planning course not regularly offered. ?Topics": "planning course not regularly offered. Topics",  # JOUR 4890; JOUR 4790 has "?" at the source
     "preparing for NAVLE.?": "preparing for NAVLE.",
     "specified in Class Schedule. ?Students": "specified in Class Schedule. Students",
-    # "?" for an ideographic space or a paragraph separator
-    "explain things!?Technical": "explain things!\u2029Technical",
-    "JPN1011).?": "JPN1011).\u3000",
-    "various means.? Students": "various means.\u2029 Students",
-    "various means.?Students": "various means.\u2029Students",
+    "explain things!?Technical": "explain things! Technical",
+    "JPN1011).?": "JPN1011).",
+    "various means.? Students": "various means. Students",
+    "various means.?Students": "various means. Students",
     # Nothing where two sentences meet. Each gets the separator its class has in the catalog or Schedule Builder, or a space where they run it together too.
     # Only listed phrases change, so abbreviations, URLs, decimals and course codes are never split.
     **{
@@ -423,17 +422,21 @@ LOST_PUNCTUATION = (
 )
 
 
-# Characters that show as a stray gap: a soft hyphen is dropped, and spaces around a no-break space become one plain space, or none before a closing bracket or the end of a line.
-INVISIBLE_CHARACTERS = (
-    (re.compile("\u00ad"), ""),
-    (re.compile(r"[ \u00a0]*\u00a0[ \u00a0]*(?=[)\]\n]|\Z)"), ""),
-    (re.compile(r"[ \u00a0]*\u00a0[ \u00a0]*"), " "),
+# Characters the catalog leaves in from a word processor. A soft hyphen, or the "¬" a line-break hyphen became inside a word, is dropped.
+# Spaces around a no-break space, an ideographic space or a paragraph separator become one plain space, or none before a closing bracket or the end of a line.
+# A phrase between a low and a reversed quotation mark gets the usual pair.
+STRAY_CHARACTERS = (
+    (re.compile("\u00ad|(?<=[a-z])\u00ac(?=[a-z])"), ""),
+    (re.compile(r"[ \u00a0\u2029\u3000]*[\u00a0\u2029\u3000][ \u00a0\u2029\u3000]*(?=[)\]\n]|\Z)"), ""),
+    (re.compile(r"[ \u00a0\u2029\u3000]*[\u00a0\u2029\u3000][ \u00a0\u2029\u3000]*"), " "),
+    (re.compile("\u201e([^\u201e\u201f\n]*)\u201f"), "\u201c\\1\u201d"),
+    (re.compile("(?<=any sport)\u2011 (?=related)"), "-"),  # KIN 4385
 )
 
 
-def repair_invisible_characters(text: str) -> str:
-    for invisible, repaired in INVISIBLE_CHARACTERS:
-        text = invisible.sub(repaired, text)
+def repair_stray_characters(text: str) -> str:
+    for stray, repaired in STRAY_CHARACTERS:
+        text = stray.sub(repaired, text)
     return text
 
 
@@ -442,13 +445,13 @@ def repair_lost_words(text: str) -> str:
 
 
 def repair_punctuation(text: str) -> str:
-    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters, "?" placeholders and the break between two sentences, and drops invisible characters."""
+    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters, "?" placeholders and the break between two sentences, and drops stray characters."""
     for broken, repaired in LOST_CHARACTERS.items():
         text = text.replace(broken, repaired)
     text = repair_lost_words(text)
     for lost, repaired in LOST_PUNCTUATION:
         text = lost.sub(repaired, text)
-    return repair_invisible_characters(html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252))
+    return repair_stray_characters(html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252))
 
 
 def repair_catalog_slips(text: str) -> str:
