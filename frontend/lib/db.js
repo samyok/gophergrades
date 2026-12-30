@@ -191,7 +191,7 @@ export const getDeptInfo = async (deptCode) => {
   return rows.map(parseJSONFromRow);
 };
 
-export const getClassDistributionsInDept = async (deptCode) => {
+export const getClassDistribtionsInDept = async (deptCode) => {
   const sql = `
       SELECT *
       FROM departmentdistribution

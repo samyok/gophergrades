@@ -1,4 +1,4 @@
-import { getClassDistributionsInDept, getDeptInfo } from "../../../lib/db";
+import { getClassDistribtionsInDept, getDeptInfo } from "../../../lib/db";
 import { DATA_CACHE_CONTROL } from "../../../lib/cacheControl.mjs";
 
 export default async function handler(req, res) {
@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const distributions = await getClassDistributionsInDept(deptCode);
+  const distributions = await getClassDistribtionsInDept(deptCode);
 
   res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   res.status(200).json({
