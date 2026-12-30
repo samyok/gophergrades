@@ -596,8 +596,8 @@ const INSTRUCTOR_MATCHES_SEARCH = nameMatchesSearch(
   withoutNamePunctuation
 );
 
-// Sections without a named instructor are stored under this name. It has more
-// students than anyone, so it goes after the named instructors it ranks with.
+// Sections without a named instructor are stored under this name. Its page is
+// one of the disabledPages, so a search has nothing to link it to.
 const IS_UNKNOWN_INSTRUCTOR = `name = 'Unknown Instructor'`;
 
 const INSTRUCTOR_STUDENTS_SQL = `(
@@ -642,6 +642,7 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL},${typedWordsSql()}
       SELECT *
       FROM professor
       WHERE
+        NOT ${IS_UNKNOWN_INSTRUCTOR} AND
         (
           ${INSTRUCTOR_MATCHES_SEARCH}
           OR ${INSTRUCTOR_HAS_EVERY_WORD}
@@ -659,7 +660,6 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL},${typedWordsSql()}
           ' ' || REPLACE(UPPER(${INSTRUCTOR_PLAIN_NAME}), '-', ' '),
           ' ' || REPLACE(UPPER($typed_name), '-', ' ')
         ) > 0 DESC,
-        ${IS_UNKNOWN_INSTRUCTOR},
         ${INSTRUCTOR_STUDENTS_SQL} DESC
       LIMIT 10`;
 
