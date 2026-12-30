@@ -1857,6 +1857,39 @@ class UseFullNamesForThreeMoreDepartmentsTest(unittest.TestCase):
 
 
 
+class RenameCnesToItsOwnNameTest(unittest.TestCase):
+    MIGRATION = "b4e7c1a93d58_rename_cnes_to_its_own_name.py"
+
+    def test_only_cnes_is_renamed(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNTC", "CNES"): "Classical and Near Eastern Religions and Cultures",
+            ("UMNTC", "CNRC"): "Classical and Near Eastern Religions and Cultures",
+            ("UMNTC", "CLAS"): "Classics",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_name) for (campus, dept_abbr), dept_name in names.items()
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(stored, {**names, ("UMNTC", "CNES"): "Classical and Near Eastern Studies"})
+
+    def test_the_shipped_database_and_new_imports_use_the_name(self):
+        own_name = load_migration(self.MIGRATION).OWN_NAME
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = connection.execute("SELECT dept_name FROM departmentdistribution WHERE campus = 'UMNTC' AND dept_abbr = 'CNES'").fetchone()[0]
+
+        self.assertEqual(stored, own_name)
+        self.assertEqual(dept_mapping["UMNTC"]["CNES"], own_name)
+
+
 class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
     def test_unrated_classes_get_their_ratings_and_rated_ones_are_kept(self):
         engine = create_engine("sqlite://")
