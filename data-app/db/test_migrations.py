@@ -856,6 +856,31 @@ class StripProfessorNamePunctuationTest(unittest.TestCase):
         self.assertEqual(stored, {**names, 1: "Meixi"})
 
 
+class ClearRmpScoresOfUnratedProfilesTest(unittest.TestCase):
+    def test_scores_of_zero_are_cleared_and_links_and_other_scores_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        link = "https://www.ratemyprofessors.com/professor/%d"
+        values = {
+            39: (0.0, 0.0, link % 2066361),  # Abby Conover, whose profile has no ratings
+            40: (1.0, 5.0, link % 1),
+            41: (4.5, 3.1, link % 2),
+            42: (None, None, None),
+        }
+        with Session(engine) as session:
+            session.add_all([
+                Professor(id=prof_id, name=f"Professor {prof_id}", RMP_score=score, RMP_diff=diff, RMP_link=rmp_link)
+                for prof_id, (score, diff, rmp_link) in values.items()
+            ])
+            session.commit()
+
+        upgrade(engine, "c6f1d8b3a927_clear_rmp_scores_of_unrated_profiles.py")
+
+        with Session(engine) as session:
+            stored = {prof.id: (prof.RMP_score, prof.RMP_diff, prof.RMP_link) for prof in session.query(Professor)}
+        self.assertEqual(stored, {**values, 39: (None, None, link % 2066361)})
+
+
 class KeepFirstNamesReadAsTitlesTest(unittest.TestCase):
     def test_the_first_name_replaces_the_second_given_name_with_every_term_and_the_rating(self):
         engine = create_engine("sqlite://")
