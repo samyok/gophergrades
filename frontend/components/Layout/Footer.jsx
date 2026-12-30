@@ -66,6 +66,7 @@ const ContributorGroup = () => {
         .filter((contrib) => footerOverrides[contrib?.login]?.big)
         .map((contrib) => ({
           ...contrib,
+          name: contrib.name || contrib.login,
           ...footerOverrides[contrib?.login],
         }))
         .sort((a, b) => (a.index > b.index ? 1 : -1));
@@ -119,7 +120,7 @@ const ContributorGroup = () => {
                       target={"_blank"}
                       as={"a"}
                       size={"sm"}
-                      aria-label={"LinkedIn"}
+                      aria-label={`${c.name} on LinkedIn`}
                       icon={<FaLinkedinIn size={20} />}
                     />
                   )}
@@ -129,7 +130,7 @@ const ContributorGroup = () => {
                       target={"_blank"}
                       as={"a"}
                       size={"sm"}
-                      aria-label={"Website"}
+                      aria-label={`${c.name}'s website`}
                       icon={<FaHome size={20} />}
                     />
                   )}
@@ -139,7 +140,7 @@ const ContributorGroup = () => {
                       target={"_blank"}
                       as={"a"}
                       size={"sm"}
-                      aria-label={"Github"}
+                      aria-label={`${c.name} on GitHub`}
                       icon={<FaGithub size={20} />}
                     />
                   )}
@@ -174,7 +175,7 @@ const ContributorGroup = () => {
         target={"_blank"}
         href={"https://github.com/samyok/gophergrades"}
       >
-        Contribute on our Github
+        Contribute on our GitHub
       </Button>
     </VStack>
   );
