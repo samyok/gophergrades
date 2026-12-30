@@ -89,12 +89,17 @@ class ProfessorLetterCaseTest(unittest.TestCase):
             "Alice kang": "Alice Kang",
             "Jack O'connell": "Jack O'Connell",
             "Kathryn O’donnell": "Kathryn O’Donnell",
+            "Amanda Mccann": "Amanda McCann",
+            "AMEE Mcdonald": "Amee McDonald",
+            "Nada Sarraf-knowles": "Nada Sarraf-Knowles",
+            "Ana Lopez-mcgrath": "Ana Lopez-McGrath",
         }
         kept = [
             "Linda de Jong", "Jennifer van de Ligt", "Sandra van den Bosse", "Eva von Dassow", "Sarah da Silva Benevenute",
             "MA Healy", "MPH Taneja", "RN Alexander", "DNP Moore", "III Evans", "II Woods", "FNU Zeenat", "JD Erickson",
-            "AK Wright", "EK Lu", "JB Shank", "J.B. Mayo", "MT MT", "PharmD Swanoski", "Neil McKay", "Amanda Mccann",
+            "AK Wright", "EK Lu", "JB Shank", "J.B. Mayo", "MT MT", "PharmD Swanoski", "Neil McKay", "Deborah Mackay",
             "Robert delMas", "Chang'aa Mweti", "Frederick Bw'ombongi", "'t Hooft", "Ru-yu Lai", "Unknown Instructor",
+            "Mckenzie Arbeiter", "Qurat-ul-ain G", "Matt Mc Gue", "Ines Ruiz-de la Torre", "Mcx",
         ]
 
         spellings = Process.process_profs([*recased, *kept])
@@ -164,11 +169,11 @@ class ProfessorLetterCaseTest(unittest.TestCase):
         self.assertEqual(self.professor_names(), ["Geoff Maas", "Rielle Perttu", "Morgan Rouzer", "Christine Schilling-Louzek", "Rielle Swanson"])
 
     def test_a_name_corrected_in_the_database_is_stored_corrected(self):
-        names = ["Challou", "Mckinley Green", "McKinley Green", "John Lapine", "Nick Biondich", "Chelli Riddiough", "Neil Mckay"]
+        names = ["Challou", "Mckinley Green", "McKinley Green", "John Lapine", "Nick Biondich", "Chelli Riddiough", "Neil Mackay"]
 
         spellings = Process.process_profs(names)
 
-        self.assertEqual(self.professor_names(), ["Dan Challou", "McKinley Green", "John LaPine", "Unknown Instructor", "Neil Mckay"])
+        self.assertEqual(self.professor_names(), ["Dan Challou", "McKinley Green", "John LaPine", "Unknown Instructor", "Neil Mackay"])
         self.assertEqual(
             spellings,
             {
@@ -178,7 +183,7 @@ class ProfessorLetterCaseTest(unittest.TestCase):
                 "John Lapine": "John LaPine",
                 "Nick Biondich": "Unknown Instructor",
                 "Chelli Riddiough": "Unknown Instructor",
-                "Neil Mckay": "Neil Mckay",
+                "Neil Mackay": "Neil Mackay",
             },
         )
 

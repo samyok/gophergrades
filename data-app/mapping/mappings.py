@@ -987,6 +987,7 @@ professor_name_corrections = {
     "Challou": "Dan Challou",
     "John Lapine": "John LaPine",
     "Mckinley Green": "McKinley Green",
+    "Mckenzie Kaubrys": "McKenzie Kaubrys",
     "Chelli Riddiough": "Unknown Instructor",
     "Nick Biondich": "Unknown Instructor",
 }
