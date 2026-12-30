@@ -97,12 +97,12 @@ function getTimes(timeRange, date) {
  * Creates the id of a calendar meeting (a repeating course or an additional meeting).
  * The same meeting gets the same id in every export, so a calendar app updates it instead of adding a copy
  * @param {Object} meeting its `term` and `courseNum` name the class section
- * @param {Array<string>} times the meeting's formatted start and end
+ * @param {Array<string>} when what tells the meeting from the class's other meetings, e.g. its formatted start and end
  * @param {Set<string>} usedIds ids already given out in this export
  * @returns {string}
  */
-const createUniqueId = ({ term, courseNum }, times, usedIds) => {
-  const meetingId = `${term}-${courseNum}-${times.join("-")}`;
+const createUniqueId = ({ term, courseNum }, when, usedIds) => {
+  const meetingId = `${term}-${courseNum}-${when.join("-")}`;
   let id = meetingId;
   // two meetings of a class at the same time (e.g. an exam in two rooms) are numbered
   for (let copy = 2; usedIds.has(id); copy++) id = `${meetingId}-${copy}`;
@@ -126,6 +126,11 @@ const courseToExportJSON = (courseData, usedIds = new Set()) => {
   let recurrenceEndDate = formatDateWithTime(23, 59, courseData.dateRange[1]);
   let daysOfWeekString = formatDaysOfWeek(courseData.daysOfWeek, "MO,");
   let eventStartTime = parseTime(courseData.timeRange.split(" - ")[0]);
+  // the listed first day and the weekdays stay the same when the first meeting is cancelled; `firstDate` moves
+  let listedTimes = recurringGetTimes(
+    courseData.timeRange,
+    courseData.dateRange[0]
+  );
 
   result.calendarStrings = {
     rRule: `FREQ=WEEKLY;WKST=SU;UNTIL=${recurrenceEndDate};BYDAY=${daysOfWeekString}`,
@@ -133,7 +138,11 @@ const courseToExportJSON = (courseData, usedIds = new Set()) => {
     dtStart: startDate,
     dtEnd: endDate,
     dtStamp: formatDatetime(new Date()),
-    uID: createUniqueId(courseData, [startDate, endDate], usedIds),
+    uID: createUniqueId(
+      courseData,
+      [...listedTimes, daysOfWeekString],
+      usedIds
+    ),
   };
 
   for (const excludedDate of courseData.excludedDates) {
