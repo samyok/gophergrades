@@ -1,5 +1,6 @@
 import React from "react";
-import { Box, Collapse } from "@chakra-ui/react";
+import { Box } from "@chakra-ui/react";
+import Collapse from "../Collapse";
 import PageLayout from "../Layout/PageLayout";
 import SearchBar from "./SearchBar";
 import SearchResults, { SearchSwapArea } from "./SearchResults";
