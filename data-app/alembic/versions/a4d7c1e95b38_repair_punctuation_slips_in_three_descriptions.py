@@ -17,7 +17,6 @@ depends_on = None
 
 classdistribution = sa.table(
     'classdistribution',
-    sa.column('id', sa.Integer),
     sa.column('onestop_desc', sa.VARCHAR),
 )
 
@@ -33,20 +32,12 @@ CATALOG_SLIPS = {
 
 
 def upgrade() -> None:
-    connection = op.get_bind()
-
     for slip, repaired in CATALOG_SLIPS.items():
-        classes = connection.execute(
-            sa.select(classdistribution.c.id, classdistribution.c.onestop_desc).where(
-                classdistribution.c.onestop_desc.contains(slip, autoescape=True)
-            )
+        op.execute(
+            classdistribution.update()
+            .where(classdistribution.c.onestop_desc.contains(slip, autoescape=True))
+            .values(onestop_desc=sa.func.replace(classdistribution.c.onestop_desc, slip, repaired))
         )
-        for class_id, description in classes.fetchall():
-            connection.execute(
-                classdistribution.update()
-                .where(classdistribution.c.id == class_id)
-                .values(onestop_desc=description.replace(slip, repaired))
-            )
 
 
 def downgrade() -> None:
