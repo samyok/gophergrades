@@ -376,6 +376,48 @@ class RepairRemainingLostCharactersTest(unittest.TestCase):
         )
 
 
+class SeparateRunTogetherSentencesTest(unittest.TestCase):
+    def test_listed_sentences_are_separated_and_other_full_stops_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("ENGL", "3007"): ("Shakespeare", "disability, and class.English majors/minors must take this course A-F."),
+            ("CHIC", "1915"): ("Freshman Seminar", "in U.S. society?Understanding that the process is contested?Indeed, scholars ask about U.S. society?Indeed, a number do."),
+            ("PHAR", "3800"): ("Pharmacotherapy", "quizzes and exams.This is a completely online course. Contact phar3800@umn.edu or 612-624-7976.Prereq: Anatomy"),
+            ("GEOG", "1913"): ("Freshman Seminar", "coming to terms with climate changes.The solutions will be threefold."),
+            ("AST", "1045"): ("Astronomy", "credit already received for AST 1040.Students who are science majors should take AST 1045."),
+            ("MGMT", "4018"): ("Nonprofit Consulting", "the nonprofit sector.They learn the best practices"),
+            ("PUBH", "7485"): ("Methods", "PubH 8485 is appropriate for Ph.D students. See z.umn.edu/Methods.This or page 3.5.The U.S.Congress"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, "a6d3f9b25c84_separate_run_together_sentences.py")
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **classes,
+                ("ENGL", "3007"): ("Shakespeare", "disability, and class. English majors/minors must take this course A-F."),
+                ("CHIC", "1915"): ("Freshman Seminar", "in U.S. society? Understanding that the process is contested?Indeed, scholars ask about U.S. society?\n\nIndeed, a number do."),
+                ("PHAR", "3800"): ("Pharmacotherapy", "quizzes and exams.\n\nThis is a completely online course. Contact phar3800@umn.edu or 612-624-7976.\n\nPrereq: Anatomy"),
+                ("GEOG", "1913"): ("Freshman Seminar", "coming to terms with climate changes.\nThe solutions will be threefold."),
+                ("AST", "1045"): ("Astronomy", "credit already received for AST 1040. Students who are science majors should take AST 1045."),
+            },
+        )
+        self.assertEqual({desc: repair_punctuation(desc) for _, desc in stored.values() if desc}, {desc: desc for _, desc in stored.values() if desc})
+
+
 class RepairCooperativesDashTest(unittest.TestCase):
     def test_the_listed_dash_is_restored_and_other_question_marks_are_kept(self):
         engine = create_engine("sqlite://")
