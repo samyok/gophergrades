@@ -315,6 +315,30 @@ LOST_WORDS = {
 }
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
 
+# Sentences stored with nothing after the full stop or question mark that ends the first one.
+# Each is listed with the separator its class has in the catalog or Schedule Builder, or a space where they run it together too.
+# Only listed phrases change, so abbreviations, URLs, decimals and course codes are never split.
+RUN_TOGETHER_SENTENCES = {
+    " ": (
+        "1040.Students who", "3015?Congratulations", "3101.Team participation", "addiction.Credit for", "algorithms.Credit for", "category.Maximum credits",
+        "class.English majors", "communities.The purpose", "competencies.IBH 6121", "concurrently.Credit will", "context.Impact of", "credit.Prerequisites",
+        "Department.Students registering", "developments.For each", "healthy.This course", "ideas.Pre-req", "language.Prereqs", "practice.Taught utilizing",
+        "problem.This is", "properties.Recommended prereq", "setting.This course", "society.To apply", "society?In particular", "society?Understanding that",
+        "solutions.Prerequisites", "system.This course", "universe.This course",
+    ),
+    "\n": ("changes.The solutions", "impacts.Risk management"),
+    "\n\n": (
+        "7976.Prereq", "exams.This is", "nothing?In this", "resources.This is", "society?Indeed", "Steinem.To arrive", "them.Some of", "well.Specifically",
+        "Zealand.An island",
+    ),
+}
+SEPARATED_SENTENCES = {
+    phrase: re.sub(r"(?<=[.?])", lambda _: separator, phrase, count=1)
+    for separator, phrases in RUN_TOGETHER_SENTENCES.items()
+    for phrase in phrases
+}
+RUN_TOGETHER_SENTENCE = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(SEPARATED_SENTENCES, key=len, reverse=True))) + r")(?!\w)")
+
 QUESTION_WORD = r"(?:How|What|Why|Who|Whose|When|Where|Which|Is|Are|Do|Does|Did|Can|Should|Will)\b"
 
 LOST_PUNCTUATION = (
@@ -347,10 +371,11 @@ def repair_lost_words(text: str) -> str:
 
 
 def repair_punctuation(text: str) -> str:
-    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters and "?" placeholders."""
+    """Restores punctuation the catalog lost: HTML entities, mis-decoded Windows-1252 characters, "?" placeholders and the break between two sentences."""
     for broken, repaired in LOST_CHARACTERS.items():
         text = text.replace(broken, repaired)
     text = repair_lost_words(text)
+    text = RUN_TOGETHER_SENTENCE.sub(lambda phrase: SEPARATED_SENTENCES[phrase[0]], text)
     for lost, repaired in LOST_PUNCTUATION:
         text = lost.sub(repaired, text)
     return html.unescape(text).translate(C1_CONTROL_TO_WINDOWS_1252)
