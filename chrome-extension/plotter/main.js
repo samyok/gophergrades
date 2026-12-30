@@ -345,21 +345,10 @@ async function updateMap() {
 
   const miles = calculateDistances(sections)
   const dist = miles.toLocaleString(undefined, {maximumFractionDigits: 2})
-  // determines whether or not the difference between subsequent sections is greater than 1 mile
-  let interCampusTravel = false
-  let prev = null
-  for (let i = 0; i < sections.length; i++) {
-    const curr = sections[i].location.x
-    if (prev && (curr > 1500) !== (prev > 1500)) {
-      interCampusTravel = true
-      break
-    }
-    prev = curr
-  }
   // a day with fewer than two stops, or with every stop in one building,
   // has nothing to walk between
   document.querySelector("#gg-plotter-distance").textContent = miles === 0 ? "" :
-      `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
+      `Distance: >${dist} miles`
 
   const latLongs = pixelsToLatLong(sections);
   const link = "https://www.google.com/maps/dir/" +
