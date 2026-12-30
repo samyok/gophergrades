@@ -26,6 +26,7 @@ import {
   withoutRepeatedWord,
   withStraightApostrophes,
   withoutAbbreviationPeriods,
+  withoutInstructorMarks,
   withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
@@ -67,7 +68,9 @@ const instructorNames = async (text) => {
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
     $typed_search: `%${withoutSpaces(
-      withStraightApostrophes(withoutInvisibleCharacters(text))
+      withoutInstructorMarks(
+        withStraightApostrophes(withoutInvisibleCharacters(text))
+      )
     )}%`,
     $escape: "\\",
     $typed: typed,
@@ -613,6 +616,15 @@ test("an instructor is found by a name typed with marks around it", async () => 
   assert.deepEqual(await instructorNames("smith; john"), ["John Smith"]);
   assert.deepEqual(await instructorNames("(J.B. Mayo)"), ["J.B. Mayo"]);
   assert.deepEqual(await instructorNames("lee-yang!"), ["May Lee-Yang"]);
+  assert.deepEqual(await instructorNames("Lê?"), await instructorNames("Lê"));
+  assert.deepEqual(
+    await instructorNames("(o'b)"),
+    await instructorNames("o'b")
+  );
+  assert.deepEqual(
+    await instructorNames("“o’brien”"),
+    await instructorNames("o'brien")
+  );
   assert.deepEqual(await instructorNames("?"), []);
   assert.deepEqual(await instructorNames('("!")'), []);
 });
