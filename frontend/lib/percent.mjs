@@ -14,22 +14,27 @@ export const pointsOf = (grades) => {
     return { grade, count, points, remainder: (count * 100) % total };
   });
   const leftOver = 100 - shares.reduce((sum, { points }) => sum + points, 0);
-  [...shares]
-    // on a tie the point goes to the smaller count, where it shows most, and
-    // between equal counts to the first grade by name, whatever order they
-    // are stored in
-    .sort(
-      (a, b) =>
-        b.remainder - a.remainder ||
-        a.count - b.count ||
-        a.grade.localeCompare(b.grade)
-    )
-    .slice(0, leftOver)
-    .forEach((share) => {
-      share.points += 1;
-    });
+  const lifted = new Set(
+    [...shares]
+      // on a tie the point goes to the smaller count, where it shows most, and
+      // between equal counts to the first grade by name, whatever order they
+      // are stored in
+      .sort(
+        (a, b) =>
+          b.remainder - a.remainder ||
+          a.count - b.count ||
+          a.grade.localeCompare(b.grade)
+      )
+      .slice(0, leftOver)
+      .map(({ grade }) => grade)
+  );
 
-  return Object.fromEntries(shares.map(({ grade, points }) => [grade, points]));
+  return Object.fromEntries(
+    shares.map(({ grade, points }) => [
+      grade,
+      lifted.has(grade) ? points + 1 : points,
+    ])
+  );
 };
 
 // { S: "98%", N: "1%", W: "1%" }: `pointsOf` as text. A count too small to
