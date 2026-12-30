@@ -1,3 +1,6 @@
+const fs = require("fs");
+const path = require("path");
+
 const withMDX = require("@next/mdx")({
   extension: /\.mdx?$/,
   options: {
@@ -11,6 +14,13 @@ const withMDX = require("@next/mdx")({
   },
 });
 
+// Only the files that exist, so the redirect and 404s under /images stay
+// uncached.
+const publicImages = fs
+  .readdirSync(path.join(__dirname, "public/images"))
+  .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  .join("|");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   pageExtensions: ["js", "jsx", "ts", "tsx", "md", "mdx"],
@@ -20,6 +30,16 @@ const nextConfig = {
     // The proxy only redirects to canonical URLs, so a link has nothing to
     // learn from asking it ahead of the click: prefetch the page's code only.
     proxyPrefetch: "strict",
+  },
+  headers: async () => {
+    return [
+      {
+        source: `/images/:file(${publicImages})`,
+        // A day, not a year: these file names carry no content hash, so a
+        // replaced image must still reach returning visitors.
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      },
+    ];
   },
   rewrites: async () => {
     return [

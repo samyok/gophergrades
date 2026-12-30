@@ -1,6 +1,6 @@
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { canonicalUrl, shareImageUrl } from "../../lib/canonicalUrl.mjs";
+import { pageUrl, shareImageUrl } from "../../lib/canonicalUrl.mjs";
 
 const DEFAULT_TITLE =
   "Gopher Grades - Updated University of Minnesota Grade Data";
@@ -17,8 +17,8 @@ const MyHeading = ({
   imageURL = DEFAULT_IMAGE,
   url,
 }) => {
-  const { asPath } = useRouter();
-  const canonical = url ?? canonicalUrl(asPath);
+  const router = useRouter();
+  const canonical = url ?? pageUrl(router);
   const shareTitle = title || DEFAULT_TITLE;
 
   return (
@@ -26,10 +26,10 @@ const MyHeading = ({
       <title>{shareTitle}</title>
       <meta name={"description"} content={description} />
       <link rel={"icon"} href={"/favicon.ico"} />
-      <link rel={"canonical"} href={canonical} />
+      {canonical && <link rel={"canonical"} href={canonical} />}
       <meta name={"theme-color"} content={"#5B0013"} />
       <meta property={"og:type"} content={"website"} />
-      <meta property={"og:url"} content={canonical} />
+      {canonical && <meta property={"og:url"} content={canonical} />}
       <meta property={"og:title"} content={shareTitle} />
       <meta property={"og:description"} content={description} />
       {imageURL && (
@@ -41,7 +41,7 @@ const MyHeading = ({
         </>
       )}
       <meta name={"twitter:card"} content={"summary_large_image"} />
-      <meta name={"twitter:url"} content={canonical} />
+      {canonical && <meta name={"twitter:url"} content={canonical} />}
       <meta name={"twitter:title"} content={shareTitle} />
       <meta name={"twitter:description"} content={description} />
     </Head>

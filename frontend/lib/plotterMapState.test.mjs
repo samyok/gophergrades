@@ -38,9 +38,12 @@ const classRows = ([nbr, building], highlighted) => [
 // section meet on Mondays in its building on the page. `leave` takes the map
 // off the page, as leaving the schedule view does. `requests` are the
 // queries of the API requests made, and `campus` the campus the page shows.
-const openMap = (campus) => {
+// `pictures.requested` are the pictures loaded, by address, and those whose
+// address contains `pictures.broken` fail to load.
+const openMap = (campus, brokenImage) => {
+  const pictures = { requested: [], broken: brokenImage };
   const requests = [];
-  const drawn = { circles: 0, text: [] };
+  const drawn = { circles: 0, text: [], images: [] };
   const canvasContext = new Proxy(
     { canvas: {} },
     {
@@ -52,6 +55,7 @@ const openMap = (campus) => {
           };
         }
         if (key === "fillText") return (text) => drawn.text.push(text);
+        if (key === "drawImage") return (image) => drawn.images.push(image.src);
         return () => {};
       },
     }
@@ -93,6 +97,7 @@ const openMap = (campus) => {
   };
   const context = loadPlotter({
     campus,
+    pictures,
     querySelector: (selector) => elements[selector] ?? {},
     fetch: async (url) => {
       requests.push(new URL(url).search);
@@ -126,6 +131,7 @@ const openMap = (campus) => {
     linkShown: mapsLink.style.visibility !== "hidden",
     circles: drawn.circles,
     text: drawn.text,
+    images: drawn.images,
     label: canvasLabel,
   });
   const show = async (sections, highlighted) => {
@@ -135,13 +141,14 @@ const openMap = (campus) => {
     );
     drawn.circles = 0;
     drawn.text = [];
+    drawn.images = [];
     await context.updateMap();
     return read();
   };
   const leave = () => {
     canvas.isConnected = false;
   };
-  return { show, read, leave, network, requests };
+  return { show, read, leave, network, requests, pictures };
 };
 
 const oneWithoutRoom = [
@@ -328,4 +335,37 @@ test("a map with nothing drawn does not claim the day has no classes", async () 
   network.fail();
   const failed = await show(threeInOrder);
   assert.equal(failed.label, "Map of Monday: no stops");
+});
+
+const MAP_PICTURE = "plotter/walking.webp";
+const LOGO = "static/icons/icon-128.png";
+
+test("the map picture and logo are loaded when the map is first drawn, once", async () => {
+  const { show, pictures } = openMap();
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+  assert.deepEqual(pictures.requested, []);
+
+  const map = await show(allWithRooms);
+  assert.deepEqual(pictures.requested, [MAP_PICTURE, LOGO]);
+  assert.deepEqual(map.images, [MAP_PICTURE, LOGO]);
+
+  const again = await show(threeInOrder);
+  assert.deepEqual(pictures.requested, [MAP_PICTURE, LOGO]);
+  assert.deepEqual(again.images, [MAP_PICTURE, LOGO]);
+});
+
+test("a map picture that cannot load leaves the route and the logo, and is tried again", async () => {
+  const { show, pictures } = openMap(undefined, MAP_PICTURE);
+  const map = await show(allWithRooms);
+  assert.deepEqual(map.images, [LOGO]);
+  assert.equal(map.circles, 2);
+  assert.match(map.distance, /^Distance: >0\.\d+ miles$/);
+
+  // the next draw asks for the missing picture alone
+  pictures.broken = undefined;
+  const retried = await show(allWithRooms);
+  assert.deepEqual(pictures.requested, [MAP_PICTURE, LOGO, MAP_PICTURE]);
+  assert.deepEqual(retried.images, [MAP_PICTURE, LOGO]);
 });
