@@ -1572,6 +1572,22 @@ class NameProfessorsStoredByARomanNumeralTest(unittest.TestCase):
             },
         )
 
+    def test_a_downgrade_leaves_a_full_name_stored_next_to_the_numeral_alone(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        stored = {1: "II Woods", 2: "Timothy Woods", 3: "Robert Evans III"}
+        with Session(engine) as session:
+            session.add_all([Professor(id=professor_id, name=name) for professor_id, name in stored.items()])
+            session.commit()
+
+        migration = load_migration(self.MIGRATION)
+        with engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            migration.upgrade()
+            migration.downgrade()
+
+        with Session(engine) as session:
+            self.assertEqual({prof.id: prof.name for prof in session.query(Professor)}, {**stored, 3: "III Evans"})
+
     def test_every_renamed_name_is_listed_for_the_import(self):
         renamed = load_migration(self.MIGRATION).FULL_NAMES
 

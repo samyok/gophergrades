@@ -36,19 +36,17 @@ professor = sa.table(
 )
 
 
-def upgrade() -> None:
-    connection = op.get_bind()
-
+def rename(connection, names: dict[str, str]) -> None:
+    """Gives each stored name its new one, unless the new one is stored already as another row."""
     stored_names = {name.casefold(): name for (name,) in connection.execute(sa.select(professor.c.name)).fetchall()}
-    for stored_name, full_name in FULL_NAMES.items():
-        if stored_name.casefold() in stored_names and full_name.casefold() not in stored_names:
-            connection.execute(
-                professor.update().where(professor.c.name == stored_names[stored_name.casefold()]).values(name=full_name)
-            )
+    for old_name, new_name in names.items():
+        if old_name.casefold() in stored_names and new_name.casefold() not in stored_names:
+            connection.execute(professor.update().where(professor.c.name == stored_names[old_name.casefold()]).values(name=new_name))
+
+
+def upgrade() -> None:
+    rename(op.get_bind(), FULL_NAMES)
 
 
 def downgrade() -> None:
-    connection = op.get_bind()
-
-    for stored_name, full_name in FULL_NAMES.items():
-        connection.execute(professor.update().where(professor.c.name == full_name).values(name=stored_name))
+    rename(op.get_bind(), {full_name: stored_name for stored_name, full_name in FULL_NAMES.items()})
