@@ -3,7 +3,7 @@ import path from "path";
 import {
   CLASS_CODE_MATCHES_SQL,
   CLASS_LIBEDS_SQL,
-  toClassCode,
+  toClassCodeParams,
 } from "./classQueries.mjs";
 import {
   DEPARTMENT_CLASS_CARDS_SQL,
@@ -132,11 +132,7 @@ export const getDistribution = async (classCode) => {
         ${CLASS_CODE_MATCHES_SQL}
       ${TERM_ROW_ORDER}`;
 
-  const params = {
-    $class_code: toClassCode(classCode),
-  };
-
-  const rows = await promisedQuery(sql, params);
+  const rows = await promisedQuery(sql, toClassCodeParams(classCode));
 
   return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "professor_id"));
 };
@@ -149,11 +145,7 @@ export const getClassInfo = async (classCode) => {
       WHERE classdistribution.campus == "UMNTC" AND
       ${CLASS_CODE_MATCHES_SQL}`;
 
-  const params = {
-    $class_code: toClassCode(classCode),
-  };
-
-  const rows = await promisedQuery(sql, params);
+  const rows = await promisedQuery(sql, toClassCodeParams(classCode));
 
   return rows.map(parseJSONFromRow);
 };
