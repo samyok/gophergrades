@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 import requests
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -46,18 +46,21 @@ class CourseAttributeTagsTest(unittest.TestCase):
             session.commit()
         Process.process_libeds()
 
-    def tags_after_import(self, courses):
+    def tags_after_import(self, courses, dept_abbr="HIST"):
         """The tags of each stored class once the catalog lists these courses for the current term."""
+        self.import_catalog(courses, dept_abbr)
+        return self.stored_tags()
+
+    def import_catalog(self, courses, dept_abbr="HIST"):
         response = MagicMock()
         response.__enter__.return_value.json.return_value = {"courses": courses}
 
         with patch("src.enhance.courseInfo.requests.get", return_value=response):
-            CourseInfoEnhance().enhance_helper(self.department())
-        return self.stored_tags()
+            CourseInfoEnhance().enhance_helper(self.department(dept_abbr))
 
-    def department(self):
+    def department(self, dept_abbr="HIST"):
         with self.Session() as session:
-            return session.query(DepartmentDistribution).one()
+            return session.query(DepartmentDistribution).filter_by(dept_abbr=dept_abbr).one()
 
     def stored_tags(self):
         with self.Session() as session:
@@ -118,6 +121,25 @@ class CourseAttributeTagsTest(unittest.TestCase):
                 "3215W": [],
             },
         )
+
+    def test_tagging_a_class_does_not_load_the_other_classes_with_that_tag(self):
+        with self.Session() as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="MATH", dept_name="Mathematics"))
+            session.add(ClassDistribution(campus="UMNTC", dept_abbr="MATH", course_num="1571H", class_desc="Calculus", total_students=0, total_grades={}))
+            session.commit()
+        self.tags_after_import([], dept_abbr="MATH")  # never listed, so tagged Honors by its suffix
+
+        loaded = set()
+        listener = lambda class_dist, _: loaded.add(f"{class_dist.dept_abbr} {class_dist.course_num}")
+        event.listen(ClassDistribution, "load", listener)
+        try:
+            self.import_catalog([catalog_course("3011H", [("HON", "HON")])])
+        finally:
+            event.remove(ClassDistribution, "load", listener)
+
+        self.assertNotIn("MATH 1571H", loaded)
+        tags = self.stored_tags()
+        self.assertEqual((tags["3011H"], tags["1571H"]), (["Honors"], ["Honors"]))
 
     def test_a_failed_catalog_request_tags_nothing_by_suffix(self):
         """Unread, the catalog may list the class without the attribute, so the import fails without guessing."""
