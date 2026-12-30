@@ -9,9 +9,15 @@ from src.srt.srt import SRT
 
 # Add all libeds as defined in libed_mapping. This is a constant addition as there are a finite amount of libed requirements.
 
+# The files cleaned before this term (Spring 2023) hold only Twin Cities classes and have no CAMPUS column.
+FIRST_TERM_WITH_CAMPUS = 1233
+
 def load_grades(clean_filename: str) -> pd.DataFrame:
     # Files cleaned before Spring 2025 name the instructor column HR_NAME.
-    return pd.read_csv(clean_filename, dtype={"CLASS_SECTION": str, "CATALOG_NBR": str}).rename(columns={"HR_NAME": "NAME"})
+    df = pd.read_csv(clean_filename, dtype={"CLASS_SECTION": str, "CATALOG_NBR": str}).rename(columns={"HR_NAME": "NAME"})
+    if "CAMPUS" not in df and (df["TERM"] < FIRST_TERM_WITH_CAMPUS).all():
+        df["CAMPUS"] = "UMNTC"
+    return df
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Run Data Generation!')
