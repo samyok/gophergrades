@@ -232,7 +232,10 @@ export async function getServerSideProps({ res, params, query }) {
   }
 
   const { classCode } = params;
-  const staticFilter = firstQueryValue(query.static);
+  // A co-taught section's frame lists its instructors in `instructors`, and
+  // names in `static` the one that a site from before that key shows.
+  const staticFilter =
+    firstQueryValue(query.instructors) ?? firstQueryValue(query.static);
 
   const info = await getClassInfo(classCode);
 
