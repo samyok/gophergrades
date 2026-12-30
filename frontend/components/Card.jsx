@@ -69,7 +69,8 @@ export default function Card({
     <Box
       background={"rgba(255,255,255,0.35)"}
       boxShadow={boxShadow}
-      _focusVisible={focusRing}
+      // also while hovered, where the hover shadow would otherwise replace it
+      _focusVisible={{ ...focusRing, _hover: focusRing }}
       {...elementProps}
       sx={{ "@media print": { breakInside: "avoid" } }}
       style={{
