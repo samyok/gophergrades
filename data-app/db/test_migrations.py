@@ -1578,7 +1578,92 @@ class TagWritingIntensiveAndHonorsClassesBySuffixTest(unittest.TestCase):
         )
 
 
+class RestoreTagsFromEarlierCatalogTermsTest(unittest.TestCase):
+    MIGRATION = "b5d9e3a7c241_restore_tags_from_earlier_catalog_terms.py"
+
+    def test_listed_classes_get_the_tags_of_their_last_catalog_term(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+
+        def new_class(campus, dept_abbr, course_num, libeds=()):
+            return ClassDistribution(
+                campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="Class", total_students=0, total_grades={}, libeds=list(libeds)
+            )
+
+        with Session(engine) as session:
+            literature, topics = Libed(name="Literature"), Libed(name="Topics Course")
+            session.add_all(
+                [
+                    DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr)
+                    for campus, dept_abbr in (("UMNTC", "BIOL"), ("UMNTC", "CI"), ("UMNTC", "HIST"), ("UMNDL", "BIOL"))
+                ]
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "BIOL", "1915"),
+                    new_class("UMNTC", "BIOL", "1901"),  # listed with two tags
+                    new_class("UMNTC", "CI", "1124", [literature]),  # already has one of its two tags
+                    new_class("UMNTC", "HIST", "3020", [topics]),  # tagged since
+                    new_class("UMNTC", "HIST", "1001"),  # not listed
+                    new_class("UMNDL", "BIOL", "1915"),  # listed on UMNTC only
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            tags = {
+                (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): sorted(libed.name for libed in class_dist.libeds)
+                for class_dist in session.query(ClassDistribution)
+            }
+        self.assertEqual(
+            tags,
+            {
+                ("UMNTC", "BIOL", "1915"): ["Freshman Seminar"],
+                ("UMNTC", "BIOL", "1901"): ["Freshman Seminar", "Topics Course"],
+                ("UMNTC", "CI", "1124"): ["Global Perspectives", "Literature"],
+                ("UMNTC", "HIST", "3020"): ["Topics Course"],
+                ("UMNTC", "HIST", "1001"): [],
+                ("UMNDL", "BIOL", "1915"): [],
+            },
+        )
+
+    def test_every_listed_tag_is_one_the_import_gives_and_each_class_has_one_last_term(self):
+        listed = load_migration(self.MIGRATION).TAGGED_CLASSES
+        terms_of_class = {}
+        for term, tags in listed.items():
+            for name, classes in tags.items():
+                self.assertIn(name, libed_mapping.values())
+                for dept_abbr, course_nums in classes.items():
+                    for course_num in course_nums.split():
+                        terms_of_class.setdefault((dept_abbr, course_num), set()).add(term)
+        self.assertEqual({class_: terms for class_, terms in terms_of_class.items() if len(terms) > 1}, {})
+
+
 class ShippedDatabaseTest(unittest.TestCase):
+    def test_every_class_listed_with_a_tag_of_an_earlier_catalog_term_has_it(self):
+        listed = load_migration(RestoreTagsFromEarlierCatalogTermsTest.MIGRATION).TAGGED_CLASSES
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            tagged = set(
+                connection.execute(
+                    "SELECT libed.name, dept_abbr, course_num FROM classdistribution"
+                    " JOIN libedAssociationTable ON right_id = classdistribution.id JOIN libed ON libed.id = left_id"
+                    " WHERE campus = 'UMNTC'"
+                )
+            )
+
+        untagged = [
+            (name, dept_abbr, course_num)
+            for tags in listed.values()
+            for name, classes in tags.items()
+            for dept_abbr, course_nums in classes.items()
+            for course_num in course_nums.split()
+            if (name, dept_abbr, course_num) not in tagged
+        ]
+        self.assertEqual(untagged, [])
+
     def test_every_class_listed_for_a_suffix_tag_has_it(self):
         listed = load_migration("f7c2b8d14e96_tag_writing_intensive_and_honors_classes_by_suffix.py").TAGGED_CLASSES
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
