@@ -631,7 +631,11 @@ class CorrectSixClassTitlesTest(unittest.TestCase):
         )
 
     def test_the_migrations_and_the_importer_correct_the_same_titles(self):
-        migrated = {**load_migration(self.MIGRATION).CORRECTED_TITLES, **load_migration(CompleteTheGcc1909TitleTest.MIGRATION).CORRECTED_TITLES}
+        migrated = {
+            **load_migration(self.MIGRATION).CORRECTED_TITLES,
+            **load_migration(CompleteTheGcc1909TitleTest.MIGRATION).CORRECTED_TITLES,
+            **load_migration(SpellEvaluationInTwoYostTitlesTest.MIGRATION).CORRECTED_TITLES,
+        }
         self.assertEqual(migrated, CORRECTED_TITLES)
 
     def test_the_importer_corrects_the_title_the_registrar_and_the_catalog_send(self):
@@ -672,6 +676,39 @@ class CompleteTheGcc1909TitleTest(unittest.TestCase):
         with Session(engine) as session:
             stored = {(c.dept_abbr, c.course_num): c.class_desc for c in session.query(ClassDistribution)}
         self.assertEqual(stored, {**titles, ("GCC", "1909"): self.CUT + " Health"})
+
+
+class SpellEvaluationInTwoYostTitlesTest(unittest.TestCase):
+    MIGRATION = "c5e2a7f918b4_spell_evaluation_in_two_yost_titles.py"
+    MISSPELLED = "Ways of Knowing in Youth Development Leadership: Using Research and Evlauation to Support Community"
+    CORRECTED = "Ways of Knowing in Youth Development Leadership: Using Research and Evaluation to Support Community"
+
+    def test_both_classes_are_respelled_and_other_titles_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        titles = {
+            ("YOST", "5950"): self.MISSPELLED,
+            ("YOST", "5951"): self.MISSPELLED,
+            ("YOST", "5958"): "Community: Context for Youth Development Leadership",
+            ("OLPD", "5501"): "Principles and Methods of Evaluation",
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [{"dept_abbr": dept, "course_num": num, "class_desc": title, "total_students": 0, "total_grades": {}} for (dept, num), title in titles.items()],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.class_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(stored, {**titles, ("YOST", "5950"): self.CORRECTED, ("YOST", "5951"): self.CORRECTED})
+
+    def test_the_importer_respells_the_title_the_registrar_and_the_catalog_send(self):
+        # The catalog sends two spaces after the colon.
+        imported = ClassDistribution(class_desc=self.MISSPELLED.replace(": ", ":  "))
+        self.assertEqual(imported.class_desc, self.CORRECTED)
 
 
 class RepairDoubledFullStopsTest(unittest.TestCase):
