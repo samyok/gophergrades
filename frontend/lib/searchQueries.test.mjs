@@ -1223,3 +1223,18 @@ test("class search reads its classes from the index alone", async () => {
 
   assert.match(classRead.detail, /USING COVERING INDEX .* \(campus=\?\)/);
 });
+
+test("several words that end in an ellipsis find what they do without it", async () => {
+  // The registrar's cut-off title of ESCI 1912, with its code and without.
+  const glaciers = await classNames("glaciers, global warming");
+  assert.deepEqual(glaciers, ["ESCI 1912"]);
+  assert.deepEqual(await classNames("glaciers, global warming..."), glaciers);
+  assert.deepEqual(
+    await classNames("esci 1912 glaciers, global warming..."),
+    glaciers
+  );
+  assert.deepEqual(
+    await classNames("intro... to psych.."),
+    await classNames("intro to psych")
+  );
+});
