@@ -1,6 +1,6 @@
 import PageLayout from "../components/Layout/PageLayout";
 import {Box, Heading} from "@chakra-ui/react";
-import dynamic from "next/dynamic";
+import ChromeExtensionBanner from "../components/ChromeExtensionBanner";
 import {MDXLink} from "../mdx-components";
 
 [//]: # (Page title is included below)
@@ -38,9 +38,6 @@ and decide to either add the events to your calendar or download an .ics file to
 other calendars.
 
 export default function MDXPage({children}) {
-  // noinspection JSCheckFunctionSignatures
-  const ChromeExtensionBanner = dynamic(() => import("../components/ChromeExtensionBanner"), {ssr: false});
-
   return <PageLayout title={"Browser Extension Information | Gopher Grades"}>
     <Heading
       as={"h1"}
