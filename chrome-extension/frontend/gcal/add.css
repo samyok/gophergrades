@@ -144,6 +144,11 @@
   align-items: center;
 }
 
+/* beats the display of .action-row and .center-vertically */
+.google-only.hidden {
+  display: none;
+}
+
 .btn {
   background: white;
   color: #2f2f2f;
