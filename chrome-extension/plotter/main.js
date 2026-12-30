@@ -15,6 +15,9 @@ const RETRY_DELAY = 5000
 // when (ms) that is; never, unless the last load failed
 let retryMapAt = Infinity
 
+// the map is a picture of the Twin Cities campus; the other campuses have none
+const campusHasMap = () => getCampus().campus === "UMNTC"
+
 /**
  * updates the UI to match the current state of the page
  *
@@ -28,6 +31,9 @@ let retryMapAt = Infinity
 async function onChange(mutations) {
   if (!showMapOfClasses) return;
 
+  // the page can change campus without reloading
+  if (!campusHasMap()) return removeUI();
+
   //update iff schedule view is present
   if (!presentUI()) return;
 
@@ -38,8 +44,9 @@ async function onChange(mutations) {
   if (mutations.length === 0) return;
 
   // update button only when necessary
-  // (changes to DOM structure, e.g. button is removed)
-  let doUpdateButton = mutations.find(m => m.type === "childList")
+  // (changes to DOM structure, e.g. button is removed, or a change to a
+  // campus that has a map)
+  let doUpdateButton = mutations.find(m => m.type === "childList" || m.target === document.documentElement)
 
   if (doUpdateButton) updateButton();
   if (plotterPresented && (Date.now() >= retryMapAt || mutations.some(changesMap))) await updateMap();
@@ -117,7 +124,7 @@ function applyMapSetting(settings) {
   const wasShown = showMapOfClasses
   showMapOfClasses = withDefaultSettings(settings)["sb:showMapOfClasses"]
   if (showMapOfClasses) {
-    if (presentUI()) updateButton()
+    if (campusHasMap() && presentUI()) updateButton()
   } else if (wasShown) removeUI()
 }
 
@@ -195,12 +202,12 @@ function createUI() {
       `
   }).join("")}
     </div>
-    <div style="display: flex; justify-content: space-between; align-items: bottom">
+    <div style="display: flex; justify-content: space-between">
         <div id="gg-plotter-info">
             <div id="gg-plotter-distance">unknown</div>
             <div id="gg-plotter-report" style="color: #f00"></div>
         </div>
-        <div style="display: default">
+        <div>
             <a id="gg-plotter-gmaps" class="btn btn-primary" target="_blank">
                 <i class="fa fa-map-pin"></i> View in Google Maps
             </a>
@@ -209,9 +216,6 @@ function createUI() {
     <canvas id="gg-plotter-map" role="img" aria-label="Map of ${daySelected}" width="2304" height="1296" class="card" style="padding-top: 5px; padding-bottom: 5px;"></canvas>
 </div>
   `
-  // <a id="gg-plotter-disclaimer" class="btn btn-primary" target="_blank" style="background-color: #dd4">
-  //     <i class="fa fa-warning"></i> Disclaimer
-  // </a>
 
   const plotter = htmlToElement(plotterTemplate)
   if (!plotterPresented) {
@@ -322,6 +326,8 @@ async function updateMap() {
       })
   // a newer update started while this one waited; the map is that one's to draw
   if (update !== latestMapUpdate) return
+  // the page left the schedule view while this one waited; nothing is left to draw on
+  if (!canvas.isConnected) return
   retryMapAt = retryAt
 
   const sections = getDaySections(schedule.sections, section_data, daySelected)
@@ -347,15 +353,10 @@ async function updateMap() {
     }
     prev = curr
   }
-  const distNode = document.querySelector("#gg-plotter-distance");
-  if (!distNode) {
-    log('distance div does not exist???????')
-  } else {
-    // a day with fewer than two stops, or with every stop in one building,
-    // has nothing to walk between
-    distNode.textContent = miles === 0 ? "" :
-        `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
-  }
+  // a day with fewer than two stops, or with every stop in one building,
+  // has nothing to walk between
+  document.querySelector("#gg-plotter-distance").textContent = miles === 0 ? "" :
+      `Distance: >${(interCampusTravel ? ">>>>" : "")+dist} miles`
 
   const latLongs = pixelsToLatLong(sections);
   const link = "https://www.google.com/maps/dir/" +

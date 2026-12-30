@@ -96,6 +96,7 @@ test("the page's campus is published, and again when Schedule Builder changes it
   const listeners = {};
   const Application = {
     campus: "UMNRO",
+    ajax_in_progress: false,
     on: (event, listener) => {
       listeners[event] = listener;
     },
@@ -110,11 +111,19 @@ test("the page's campus is published, and again when Schedule Builder changes it
       },
     },
   });
-  assert.deepEqual(dataset, { ggCampus: "UMNRO", ggInstitution: "UMNTC" });
+  assert.deepEqual(dataset, {
+    ggCampus: "UMNRO",
+    ggInstitution: "UMNTC",
+    ggLoading: "false",
+  });
 
   Application.campus = "UMNDL";
   listeners.campus();
-  assert.deepEqual(dataset, { ggCampus: "UMNDL", ggInstitution: "UMNDL" });
+  assert.deepEqual(dataset, {
+    ggCampus: "UMNDL",
+    ggInstitution: "UMNDL",
+    ggLoading: "false",
+  });
 });
 
 const monday = {
@@ -123,6 +132,31 @@ const monday = {
   end_time: 35700,
   room: { building: "Lind Hall" },
 };
+
+test("whether Schedule Builder is waiting for data is published each time it starts and stops", () => {
+  const dataset = {};
+  const listeners = {};
+  const Application = {
+    campus: "UMNTC",
+    ajax_in_progress: false,
+    on: (event, listener) => {
+      listeners[event] = listener;
+    },
+  };
+  vm.runInNewContext(campusScript, {
+    document: { documentElement: { dataset } },
+    SB2: { Application, campuses: { UMNTC: { institution: "UMNTC" } } },
+  });
+  assert.equal(dataset.ggLoading, "false");
+
+  Application.ajax_in_progress = true;
+  listeners.ajax();
+  assert.equal(dataset.ggLoading, "true");
+
+  Application.ajax_in_progress = false;
+  listeners.ajax();
+  assert.equal(dataset.ggLoading, "false");
+});
 
 test("a class number is looked up again at another institution", async () => {
   const requested = [];
