@@ -66,12 +66,30 @@ test("an instructor embed carries nobody when no name matches", () => {
 
 test("a co-taught section's embed carries the first listed instructor who has grades", () => {
   const smith = { ...SMITH, terms: [{ term: 1233 }, { term: 1239 }] };
-  const thornton = { ...THORNTON, terms: [{ term: 1233 }] };
   const embed = (filter) =>
     staticEmbedData(INFO, [SMITH, THORNTON, UNKNOWN], filter).distributions;
 
   assert.deepEqual(embed("Newcomer,Smith"), [smith]);
   assert.deepEqual(embed("Smith,Newcomer"), [smith]);
-  assert.deepEqual(embed("Thornton,Smith"), [thornton]);
   assert.deepEqual(embed("Newcomer,Stranger"), []);
+});
+
+test("a co-teacher's whole last name comes before another's part of a hyphenated one", () => {
+  const other = distribution("Dana Jones-Thornton", [1239]);
+  const embed = (filter) =>
+    staticEmbedData(INFO, [SMITH, THORNTON, other], filter).distributions;
+
+  assert.deepEqual(embed("Thornton,Smith-Thornton"), [
+    { ...THORNTON, terms: [{ term: 1233 }] },
+  ]);
+  assert.equal(embed("Newcomer,Thornton").length, 2);
+});
+
+test("an embed looks for the first ten names of its filter only", () => {
+  const embed = (filter) =>
+    staticEmbedData(INFO, [SMITH], filter).distributions.length;
+  const strangers = (count) => Array(count).fill("Stranger").join(",");
+
+  assert.equal(embed(`${strangers(9)},Smith`), 1);
+  assert.equal(embed(`${strangers(10)},Smith`), 0);
 });
