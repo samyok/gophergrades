@@ -58,7 +58,7 @@ if __name__ == "__main__":
     diff_list = set(zip(df['CAMPUS'], df["SUBJECT"])).difference(set(dept_list))
     if len(diff_list) > 0:
         missingDepts = []
-        for x in diff_list:
+        for x in sorted(diff_list):
             print(f"[MAIN] Processing Department: {x[0], x[1]}")
             try:
                 Process.process_dept(x)
