@@ -113,6 +113,21 @@ test("a change shows on the checkboxes of another open settings page", async () 
   );
 });
 
+test("the checkboxes show what is stored after two pages change a setting at once", async () => {
+  const storage = createStorage(allOn);
+  const { toggle } = await openPopup(storage);
+  const { inputs, toggle: toggleLast } = await openPopup(storage);
+  toggle(GRAPHS, false);
+  toggle(GRAPHS, true);
+  toggleLast(GRAPHS, false);
+  toggleLast(MAP, false);
+  await nextTurn();
+  assert.deepEqual(
+    Object.fromEntries(inputs.map(({ id, checked }) => [id, checked])),
+    { ...storage.settings }
+  );
+});
+
 test("a change that could not be saved is saved with the next one", async () => {
   const storage = createStorage(allOn);
   const { toggle } = await openPopup(storage);
