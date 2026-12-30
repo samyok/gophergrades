@@ -32,7 +32,6 @@ import {
   isKeyboardFocus,
 } from "../lib/covidNote.mjs";
 import { disabledPages } from "../lib/config";
-import { focusRing } from "../lib/focusRing.mjs";
 import { hasTermRows } from "../lib/termRows.mjs";
 import { gradeSummary } from "../lib/gradeSummary.mjs";
 
@@ -213,7 +212,6 @@ const SingleDistribution = ({
                     role={"img"}
                     aria-label={COVID_NOTE}
                     tabIndex={isIconFocusable ? 0 : undefined}
-                    _focusVisible={focusRing}
                   >
                     <InfoOutlineIcon />
                   </Tag>
