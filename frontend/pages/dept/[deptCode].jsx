@@ -55,10 +55,11 @@ export default function Dept({ deptData }) {
     distribution_id: deptAbbr,
   };
 
-  const totalDistributions = distributionsToCards(
-    [totalDistribution],
-    isMobile
-  );
+  // The total of a single class is that class's own card over again, and its
+  // note about other classes would not be true.
+  const hasTotal = formattedDistributions.length !== 1;
+  const totalDistributions =
+    hasTotal && distributionsToCards([totalDistribution], isMobile);
 
   const renderedDistributions = distributionsToCards(
     formattedDistributions,
@@ -100,14 +101,16 @@ export default function Dept({ deptData }) {
             </Heading>
             <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>
               {totalDistributions}
-              <Divider
-                orientation={"horizontal"}
-                style={{
-                  borderColor: "#49080F",
-                  borderBottomWidth: 1,
-                  opacity: 0.15,
-                }}
-              />
+              {hasTotal && (
+                <Divider
+                  orientation={"horizontal"}
+                  style={{
+                    borderColor: "#49080F",
+                    borderBottomWidth: 1,
+                    opacity: 0.15,
+                  }}
+                />
+              )}
               <ShowMore key={deptAbbr} itemName={"courses"}>
                 {renderedDistributions}
               </ShowMore>
