@@ -33,6 +33,10 @@ import { useSearch } from "../../components/Search/useSearch";
 import SearchResults from "../../components/Search/SearchResults";
 import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
+import { tapTarget } from "../../lib/tapTarget.mjs";
+
+// The link is 17px tall; the area below stays inside the 16px gap under it.
+const catalogLinkTapTarget = tapTarget({ above: 14, below: 13 });
 
 const SPECIAL_TAGS = ["Honors", "Freshman Seminar", "Topics Course"];
 
@@ -178,6 +182,7 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
                 href={onestop}
                 isExternal
                 color={"gray.600"}
+                sx={catalogLinkTapTarget}
               >
                 View on University Catalog
                 <ExternalLinkIcon mx={1} mb={1} />
