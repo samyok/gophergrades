@@ -275,6 +275,10 @@ test("hovering a class brings each of its stops that day to the front", () => {
   const Mapper = vm.runInContext("Mapper", context);
   new Mapper(canvas).drawMap({ sections: stops, highlight: 101 });
 
-  const onTop = Object.fromEntries(filled);
-  assert.deepEqual(onTop, { "1,1": "red", "2,2": "red" });
+  // each stop is drawn once, the hovered ones last so they sit on top
+  assert.deepEqual(filled, [
+    ["2,2", "rgb(221, 221, 221)"],
+    ["1,1", "red"],
+    ["2,2", "red"],
+  ]);
 });
