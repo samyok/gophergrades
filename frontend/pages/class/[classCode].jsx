@@ -21,11 +21,11 @@ import { creditLabel } from "../../lib/creditLabel.mjs";
 import { catalogDescription } from "../../lib/catalogDescription.mjs";
 import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
+import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import {
   hasUnknownAmongNamed,
   staticEmbedData,
-  staticFilterOf,
 } from "../../lib/staticEmbed.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
@@ -226,7 +226,10 @@ export async function getServerSideProps({ res, params, query }) {
   }
 
   const { classCode } = params;
-  const staticFilter = staticFilterOf(query);
+  // A co-taught section's frame lists its instructors in `instructors`, and
+  // names in `static` the one that a site from before that key shows.
+  const staticFilter =
+    firstQueryValue(query.instructors) ?? firstQueryValue(query.static);
 
   const info = await getClassInfo(classCode);
 

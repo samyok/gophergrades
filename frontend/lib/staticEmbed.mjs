@@ -1,5 +1,4 @@
 import { filterByInstructor, filterByLastName } from "./instructorFilter.mjs";
-import { firstQueryValue } from "./queryParam.mjs";
 
 // Sections with no named instructor are filed under this placeholder.
 const isUnknownInstructor = (dist) =>
@@ -38,14 +37,6 @@ const firstInstructorWithGrades = (distributions, filter) => {
       .find((matches) => matches.length > 0) ?? []
   );
 };
-
-/**
- * The filter of a `/class/<code>?static=<filter>` request. A co-taught
- * section's frame lists its instructors in `instructors`, and names in
- * `static` the one that a site from before that key shows.
- */
-export const staticFilterOf = (query) =>
-  firstQueryValue(query.instructors) ?? firstQueryValue(query.static);
 
 /**
  * The part of a class's data that `/class/<code>?static=<filter>` draws. The
