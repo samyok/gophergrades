@@ -1160,6 +1160,11 @@ test("one word typed with marks around it finds what it finds without them", asy
   // Marks alone, and marks between several words, stay as typed.
   assert.equal(withoutMarksAroundOneWord("?"), "?");
   assert.equal(withoutMarksAroundOneWord("..."), "...");
+  // Any number of periods is taken out at once.
+  const periods = ".".repeat(20000);
+  assert.equal(withoutMarksAroundOneWord(`calculus${periods}`), "calculus");
+  assert.equal(withoutMarksAroundOneWord(`(calculus${periods})`), "calculus");
+  assert.equal(withoutMarksAroundOneWord(`${periods}x`), `${periods}x`);
   assert.equal(withoutMarksAroundOneWord("c/c"), "c/c");
   assert.equal(withoutMarksAroundOneWord("calculus i."), "calculus i.");
 });
