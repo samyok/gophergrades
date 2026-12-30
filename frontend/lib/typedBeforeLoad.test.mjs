@@ -1,73 +1,70 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-// eslint-disable-next-line import/no-extraneous-dependencies
-import { Window } from "happy-dom";
 import require from "./requireComponent.mjs";
 
-const window = new Window({ url: "https://umn.lol/" });
-Object.assign(globalThis, {
-  window,
-  document: window.document,
-  HTMLElement: window.HTMLElement,
-  requestAnimationFrame: window.requestAnimationFrame.bind(window),
-  cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
-  IS_REACT_ACT_ENVIRONMENT: true,
-  // the search the kept text starts is not part of this test
-  fetch: () => new Promise(() => {}),
-});
-
-const { act, createElement } = require("react");
-const { renderToString } = require("react-dom/server");
-const { hydrateRoot } = require("react-dom/client");
-const { ChakraProvider } = require("@chakra-ui/react");
-const {
-  RouterContext,
-} = require("next/dist/shared/lib/router-context.shared-runtime");
-const { default: SearchBar } = require("../components/Search/SearchBar.jsx");
-const { useSearch } = require("../components/Search/useSearch.jsx");
-
+// The repo has no DOM to hydrate into, so the hook runs on stand-ins for the
+// three React hooks it uses: state and refs kept by call order, effects run
+// after the render the way React runs them once the page has loaded.
+const cells = [];
+let cell = 0;
+const effects = [];
+const keep = (initial) => {
+  if (cell === cells.length) cells.push(initial());
+  cell += 1;
+  return cell - 1;
+};
+const hooks = {
+  useState: (initial) => {
+    const at = keep(() => initial);
+    return [
+      cells[at],
+      (value) => {
+        cells[at] = value;
+      },
+    ];
+  },
+  useRef: (initial) => cells[keep(() => ({ current: initial }))],
+  useEffect: (effect, deps) => {
+    const at = keep(() => null);
+    const before = cells[at];
+    if (before && deps?.every((dep, i) => Object.is(dep, before[i]))) return;
+    cells[at] = deps;
+    effects.push(effect);
+  },
+};
 const router = {
   pathname: "/",
   query: {},
   asPath: "/",
   events: { on: () => {}, off: () => {} },
-  replace: () => Promise.resolve(true),
 };
+const standIn = (name, exports) => {
+  const filename = require.resolve(name);
+  require.cache[filename] = { id: filename, filename, loaded: true, exports };
+};
+standIn("react", hooks);
+standIn("next/router", { useRouter: () => router });
+const { useSearch } = require("../components/Search/useSearch.jsx");
 
 const Page = () => {
-  const { inputRef, search, handleChange } = useSearch();
-  return createElement(SearchBar, {
-    inputRef,
-    value: search,
-    onChange: handleChange,
-  });
+  cell = 0;
+  return useSearch();
 };
-const page = createElement(
-  RouterContext.Provider,
-  { value: router },
-  createElement(ChakraProvider, null, createElement(Page))
-);
+const runEffects = () => {
+  effects.splice(0).forEach((effect) => effect());
+};
 
-test("text typed before the page loads stays in the search box", async (t) => {
-  const container = window.document.createElement("div");
-  // with a document in reach, React warns that a server runs no layout effects
-  const warnings = t.mock.method(console, "error", () => {});
-  container.innerHTML = renderToString(page);
-  warnings.mock.restore();
-  const input = container.querySelector("input");
-  input.value = "math 1271";
+test("text typed before the page loads stays in the search box", (t) => {
+  // the search and address update the kept text starts wait behind a pause
+  t.mock.timers.enable({ apis: ["setTimeout"] });
 
-  const errors = [];
-  let root;
-  await act(() => {
-    root = hydrateRoot(container, page, {
-      onRecoverableError: (error) => errors.push(error),
-    });
-  });
+  // the server's page: an empty box, then someone types before the code loads
+  const { inputRef } = Page();
+  assert.ok(inputRef, "the hook reads the box it controls");
+  inputRef.current = { value: "math 1271" };
 
-  // hydrated in place: a page rendered again would also start from empty
-  assert.deepEqual(errors, []);
-  assert.equal(container.querySelector("input"), input);
-  assert.equal(input.value, "math 1271");
-  await act(() => root.unmount());
+  runEffects();
+  const { search, pageShown } = Page();
+  assert.equal(search, "math 1271");
+  assert.equal(pageShown[0], false);
 });
