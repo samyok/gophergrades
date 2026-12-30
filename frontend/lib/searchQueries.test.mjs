@@ -1061,10 +1061,10 @@ test("a Roman numeral finds the number after a number sign", async () => {
   assert.deepEqual(await classNames(`${search} ii`), ["EPSY 5705"]);
   assert.deepEqual(await classNames(`${search} #2`), ["EPSY 5705"]);
   // A typed "#2" is that of a title, and a typed "2" is a number without the
-  // sign, as before: EPSY 5632 has one, and stays among the 10 classes shown.
+  // sign, as before: STAT 8052 has one, and stays among the 10 classes shown.
   assert.deepEqual(await classNames("in #2"), ["EPSY 5705"]);
   const classes = await classNames("in 2");
-  assert.ok(classes.includes("EPSY 5632"));
+  assert.ok(classes.includes("STAT 8052"));
   assert.ok(!classes.includes("EPSY 5705"));
 });
 
