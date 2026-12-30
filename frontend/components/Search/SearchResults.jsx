@@ -32,7 +32,7 @@ export const SearchSwapArea = ({ showPage, searchResults, children }) => {
     <Box
       minH={loading ? "100vh" : 0}
       transition={`min-height 0s ${releaseDelay}s`}
-      _motionReduce={{ transition: "none" }}
+      _mediaReduceMotion={{ transition: "none" }}
     >
       {children}
     </Box>

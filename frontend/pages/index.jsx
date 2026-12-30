@@ -76,7 +76,7 @@ const Home = () => {
               width={"650px"}
               transitionDuration={"0.2s"}
               transitionDelay={"0.2s"}
-              _motionReduce={{ transition: "none" }}
+              _mediaReduceMotion={{ transition: "none" }}
               maxW={["75vw", "50vw", "50vw"]}
               opacity={0.34}
               style={{
