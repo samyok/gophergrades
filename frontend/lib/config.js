@@ -31,4 +31,7 @@ const footerOverrides = {
   },
 };
 
-export { searchDurations, disabledPages, footerOverrides };
+// The newest term in ProcessedData.db; update it with each data import.
+const latestTerm = "Summer 2026";
+
+export { searchDurations, disabledPages, footerOverrides, latestTerm };

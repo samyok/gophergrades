@@ -37,15 +37,13 @@ class SBAPI {
     const fetchSections = sections.filter(s => !SBAPI.#cache.has(key(s)))
 
     if (fetchSections.length !== 0) {
-      let requestNbrs = fetchSections.join("%2C")
-      //todo there's a proper way to form api requests using js objects
-      const url = "https://schedulebuilder.umn.edu/api.php" +
-          "?type=sections" +
-          "&institution=" + institution +
-          "&campus=" + campus +
-          // todo use the right term/semester
-          "&term=" + semesterStrm +
-          "&class_nbrs=" + requestNbrs
+      const url = "https://schedulebuilder.umn.edu/api.php?" + new URLSearchParams({
+        type: "sections",
+        institution,
+        campus,
+        term: semesterStrm,
+        class_nbrs: fetchSections.join(","),
+      })
       if (!SBAPI.#pending.has(url)) {
         SBAPI.#pending.set(url, fetch(url)
             .then((response) => response.json())
