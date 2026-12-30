@@ -4,10 +4,11 @@ const gpaRank = ({ averageGPA }) => {
   return Number.isNaN(gpa) ? Infinity : gpa;
 };
 
-// Highest average GPA first; ties go to the larger most-common-grade share.
+// Highest average GPA first; ties go to the larger most-common-grade share,
+// to the nearest percent.
 export const byAverageGPA = (a, b) => {
   const aGPA = gpaRank(a);
   const bGPA = gpaRank(b);
   if (aGPA !== bGPA) return bGPA - aGPA;
-  return b.mostStudentsShare - a.mostStudentsShare;
+  return Math.round(b.mostStudentsShare) - Math.round(a.mostStudentsShare);
 };
