@@ -1,7 +1,7 @@
 """Use the full names of three more departments stored abbreviated
 
 Revision ID: e6c1b9a47f32
-Revises: a6d3f9b25c84
+Revises: b4e7a2c95d16
 Create Date: 2026-12-30 02:30:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'e6c1b9a47f32'
-down_revision = 'a6d3f9b25c84'
+down_revision = 'b4e7a2c95d16'
 branch_labels = None
 depends_on = None
 

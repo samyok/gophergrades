@@ -23,6 +23,7 @@ import {
   toPlainText,
   toUndottedNames,
   withSingleSpaces,
+  withoutMarksAroundOneWord,
   withoutRepeatedWord,
   withStraightApostrophes,
   withoutAbbreviationPeriods,
@@ -85,27 +86,39 @@ const instructorNames = async (text) => {
   return rows.map((row) => row.name);
 };
 
-const classNames = async (search) => {
-  const text = withoutRepeatedWord(search);
-  const typed = withoutSpaces(toPlainText(text));
-  const joined = toJoinedClassTitleStart(toPlainText(text));
+const classNamesOf = async (plainText, typedText) => {
+  const typed = withoutSpaces(plainText);
+  const joined = toJoinedClassTitleStart(plainText);
   const rows = await query(CLASS_SEARCH_SQL, {
     $search: `%${typed}%`,
     $class_typed: toClassSearchText(typed),
     $class_search: `%${toClassSearchText(typed)}%`,
-    $title_start_search: `% ${toClassTitleStart(toPlainText(text))}%`,
+    $title_start_search: `% ${toClassTitleStart(plainText)}%`,
     $joined_title_start_search: joined === null ? null : `% ${joined}%`,
-    $typed_search: `%${withoutSpaces(withoutInvisibleCharacters(text))}%`,
+    $typed_search: `%${withoutSpaces(typedText)}%`,
     $escape: "\\",
     $word_searches: JSON.stringify(
-      toClassWords(toPlainText(text)).map((word) => `%${word}%`)
+      toClassWords(plainText).map((word) => `%${word}%`)
     ),
-    $numeral_searches: JSON.stringify(toNumeralSearches(toPlainText(text))),
-    $code_words: JSON.stringify(toClassCodeWords(toPlainText(text))),
+    $numeral_searches: JSON.stringify(toNumeralSearches(plainText)),
+    $code_words: JSON.stringify(toClassCodeWords(plainText)),
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
     $undotted_names: toUndottedNames(await query(DOTTED_CLASS_NAMES_SQL)),
   });
   return rows.map((row) => row.class_name);
+};
+
+// Like getSearch, one word that finds nothing as typed is looked up again
+// without the marks around it.
+const classNames = async (search) => {
+  const text = withoutRepeatedWord(search);
+  const plainText = toPlainText(text);
+  const word = withoutMarksAroundOneWord(plainText);
+  const typedText = withoutInvisibleCharacters(text);
+  const names = await classNamesOf(plainText, typedText);
+  return names.length === 0 && word !== plainText
+    ? classNamesOf(word, withoutMarksAroundOneWord(typedText))
+    : names;
 };
 
 test("a department is found by a name of several words", async () => {
@@ -1153,4 +1166,48 @@ test("a title without an apostrophe is not found as a possessive", async () => {
   assert.ok(!(await classNames("into the u")).includes("HIST 1913"));
   // Words are not joined across the end of a title: "History" then "U.S.".
   assert.deepEqual(await classNames("historyus womens"), []);
+});
+
+test("one word typed with marks around it finds what it finds without them", async () => {
+  const classes = await classNames("calculus");
+  assert.equal(classes.length, 10);
+  for (const typed of [
+    "calculus.",
+    "calculus,",
+    "calculus?",
+    "calculus!",
+    "(calculus)",
+    '"calculus"',
+    "'calculus'",
+    "calculus. calculus.",
+    "(calculus.)",
+    "calculus...",
+    ".calculus",
+    "...calculus",
+    "(.calculus.)",
+  ]) {
+    assert.deepEqual(await classNames(typed), classes, typed);
+  }
+  assert.deepEqual(
+    await classNames("algorithms!"),
+    await classNames("algorithms")
+  );
+  assert.deepEqual(await classNames("1133."), ["CSCI 1133", "CSCI 1133H"]);
+  // A word found with its marks still finds only the titles that hold them.
+  assert.deepEqual(await classNames("garden:"), ["HORT 4113"]);
+  // A title with the accents that were typed still comes first.
+  assert.deepEqual(await classNames("iró!"), await classNames("iró"));
+  assert.deepEqual(await classNames("“iró”"), await classNames("iró"));
+  assert.deepEqual(await classNames("‘iró’"), await classNames("iró"));
+  // Marks alone, and marks between several words, stay as typed.
+  assert.equal(withoutMarksAroundOneWord("?"), "?");
+  assert.equal(withoutMarksAroundOneWord("..."), "...");
+  // Any number of periods is taken out at once.
+  const periods = ".".repeat(20000);
+  assert.equal(withoutMarksAroundOneWord(`calculus${periods}`), "calculus");
+  assert.equal(withoutMarksAroundOneWord(`(calculus${periods})`), "calculus");
+  assert.equal(withoutMarksAroundOneWord(`${periods}calculus`), "calculus");
+  assert.equal(withoutMarksAroundOneWord(`x${periods}x`), `x${periods}x`);
+  assert.equal(withoutMarksAroundOneWord("c/c"), "c/c");
+  assert.equal(withoutMarksAroundOneWord("calculus i."), "calculus i.");
 });
