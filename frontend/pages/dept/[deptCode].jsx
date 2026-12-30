@@ -82,15 +82,6 @@ export default function Dept({ deptData }) {
 }
 
 export async function getServerSideProps({ res, params }) {
-  if (!params.deptCode) {
-    return {
-      redirect: {
-        destination: `/`,
-        permanent: false,
-      },
-    };
-  }
-
   const { deptCode } = params;
 
   const info = await getDeptInfo(deptCode);

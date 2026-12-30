@@ -191,15 +191,6 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
 }
 
 export async function getServerSideProps({ res, params, query }) {
-  if (!params.classCode) {
-    return {
-      redirect: {
-        destination: `/`,
-        permanent: false,
-      },
-    };
-  }
-
   const { classCode } = params;
   // A co-taught section's frame lists its instructors in `instructors`, and
   // names in `static` the one that a site from before that key shows.
