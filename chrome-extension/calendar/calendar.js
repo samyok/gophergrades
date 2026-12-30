@@ -1,3 +1,5 @@
+// the icon URL is set here, not in calendar.css: a content-script stylesheet
+// resolves relative URLs against the MyU page, not the extension
 const buttonTemplate = `
 <div id="gg_gcal_btn_group">
   <button id="gg_gcal_button">
