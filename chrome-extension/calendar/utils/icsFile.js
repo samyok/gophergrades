@@ -123,17 +123,18 @@ const courseToExportJSON = (courseData, usedIds = new Set()) => {
     courseData.timeRange,
     courseData.firstDate
   ); // date is exact first day of class
-  let recurrenceEndDate = formatDateWithTime(23, 59, courseData.dateRange[1]);
+  const [firstDay, lastDay] = courseData.dateRange;
+  let recurrenceEndDate = formatDateWithTime(23, 59, lastDay);
   let daysOfWeekString = formatDaysOfWeek(courseData.daysOfWeek, "MO,");
   let eventStartTime = parseTime(courseData.timeRange.split(" - ")[0]);
   // the listed first day and the weekdays stay the same when the first meeting is cancelled; `firstDate` moves
-  let listedTimes = recurringGetTimes(
-    courseData.timeRange,
-    courseData.dateRange[0]
-  );
+  let listedTimes = recurringGetTimes(courseData.timeRange, firstDay);
 
   result.calendarStrings = {
-    rRule: `FREQ=WEEKLY;WKST=SU;UNTIL=${recurrenceEndDate};BYDAY=${daysOfWeekString}`,
+    // a class that meets on a single date does not repeat
+    ...(firstDay < lastDay && {
+      rRule: `FREQ=WEEKLY;WKST=SU;UNTIL=${recurrenceEndDate};BYDAY=${daysOfWeekString}`,
+    }),
     exDates: [], // to be populated just below
     dtStart: startDate,
     dtEnd: endDate,

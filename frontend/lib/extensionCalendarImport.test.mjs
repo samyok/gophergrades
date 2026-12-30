@@ -626,6 +626,42 @@ test("exams on a single date reach Google Calendar as they do the .ics file", as
   assert.match(cards[0], /06:00 PM - 08:00 PM on Thu, Apr 1 in /);
 });
 
+test("a class that meets on a single date is a single event, not a weekly one", async () => {
+  const { exported, ics } = exportedClass({
+    timeRange: "09:00 AM - 04:00 PM",
+    weekdays: ["SU"],
+    firstDay: "2027-10-03",
+    lastDay: "2027-10-03",
+    daysOff: [],
+  });
+  const events = [];
+  const cards = [];
+  await importClasses({
+    token: "token",
+    course: exported,
+    cards,
+    google: (url, body) => {
+      if (url.endsWith("/events")) events.push(body);
+      return jsonResponse(200, { id: "new-calendar" });
+    },
+  });
+
+  assert.match(cards[0], /: 09:00 AM - 04:00 PM on Sun, Oct 3 in /);
+  assert.deepEqual(
+    events.map(({ start, end, recurrence }) => [start, end, recurrence]),
+    [
+      [
+        { dateTime: "2027-10-03T09:00:00.000", timeZone: "America/Chicago" },
+        { dateTime: "2027-10-03T16:00:00.000", timeZone: "America/Chicago" },
+        undefined,
+      ],
+    ]
+  );
+  const [, icsEvent] = ics.split("BEGIN:VEVENT");
+  assert.match(icsEvent, /^DTSTART;TZID=America\/Chicago:20271003T090000\r$/m);
+  assert.doesNotMatch(icsEvent, /^RRULE:/m);
+});
+
 test('class text with "&" and markup is shown and sent as text, not HTML', async () => {
   const events = [];
   const cards = [];
