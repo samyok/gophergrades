@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isUnknownInstructor, staticEmbedData } from "./staticEmbed.mjs";
+import { hasUnknownAmongNamed, staticEmbedData } from "./staticEmbed.mjs";
 
 const INFO = {
   id: 7,
@@ -40,16 +40,16 @@ const EMBED_INFO = {
 };
 
 test("the all-instructors embed carries the class totals and no instructor grades", () => {
-  assert.deepEqual(staticEmbedData(INFO, [SMITH, THORNTON], "all"), {
+  assert.deepEqual(staticEmbedData(INFO, [SMITH, UNKNOWN], "all"), {
     ...EMBED_INFO,
     distributions: [],
   });
 });
 
-test("the all-instructors embed still knows about an unknown instructor", () => {
-  const { distributions } = staticEmbedData(INFO, [SMITH, UNKNOWN], "all");
-  assert.deepEqual(distributions, [{ professor_name: "Unknown Instructor" }]);
-  assert.equal(distributions.some(isUnknownInstructor), true);
+test("the unknown-instructor note is only for classes that also have a named instructor", () => {
+  assert.equal(hasUnknownAmongNamed([SMITH, UNKNOWN]), true);
+  assert.equal(hasUnknownAmongNamed([UNKNOWN]), false);
+  assert.equal(hasUnknownAmongNamed([SMITH, THORNTON]), false);
 });
 
 test("an instructor embed carries that instructor, with terms but not their grades", () => {

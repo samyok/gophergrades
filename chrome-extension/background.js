@@ -20,8 +20,9 @@ const RuntimeMessages = {
   },
 };
 
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  const { type } = request;
+chrome.runtime.onMessage.addListener((request) => {
+  const type = request?.type;
+  if (!Object.hasOwn(RuntimeMessages, type)) return;
   RuntimeMessages[type](request);
 });
 
