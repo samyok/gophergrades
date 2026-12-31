@@ -211,6 +211,11 @@ export async function getServerSideProps({ res, params, query }) {
     ? staticEmbedData(info[0], distributions, staticFilter)
     : { ...info[0], distributions };
 
+  // The class exists, so both answers below come from the grade database.
+  // The embed's "no grades for this instructor" 404 is cached with the page:
+  // every view of that instructor's sections asks for it.
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
+
   if (
     staticFilter &&
     staticFilter !== "all" &&
@@ -221,7 +226,6 @@ export async function getServerSideProps({ res, params, query }) {
     };
   }
 
-  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       classData,
