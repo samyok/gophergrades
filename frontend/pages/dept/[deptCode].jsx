@@ -1,20 +1,35 @@
-import React from "react";
+import React, { useSyncExternalStore } from "react";
 import { Heading, useMediaQuery, VStack } from "@chakra-ui/react";
 import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { deptUrl } from "../../lib/sitemapUrls.mjs";
 import { sumGrades } from "../../lib/gpa.mjs";
 import { departmentDescription } from "../../lib/pageDescriptions.mjs";
 import { getClassCardsInDept, getDeptInfo } from "../../lib/db";
+import { count } from "../../lib/count.mjs";
+import { historyEntryStore } from "../../lib/historyEntryStore.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import SearchPage from "../../components/Search/SearchPage";
 import SectionDivider from "../../components/SectionDivider";
 import ShowMore from "../../components/ShowMore";
+import SortControl from "../../components/SortControl";
+
+// The classes arrive in course number order, which is the order of "NONE".
+const SORT_OPTIONS = [
+  { value: "NONE", label: "Course number" },
+  { value: "HIGHEST_GPA", label: "Highest GPA" },
+];
+const sortStore = historyEntryStore("NONE");
 
 export default function Dept({ deptData }) {
   const { dept_abbr: deptAbbr, dept_name: deptName, distributions } = deptData;
   const [isMobile] = useMediaQuery("(max-width: 550px)");
+  const sort = useSyncExternalStore(
+    sortStore.subscribe,
+    sortStore.get,
+    sortStore.getOnServer
+  );
 
   // map all class distribution to a proper format:
   const formattedDistributions = distributions.map((dist) => ({
@@ -46,7 +61,7 @@ export default function Dept({ deptData }) {
   const renderedDistributions = distributionsToCards(
     formattedDistributions,
     isMobile,
-    "NONE"
+    sort
   );
 
   return (
@@ -65,6 +80,14 @@ export default function Dept({ deptData }) {
       <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>
         {totalDistributions}
         {hasTotal && <SectionDivider />}
+        {distributions.length > 1 && (
+          <SortControl
+            label={count(distributions.length, "class", "classes")}
+            options={SORT_OPTIONS}
+            value={sort}
+            onChange={sortStore.set}
+          />
+        )}
         <ShowMore key={deptAbbr} itemName={"courses"}>
           {renderedDistributions}
         </ShowMore>

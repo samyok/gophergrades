@@ -1,6 +1,6 @@
 // The site only shows Twin Cities classes, so an instructor who never taught
 // one has no page.
-const TWIN_CITIES_CLASSES_TAUGHT = `
+export const TWIN_CITIES_CLASSES_TAUGHT = `
         FROM distribution d, classdistribution c
         WHERE d.class_id = c.id AND c.campus == "UMNTC"`;
 

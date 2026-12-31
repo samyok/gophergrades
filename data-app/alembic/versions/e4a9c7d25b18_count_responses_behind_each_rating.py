@@ -1,7 +1,7 @@
 """Store how many responses each student rating is the average of
 
 Revision ID: e4a9c7d25b18
-Revises: b2f7c4a9d1e6
+Revises: a4e7c2d9b638
 Create Date: 2026-12-31 00:00:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'e4a9c7d25b18'
-down_revision = 'b2f7c4a9d1e6'
+down_revision = 'a4e7c2d9b638'
 branch_labels = None
 depends_on = None
 
