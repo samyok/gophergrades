@@ -366,6 +366,20 @@ class SmallSectionsTest(unittest.TestCase):
         with self.Session() as session:
             self.assertEqual([prof.name for prof in session.query(Professor)], ["Ella Deloria"])
 
+    def test_a_class_graded_later_gets_its_earlier_sections_when_the_file_is_loaded_again(self):
+        sections = self.sections(
+            (1259, "3123", "001", 6, "Ella Deloria"),
+            (1259, "8994", "001", 1, "Charles Eastman"),
+        )
+        Process.process_small_sections(sections)
+        with self.Session() as session:
+            session.add(ClassDistribution(id=2, campus="UMNTC", dept_abbr="DAKO", course_num="8994", class_desc="Directed Research", total_students=10, total_grades={"A": 10}))
+            session.commit()
+
+        Process.process_small_sections(sections)
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", 1, 6), (1259, 2, "Charles Eastman", 1, 1)])
+
     def test_a_term_already_stored_is_not_stored_again(self):
         sections = self.sections((1259, "3123", "001", 6, "Ella Deloria"))
 

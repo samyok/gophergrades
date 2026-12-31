@@ -71,9 +71,9 @@ python src/clean/small_sections.py <raw_csv> <cleaned_csv> <term>
 python small_sections.py <cleaned_csv> [<cleaned_csv> ...]
 ```
 
-- The clean step keeps `TERM`, `CAMPUS`, `SUBJECT`, `CATALOG_NBR`, `CLASS_SECTION`, `DESCR`, `CLASS_HDCNT`, `NAME` and `INTERNET_ID`. A section listed without an instructor becomes `Unknown Instructor`; Schedule Builder is not asked.
-- The load step stores one row per class, instructor and term (`smallsectionterm`: the number of sections and their students), which the class page lists under its grades. Like grades, a term is stored once.
-- Only classes that already have grades are stored, as the site has no page for the others. Load a term's grades first.
+- The clean step keeps one row per section with `TERM`, `CAMPUS`, `SUBJECT`, `CATALOG_NBR`, `CLASS_HDCNT` and `NAME`. A section listed without an instructor becomes `Unknown Instructor`; Schedule Builder is not asked.
+- The load step stores one row per class, instructor and term (`smallsectionterm`: the number of sections and their students), which the class page lists under its grades. A row that is already stored is left as it is, so a file can be loaded again.
+- Only classes that already have grades are stored, as the site has no page for the others. When a class gets its first grades in a later term, load the earlier files again to add its small sections.
 
 ## Changing data that is already in the database
 

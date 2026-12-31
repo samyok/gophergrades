@@ -39,9 +39,10 @@ class Process:
     @staticmethod
     def process_small_sections(df: pd.DataFrame) -> None:
         """
-        Stores the sections with fewer than ten students of every term in `df` that the database has none for yet,
-        as one row per class, instructor and term. Only the sections of classes that have grades are kept, and only
-        their instructors are added: the site has no page for a class without grades.
+        Stores the sections with fewer than ten students in `df` as one row per class, instructor and term; a row
+        that is already stored is left as it is. Only the sections of classes that have grades are kept, and only
+        their instructors are added: the site has no page for a class without grades. A class that gets its first
+        grades later gets its earlier small sections when their file is loaded again.
         """
         with Session() as session:
             class_ids = {
@@ -56,13 +57,18 @@ class Process:
             with Session() as session, session.begin():
                 # Takes the write lock before looking, as process_new_terms does.
                 session.execute(text("BEGIN IMMEDIATE"))
-                if session.query(SmallSectionTerm).filter(SmallSectionTerm.term == int(term)).first():
-                    continue
+                stored = {
+                    (row.class_id, row.professor_id)
+                    for row in session.query(SmallSectionTerm).filter(SmallSectionTerm.term == int(term))
+                }
                 professor_ids = {professor.name: professor.id for professor in session.query(Professor)}
                 for (class_id, prof_name), sections in term_rows.groupby(["CLASS_ID", "NAME"]):
+                    professor_id = professor_ids[prof_name]
+                    if (int(class_id), professor_id) in stored:
+                        continue
                     session.add(SmallSectionTerm(
                         class_id=int(class_id),
-                        professor_id=professor_ids[prof_name],
+                        professor_id=professor_id,
                         term=int(term),
                         sections=len(sections),
                         students=int(sections["CLASS_HDCNT"].sum()),
