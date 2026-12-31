@@ -166,6 +166,7 @@ LOST_WORDS = {
     "l?gende": "l\u00e9gende",
     "l?histoire": "l\u2019histoire",
     "l?impact": "l\u2019impact",
+    "Manoomin/Psi?": "Manoomin/Psi\u014b",  # ESCI 1909; Schedule Builder serves "?" too, the spelling is the one the university's own pages use
     "Mart?n": "Mart\u00edn",
     "media? from": "media\u2014 from",
     "mesti?agem": "mesti\u00e7agem",
