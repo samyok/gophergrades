@@ -320,7 +320,7 @@ const DEPARTMENT_HAS_EVERY_WORD = `(
 export const DEPARTMENT_SEARCH_SQL = `WITH RECURSIVE ${typedWordsSql(
   `CASE value ${AND_AS_AMPERSAND} END`
 )},${HYPHEN_STARTS_SQL}
-      SELECT *
+      SELECT dept_abbr, dept_name
       FROM departmentdistribution
       WHERE 
         ${DEPARTMENT_HAS_CLASSES_SQL} AND
@@ -562,7 +562,7 @@ const CLASS_HAS_EVERY_WORD = `(
 // $department keeps the search to the classes of one department; null is all
 // of them.
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
-      SELECT id, dept_abbr || ' ' || course_num AS class_name, class_desc, total_students
+      SELECT dept_abbr || ' ' || course_num AS class_name, class_desc
       FROM classdistribution
       WHERE campus == "UMNTC" AND
         ($department IS NULL OR dept_abbr = $department) AND
@@ -657,7 +657,7 @@ const INSTRUCTOR_HAS_EVERY_WORD = `(
 // Names that hold the search as it was typed come first, in the order they had
 // before its words were looked for one by one.
 export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL},${typedWordsSql()}
-      SELECT *
+      SELECT id, name
       FROM professor
       WHERE
         NOT ${IS_UNKNOWN_INSTRUCTOR} AND

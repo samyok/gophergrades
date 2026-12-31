@@ -139,7 +139,8 @@ test('a one-off meeting exports "&", "<" and ">" as plain text', async () => {
   assert.equal(cal.additionalMeetings[0].room, "Eng. & Fisheries Lab <110>");
   assert.equal(cal.additionalMeetings[0].meetingType, "Lab & Field <Exam>");
   assert.match(ics, /^LOCATION:Eng\. & Fisheries Lab <110>\r$/m);
-  assert.match(ics, /^SUMMARY:CSCI 8970 Lab & Field <Exam>\r$/m);
+  assert.match(ics, /^SUMMARY:CSCI 8970: Colloquium\r$/m);
+  assert.match(ics, /^DESCRIPTION:Lab & Field <Exam>\r$/m);
 });
 
 test("a failed scrape stops the export after the alert", async () => {
@@ -307,6 +308,85 @@ const meetingsInWeekOf = (courses, day) => {
       )
   );
 };
+
+// Clicks the export button on a MyU page showing the week of 09/08/2025 and
+// returns the alerts shown. `weekPage` is the page `fetch` gets for that week;
+// `shownClass` is a class the open page shows in it, if any.
+const alertsAfterExport = async (
+  fetchPage,
+  { weekPage = {}, shownClass = null } = {}
+) => {
+  const alerts = [];
+  const loadingPage = { remove() {} };
+  const context = loadCalendarScripts({
+    alert: (message) => alerts.push(message),
+    sendMessage: () => {},
+    document: {
+      createElement: (tag) =>
+        tag === "template"
+          ? { content: { firstChild: loadingPage } }
+          : weekPage,
+      getElementsByClassName: () => [{ after() {} }],
+      querySelector: (selector) =>
+        ({
+          ".myu_heading-nav": {
+            querySelector: () => ({ innerText: "Week of 09/08/2025" }),
+          },
+          ".myu_calendar-class:not(.no-class)": shownClass,
+        }[selector] ?? null),
+    },
+  });
+  context.fetch = fetchPage;
+
+  await vm.runInContext("buttonBody", context)();
+  return alerts;
+};
+
+const EMPTY_WEEK_ALERT = /navigate to a week with scheduled courses/;
+
+const OK_PAGE = async () => ({ ok: true, text: async () => "" });
+// a page with no schedule on it, e.g. an empty week or a sign-in page
+const NO_SCHEDULE = { weekPage: { querySelector: () => null } };
+
+test("a week without classes asks for a week that has some", async () => {
+  const alerts = await alertsAfterExport(OK_PAGE, NO_SCHEDULE);
+
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], EMPTY_WEEK_ALERT);
+});
+
+test("a page without a schedule is a failure when the open week shows classes", async () => {
+  const alerts = await alertsAfterExport(OK_PAGE, {
+    ...NO_SCHEDULE,
+    shownClass: {},
+  });
+
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /could not read your schedule/i);
+});
+
+test("a schedule that fails to load is not reported as an empty week", async () => {
+  const failures = {
+    "no connection": async () => {
+      throw new TypeError("Failed to fetch");
+    },
+    "an error page": async () => ({
+      ok: false,
+      status: 503,
+      text: async () => "",
+    }),
+  };
+
+  await Promise.all(
+    Object.entries(failures).map(async ([failure, fetchPage]) => {
+      const alerts = await alertsAfterExport(fetchPage);
+
+      assert.equal(alerts.length, 1, failure);
+      assert.doesNotMatch(alerts[0], EMPTY_WEEK_ALERT, failure);
+      assert.match(alerts[0], /could not read your schedule/i, failure);
+    })
+  );
+});
 
 // Exports `courses` (in the order MyU lists them) from the week of `sampleDate`
 // and returns each class's recurring events, plus the number of one-off events.
@@ -626,6 +706,16 @@ test("a week page that comes back as an error fails the scrape", () =>
       text: async () => url,
     })),
     /week page failed to load \(503\)/
+  ));
+
+test("a class details page that comes back as an error fails the scrape", () =>
+  assert.rejects(
+    exportSchedule([FULL_SEMESTER], "2025-09-08", async (url) => ({
+      ok: !url.includes("CLASS_NBR="),
+      status: 503,
+      text: async () => url,
+    })),
+    /class page failed to load \(503\)/
   ));
 
 // MyU writes the days as one letter each, except "Th" and, by the scraper's

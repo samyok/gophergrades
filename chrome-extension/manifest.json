@@ -118,7 +118,12 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["plotter/walking.webp", "static/icons/icon-128.png", "sidebar/sidebar.css"],
+      "resources": [
+        "plotter/walking.webp",
+        "static/icons/icon-128.png",
+        "sidebar/sidebar.css",
+        "sidebar/noInstructor.html"
+      ],
       "matches": ["https://*.schedulebuilder.umn.edu/*"]
     },
     {

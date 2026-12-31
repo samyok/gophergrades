@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createVisitHandler } from "./visitHandler.mjs";
+
+const visit = {
+  name: "search",
+  visitor: "123456789.1798700000",
+  session: "1798700000",
+  location: "https://umn.lol/?q=csci+1133",
+  referrer: "https://www.google.com/",
+  search_term: "csci 1133",
+};
+
+const headers = {
+  "user-agent": "Mozilla/5.0 Chrome/156.0",
+  "x-vercel-ip-country": "US",
+  "x-vercel-ip-country-region": "MN",
+  "x-vercel-ip-city": "Saint%20Paul",
+  "x-forwarded-for": "203.0.113.7",
+};
+
+const post = async (body, options = {}) => {
+  const sent = [];
+  const handler = createVisitHandler({
+    measurementId: "G-ABC123",
+    apiSecret: "secret",
+    fetch: async (url, init) => {
+      sent.push({ url, body: JSON.parse(init.body) });
+      return { ok: true };
+    },
+    ...options,
+  });
+  let status;
+  const res = {
+    status: (code) => {
+      status = code;
+      return res;
+    },
+    end: () => {},
+  };
+  await handler({ body, headers }, res);
+  return { status, sent };
+};
+
+test("a search is passed to Google Analytics without the visitor's address", async () => {
+  const { status, sent } = await post(visit);
+
+  assert.equal(status, 204);
+  assert.deepEqual(sent, [
+    {
+      url: "https://www.google-analytics.com/mp/collect?measurement_id=G-ABC123&api_secret=secret",
+      body: {
+        client_id: "123456789.1798700000",
+        user_agent: "Mozilla/5.0 Chrome/156.0",
+        user_location: {
+          country_id: "US",
+          region_id: "US-MN",
+          city: "Saint Paul",
+        },
+        events: [
+          {
+            name: "search",
+            params: {
+              session_id: "1798700000",
+              engagement_time_msec: 1,
+              page_location: "https://umn.lol/?q=csci+1133",
+              page_referrer: "https://www.google.com/",
+              search_term: "csci 1133",
+            },
+          },
+        ],
+      },
+    },
+  ]);
+});
+
+test("a body the site did not write is refused and not passed on", async () => {
+  const bodies = [
+    undefined,
+    { ...visit, name: "purchase" },
+    { ...visit, visitor: "someone@example.com" },
+    { ...visit, session: 5 },
+    { ...visit, location: "" },
+    { ...visit, search_term: undefined },
+  ];
+  // eslint-disable-next-line no-restricted-syntax
+  for (const body of bodies) {
+    // eslint-disable-next-line no-await-in-loop
+    assert.deepEqual(await post(body), { status: 400, sent: [] });
+  }
+});
+
+test("a long search term is cut to what Google Analytics keeps", async () => {
+  const { sent } = await post({ ...visit, search_term: "a".repeat(5000) });
+  assert.equal(sent[0].body.events[0].params.search_term.length, 100);
+});
+
+test("a deployment without the secret sends nothing", async () => {
+  assert.deepEqual(await post(visit, { apiSecret: undefined }), {
+    status: 503,
+    sent: [],
+  });
+});
+
+test("a visit Google Analytics did not take is reported as a failure", async () => {
+  const refused = await post(visit, { fetch: async () => ({ ok: false }) });
+  assert.equal(refused.status, 502);
+  const unreachable = await post(visit, {
+    fetch: async () => {
+      throw new Error("network");
+    },
+  });
+  assert.equal(unreachable.status, 502);
+});

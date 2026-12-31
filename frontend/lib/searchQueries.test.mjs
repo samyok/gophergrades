@@ -51,10 +51,10 @@ const query = (sql, params = {}) =>
 const plainNames = async (sql) => toPlainNames(await query(sql));
 
 // The parameters getSearch builds, for text without LIKE wildcards.
-const departmentCodes = async (text) => {
+const departmentRows = async (text) => {
   const typed = withoutSpaces(toPlainText(text));
   const typedName = withSingleSpaces(toPlainText(text));
-  const rows = await query(DEPARTMENT_SEARCH_SQL, {
+  return query(DEPARTMENT_SEARCH_SQL, {
     $search: `%${typed}%`,
     $name_search: `%${typedName}%`,
     $escape: "\\",
@@ -64,14 +64,16 @@ const departmentCodes = async (text) => {
       toDepartmentWords(toPlainText(text)).map((word) => `%${word}%`)
     ),
   });
-  return rows.map((row) => row.dept_abbr);
 };
 
-const instructorNames = async (text) => {
+const departmentCodes = async (text) =>
+  (await departmentRows(text)).map((row) => row.dept_abbr);
+
+const instructorRows = async (text) => {
   const instructorText = toInstructorSearchText(toPlainText(text));
   if (isBlankSearch(instructorText)) return [];
   const typed = withoutSpaces(instructorText);
-  const rows = await query(INSTRUCTOR_SEARCH_SQL, {
+  return query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
     $typed_search: `%${withoutSpaces(
       withoutInstructorMarks(withStraightApostrophes(toTypedText(text)))
@@ -86,8 +88,10 @@ const instructorNames = async (text) => {
     ),
     $plain_names: await plainNames(ACCENTED_INSTRUCTOR_NAMES_SQL),
   });
-  return rows.map((row) => row.name);
 };
+
+const instructorNames = async (text) =>
+  (await instructorRows(text)).map((row) => row.name);
 
 const classRowsOf = async (plainText, typedText, department = null) => {
   const typed = withoutSpaces(plainText);
@@ -145,6 +149,19 @@ const classNames = async (search) => {
         await classRowsOf(codeSearch.search, codeSearch.search, codeSearch.code)
       );
 };
+
+test("a search returns only the columns its results show", async () => {
+  const columns = (rows) => [...new Set(rows.flatMap(Object.keys))].sort();
+  assert.deepEqual(columns(await departmentRows("csci")), [
+    "dept_abbr",
+    "dept_name",
+  ]);
+  assert.deepEqual(columns(await classRowsAsTyped("csci")), [
+    "class_desc",
+    "class_name",
+  ]);
+  assert.deepEqual(columns(await instructorRows("smith")), ["id", "name"]);
+});
 
 test("a department is found by a name of several words", async () => {
   assert.deepEqual(await departmentCodes("computer science"), ["CSCI"]);
