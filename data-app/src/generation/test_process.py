@@ -550,6 +550,18 @@ class SmallSectionsTest(unittest.TestCase):
         self.assertEqual(sorted(row[2:4] for row in self.classes()[1:]), [("OJIB", "8994"), ("ZZZZ", "8994")])
         self.assertEqual(len(self.stored()), 2)
 
+    def test_a_department_stored_under_its_code_takes_its_name_when_the_import_has_one(self):
+        self.load(self.sections((1259, "8994", 1, "Charles Eastman", "eastm001")).assign(SUBJECT="ZZZZ"), self.grades())
+
+        with patch("src.generation.process.Session", self.Session):
+            with self.assertRaises(ValueError):
+                Process.process_dept(("UMNTC", "ZZZZ"))
+            with patch.dict(dept_mapping["UMNTC"], {"ZZZZ": "Sleep Studies"}):
+                Process.process_dept(("UMNTC", "ZZZZ"))
+
+        with self.Session() as session:
+            self.assertEqual(session.get(DepartmentDistribution, ("UMNTC", "ZZZZ")).dept_name, "Sleep Studies")
+
     def test_the_first_grades_of_a_class_are_added_to_the_class_its_small_sections_stored(self):
         self.load(self.sections((1253, "8994", 1, "Ella Deloria", "delor001")), self.grades())
         grades = pd.DataFrame([{

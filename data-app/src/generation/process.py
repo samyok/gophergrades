@@ -311,7 +311,9 @@ class Process:
         if dept_abbr not in dept_mapping[campus]:
             raise ValueError(f"[DEPT Error] Department {dept_abbr} not found for campus {campus} in department mapping.")
         session = Session()
-        dept = DepartmentDistribution(campus=campus, dept_abbr=dept_abbr,dept_name=dept_mapping[campus][dept_abbr])
+        # The department may be stored under its code, by small sections loaded when it had no name.
+        dept = session.get(DepartmentDistribution, (campus, dept_abbr)) or DepartmentDistribution(campus=campus, dept_abbr=dept_abbr)
+        dept.dept_name = dept_mapping[campus][dept_abbr]
         session.add(dept)
         session.commit()
         print(f"[DEPT Create] Added New Department {dept.dept_name} ({dept.dept_abbr}) for {dept.campus}.")

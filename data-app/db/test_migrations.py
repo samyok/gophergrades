@@ -2326,8 +2326,13 @@ class ShippedDatabaseTest(unittest.TestCase):
             of_classes = set(connection.execute("SELECT DISTINCT campus, dept_abbr FROM classdistribution"))
             stored = set(connection.execute("SELECT campus, dept_abbr FROM departmentdistribution"))
 
+            with_grades = set(connection.execute("SELECT DISTINCT campus, dept_abbr FROM classdistribution WHERE total_students > 0"))
+            named_by_code = set(connection.execute("SELECT campus, dept_abbr FROM departmentdistribution WHERE dept_name = dept_abbr"))
+
         self.assertEqual(sorted(of_classes - stored), [])
-        self.assertEqual(sorted(dept for dept in of_classes if dept[1] not in dept_mapping.get(dept[0], {})), [])
+        # A class without grades may be in a department the import has no name for, stored under its code.
+        self.assertEqual(sorted(dept for dept in with_grades if dept[1] not in dept_mapping.get(dept[0], {})), [])
+        self.assertEqual(sorted(dept for dept in named_by_code if dept[1] in dept_mapping.get(dept[0], {})), [])
 
     def test_no_listed_word_is_stored_with_its_question_mark(self):
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
