@@ -1,5 +1,5 @@
 import { InfoOutlineIcon } from "@chakra-ui/icons";
-import { Box, Button, Flex, HStack, Text, Tooltip } from "@chakra-ui/react";
+import { Box, Button, Flex, Text, Tooltip } from "@chakra-ui/react";
 import Link from "next/link";
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { disabledPages } from "../lib/config";
@@ -18,6 +18,16 @@ const PAGE_SIZE = 25;
 // extension; the extra area stays inside the 8px above them and the 16px gap
 // to the list below.
 const buttonTapTarget = tapTarget({ above: 7, below: 7 });
+
+// With large browser text a label can be wider than a phone, so the button
+// grows taller and wraps its label instead of running off the screen.
+const wrappingButton = {
+  height: "auto",
+  minHeight: 8,
+  maxWidth: "100%",
+  py: 1,
+  whiteSpace: "normal",
+};
 
 // How many items are showing is kept per browser history entry, so going back
 // to a page restores its list (and scroll position), while a fresh visit
@@ -177,11 +187,20 @@ export default function ShowMore({ children, itemName = "results" }) {
           <Text fontSize={"sm"} color={"gray.600"}>
             {formatNumber(remaining)} more {itemName}
           </Text>
-          <HStack spacing={2} sx={hideInPrint}>
+          <Flex
+            wrap={"wrap"}
+            align={"center"}
+            columnGap={2}
+            // stacked buttons each reach 7px into the gap between them
+            rowGap={4}
+            maxWidth={"100%"}
+            sx={hideInPrint}
+          >
             <Button
               size={"sm"}
               variant={"outline"}
               background={"whiteAlpha.700"}
+              {...wrappingButton}
               sx={buttonTapTarget}
               onClick={() => show(shown + PAGE_SIZE)}
             >
@@ -191,12 +210,13 @@ export default function ShowMore({ children, itemName = "results" }) {
               size={"sm"}
               variant={"ghost"}
               color={"gray.600"}
+              {...wrappingButton}
               sx={buttonTapTarget}
               onClick={() => show(items.length)}
             >
               Show all
             </Button>
-          </HStack>
+          </Flex>
         </Flex>
       )}
       {remaining > 0 && (
