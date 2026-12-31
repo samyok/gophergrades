@@ -166,7 +166,7 @@ test("leaving before the search shows still counts the page, once", async () => 
   await act(() => {
     page = create(app("Gopher Grades", { address: { isReady: false } }));
   });
-  pageEvents.emit("pagehide", { type: "pagehide" });
+  await act(() => pageEvents.emit("pagehide", { type: "pagehide" }));
   assert.deepEqual(views(), [
     {
       location: "https://umn.lol/?q=csci",
@@ -175,9 +175,9 @@ test("leaving before the search shows still counts the page, once", async () => 
     },
   ]);
 
+  // Back can bring the page up again where it stopped
   await act(() => page.update(app("Gopher Grades")));
-  views();
-  pageEvents.emit("pagehide", { type: "pagehide" });
+  await act(() => pageEvents.emit("pagehide", { type: "pagehide" }));
   assert.deepEqual(views(), []);
   await act(() => page.unmount());
 });

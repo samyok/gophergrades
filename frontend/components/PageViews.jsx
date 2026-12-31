@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/router";
 import { sendVisit, trackEngagement } from "../lib/analytics.mjs";
 
@@ -20,7 +21,7 @@ const PageViews = () => {
   // a search in the address names the tab one render after useSearch can read
   // it, which is once the page is hydrated and the router has its query
   useEffect(() => {
-    if (hydrated && isReady) setView({});
+    if (hydrated && isReady) setView((current) => current ?? {});
   }, [hydrated, isReady]);
 
   useEffect(() => {
@@ -29,7 +30,7 @@ const PageViews = () => {
       return undefined;
     }
     // someone who leaves before that render has still seen the page
-    const onLeave = () => sendVisit("page_view");
+    const onLeave = () => flushSync(() => setView({}));
     window.addEventListener("pagehide", onLeave);
     return () => window.removeEventListener("pagehide", onLeave);
   }, [view]);
