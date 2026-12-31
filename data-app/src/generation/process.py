@@ -51,43 +51,57 @@ class Process:
     def process_small_sections(df: pd.DataFrame) -> None:
         """
         Stores the sections with fewer than ten students in `df` as one row per class, instructor and term; a row
-        that is already stored is left as it is. Only the sections of classes that have grades are kept: the site
-        has no page for a class without grades. A class that gets its first grades later gets its earlier small
-        sections when their file is loaded again.
+        that is already stored is left as it is. A class that has never had grades is stored first, with no
+        students and the title of its latest term in `df`, so that it has a page that lists these sections; the
+        grades of a later term are added to that same class. A class of a department that is not stored is left
+        out, as `main.py` is what adds departments.
 
         An instructor is one person by x500, whatever the spelling of the name, and by name without one. A row
         keeps the name the registrar lists and no professor: `link_small_sections` says whose page it links to.
         """
         with Session() as session:
-            class_ids = {
-                (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): class_dist.id
-                for class_dist in session.query(ClassDistribution)
-            }
-            professors = Process.stored_professors(session)
+            professor_names = {name: professor.name for name, professor in Process.stored_professors(session).items()}
 
-        df = df.assign(CLASS_ID=[class_ids.get(code) for code in zip(df["CAMPUS"], df["SUBJECT"], df["CATALOG_NBR"])])
-        df = df.dropna(subset="CLASS_ID")
+        df = df.assign(CODE=list(zip(df["CAMPUS"], df["SUBJECT"], df["CATALOG_NBR"])))
+        latest = df.sort_values("TERM", kind="stable").drop_duplicates("CODE", keep="last")
+        titles = dict(zip(latest["CODE"], latest["DESCR"]))
         # In the stored spelling of a professor of that name, so that it reads the same here as on the cards above.
         df["INSTRUCTOR"] = [
-            getattr(professors.get(Process.listed_name(name).casefold()), "name", None)
-            or Process.name_case(Process.listed_name(name))
+            professor_names.get(Process.listed_name(name).casefold()) or Process.name_case(Process.listed_name(name))
             for name in df["NAME"]
         ]
         df["PERSON"] = df["INTERNET_ID"].fillna(df["INSTRUCTOR"])
         for term, term_rows in df.groupby("TERM"):
+            # A class is stored with its first sections, so a stopped run leaves no class with nothing to show.
             with Session() as session, session.begin():
                 # Takes the write lock before looking, as process_new_terms does.
                 session.execute(text("BEGIN IMMEDIATE"))
+                class_ids = {
+                    (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): class_dist.id
+                    for class_dist in session.query(ClassDistribution)
+                }
+                departments = {(dept.campus, dept.dept_abbr) for dept in session.query(DepartmentDistribution)}
                 stored = {
                     (row.class_id, row.x500 or row.instructor)
                     for row in session.query(SmallSectionTerm).filter(SmallSectionTerm.term == int(term))
                 }
-                for (class_id, person), sections in term_rows.groupby(["CLASS_ID", "PERSON"]):
-                    if (int(class_id), person) in stored:
+                for (code, person), sections in term_rows.groupby(["CODE", "PERSON"]):
+                    campus, dept_abbr, course_num = code
+                    if (campus, dept_abbr) not in departments:
+                        continue
+                    if code not in class_ids:
+                        class_dist = ClassDistribution(
+                            campus=campus, dept_abbr=dept_abbr, course_num=course_num,
+                            class_desc=titles[code], total_students=0, total_grades={},
+                        )
+                        session.add(class_dist)
+                        session.flush()
+                        class_ids[code] = class_dist.id
+                    if (class_ids[code], person) in stored:
                         continue
                     first = sections.iloc[0]
                     session.add(SmallSectionTerm(
-                        class_id=int(class_id),
+                        class_id=class_ids[code],
                         instructor=first["INSTRUCTOR"],
                         x500=None if pd.isna(first["INTERNET_ID"]) else first["INTERNET_ID"],
                         term=int(term),

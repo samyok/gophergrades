@@ -1,6 +1,7 @@
 import path from "path";
 import {
   CLASS_CODE_MATCHES_SQL,
+  CLASS_HAS_GRADES_SQL,
   CLASS_LIBEDS_SQL,
   toClassCodeParams,
 } from "./classQueries.mjs";
@@ -24,6 +25,7 @@ import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
   RESPELLED_CLASS_NAMES_SQL,
+  CLASS_SEARCH_LIMIT,
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
@@ -146,6 +148,11 @@ export const getClassInfo = async (classCode) => {
   return rows.map(parseJSONFromRow);
 };
 
+// The class as the data API and the share image show it: by its grades, which
+// a class that only ran in small sections does not have.
+export const getGradedClassInfo = async (classCode) =>
+  (await getClassInfo(classCode)).filter((info) => info.total_students > 0);
+
 export const getEveryClassCode = async () => {
   const sql = `
       SELECT dept_abbr, course_num, class_desc
@@ -187,7 +194,8 @@ export const getClassDistribtionsInDept = async (deptCode) => {
         classdistribution.campus = departmentdistribution.campus
       WHERE 
         classdistribution.dept_abbr = $dept_code AND
-        classdistribution.campus == "UMNTC"
+        classdistribution.campus == "UMNTC" AND
+        classdistribution.${CLASS_HAS_GRADES_SQL}
       ORDER BY course_num ASC
   `;
 
@@ -300,7 +308,12 @@ export const getSearch = async (search) => {
   });
   const classSearch = withoutRepeatedWord(search);
   const classTypedSearch = toTypedText(classSearch);
-  const searchClasses = (classPlainSearch, typedSearch, department = null) => {
+  const searchClasses = (
+    hasGrades,
+    classPlainSearch,
+    typedSearch,
+    department = null
+  ) => {
     const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
     const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
     const classWords = toClassWords(classPlainSearch);
@@ -323,6 +336,7 @@ export const getSearch = async (search) => {
       $plain_names: plainClassNames,
       $respelled_names: respelledClassNames,
       $department: department,
+      $has_grades: hasGrades ? 1 : 0,
     });
   };
   // A search that finds nothing as typed is looked up again without the marks
@@ -331,32 +345,47 @@ export const getSearch = async (search) => {
   // a title with its accents still comes first.
   const classPlainSearch = toPlainText(classSearch);
   const looserClassSearch = toLooserClassSearch(classPlainSearch);
-  const classesAsTyped = await searchClasses(
-    classPlainSearch,
-    classTypedSearch
-  );
-  const classesOfWord =
-    classesAsTyped.length === 0 && looserClassSearch !== classPlainSearch
-      ? await searchClasses(
-          looserClassSearch,
-          toLooserClassSearch(classTypedSearch)
-        )
-      : classesAsTyped;
-  // A search that still finds nothing is looked up with the department name it
-  // holds as the code, among the classes of that department: "physics 1301" is
-  // "PHYS 1301".
-  const codeSearch =
-    classesOfWord.length === 0
-      ? toDepartmentCodeSearch(looserClassSearch, departmentNames)
-      : null;
-  const classes =
-    codeSearch === null
+  const findClasses = async (hasGrades) => {
+    const classesAsTyped = await searchClasses(
+      hasGrades,
+      classPlainSearch,
+      classTypedSearch
+    );
+    const classesOfWord =
+      classesAsTyped.length === 0 && looserClassSearch !== classPlainSearch
+        ? await searchClasses(
+            hasGrades,
+            looserClassSearch,
+            toLooserClassSearch(classTypedSearch)
+          )
+        : classesAsTyped;
+    // A search that still finds nothing is looked up with the department name it
+    // holds as the code, among the classes of that department: "physics 1301" is
+    // "PHYS 1301".
+    const codeSearch =
+      classesOfWord.length === 0
+        ? toDepartmentCodeSearch(looserClassSearch, departmentNames)
+        : null;
+    return codeSearch === null
       ? classesOfWord
-      : await searchClasses(
+      : searchClasses(
+          hasGrades,
           codeSearch.search,
           codeSearch.search,
           codeSearch.code
         );
+  };
+  // The classes without grades are looked up the same way, apart, and take
+  // only the places the classes with grades leave empty: a search shows the
+  // classes with grades it showed without them.
+  const gradedClasses = await findClasses(true);
+  const ungradedClasses =
+    gradedClasses.length < CLASS_SEARCH_LIMIT
+      ? (await findClasses(false)).slice(
+          0,
+          CLASS_SEARCH_LIMIT - gradedClasses.length
+        )
+      : [];
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)
@@ -382,7 +411,10 @@ export const getSearch = async (search) => {
 
   return {
     departments: departments.map(parseJSONFromRow),
-    classes: classes.map(parseJSONFromRow),
+    classes: [
+      ...gradedClasses,
+      ...ungradedClasses.map((row) => ({ ...row, no_grades: true })),
+    ],
     professors: professors.map(parseJSONFromRow),
   };
 };

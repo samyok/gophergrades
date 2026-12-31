@@ -1,3 +1,4 @@
+import { CLASS_HAS_GRADES_SQL } from "./classQueries.mjs";
 import { DEPARTMENT_HAS_CLASSES_SQL } from "./departmentQueries.mjs";
 
 const COMBINING_MARKS = /\p{M}/gu;
@@ -551,11 +552,17 @@ const CLASS_HAS_EVERY_WORD = `(
 // were added in, whichever index the query reads them through.
 // $department keeps the search to the classes of one department; null is all
 // of them.
+// $has_grades is 1 for the classes with grades and 0 for those without (see
+// CLASS_HAS_GRADES_SQL), which are searched apart so that a class without
+// grades never changes what a search finds among the others.
+export const CLASS_SEARCH_LIMIT = 10;
+
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT dept_abbr || ' ' || course_num AS class_name, class_desc
       FROM classdistribution
       WHERE campus == "UMNTC" AND
         ($department IS NULL OR dept_abbr = $department) AND
+        (${CLASS_HAS_GRADES_SQL}) = $has_grades AND
         (
           ${CLASS_MATCHES_SEARCH}
           OR ${CLASS_STARTS_WORD_WITHOUT_APOSTROPHES}
@@ -573,7 +580,7 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLAS
         ${CLASS_STARTS_WITH_SEARCH} DESC,
         total_students DESC,
         id
-      LIMIT 10`;
+      LIMIT ${CLASS_SEARCH_LIMIT}`;
 
 // Exact matches come first here too, then names with any word that starts with
 // the search, so that "kim" finds Minjung Kim as well as Kimberly Kosto. Each

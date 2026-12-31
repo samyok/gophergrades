@@ -2,6 +2,7 @@ import {
   Box,
   Button,
   chakra,
+  Flex,
   Heading,
   Spinner,
   Text,
@@ -52,6 +53,17 @@ export const SearchSwapArea = ({ showPage, searchResults, children }) => {
   );
 };
 
+// The title of a class without grades, with a note that is kept whole: on a
+// narrow screen it moves under the title instead of breaking in two.
+const NoGradesTitle = ({ children }) => (
+  <Flex as={"span"} wrap={"wrap"} columnGap={2} alignItems={"baseline"}>
+    <span>{children}</span>
+    <Text as={"span"} fontSize={"sm"} color={"gray.600"} whiteSpace={"nowrap"}>
+      No grades released
+    </Text>
+  </Flex>
+);
+
 const Classes = ({ searchResults, onNavigate }) => {
   if (
     searchResults === null ||
@@ -72,7 +84,15 @@ const Classes = ({ searchResults, onNavigate }) => {
           href={`/class/${row.class_name.replace(/ /g, "")}`}
           onNavigate={onNavigate}
         >
-          {row.class_name} - {row.class_desc}
+          {row.no_grades ? (
+            <NoGradesTitle>
+              {row.class_name} - {row.class_desc}
+            </NoGradesTitle>
+          ) : (
+            <>
+              {row.class_name} - {row.class_desc}
+            </>
+          )}
         </Card>
       ))}
     </VStack>

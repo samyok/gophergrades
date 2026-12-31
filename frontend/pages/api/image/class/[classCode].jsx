@@ -1,4 +1,4 @@
-import { getClassInfo } from "../../../../lib/db";
+import { getGradedClassInfo } from "../../../../lib/db";
 import { classImageTitle } from "../../../../lib/classImageTitle";
 import { previewImageHandler } from "../../../../lib/previewImage";
 import { isClassCode } from "../../../../lib/previewIds.mjs";
@@ -6,7 +6,7 @@ import { isClassCode } from "../../../../lib/previewIds.mjs";
 export default previewImageHandler({
   param: "classCode",
   isId: isClassCode,
-  load: async (classCode) => (await getClassInfo(classCode))[0] ?? null,
+  load: async (classCode) => (await getGradedClassInfo(classCode))[0] ?? null,
   notFound: "Class not found",
   describe: (classData) => ({
     title: classImageTitle(classData),

@@ -333,8 +333,8 @@ class SmallSectionsTest(unittest.TestCase):
 
     @staticmethod
     def sections(*rows):
-        columns = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "CLASS_HDCNT", "NAME", "INTERNET_ID"]
-        return pd.DataFrame([dict(zip(columns, (term, "UMNTC", "DAKO", number, students, name, x500))) for term, number, students, name, x500 in rows])
+        columns = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "DESCR", "CLASS_HDCNT", "NAME", "INTERNET_ID"]
+        return pd.DataFrame([dict(zip(columns, (term, "UMNTC", "DAKO", number, f"Dakota {number}", students, name, x500))) for term, number, students, name, x500 in rows])
 
     @staticmethod
     def grades(*rows):
@@ -478,27 +478,66 @@ class SmallSectionsTest(unittest.TestCase):
         with self.Session() as session:
             self.assertEqual([prof.name for prof in session.query(Professor)], ["Ella Deloria"])
 
-    def test_a_class_without_grades_is_left_out(self):
+    def classes(self):
+        with self.Session() as session:
+            return [
+                (row.id, row.campus, row.dept_abbr, row.course_num, row.class_desc, row.total_students, row.total_grades)
+                for row in session.query(ClassDistribution).order_by(ClassDistribution.id)
+            ]
+
+    def test_a_class_without_grades_is_stored_with_no_students(self):
         self.load(
             self.sections((1259, "3123", 6, "Ella Deloria", "delor001"), (1259, "8994", 1, "Charles Eastman", "eastm001")),
             self.grades(),
         )
 
-        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", "delor001", None, 1, 6)])
-
-    def test_a_class_graded_later_gets_its_earlier_sections_when_the_file_is_loaded_again(self):
-        sections = self.sections((1259, "3123", 6, "Ella Deloria", "delor001"), (1259, "8994", 1, "Charles Eastman", None))
-        self.load(sections, self.grades())
-        with self.Session() as session:
-            session.add(ClassDistribution(id=2, campus="UMNTC", dept_abbr="DAKO", course_num="8994", class_desc="Directed Research", total_students=10, total_grades={"A": 10}))
-            session.commit()
-
-        self.load(sections, self.grades())
-
+        self.assertEqual(self.classes(), [
+            (1, "UMNTC", "DAKO", "3123", "Intermediate Dakota", 12, {"A": 12}),
+            (2, "UMNTC", "DAKO", "8994", "Dakota 8994", 0, {}),
+        ])
         self.assertEqual(self.stored(), [
             (1259, 1, "Ella Deloria", "delor001", None, 1, 6),
-            (1259, 2, "Charles Eastman", None, None, 1, 1),
+            (1259, 2, "Charles Eastman", "eastm001", None, 1, 1),
         ])
+
+    def test_a_class_without_grades_is_stored_once_and_titled_as_in_its_latest_term(self):
+        sections = self.sections(
+            (1259, "8994", 1, "Charles Eastman", "eastm001"),
+            (1253, "8994", 2, "Charles Eastman", "eastm001"),
+        )
+        sections["DESCR"] = ["Directed Research", "Directed Rsrch"]
+
+        self.load(sections, self.grades())
+        self.load(sections, self.grades())
+
+        self.assertEqual(self.classes()[1:], [(2, "UMNTC", "DAKO", "8994", "Directed Research", 0, {})])
+        self.assertEqual(self.stored(), [
+            (1253, 2, "Charles Eastman", "eastm001", None, 1, 2),
+            (1259, 2, "Charles Eastman", "eastm001", None, 1, 1),
+        ])
+
+    def test_a_class_of_a_department_that_is_not_stored_is_left_out(self):
+        sections = self.sections((1259, "8994", 1, "Charles Eastman", "eastm001"))
+        sections["SUBJECT"] = "OJIB"
+
+        self.load(sections, self.grades())
+
+        self.assertEqual(len(self.classes()), 1)
+        self.assertEqual(self.stored(), [])
+
+    def test_the_first_grades_of_a_class_are_added_to_the_class_its_small_sections_stored(self):
+        self.load(self.sections((1253, "8994", 1, "Ella Deloria", "delor001")), self.grades())
+        grades = pd.DataFrame([{
+            "TERM": 1259, "CAMPUS": "UMNTC", "SUBJECT": "DAKO", "CATALOG_NBR": "8994", "DESCR": "Dakota 8994",
+            "NAME": "Ella Deloria", "CRSE_GRADE_OFF": "A", "GRADE_HDCNT": 11,
+        }])
+
+        with self.Session() as session:
+            Process.process_dist(grades, session)
+            session.commit()
+
+        self.assertEqual(self.classes()[1:], [(2, "UMNTC", "DAKO", "8994", "Dakota 8994", 11, {"A": 11})])
+        self.assertEqual(self.stored(), [(1253, 2, "Ella Deloria", "delor001", None, 1, 1)])
 
 
 class LibedNamesTest(unittest.TestCase):
