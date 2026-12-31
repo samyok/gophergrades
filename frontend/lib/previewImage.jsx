@@ -3,12 +3,21 @@ import path from "path";
 import { ImageResponse } from "next/og";
 import Stats from "../components/Stats";
 import { DATA_CACHE_CONTROL } from "./cacheControl.mjs";
-import { hasAverage } from "./gradeSummary.mjs";
+import { gradePills } from "./gradeSummary.mjs";
 
 // Make sure the font exists in the specified path:
 const IBMPlexSans = readFile(
   path.join(process.cwd(), "assets/IBMPlexSans-Bold.ttf")
 );
+
+const pillStyle = {
+  color: "black",
+  fontSize: "24px",
+  margin: 0,
+  padding: "5px 10px 12.5px 10px",
+  borderRadius: "8px",
+  backgroundColor: "rgba(200, 40, 123, 0.2)",
+};
 
 const previewImage = async ({ title, titleFontSize = 65, grades }) => {
   const stats = Stats({
@@ -16,8 +25,7 @@ const previewImage = async ({ title, titleFontSize = 65, grades }) => {
     isMobile: false,
     isStatic: true,
   });
-  const { averageGPA, averageGradeLetter } = stats;
-  const hasGrades = hasAverage(stats);
+  const pills = gradePills(stats);
 
   const space = <span style={{ color: "transparent" }}>i</span>;
   return new ImageResponse(
@@ -49,19 +57,14 @@ const previewImage = async ({ title, titleFontSize = 65, grades }) => {
         >
           {title}
         </h1>
-        {hasGrades && (
-          <p
-            style={{
-              color: "black",
-              fontSize: "24px",
-              margin: "0 0 20px",
-              padding: "5px 10px 12.5px 10px",
-              borderRadius: "8px",
-              backgroundColor: "rgba(200, 40, 123, 0.2)",
-            }}
-          >
-            {averageGradeLetter} Average ({averageGPA})
-          </p>
+        {pills.length > 0 && (
+          <div style={{ display: "flex", gap: 16, marginBottom: 20 }}>
+            {pills.map((pill) => (
+              <p key={pill} style={pillStyle}>
+                {pill}
+              </p>
+            ))}
+          </div>
         )}
 
         <div
