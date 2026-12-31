@@ -20,6 +20,9 @@ PARTICLES = set(CONSTANTS.prefixes) | set(CONSTANTS.conjunctions) | {"den", "ten
 # Capitals that are not a name: degrees and generational suffixes ("Larson DDS", "III Berini"),
 # and the registrar's "first name unknown".
 NOT_NAMES = set(CONSTANTS.suffix_acronyms) | set(CONSTANTS.suffix_not_acronyms) | {"fnu", "licsw"}
+KEPT_NAMES = {
+    variant.casefold(): kept_name for variant, kept_name in {**professor_name_variants, **professor_name_corrections}.items()
+}
 class Process:
     @staticmethod
     def process_new_terms(df: pd.DataFrame) -> None:
@@ -37,38 +40,63 @@ class Process:
                     Process.process_dist(class_rows, session)
 
     @staticmethod
-    def process_small_sections(df: pd.DataFrame) -> None:
+    def process_small_sections(df: pd.DataFrame, grades: pd.DataFrame) -> None:
         """
         Stores the sections with fewer than ten students in `df` as one row per class, instructor and term; a row
-        that is already stored is left as it is. Only the sections of classes that have grades are kept, and only
-        their instructors are added: the site has no page for a class without grades. A class that gets its first
-        grades later gets its earlier small sections when their file is loaded again.
+        that is already stored is left as it is. Only the sections of classes that have grades are kept: the site
+        has no page for a class without grades. A class that gets its first grades later gets its earlier small
+        sections when their file is loaded again.
+
+        An instructor is one person by x500, whatever the spelling of the name, and by name without one. No
+        professor is added. A row is linked to a stored professor only when `grades`, the registrar's graded rows,
+        list that professor's name with that x500 and no other: two people share a name often enough that the name
+        alone would link some sections to another person's page.
         """
         with Session() as session:
             class_ids = {
                 (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): class_dist.id
                 for class_dist in session.query(ClassDistribution)
             }
+            professors = {}
+            for professor in session.query(Professor).order_by(Professor.id):
+                professors.setdefault(professor.name.casefold(), professor)
+
+        def stored_professor(prof_name):
+            return professors.get(Process.listed_name(prof_name).casefold())
+
+        graded = grades.dropna(subset=["NAME", "INTERNET_ID"]).drop_duplicates(["NAME", "INTERNET_ID"])
+        graded_x500s = {}
+        for professor, x500 in zip(graded["NAME"].map(stored_professor), graded["INTERNET_ID"]):
+            if professor is not None:
+                graded_x500s.setdefault(professor.id, set()).add(x500)
+
         df = df.assign(CLASS_ID=[class_ids.get(code) for code in zip(df["CAMPUS"], df["SUBJECT"], df["CATALOG_NBR"])])
         df = df.dropna(subset="CLASS_ID")
-        # Every row then carries the stored spelling of its instructor, so one person is one group below.
-        df["NAME"] = df["NAME"].map(Process.process_profs(df["NAME"].unique()))
+        # The stored spelling of a professor, so that a name reads the same here as on the cards above it.
+        df["INSTRUCTOR"] = df["NAME"].map(
+            lambda name: getattr(stored_professor(name), "name", None) or Process.name_case(Process.listed_name(name))
+        )
+        df["PERSON"] = df["INTERNET_ID"].fillna(df["INSTRUCTOR"])
         for term, term_rows in df.groupby("TERM"):
             with Session() as session, session.begin():
                 # Takes the write lock before looking, as process_new_terms does.
                 session.execute(text("BEGIN IMMEDIATE"))
                 stored = {
-                    (row.class_id, row.professor_id)
+                    (row.class_id, row.x500 or row.instructor)
                     for row in session.query(SmallSectionTerm).filter(SmallSectionTerm.term == int(term))
                 }
-                professor_ids = {professor.name: professor.id for professor in session.query(Professor)}
-                for (class_id, prof_name), sections in term_rows.groupby(["CLASS_ID", "NAME"]):
-                    professor_id = professor_ids[prof_name]
-                    if (int(class_id), professor_id) in stored:
+                for (class_id, person), sections in term_rows.groupby(["CLASS_ID", "PERSON"]):
+                    if (int(class_id), person) in stored:
                         continue
+                    name, x500 = sections["NAME"].iloc[0], sections["INTERNET_ID"].iloc[0]
+                    professor = stored_professor(name)
+                    # A professor graded under two x500s may be two people stored as one, so neither is linked.
+                    linked = professor is not None and graded_x500s.get(professor.id) == {x500}
                     session.add(SmallSectionTerm(
                         class_id=int(class_id),
-                        professor_id=professor_id,
+                        professor_id=professor.id if linked else None,
+                        instructor=sections["INSTRUCTOR"].iloc[0],
+                        x500=None if pd.isna(x500) else x500,
                         term=int(term),
                         sections=len(sections),
                         students=int(sections["CLASS_HDCNT"].sum()),
@@ -179,6 +207,15 @@ class Process:
         return LEADING_PUNCTUATION.sub("", prof_name) or prof_name
 
     @staticmethod
+    def listed_name(prof_name: str) -> str:
+        """
+        The name a professor is looked up by: without punctuation before it, and the name
+        `professor_name_variants` or `professor_name_corrections` maps it to when it is listed there.
+        """
+        name = Process.without_leading_punctuation(prof_name)
+        return KEPT_NAMES.get(name.casefold(), name)
+
+    @staticmethod
     def process_profs(prof_names: Iterable[str]) -> dict[str, str]:
         """
         Adds the professors that are not stored yet and returns the stored spelling of every name.
@@ -192,12 +229,9 @@ class Process:
         for professor in session.query(Professor).order_by(Professor.id):
             stored_spellings.setdefault(professor.name.casefold(), professor.name)
 
-        listed_names = {**professor_name_variants, **professor_name_corrections}
-        kept_names = {variant.casefold(): kept_name for variant, kept_name in listed_names.items()}
         spellings = {}
         for prof_name in prof_names:
-            name = Process.without_leading_punctuation(prof_name)
-            name = kept_names.get(name.casefold(), name)
+            name = Process.listed_name(prof_name)
             if name.casefold() not in stored_spellings:
                 stored_name = Process.name_case(name)
                 session.add(Professor(name=stored_name))

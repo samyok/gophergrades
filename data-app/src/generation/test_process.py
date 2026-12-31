@@ -328,65 +328,100 @@ class SmallSectionsTest(unittest.TestCase):
         with self.Session() as session:
             session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="DAKO", dept_name="Dakota"))
             session.add(ClassDistribution(id=1, campus="UMNTC", dept_abbr="DAKO", course_num="3123", class_desc="Intermediate Dakota", total_students=12, total_grades={"A": 12}))
+            session.add(Professor(id=1, name="Ella Deloria"))
             session.commit()
 
     @staticmethod
     def sections(*rows):
-        columns = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "CLASS_SECTION", "CLASS_HDCNT", "NAME"]
-        return pd.DataFrame([dict(zip(columns, (term, "UMNTC", "DAKO", number, section, students, name))) for term, number, section, students, name in rows])
+        columns = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "CLASS_HDCNT", "NAME", "INTERNET_ID"]
+        return pd.DataFrame([dict(zip(columns, (term, "UMNTC", "DAKO", number, students, name, x500))) for term, number, students, name, x500 in rows])
+
+    @staticmethod
+    def grades(*rows):
+        return pd.DataFrame(rows, columns=["NAME", "INTERNET_ID"])
 
     def stored(self):
         with self.Session() as session:
             return [
-                (row.term, row.class_id, session.get(Professor, row.professor_id).name, row.sections, row.students)
+                (row.term, row.class_id, row.instructor, row.x500, row.professor_id, row.sections, row.students)
                 for row in session.query(SmallSectionTerm).order_by(SmallSectionTerm.term, SmallSectionTerm.id)
             ]
 
     def test_the_sections_of_one_instructor_in_one_term_are_one_row(self):
-        Process.process_small_sections(self.sections(
-            (1259, "3123", "001", 6, "Ella Deloria"),
-            (1259, "3123", "002", 7, "ELLA DELORIA"),
-            (1259, "3123", "003", 2, "Unknown Instructor"),
-            (1253, "3123", "001", 9, "Ella Deloria"),
-        ))
+        Process.process_small_sections(
+            self.sections(
+                (1259, "3123", 6, "Ella Deloria", "delor001"),
+                (1259, "3123", 7, "ELLA DELORIA", "delor001"),
+                (1259, "3123", 2, "Unknown Instructor", None),
+                (1253, "3123", 9, "Ella Deloria", "delor001"),
+            ),
+            self.grades(("Ella Deloria", "delor001")),
+        )
 
         self.assertEqual(self.stored(), [
-            (1253, 1, "Ella Deloria", 1, 9),
-            (1259, 1, "Ella Deloria", 2, 13),
-            (1259, 1, "Unknown Instructor", 1, 2),
+            (1253, 1, "Ella Deloria", "delor001", 1, 1, 9),
+            (1259, 1, "Unknown Instructor", None, None, 1, 2),
+            (1259, 1, "Ella Deloria", "delor001", 1, 2, 13),
         ])
 
-    def test_a_class_without_grades_is_left_out_with_its_instructor(self):
-        Process.process_small_sections(self.sections(
-            (1259, "3123", "001", 6, "Ella Deloria"),
-            (1259, "8994", "001", 1, "Charles Eastman"),
-        ))
+    def test_a_professor_is_linked_only_when_graded_under_the_same_x500(self):
+        cases = {
+            "graded under the same x500": ([("Ella Deloria", "delor001")], 1),
+            "graded under another x500": ([("Ella Deloria", "delor999")], None),
+            "graded under two x500s": ([("Ella Deloria", "delor001"), ("Ella Deloria", "delor999")], None),
+            "graded without an x500": ([("Ella Deloria", None)], None),
+            "not graded": ([], None),
+        }
+        for term, (case, (graded, professor_id)) in enumerate(cases.items(), start=1):
+            with self.subTest(case):
+                Process.process_small_sections(self.sections((term, "3123", 6, "Ella Deloria", "delor001")), self.grades(*graded))
 
-        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", 1, 6)])
+                self.assertEqual(self.stored()[-1], (term, 1, "Ella Deloria", "delor001", professor_id, 1, 6))
+
+    def test_an_instructor_without_an_x500_is_not_linked(self):
+        Process.process_small_sections(self.sections((1259, "3123", 6, "Ella Deloria", None)), self.grades(("Ella Deloria", "delor001")))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", None, None, 1, 6)])
+
+    def test_two_people_with_one_name_are_two_rows(self):
+        Process.process_small_sections(
+            self.sections((1259, "3123", 6, "Ella Deloria", "delor001"), (1259, "3123", 3, "Ella Deloria", "delor999")),
+            self.grades(("Ella Deloria", "delor001")),
+        )
+
+        self.assertEqual(self.stored(), [
+            (1259, 1, "Ella Deloria", "delor001", 1, 1, 6),
+            (1259, 1, "Ella Deloria", "delor999", None, 1, 3),
+        ])
+
+    def test_no_professor_is_added(self):
+        Process.process_small_sections(self.sections((1259, "3123", 6, "CHARLES EASTMAN", "eastm001")), self.grades())
+
+        self.assertEqual(self.stored(), [(1259, 1, "Charles Eastman", "eastm001", None, 1, 6)])
         with self.Session() as session:
             self.assertEqual([prof.name for prof in session.query(Professor)], ["Ella Deloria"])
 
-    def test_a_class_graded_later_gets_its_earlier_sections_when_the_file_is_loaded_again(self):
-        sections = self.sections(
-            (1259, "3123", "001", 6, "Ella Deloria"),
-            (1259, "8994", "001", 1, "Charles Eastman"),
+    def test_a_class_without_grades_is_left_out(self):
+        Process.process_small_sections(
+            self.sections((1259, "3123", 6, "Ella Deloria", "delor001"), (1259, "8994", 1, "Charles Eastman", "eastm001")),
+            self.grades(),
         )
-        Process.process_small_sections(sections)
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", "delor001", None, 1, 6)])
+
+    def test_a_class_graded_later_gets_its_earlier_sections_when_the_file_is_loaded_again(self):
+        sections = self.sections((1259, "3123", 6, "Ella Deloria", "delor001"), (1259, "8994", 1, "Charles Eastman", None))
+        Process.process_small_sections(sections, self.grades())
         with self.Session() as session:
             session.add(ClassDistribution(id=2, campus="UMNTC", dept_abbr="DAKO", course_num="8994", class_desc="Directed Research", total_students=10, total_grades={"A": 10}))
             session.commit()
 
-        Process.process_small_sections(sections)
+        Process.process_small_sections(sections, self.grades())
 
-        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", 1, 6), (1259, 2, "Charles Eastman", 1, 1)])
-
-    def test_a_term_already_stored_is_not_stored_again(self):
-        sections = self.sections((1259, "3123", "001", 6, "Ella Deloria"))
-
-        Process.process_small_sections(sections)
-        Process.process_small_sections(sections)
-
-        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", 1, 6)])
+        self.assertEqual(self.stored(), [
+            (1259, 1, "Ella Deloria", "delor001", None, 1, 6),
+            (1259, 2, "Charles Eastman", None, None, 1, 1),
+        ])
 
 
 class LibedNamesTest(unittest.TestCase):

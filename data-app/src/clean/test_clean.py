@@ -48,8 +48,8 @@ class SmallSectionsTest(unittest.TestCase):
             self.assertEqual(
                 pd.read_csv(cleaned, dtype=str, keep_default_na=False).values.tolist(),
                 [
-                    ["1259", "UMNTC", "CSCI", "4041", "8", "Jane Doe"],
-                    ["1259", "UMNTC", "MATH", "4997W", "1", "Unknown Instructor"],
+                    ["1259", "UMNTC", "CSCI", "4041", "8", "Jane Doe", "jdoe"],
+                    ["1259", "UMNTC", "MATH", "4997W", "1", "Unknown Instructor", ""],
                 ],
             )
 

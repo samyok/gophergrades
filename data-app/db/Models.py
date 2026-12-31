@@ -582,11 +582,15 @@ class SmallSectionTerm(Base):
     """
     The sections of a class that one instructor taught in one term to fewer than ten students each.
     The registrar withholds the grades of such a section, so it has no place in a grade distribution.
+    The instructor is kept by name and x500 as the registrar lists them; `professor_id` is set only
+    when graded rows show that professor under the same x500, so that it never names another person.
     """
     __tablename__ = "smallsectionterm"
     id = Column(Integer,primary_key=True)
     class_id = Column(Integer,ForeignKey('classdistribution.id',ondelete='CASCADE'),nullable=False,index=True)
-    professor_id = Column(Integer,ForeignKey('professor.id',ondelete='CASCADE'),nullable=False)
+    professor_id = Column(Integer,ForeignKey('professor.id',ondelete='SET NULL'),nullable=True)
+    instructor = Column(VARCHAR(255),nullable=False)
+    x500 = Column(VARCHAR(16),nullable=True)
     term = Column(SmallInteger,nullable=False)
     sections = Column(SmallInteger,nullable=False)
     students = Column(SmallInteger,nullable=False)

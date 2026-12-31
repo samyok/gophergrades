@@ -6,7 +6,7 @@ import pandas as pd
 from scheduleBuilder import ScheduleBuilderCleaner
 
 # One row per section, with what the load step reads; the raw file keeps the rest.
-KEPT_COLUMNS = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "CLASS_HDCNT", "NAME"]
+KEPT_COLUMNS = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "CLASS_HDCNT", "NAME", "INTERNET_ID"]
 
 
 def clean(raw: pd.DataFrame, term: int) -> pd.DataFrame:

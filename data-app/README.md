@@ -68,11 +68,13 @@ The registrar withholds the grades of a section with fewer than ten students and
 ```bash
 python src/clean/small_sections.py <raw_csv> <cleaned_csv> <term>
 # e.g. python src/clean/small_sections.py CLASS_DATA/FALL2025_raw_data_excluded.csv CLASS_DATA/FALL2025_cleaned_data_excluded.csv 1259
-python small_sections.py <cleaned_csv> [<cleaned_csv> ...]
+python small_sections.py <cleaned_csv> [<cleaned_csv> ...] --grades <cleaned_grades_csv> [<cleaned_grades_csv> ...]
+# e.g. python small_sections.py CLASS_DATA/FALL2025_cleaned_data_excluded.csv --grades CLASS_DATA/FALL2025_cleaned_data.csv
 ```
 
-- The clean step keeps one row per section with `TERM`, `CAMPUS`, `SUBJECT`, `CATALOG_NBR`, `CLASS_HDCNT` and `NAME`. A section listed without an instructor becomes `Unknown Instructor`; Schedule Builder is not asked.
+- The clean step keeps one row per section with `TERM`, `CAMPUS`, `SUBJECT`, `CATALOG_NBR`, `CLASS_HDCNT`, `NAME` and `INTERNET_ID`. A section listed without an instructor becomes `Unknown Instructor`; Schedule Builder is not asked.
 - The load step stores one row per class, instructor and term (`smallsectionterm`: the number of sections and their students), which the class page lists under its grades. A row that is already stored is left as it is, so a file can be loaded again.
+- Each row keeps the instructor's name and x500 as the registrar lists them, and two spellings under one x500 are one person on the class page. A row points at a professor (`professor_id`, the link to their page) only when the `--grades` files show that professor's name under that same x500 and no other; two people who share a name, or an instructor without an x500, stay listed without a link. Pass every grade file that has an `INTERNET_ID` column (Spring 2023 onwards), not only the term being loaded.
 - Only classes that already have grades are stored, as the site has no page for the others. When a class gets its first grades in a later term, load the earlier files again to add its small sections.
 
 ## Changing data that is already in the database

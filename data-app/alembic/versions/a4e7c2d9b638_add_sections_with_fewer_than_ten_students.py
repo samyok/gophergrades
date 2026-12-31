@@ -21,12 +21,14 @@ def upgrade() -> None:
         'smallsectionterm',
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('class_id', sa.Integer(), nullable=False),
-        sa.Column('professor_id', sa.Integer(), nullable=False),
+        sa.Column('professor_id', sa.Integer(), nullable=True),
+        sa.Column('instructor', sa.VARCHAR(length=255), nullable=False),
+        sa.Column('x500', sa.VARCHAR(length=16), nullable=True),
         sa.Column('term', sa.SmallInteger(), nullable=False),
         sa.Column('sections', sa.SmallInteger(), nullable=False),
         sa.Column('students', sa.SmallInteger(), nullable=False),
         sa.ForeignKeyConstraint(['class_id'], ['classdistribution.id'], ondelete='CASCADE'),
-        sa.ForeignKeyConstraint(['professor_id'], ['professor.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['professor_id'], ['professor.id'], ondelete='SET NULL'),
         sa.PrimaryKeyConstraint('id'),
     )
     op.create_index(op.f('ix_smallsectionterm_class_id'), 'smallsectionterm', ['class_id'], unique=False)
