@@ -1066,7 +1066,7 @@ class RestoreTheDakotaWordForWildRiceTest(unittest.TestCase):
         Base.metadata.create_all(engine)
         classes = {
             ("ESCI", "1909"): (self.TITLE, self.DESCRIPTION),
-            ("PSY", "3011"): ("What is Psi?", "Is it Psi? Ask Psi?"),
+            ("PSY", "3011"): ("What is Psi?", "Is it Manoomin/Psi?or neither? Ask Psi?"),
             ("STAT", "3011"): ("Statistics", None),
         }
         # Written with SQL so the model's own repair does not run on the way in.
@@ -1101,8 +1101,10 @@ class RestoreTheDakotaWordForWildRiceTest(unittest.TestCase):
         self.assertEqual(LOST_WORDS[migration.LOST_WORD], migration.REPAIRED)
 
         imported = ClassDistribution(class_desc=self.TITLE, onestop_desc=self.DESCRIPTION)
-        self.assertEqual(imported.class_desc, self.TITLE.replace(migration.LOST_WORD, migration.REPAIRED))
-        self.assertEqual(imported.onestop_desc, self.DESCRIPTION.replace(migration.LOST_WORD, migration.REPAIRED))
+        self.assertEqual(imported.class_desc, migration.repair_lost_word(self.TITLE))
+        self.assertEqual(imported.onestop_desc, migration.repair_lost_word(self.DESCRIPTION))
+        kept = "Is it Manoomin/Psi?or neither?"
+        self.assertEqual(ClassDistribution(class_desc="Wild Rice", onestop_desc=kept).onestop_desc, migration.repair_lost_word(kept))
         # Stored again, the repaired text is unchanged.
         self.assertEqual(ClassDistribution(class_desc=imported.class_desc).class_desc, imported.class_desc)
 
