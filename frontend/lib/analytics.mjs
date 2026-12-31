@@ -17,22 +17,33 @@ const newSessionId = () => `${seconds()}`;
 // Google Analytics ends a session after this long without activity.
 const SESSION_IDLE_SECONDS = 30 * 60;
 
-// What a browser that refuses storage is given, so that it is still counted:
-// its ids last until the page is left.
-const pageItems = new Map();
-const pageStorage = {
-  getItem: (key) => pageItems.get(key) ?? null,
-  setItem: (key, value) => pageItems.set(key, value),
-};
+// Ids are also kept with the page, so that a browser that refuses storage,
+// or stops taking writes when full, is still counted: there they last until
+// the page is left.
+const pageItems = new WeakMap();
 
-const usable = (getStorage) => {
-  try {
-    const storage = getStorage();
-    storage.setItem("storage-check", "1");
-    return storage;
-  } catch {
-    return pageStorage;
-  }
+const kept = (win, getStorage) => {
+  if (!pageItems.has(win)) pageItems.set(win, new Map());
+  const items = pageItems.get(win);
+  const read = (key) => {
+    try {
+      return getStorage().getItem(key);
+    } catch {
+      return null;
+    }
+  };
+  return {
+    // what this page wrote last is never older than what storage holds
+    getItem: (key) => items.get(key) ?? read(key),
+    setItem: (key, value) => {
+      items.set(key, value);
+      try {
+        getStorage().setItem(key, value);
+      } catch {
+        // kept for this page only
+      }
+    },
+  };
 };
 
 const visitorId = (storage) => {
@@ -72,8 +83,8 @@ export const sendVisit = (
 
   const body = {
     name,
-    visitor: visitorId(usable(() => win.localStorage)),
-    session: sessionId(usable(() => win.sessionStorage)),
+    visitor: visitorId(kept(win, () => win.localStorage)),
+    session: sessionId(kept(win, () => win.sessionStorage)),
     location: win.location.href,
     referrer: win.document.referrer,
     ...params,

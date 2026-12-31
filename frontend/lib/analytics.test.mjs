@@ -90,9 +90,6 @@ test("a browser that refuses storage is still counted, as one visitor", () => {
       throw new Error("SecurityError");
     },
   });
-  win.sessionStorage.setItem = () => {
-    throw new Error("QuotaExceededError");
-  };
   sendVisit("page_view", {}, win, true);
   sendVisit("search", { search_term: "csci 1133" }, win, true);
 
@@ -100,4 +97,23 @@ test("a browser that refuses storage is still counted, as one visitor", () => {
   assert.match(view.visitor, /^\d+\.\d+$/);
   assert.equal(search.visitor, view.visitor);
   assert.equal(search.session, view.session);
+});
+
+test("storage that stops taking writes does not cut a session short", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  sendVisit("page_view", {}, win, true);
+  const refuse = () => {
+    throw new Error("QuotaExceededError");
+  };
+  win.localStorage.setItem = refuse;
+  win.sessionStorage.setItem = refuse;
+  t.mock.timers.tick(20 * 60 * 1000);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(20 * 60 * 1000);
+  sendVisit("page_view", {}, win, true);
+
+  const [first, , third] = win.requests.map(({ body }) => body);
+  assert.equal(third.visitor, first.visitor);
+  assert.equal(third.session, first.session);
 });
