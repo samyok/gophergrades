@@ -116,11 +116,14 @@ def upgrade() -> None:
         # A class an import has rated since already holds its counts.
         if "RESPONSES" in row.srt_vals:
             continue
-        responses = {score: 0 if row.srt_vals.get(score) is None else int(row.srt_vals["RESP"]) for score in SCORES}
-        # For a class rated again since without its counts kept, these are the fewest each score can have, so a card
-        # is never shown on more responses than it has; the next import stores the exact counts.
-        if row.campus == "UMNTC":
-            responses.update(PARTLY_COLLECTED.get((row.dept_abbr, row.course_num), {}))
+        total = int(row.srt_vals["RESP"])
+        partly_collected = PARTLY_COLLECTED.get((row.dept_abbr, row.course_num), {}) if row.campus == "UMNTC" else {}
+        # If the class's ratings have changed since without their counts kept, the exact counts are gone: the lower of
+        # the two never shows a card on more responses than it has, and the next import stores the exact counts.
+        responses = {
+            score: 0 if row.srt_vals.get(score) is None else min(total, partly_collected.get(score, total))
+            for score in SCORES
+        }
         op.execute(
             classdistribution.update()
             .where(classdistribution.c.id == row.id)
