@@ -14,9 +14,9 @@ const groupStyles = {
   flexWrap: "wrap",
   maxWidth: "100%",
   columnGap: 0.5,
-  // Stacked options sit far enough apart that neither one's touch area
-  // reaches the other.
-  rowGap: 2,
+  // Stacked options sit two touch-area extensions apart, so the areas never
+  // overlap.
+  rowGap: "16px",
   padding: 0.5,
   borderRadius: "lg",
   background: "rgba(111, 19, 29, 0.06)",
