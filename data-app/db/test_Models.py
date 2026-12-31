@@ -38,6 +38,13 @@ class ClassPunctuationTest(unittest.TestCase):
         self.assertEqual(class_dist.class_desc, "Global Climate Challenge \u2013 Creating an Empowered Movement for Change")
         self.assertEqual(class_dist.onestop_desc, "China\u2019s economy \u201clegalized\u201d the complexity of orgs & teams\u2026")
 
+    def test_a_link_to_a_retired_catalog_page_is_not_stored(self):
+        retired = "https://umtc.catalog.prod.coursedog.com/courses/7976141"  # CHEM 1015
+        current = "https://umtc.catalog.prod.coursedog.com/courses/0131181"  # FINA 3001
+        self.assertIsNone(ClassDistribution(onestop=retired).onestop)
+        self.assertEqual(ClassDistribution(onestop=current).onestop, current)
+        self.assertIsNone(ClassDistribution(onestop=None).onestop)
+
     def test_known_lost_characters_are_restored_when_the_catalog_serves_them_again(self):
         descriptions = {
             "working mothers, \u00e2\u00bf\u00bfchildfree\u00e2\u00bf\x9d advocates.": "working mothers, \u201cchildfree\u201d advocates.",

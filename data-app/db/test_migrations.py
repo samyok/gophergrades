@@ -16,6 +16,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from db.Models import CATALOG_SLIPS, CORRECTED_TITLES, DOUBLED_FULL_STOPS, LOST_WORDS, REPEATED_LINES, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
+from mapping.retired_catalog_links import retired_catalog_links
 from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.generation.process import Process
 from src.srt.srt import SCORES, SRT
@@ -763,6 +764,37 @@ class SpellEvaluationInTwoYostTitlesTest(unittest.TestCase):
         # The catalog sends two spaces after the colon.
         imported = ClassDistribution(class_desc=self.MISSPELLED.replace(": ", ":  "))
         self.assertEqual(imported.class_desc, self.CORRECTED)
+
+
+class ClearLinksToRetiredCatalogPagesTest(unittest.TestCase):
+    MIGRATION = "d6f3b9e28a57_clear_links_to_retired_catalog_pages.py"
+    RETIRED = "https://umtc.catalog.prod.coursedog.com/courses/7976141"
+    CURRENT = "https://umtc.catalog.prod.coursedog.com/courses/0131181"
+
+    def test_only_links_to_retired_pages_are_cleared(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        links = {("CHEM", "1015"): self.RETIRED, ("FINA", "3001"): self.CURRENT, ("FINA", "3002"): None}
+        # Written with SQL so the model does not drop the link on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "", "total_students": 0, "total_grades": {}, "onestop": link, "onestop_desc": "Kept", "cred_min": 3, "cred_max": 3}
+                    for (dept, num), link in links.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.onestop, c.onestop_desc, c.cred_min, c.cred_max) for c in session.query(ClassDistribution)}
+        self.assertEqual(stored, {class_: (link if link != self.RETIRED else None, "Kept", 3, 3) for class_, link in links.items()})
+
+    def test_the_shipped_database_links_no_retired_page(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            linked = {onestop for (onestop,) in connection.execute("SELECT onestop FROM classdistribution WHERE onestop IS NOT NULL")}
+        self.assertEqual(linked & retired_catalog_links, set())
 
 
 class RepairDoubledFullStopsTest(unittest.TestCase):

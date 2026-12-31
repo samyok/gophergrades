@@ -1,7 +1,7 @@
 """Name professors stored by a Roman numeral
 
 Revision ID: b2f7c4a9d1e6
-Revises: d8f2b6c4a371
+Revises: d6f3b9e28a57
 Create Date: 2026-12-30 13:30:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'b2f7c4a9d1e6'
-down_revision = 'd8f2b6c4a371'
+down_revision = 'd6f3b9e28a57'
 branch_labels = None
 depends_on = None
 
