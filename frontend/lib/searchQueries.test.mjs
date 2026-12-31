@@ -7,10 +7,18 @@ import { EVERY_DEPARTMENT_SQL } from "./departmentQueries.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
+  CLASS_HYPHEN_FREE_SEARCH_SQL,
   CLASS_SEARCH_SQL,
+  HYPHENATED_CLASS_NAMES_SQL,
+  HYPHENATED_INSTRUCTOR_NAMES_SQL,
   RESPELLED_CLASS_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
+  INSTRUCTOR_HYPHEN_FREE_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  isTypedWithoutHyphen,
+  toHyphenFreeClassNames,
+  toHyphenFreeNames,
+  withHyphenFreeMatches,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
@@ -73,7 +81,7 @@ const instructorRows = async (text) => {
   const instructorText = toInstructorSearchText(toPlainText(text));
   if (isBlankSearch(instructorText)) return [];
   const typed = withoutSpaces(instructorText);
-  return query(INSTRUCTOR_SEARCH_SQL, {
+  const params = {
     $search: `%${typed}%`,
     $typed_search: `%${withoutSpaces(
       withoutInstructorMarks(withStraightApostrophes(toTypedText(text)))
@@ -87,7 +95,22 @@ const instructorRows = async (text) => {
       )
     ),
     $plain_names: await plainNames(ACCENTED_INSTRUCTOR_NAMES_SQL),
-  });
+  };
+  return withHyphenFreeMatches(
+    await query(INSTRUCTOR_SEARCH_SQL, params),
+    async () => {
+      const names = toHyphenFreeNames(
+        await query(HYPHENATED_INSTRUCTOR_NAMES_SQL)
+      );
+      return isTypedWithoutHyphen(instructorText, names.joined)
+        ? query(INSTRUCTOR_HYPHEN_FREE_SEARCH_SQL, {
+            ...params,
+            ...names.params,
+          })
+        : [];
+    },
+    (row) => row.id
+  );
 };
 
 const instructorNames = async (text) =>
@@ -96,7 +119,7 @@ const instructorNames = async (text) =>
 const classRowsOf = async (plainText, typedText, department = null) => {
   const typed = withoutSpaces(plainText);
   const joined = toJoinedClassTitleStart(plainText);
-  const rows = await query(CLASS_SEARCH_SQL, {
+  const params = {
     $search: `%${typed}%`,
     $class_typed: toClassSearchText(typed),
     $class_search: `%${toClassSearchText(typed)}%`,
@@ -112,8 +135,19 @@ const classRowsOf = async (plainText, typedText, department = null) => {
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
     $respelled_names: toRespelledNames(await query(RESPELLED_CLASS_NAMES_SQL)),
     $department: department,
-  });
-  return rows;
+  };
+  return withHyphenFreeMatches(
+    await query(CLASS_SEARCH_SQL, params),
+    async () => {
+      const names = toHyphenFreeClassNames(
+        await query(HYPHENATED_CLASS_NAMES_SQL)
+      );
+      return isTypedWithoutHyphen(plainText, names.joined)
+        ? query(CLASS_HYPHEN_FREE_SEARCH_SQL, { ...params, ...names.params })
+        : [];
+    },
+    (row) => row.class_name
+  );
 };
 
 // Like getSearch, a search that finds nothing as typed is looked up again
@@ -1474,3 +1508,32 @@ test("a title written as typed stays ahead of one that has a hyphen there", asyn
     titles.slice(firstHyphenated).every((title) => /multi-phase/i.test(title))
   );
 });
+
+const JOINED_NAMES = toHyphenFreeNames([
+  { id: 1, name: "Adel Al-Dawood" },
+  { id: 2, name: "Doctoral Pre-Thesis Credits" },
+]).joined;
+
+[
+  "aldawood",
+  "adel aldawood",
+  "aldawood, adel",
+  "ld",
+  "al-dawood",
+  "prethesis",
+  "doctoral prethes",
+  "csci8666doctoralprethesiscredits",
+  "CSCI 8666: Doctoral PreThesis",
+].forEach((typed) => {
+  test(`"${typed}" is looked for in the names without their hyphens`, () => {
+    assert.equal(isTypedWithoutHyphen(typed, JOINED_NAMES), true);
+  });
+});
+
+["dawood", "adel al", "doctoral", "xaldawood", "thesis credits"].forEach(
+  (typed) => {
+    test(`"${typed}" is not looked for in the names without their hyphens`, () => {
+      assert.equal(isTypedWithoutHyphen(typed, JOINED_NAMES), false);
+    });
+  }
+);

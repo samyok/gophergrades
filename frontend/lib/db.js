@@ -23,9 +23,17 @@ import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
   RESPELLED_CLASS_NAMES_SQL,
+  CLASS_HYPHEN_FREE_SEARCH_SQL,
   CLASS_SEARCH_SQL,
+  HYPHENATED_CLASS_NAMES_SQL,
+  HYPHENATED_INSTRUCTOR_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
+  INSTRUCTOR_HYPHEN_FREE_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  isTypedWithoutHyphen,
+  toHyphenFreeClassNames,
+  toHyphenFreeNames,
+  withHyphenFreeMatches,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
@@ -52,6 +60,18 @@ import {
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
 const promisedQuery = createQuery(dbPath);
+
+const searchDepartments = promisedQuery.prepared(DEPARTMENT_SEARCH_SQL);
+const searchClassesAsWritten = promisedQuery.prepared(CLASS_SEARCH_SQL);
+const searchHyphenFreeClasses = promisedQuery.prepared(
+  CLASS_HYPHEN_FREE_SEARCH_SQL
+);
+const searchInstructorsAsWritten = promisedQuery.prepared(
+  INSTRUCTOR_SEARCH_SQL
+);
+const searchHyphenFreeInstructors = promisedQuery.prepared(
+  INSTRUCTOR_HYPHEN_FREE_SEARCH_SQL
+);
 
 const parseJSONFromRow = (row) => {
   const newRow = { ...row };
@@ -247,7 +267,8 @@ export const getInstructorClassCards = async (instructorId) => {
 let plainNames;
 
 // The database is read-only, so its accented names, the titles with a dotted
-// abbreviation or a symbol and the names of its departments are read once.
+// abbreviation or a symbol, the names of its departments and its names with a
+// hyphen are read once.
 const getPlainNames = () => {
   plainNames ??= Promise.all(
     [
@@ -255,6 +276,8 @@ const getPlainNames = () => {
       [ACCENTED_INSTRUCTOR_NAMES_SQL, toPlainNames],
       [RESPELLED_CLASS_NAMES_SQL, toRespelledNames],
       [EVERY_DEPARTMENT_SQL, toDepartmentNames],
+      [HYPHENATED_CLASS_NAMES_SQL, toHyphenFreeClassNames],
+      [HYPHENATED_INSTRUCTOR_NAMES_SQL, toHyphenFreeNames],
     ].map(async ([sql, toNames]) => toNames(await promisedQuery(sql)))
   ).catch((error) => {
     plainNames = undefined;
@@ -269,6 +292,8 @@ export const getSearch = async (search) => {
     plainInstructorNames,
     respelledClassNames,
     departmentNames,
+    hyphenFreeClassNames,
+    hyphenFreeInstructorNames,
   ] = await getPlainNames();
 
   const plainSearch = toPlainText(search);
@@ -283,7 +308,7 @@ export const getSearch = async (search) => {
     $escape: LIKE_ESCAPE,
   };
 
-  const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
+  const departments = await searchDepartments({
     ...params,
     $name_search: toContainsPattern(typedName),
     $typed: typed,
@@ -294,11 +319,15 @@ export const getSearch = async (search) => {
   });
   const classSearch = withoutRepeatedWord(search);
   const classTypedSearch = toTypedText(classSearch);
-  const searchClasses = (classPlainSearch, typedSearch, department = null) => {
+  const searchClasses = async (
+    classPlainSearch,
+    typedSearch,
+    department = null
+  ) => {
     const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
     const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
     const classWords = toClassWords(classPlainSearch);
-    return promisedQuery(CLASS_SEARCH_SQL, {
+    const classParams = {
       $search: toContainsPattern(withoutSpaces(classPlainSearch)),
       $escape: LIKE_ESCAPE,
       $typed_search: toContainsPattern(withoutSpaces(typedSearch)),
@@ -317,7 +346,18 @@ export const getSearch = async (search) => {
       $plain_names: plainClassNames,
       $respelled_names: respelledClassNames,
       $department: department,
-    });
+    };
+    return withHyphenFreeMatches(
+      await searchClassesAsWritten(classParams),
+      () =>
+        isTypedWithoutHyphen(classPlainSearch, hyphenFreeClassNames.joined)
+          ? searchHyphenFreeClasses({
+              ...classParams,
+              ...hyphenFreeClassNames.params,
+            })
+          : [],
+      (row) => row.class_name
+    );
   };
   // A search that finds nothing as typed is looked up again without the marks
   // around its one word or the periods that end its words (see
@@ -353,26 +393,37 @@ export const getSearch = async (search) => {
         );
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
+  const instructorParams = {
+    ...params,
+    $search: toContainsPattern(instructorTyped),
+    // The apostrophe a name was typed with puts the names that have one
+    // first, whichever kind it is, and so do its accents, with or without
+    // marks around it: "Lê?" shows Adam Lê first, as "Lê" does.
+    $typed_search: toContainsPattern(
+      withoutSpaces(
+        withoutInstructorMarks(withStraightApostrophes(toTypedText(search)))
+      )
+    ),
+    $plain_names: plainInstructorNames,
+    $typed: instructorTyped,
+    $typed_name: instructorTypedName,
+    $word_searches: JSON.stringify(
+      toDistinctWords(instructorTypedName).map(toContainsPattern)
+    ),
+  };
   const professors = isBlankSearch(instructorText)
     ? []
-    : await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
-        ...params,
-        $search: toContainsPattern(instructorTyped),
-        // The apostrophe a name was typed with puts the names that have one
-        // first, whichever kind it is, and so do its accents, with or without
-        // marks around it: "Lê?" shows Adam Lê first, as "Lê" does.
-        $typed_search: toContainsPattern(
-          withoutSpaces(
-            withoutInstructorMarks(withStraightApostrophes(toTypedText(search)))
-          )
-        ),
-        $plain_names: plainInstructorNames,
-        $typed: instructorTyped,
-        $typed_name: instructorTypedName,
-        $word_searches: JSON.stringify(
-          toDistinctWords(instructorTypedName).map(toContainsPattern)
-        ),
-      });
+    : await withHyphenFreeMatches(
+        await searchInstructorsAsWritten(instructorParams),
+        () =>
+          isTypedWithoutHyphen(instructorText, hyphenFreeInstructorNames.joined)
+            ? searchHyphenFreeInstructors({
+                ...instructorParams,
+                ...hyphenFreeInstructorNames.params,
+              })
+            : [],
+        (row) => row.id
+      );
 
   return {
     departments: departments.map(parseJSONFromRow),
