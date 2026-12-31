@@ -79,15 +79,10 @@ const compactListStyles = {
 
 // Hover shows the icon's title. Touch has no hover, so a tap opens a tooltip,
 // which is drawn only while it is open.
-const CompactCovidNote = ({ isInsideLink }) => {
+const CompactCovidNote = () => {
   const { isOpen, iconProps } = useTappedNote();
   const icon = (
-    <i
-      role={"img"}
-      aria-label={COVID_NOTE}
-      title={COVID_NOTE}
-      {...(isInsideLink && iconProps)}
-    >
+    <i role={"img"} aria-label={COVID_NOTE} title={COVID_NOTE} {...iconProps}>
       <InfoOutlineIcon />
     </i>
   );
@@ -115,7 +110,7 @@ const CompactCard = ({ dist }) => {
       >
         {label}
       </span>
-      {hasCovidNote(dist) && <CompactCovidNote isInsideLink={isLink} />}
+      {hasCovidNote(dist) && <CompactCovidNote />}
       <small>{count(dist.students, "student")}</small>
     </>
   );
