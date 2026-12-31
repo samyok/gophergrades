@@ -39,7 +39,7 @@ chrome.storage.sync.get("settings", (data) => {
   // The stored settings as this page last knew them. Each change is written
   // from this copy as soon as it is made, with no read in between, so a
   // change made right after another includes it instead of overwriting it.
-  let stored = { ...data.settings };
+  const stored = { ...data.settings };
   // What storage itself holds, as far as this page has been told.
   let saved = data.settings;
   // Another open popup or options page may store a change too, and only the
@@ -52,8 +52,8 @@ chrome.storage.sync.get("settings", (data) => {
     const { oldValue = {}, newValue = {} } = changes.settings;
     saved = changes.settings.newValue;
     const key = settingsKey(newValue);
-    if (beingSaved.includes(key)) {
-      if (key === beingSaved.at(-1)) show(newValue);
+    if (beingSaved.some((written) => settingsKey(written) === key)) {
+      if (key === settingsKey(beingSaved.at(-1))) show(newValue);
       return;
     }
     const changed = Object.fromEntries(
@@ -65,17 +65,23 @@ chrome.storage.sync.get("settings", (data) => {
   document.querySelectorAll("input").forEach((input) => {
     input.addEventListener("change", (event) => {
       stored[event.target.id] = event.target.checked;
-      const key = settingsKey(stored);
-      beingSaved.push(key);
-      const settle = () => beingSaved.splice(beingSaved.indexOf(key), 1);
-      chrome.storage.sync.set({ settings: { ...stored } }).then(settle, () => {
+      const written = { ...stored };
+      beingSaved.push(written);
+      const settle = () => beingSaved.splice(beingSaved.indexOf(written), 1);
+      chrome.storage.sync.set({ settings: written }).then(settle, () => {
+        const latest = written === beingSaved.at(-1);
         settle();
-        // A refused write leaves storage as it was. A change still on its way
-        // carries this one with it; with none left, this page's copy and its
-        // checkboxes go back to what is stored.
-        if (beingSaved.length) return;
-        stored = { ...saved };
-        show(withDefaultSettings(saved));
+        // A refused write leaves storage as it was. A later change still on
+        // its way carries this one with it; with none, what this write would
+        // have changed goes back, on this page's copy and its checkboxes, to
+        // the newest write still on its way, or to what is stored.
+        if (!latest) return;
+        const kept = withDefaultSettings(beingSaved.at(-1) ?? saved);
+        const undone = Object.fromEntries(
+          Object.entries(kept).filter(([code, on]) => on !== written[code])
+        );
+        Object.assign(stored, undone);
+        show(undone);
       });
     });
   });

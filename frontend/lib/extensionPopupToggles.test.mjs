@@ -13,9 +13,10 @@ const allOn = { [GRAPHS]: true, [MAP]: true, [CALENDAR]: true };
 
 // A stand-in for the browser's synced storage, shared by every page opened on
 // it: it answers after the calling code has returned, tells every page about
-// each write, and refuses writes while `failing` is set.
+// each write, refuses a write made while `failing` is set and keeps one made
+// while `held` is set waiting for it.
 const createStorage = (settings) => {
-  const storage = { settings, failing: false, listeners: [] };
+  const storage = { settings, failing: false, held: null, listeners: [] };
   storage.sync = {
     get: async (key, callback) => {
       await null;
@@ -24,8 +25,9 @@ const createStorage = (settings) => {
       return data;
     },
     set: async (items) => {
-      await null;
-      if (storage.failing) throw new Error("write refused");
+      const { failing, held } = storage;
+      await held;
+      if (failing) throw new Error("write refused");
       const change = { oldValue: storage.settings, newValue: items.settings };
       Object.assign(storage, items);
       storage.listeners.forEach((listener) =>
@@ -174,6 +176,30 @@ test("a change that could not be saved keeps what another page saved since", asy
   toggle(GRAPHS, false);
   await nextTurn();
   assert.deepEqual(shown(inputs), { ...allOn, [MAP]: false });
+});
+
+test("a change refused while an earlier one is still being saved is put back", async () => {
+  const storage = createStorage(allOn);
+  const { inputs, toggle } = await openPopup(storage);
+  let release;
+  storage.held = new Promise((resolve) => {
+    release = resolve;
+  });
+  toggle(GRAPHS, false);
+  storage.held = null;
+  storage.failing = true;
+  toggle(MAP, false);
+  await nextTurn();
+  storage.failing = false;
+  release();
+  await nextTurn();
+  toggle(CALENDAR, false);
+  await nextTurn();
+  assert.deepEqual(
+    { ...storage.settings },
+    { ...allOn, [GRAPHS]: false, [CALENDAR]: false }
+  );
+  assert.deepEqual(shown(inputs), { ...storage.settings });
 });
 
 test("news of an earlier change does not undo the ones made since", async () => {
