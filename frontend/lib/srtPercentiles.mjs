@@ -54,12 +54,10 @@ export const srtPercentiles = (ratings, ranked) =>
 // no class; it is worded by the share of classes it falls within instead.
 const LOWEST_PERCENTILE_ABOVE = 2;
 
-const percentileNote = (percentile) => {
-  if (percentile === 100) return "Above every other class";
-  if (percentile < LOWEST_PERCENTILE_ABOVE)
-    return `Bottom ${percentile + 1}% of classes`;
-  return `Above ${percentile}% of classes`;
-};
+const percentileNote = (percentile) =>
+  percentile < LOWEST_PERCENTILE_ABOVE
+    ? `Bottom ${percentile + 1}% of classes`
+    : `Above ${percentile}% of classes`;
 
 /** The line each card shows for its percentile, by the card's `source`. */
 export const percentileNotes = (percentiles) =>

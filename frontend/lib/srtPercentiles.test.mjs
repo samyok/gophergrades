@@ -54,14 +54,10 @@ test("a note is keyed by its card and only ranked ratings get one", () => {
   });
 });
 
-test("a note at either end of the range does not read as above 0% or 100%", () => {
-  assert.deepEqual(
-    percentileNotes({ RECC: 0, EFFORT: 1, DEEP_UND: 99, STIM_INT: 100 }),
-    {
-      Recommend: "Bottom 1% of classes",
-      Effort: "Bottom 2% of classes",
-      Understanding: "Above 99% of classes",
-      Interesting: "Above every other class",
-    }
-  );
+test("a note for the lowest percentiles does not read as above 0% or 1%", () => {
+  assert.deepEqual(percentileNotes({ RECC: 0, EFFORT: 1, DEEP_UND: 2 }), {
+    Recommend: "Bottom 1% of classes",
+    Effort: "Bottom 2% of classes",
+    Understanding: "Above 2% of classes",
+  });
 });
