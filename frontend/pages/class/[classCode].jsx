@@ -216,6 +216,9 @@ export async function getServerSideProps({ res, params, query }) {
     staticFilter !== "all" &&
     classData.distributions.length === 0
   ) {
+    // Every view of this instructor's sections asks for this answer, and it
+    // only changes with the grade database, like the page itself.
+    res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
     return {
       notFound: true,
     };
