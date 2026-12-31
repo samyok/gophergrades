@@ -7,6 +7,7 @@ const memoryStorage = () => {
   return {
     getItem: (key) => items.get(key) ?? null,
     setItem: (key, value) => items.set(key, value),
+    clear: () => items.clear(),
   };
 };
 
@@ -116,4 +117,25 @@ test("storage that stops taking writes does not cut a session short", (t) => {
   const [first, , third] = win.requests.map(({ body }) => body);
   assert.equal(third.visitor, first.visitor);
   assert.equal(third.session, first.session);
+});
+
+test("clearing site data starts a new visitor without leaving the page", () => {
+  const win = browser();
+  sendVisit("page_view", {}, win, true);
+  win.localStorage.clear();
+  win.sessionStorage.clear();
+  sendVisit("page_view", {}, win, true);
+
+  const [first, second] = win.requests.map(({ body }) => body);
+  assert.notEqual(second.visitor, first.visitor);
+});
+
+test("two tabs of one browser settle on one visitor", () => {
+  const first = browser();
+  const second = { ...browser(), localStorage: first.localStorage };
+  sendVisit("page_view", {}, first, true);
+  sendVisit("page_view", {}, second, true);
+  sendVisit("search", { search_term: "csci 1133" }, first, true);
+
+  assert.equal(second.requests[0].body.visitor, first.requests[1].body.visitor);
 });

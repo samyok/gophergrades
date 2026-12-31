@@ -17,15 +17,15 @@ const newSessionId = () => `${seconds()}`;
 // Google Analytics ends a session after this long without activity.
 const SESSION_IDLE_SECONDS = 30 * 60;
 
-// Ids are also kept with the page, so that a browser that refuses storage,
-// or stops taking writes when full, is still counted: there they last until
-// the page is left.
-const pageItems = new WeakMap();
+// What storage refuses to keep is kept with the page instead, so that a
+// browser that blocks storage, or stops taking writes when full, is still
+// counted: there the ids last until the page is left.
+const refusedItems = new WeakMap();
 
 const kept = (win, getStorage) => {
-  if (!pageItems.has(win)) pageItems.set(win, new Map());
-  const items = pageItems.get(win);
-  const read = (key) => {
+  if (!refusedItems.has(win)) refusedItems.set(win, new Map());
+  const refused = refusedItems.get(win);
+  const stored = (key) => {
     try {
       return getStorage().getItem(key);
     } catch {
@@ -33,14 +33,13 @@ const kept = (win, getStorage) => {
     }
   };
   return {
-    // what this page wrote last is never older than what storage holds
-    getItem: (key) => items.get(key) ?? read(key),
+    getItem: (key) => refused.get(key) ?? stored(key),
     setItem: (key, value) => {
-      items.set(key, value);
       try {
         getStorage().setItem(key, value);
+        refused.delete(key);
       } catch {
-        // kept for this page only
+        refused.set(key, value);
       }
     },
   };
