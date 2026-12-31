@@ -7,7 +7,9 @@ const visit = {
   visitor: "123456789.1798700000",
   session: "1798700000",
   location: "https://umn.lol/?q=csci+1133",
+  title: "csci 1133 - Search | Gopher Grades",
   referrer: "https://www.google.com/",
+  engagement: 5500,
   search_term: "csci 1133",
 };
 
@@ -62,8 +64,9 @@ test("a search is passed to Google Analytics without the visitor's address", asy
             name: "search",
             params: {
               session_id: "1798700000",
-              engagement_time_msec: 1,
+              engagement_time_msec: 5500,
               page_location: "https://umn.lol/?q=csci+1133",
+              page_title: "csci 1133 - Search | Gopher Grades",
               page_referrer: "https://www.google.com/",
               search_term: "csci 1133",
             },
@@ -82,6 +85,8 @@ test("a body the site did not write is refused and not passed on", async () => {
     { ...visit, session: 5 },
     { ...visit, location: "" },
     { ...visit, search_term: undefined },
+    { ...visit, engagement: -1 },
+    { ...visit, engagement: "5500" },
   ];
   // eslint-disable-next-line no-restricted-syntax
   for (const body of bodies) {
@@ -93,6 +98,16 @@ test("a body the site did not write is refused and not passed on", async () => {
 test("a long search term is cut to what Google Analytics keeps", async () => {
   const { sent } = await post({ ...visit, search_term: "a".repeat(5000) });
   assert.equal(sent[0].body.events[0].params.search_term.length, 100);
+});
+
+test("a long title is cut to what Google Analytics keeps", async () => {
+  const { sent } = await post({ ...visit, title: "a".repeat(1000) });
+  assert.equal(sent[0].body.events[0].params.page_title.length, 300);
+});
+
+test("a visitor not yet engaged is still counted as active", async () => {
+  const { sent } = await post({ ...visit, engagement: 0 });
+  assert.equal(sent[0].body.events[0].params.engagement_time_msec, 1);
 });
 
 test("a deployment without the secret sends nothing", async () => {

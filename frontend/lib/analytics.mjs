@@ -6,6 +6,14 @@ export const VISIT_URL = "/api/visit";
 
 const AUTOMATED_BROWSER = /bot|crawl|spider|headless|lighthouse/i;
 
+// Whether visits in this window are counted. A page inside a frame is a card
+// the extension embeds, many to a page, and is not.
+const isCounted = (win, enabled) =>
+  enabled &&
+  !win.navigator.webdriver &&
+  !AUTOMATED_BROWSER.test(win.navigator.userAgent) &&
+  win.self === win.top;
+
 const seconds = () => Math.floor(Date.now() / 1000);
 
 // Google Analytics' own formats: a random number and the time it was made
@@ -56,9 +64,60 @@ const sessionId = (storage) => {
   const current =
     idle < SESSION_IDLE_SECONDS ? storage.getItem("session-id") : null;
   const id = current ?? newSessionId();
+  // time engaged is told since the event before in the same session
+  if (!current) storage.setItem("engaged-ms", "0");
   storage.setItem("session-id", id);
   storage.setItem("session-seen", `${seconds()}`);
   return id;
+};
+
+const isInFocus = ({ document }) =>
+  document.visibilityState === "visible" && document.hasFocus();
+
+// Since when each window has been in focus and not yet added to the tab's
+// engaged time; a window out of focus has no entry.
+const focusedSince = new WeakMap();
+
+const addEngagement = (win, inFocus) => {
+  const now = win.performance.now();
+  if (focusedSince.has(win)) {
+    const storage = kept(win, () => win.sessionStorage);
+    const engaged =
+      Number(storage.getItem("engaged-ms")) + now - focusedSince.get(win);
+    storage.setItem("engaged-ms", `${engaged}`);
+  }
+  if (inFocus) focusedSince.set(win, now);
+  else focusedSince.delete(win);
+};
+
+const FOCUS_EVENTS = ["focus", "blur", "pageshow", "pagehide"];
+
+/**
+ * Measures the time the page is in focus, which is what Google Analytics
+ * calls engagement, for `sendVisit` to report. It is kept in this tab, so
+ * that the time before a page load is reported by the page view after it.
+ *
+ * @returns a function that stops measuring
+ */
+export const trackEngagement = (
+  win = window,
+  enabled = Boolean(MEASUREMENT_ID)
+) => {
+  if (!isCounted(win, enabled)) return () => {};
+  // a window losing focus can still say it has it while it tells so
+  const update = ({ type }) =>
+    addEngagement(
+      win,
+      type !== "blur" && type !== "pagehide" && isInFocus(win)
+    );
+  addEngagement(win, isInFocus(win));
+  FOCUS_EVENTS.forEach((type) => win.addEventListener(type, update));
+  win.document.addEventListener("visibilitychange", update);
+  return () => {
+    addEngagement(win, false);
+    FOCUS_EVENTS.forEach((type) => win.removeEventListener(type, update));
+    win.document.removeEventListener("visibilitychange", update);
+  };
 };
 
 /**
@@ -66,8 +125,7 @@ const sessionId = (storage) => {
  * it to Google Analytics: no Google script is loaded, so an ad blocker does
  * not drop it, and a crawler that runs no JavaScript never sends it. The
  * visitor is a random id kept in this browser, the session one kept in this
- * tab. A page inside a frame is a card the extension embeds, many to a page,
- * and sends nothing.
+ * tab.
  */
 export const sendVisit = (
   name,
@@ -75,17 +133,22 @@ export const sendVisit = (
   win = window,
   enabled = Boolean(MEASUREMENT_ID)
 ) => {
-  if (!enabled) return;
-  if (win.navigator.webdriver) return;
-  if (AUTOMATED_BROWSER.test(win.navigator.userAgent)) return;
-  if (win.self !== win.top) return;
+  if (!isCounted(win, enabled)) return;
+
+  const tab = kept(win, () => win.sessionStorage);
+  addEngagement(win, focusedSince.has(win));
+  const session = sessionId(tab);
+  const engagement = Math.round(Number(tab.getItem("engaged-ms")));
+  tab.setItem("engaged-ms", "0");
 
   const body = {
     name,
     visitor: visitorId(kept(win, () => win.localStorage)),
-    session: sessionId(kept(win, () => win.sessionStorage)),
+    session,
     location: win.location.href,
+    title: win.document.title,
     referrer: win.document.referrer,
+    engagement,
     ...params,
   };
   win
