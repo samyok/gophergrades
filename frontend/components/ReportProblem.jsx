@@ -48,9 +48,9 @@ export default function ReportProblem() {
       sx={hideInPrint}
     >
       {/* Each changing text has its own element (see the 404 page). */}
-      <span>{PROMPTS[status] ?? "See something wrong on this page?"}</span>
+      <span>{PROMPTS[status] ?? "See something wrong?"}</span>
       {status !== "sent" && (
-        <Menu placement={"top-start"}>
+        <Menu>
           <MenuButton
             as={Button}
             variant={"link"}
