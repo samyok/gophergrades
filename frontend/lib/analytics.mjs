@@ -59,10 +59,14 @@ const visitorId = (storage) => {
   return id;
 };
 
-const sessionId = (storage) => {
+// The tab's session, unless it has ended.
+const currentSession = (storage) => {
   const idle = seconds() - Number(storage.getItem("session-seen"));
-  const current =
-    idle < SESSION_IDLE_SECONDS ? storage.getItem("session-id") : null;
+  return idle < SESSION_IDLE_SECONDS ? storage.getItem("session-id") : null;
+};
+
+const sessionId = (storage) => {
+  const current = currentSession(storage);
   const id = current ?? newSessionId();
   // time engaged is told since the event before in the same session
   if (!current) storage.setItem("engaged-ms", "0");
@@ -90,51 +94,7 @@ const addEngagement = (win, inFocus) => {
   else focusedSince.delete(win);
 };
 
-const FOCUS_EVENTS = ["focus", "blur", "pageshow", "pagehide"];
-
-/**
- * Measures the time the page is in focus, which is what Google Analytics
- * calls engagement, for `sendVisit` to report. It is kept in this tab, so
- * that the time before a page load is reported by the page view after it.
- *
- * @returns a function that stops measuring
- */
-export const trackEngagement = (
-  win = window,
-  enabled = Boolean(MEASUREMENT_ID)
-) => {
-  if (!isCounted(win, enabled)) return () => {};
-  // a window losing focus can still say it has it while it tells so
-  const update = ({ type }) =>
-    addEngagement(
-      win,
-      type !== "blur" && type !== "pagehide" && isInFocus(win)
-    );
-  addEngagement(win, isInFocus(win));
-  FOCUS_EVENTS.forEach((type) => win.addEventListener(type, update));
-  win.document.addEventListener("visibilitychange", update);
-  return () => {
-    addEngagement(win, false);
-    FOCUS_EVENTS.forEach((type) => win.removeEventListener(type, update));
-    win.document.removeEventListener("visibilitychange", update);
-  };
-};
-
-/**
- * Sends a page view or a search to this site's own /api/visit, which passes
- * it to Google Analytics: no Google script is loaded, so an ad blocker does
- * not drop it, and a crawler that runs no JavaScript never sends it. The
- * visitor is a random id kept in this browser, the session one kept in this
- * tab.
- */
-export const sendVisit = (
-  name,
-  params = {},
-  win = window,
-  enabled = Boolean(MEASUREMENT_ID)
-) => {
-  if (!isCounted(win, enabled)) return;
-
+const send = (win, name, params) => {
   const tab = kept(win, () => win.sessionStorage);
   addEngagement(win, focusedSince.has(win));
   const session = sessionId(tab);
@@ -160,4 +120,67 @@ export const sendVisit = (
       keepalive: true,
     })
     .catch(() => {});
+};
+
+// Tells the time in focus that no event has told yet, which no later event
+// may come to tell: nothing is sent when there is none, or for a session
+// that has ended.
+const sendEngagement = (win) => {
+  const tab = kept(win, () => win.sessionStorage);
+  if (Math.round(Number(tab.getItem("engaged-ms"))) < 1) return;
+  if (currentSession(tab) === null) return;
+  send(win, "engagement");
+};
+
+const FOCUS_EVENTS = ["focus", "blur", "pageshow", "pagehide"];
+
+/**
+ * Measures the time the page is in focus, which is what Google Analytics
+ * calls engagement. `sendVisit` reports it with each event, and what is left
+ * when the page is hidden or left is sent then as an event of its own, since
+ * the visit's last page has no event after it.
+ *
+ * @returns a function that stops measuring
+ */
+export const trackEngagement = (
+  win = window,
+  enabled = Boolean(MEASUREMENT_ID)
+) => {
+  if (!isCounted(win, enabled)) return () => {};
+  // a window losing focus can still say it has it while it tells so
+  const update = ({ type }) => {
+    addEngagement(
+      win,
+      type !== "blur" && type !== "pagehide" && isInFocus(win)
+    );
+    if (type === "pagehide" || win.document.visibilityState === "hidden") {
+      sendEngagement(win);
+    }
+  };
+  addEngagement(win, isInFocus(win));
+  FOCUS_EVENTS.forEach((type) => win.addEventListener(type, update));
+  win.document.addEventListener("visibilitychange", update);
+  return () => {
+    addEngagement(win, false);
+    FOCUS_EVENTS.forEach((type) => win.removeEventListener(type, update));
+    win.document.removeEventListener("visibilitychange", update);
+  };
+};
+
+/**
+ * Sends a page view or a search to this site's own /api/visit, which passes
+ * it to Google Analytics: no Google script is loaded, so an ad blocker does
+ * not drop it, and a crawler that runs no JavaScript never sends it. The
+ * visitor is a random id kept in this browser, the session one kept in this
+ * tab.
+ */
+export const sendVisit = (
+  name,
+  params = {},
+  win = window,
+  enabled = Boolean(MEASUREMENT_ID)
+) => {
+  if (!isCounted(win, enabled)) return;
+
+  send(win, name, params);
 };

@@ -89,7 +89,15 @@ test("a visit tells the time in focus since the visit before", (t) => {
   t.mock.timers.tick(2000);
   sendVisit("page_view", {}, win, true);
 
-  assert.deepEqual(engagements(win), [0, 5500, 2000]);
+  assert.deepEqual(
+    win.requests.map(({ body }) => [body.name, body.engagement]),
+    [
+      ["page_view", 0],
+      ["engagement", 4000],
+      ["search", 1500],
+      ["page_view", 2000],
+    ]
+  );
 });
 
 test("a page opened out of focus is timed once it is focused", (t) => {
@@ -107,7 +115,23 @@ test("a page opened out of focus is timed once it is focused", (t) => {
   assert.deepEqual(engagements(win), [0, 700]);
 });
 
-test("time on a page left by a load is told by the page after", (t) => {
+test("the time on a visit's last page is sent when it is left", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  trackEngagement(win, true);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(3000);
+  // a tab that is closed tells both
+  win.dispatch("pagehide");
+  win.document.visibilityState = "hidden";
+  win.document.dispatch("visibilitychange");
+
+  const [view, left] = win.requests.map(({ body }) => body);
+  assert.deepEqual(left, { ...view, name: "engagement", engagement: 3000 });
+  assert.equal(win.requests.length, 2);
+});
+
+test("time on a page left by a load is not told again by the page after", (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
   const before = browser();
   trackEngagement(before, true);
@@ -120,7 +144,34 @@ test("time on a page left by a load is told by the page after", (t) => {
   trackEngagement(after, true);
   sendVisit("page_view", {}, after, true);
 
-  assert.deepEqual(engagements(after), [3000]);
+  assert.deepEqual(engagements(before), [0, 3000]);
+  assert.deepEqual(engagements(after), [0]);
+});
+
+test("a page hidden with no time in focus to tell sends nothing", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  win.document.hasFocus = () => false;
+  trackEngagement(win, true);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(5000);
+  win.document.visibilityState = "hidden";
+  win.document.dispatch("visibilitychange");
+  t.mock.timers.tick(5000);
+  win.dispatch("pagehide");
+
+  assert.deepEqual(engagements(win), [0]);
+});
+
+test("a page left after its session ended does not start another", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  trackEngagement(win, true);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(31 * 60 * 1000);
+  win.dispatch("pagehide");
+
+  assert.deepEqual(engagements(win), [0]);
 });
 
 test("a new session starts without the time engaged in the last", (t) => {

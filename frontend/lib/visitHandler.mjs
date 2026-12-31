@@ -2,7 +2,9 @@ import { SESSION_IDLE_SECONDS } from "./analytics.mjs";
 
 const COLLECT_URL = "https://www.google-analytics.com/mp/collect";
 
-const EVENT_NAMES = ["page_view", "search"];
+// "engagement" is this site's own: time in focus left untold when a page is
+// hidden or left. Google Analytics reserves its own name for it.
+const EVENT_NAMES = ["page_view", "search", "engagement"];
 
 // Google Analytics keeps at most this much of a parameter's value.
 const MAX_LOCATION = 500;
