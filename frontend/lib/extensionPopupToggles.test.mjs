@@ -202,6 +202,28 @@ test("a change refused while an earlier one is still being saved is put back", a
   assert.deepEqual(shown(inputs), { ...storage.settings });
 });
 
+test("a change refused while an earlier one is still being saved keeps what another page saved since", async () => {
+  const storage = createStorage(allOn);
+  const { inputs, toggle } = await openPopup(storage);
+  const { toggle: toggleInOtherPage } = await openPopup(storage);
+  let release;
+  storage.held = new Promise((resolve) => {
+    release = resolve;
+  });
+  toggle(GRAPHS, false);
+  storage.held = null;
+  toggleInOtherPage(MAP, false);
+  await nextTurn();
+  storage.failing = true;
+  toggle(CALENDAR, false);
+  await nextTurn();
+  assert.deepEqual(shown(inputs), { ...allOn, [GRAPHS]: false, [MAP]: false });
+  storage.failing = false;
+  toggle(CALENDAR, false);
+  await nextTurn();
+  assert.equal(storage.settings[MAP], false);
+});
+
 test("news of an earlier change does not undo the ones made since", async () => {
   const storage = createStorage(allOn);
   const { toggle } = await openPopup(storage);

@@ -47,13 +47,15 @@ chrome.storage.sync.get("settings", (data) => {
   // still waiting on is skipped, so that it does not undo a change made here
   // since, except that the last one also settles what the checkboxes show.
   const beingSaved = [];
+  // The changes made here that storage is not known to hold yet.
+  let unsaved = {};
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "sync" || !changes.settings) return;
     const { oldValue = {}, newValue = {} } = changes.settings;
     saved = changes.settings.newValue;
     const key = settingsKey(newValue);
-    if (beingSaved.some((written) => settingsKey(written) === key)) {
-      if (key === settingsKey(beingSaved.at(-1))) show(newValue);
+    if (beingSaved.some((written) => settingsKey(written.settings) === key)) {
+      if (key === settingsKey(beingSaved.at(-1).settings)) show(newValue);
       return;
     }
     const changed = Object.fromEntries(
@@ -65,24 +67,40 @@ chrome.storage.sync.get("settings", (data) => {
   document.querySelectorAll("input").forEach((input) => {
     input.addEventListener("change", (event) => {
       stored[event.target.id] = event.target.checked;
-      const written = { ...stored };
+      unsaved = { ...unsaved, [event.target.id]: event.target.checked };
+      const written = { settings: { ...stored }, changes: unsaved };
       beingSaved.push(written);
-      const settle = () => beingSaved.splice(beingSaved.indexOf(written), 1);
-      chrome.storage.sync.set({ settings: written }).then(settle, () => {
+      // Whether no change made after this one is still being saved.
+      const settle = () => {
         const latest = written === beingSaved.at(-1);
-        settle();
-        // A refused write leaves storage as it was. A later change still on
-        // its way carries this one with it; with none, what this write would
-        // have changed goes back, on this page's copy and its checkboxes, to
-        // the newest write still on its way, or to what is stored.
-        if (!latest) return;
-        const kept = withDefaultSettings(beingSaved.at(-1) ?? saved);
-        const undone = Object.fromEntries(
-          Object.entries(kept).filter(([code, on]) => on !== written[code])
-        );
-        Object.assign(stored, undone);
-        show(undone);
-      });
+        beingSaved.splice(beingSaved.indexOf(written), 1);
+        return latest;
+      };
+      chrome.storage.sync.set({ settings: written.settings }).then(
+        () => {
+          if (settle()) unsaved = {};
+        },
+        () => {
+          // A refused write leaves storage as it was. A later change still on
+          // its way carries this one's changes with it; with none, they go
+          // back, on this page's copy and its checkboxes, to what is stored,
+          // except those an earlier write still on its way carries too.
+          if (!settle()) return;
+          unsaved = beingSaved.at(-1)?.changes ?? {};
+          const inStorage = withDefaultSettings(saved);
+          const restored = {
+            ...Object.fromEntries(
+              Object.keys(written.changes).map((code) => [
+                code,
+                inStorage[code],
+              ])
+            ),
+            ...unsaved,
+          };
+          Object.assign(stored, restored);
+          show(restored);
+        }
+      );
     });
   });
 });
