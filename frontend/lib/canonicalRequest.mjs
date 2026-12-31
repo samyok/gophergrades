@@ -107,6 +107,15 @@ export const canonicalRequest = (
       segments.length > prefix.length && startsWith(segments, prefix)
   );
 
+  // Broken percent-encoding (`%E0`) can never name anything, and Vercel
+  // answers 500 when it reaches a dynamic route, so it is refused here. An API
+  // path is refused whichever segment is broken, since every API path ends in
+  // a dynamic route (the catch-all 404 at least).
+  const isApi = segments[0]?.toLowerCase() === "api";
+  if (isApi && segments.some((segment) => safeDecode(segment) === undefined)) {
+    return { status: 400, isApi };
+  }
+
   if (!fixedKeys && !route) return null;
   if (!READ_METHODS.includes(method)) {
     return { status: 405, allow: READ_METHODS };
@@ -125,8 +134,7 @@ export const canonicalRequest = (
   if (rest.length > 1 && !slug) return null;
 
   const id = safeDecode(rest[0]);
-  // Broken percent-encoding (`%E0`): no page or API route can read this id.
-  if (id === undefined) return { status: 400, isApi: prefix[0] === "api" };
+  if (id === undefined) return { status: 400, isApi: false };
   const canonicalId = encodeURIComponent(toId(id));
   const canonicalPath = `/${[...prefix, canonicalId].join("/")}`;
 

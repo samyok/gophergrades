@@ -149,7 +149,32 @@ test("identifier aliases redirect to the stored spelling", () => {
 
 test("identifiers with no canonical spelling are left to the page", () => {
   assert.equal(check("GET", "/inst/1e3"), null);
-  assert.equal(check("GET", "/class/%E0%A4%A"), null);
+});
+
+test("identifiers with broken percent-encoding are refused", () => {
+  [
+    "/class/%E0",
+    "/dept/%E0",
+    "/inst/%E0",
+    "/class/%E0%A4%A",
+    "/inst/%",
+    "/inst/%E0/some-slug",
+  ].forEach((url) =>
+    assert.deepEqual(check("GET", url), { status: 400, isApi: false }, url)
+  );
+  [
+    "/api/class/%E0",
+    "/api/dept/%E0",
+    "/api/prof/%E0",
+    "/api/image/class/%E0",
+    "/api/image/dept/%E0",
+    "/api/image/prof/%E0",
+    "/api/image/%E0",
+    "/api/class/%E0/extra",
+    "/api/class/CSCI1133/%E0",
+  ].forEach((url) =>
+    assert.deepEqual(check("GET", url), { status: 400, isApi: true }, url)
+  );
 });
 
 test("redirect targets stay on the site", () => {
