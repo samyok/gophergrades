@@ -14,11 +14,21 @@ yarn dev
 # live at http://localhost:3000
 ```
 
-In order to properly run the frontend you'll need to have a `GITHUB_TOKEN` environment variable set. Follow the instructions by [Github](https://docs.github.com/en/enterprise-server@3.9/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) to create one. Ensure that your personal access token has the `public_repo` scope. This will allow it to fetch collaborator information from the repository. Your `.env` file in the root of the frontend folder should look like:
+The site runs and serves every grade page with no environment variables. Two optional ones turn on the features that call other services. Set them in a `.env` file in the `frontend` folder:
 
 ```bash
 GITHUB_TOKEN=your_token_here
+DISCORD_WEBHOOK=your_webhook_url_here
 ```
+
+| Variable | What it turns on | Without it |
+| --- | --- | --- |
+| `GITHUB_TOKEN` | The contributor list in the footer, which `/api/contributors` fetches from GitHub. | `/api/contributors` answers 401 and the footer shows only its built-in cards. |
+| `DISCORD_WEBHOOK` | The Report button on the "page not found" page, which `/api/report` posts to a Discord channel. | `/api/report` answers 503 and the page says the report couldn't be sent. |
+
+`GITHUB_TOKEN` only works for an account with push access to `samyok/gophergrades`: GitHub's [list repository collaborators](https://docs.github.com/en/rest/collaborators/collaborators#list-repository-collaborators) endpoint refuses everyone else, `/api/contributors` then answers 502, and the footer looks the same as with no token. If you have push access, follow [GitHub's instructions](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) to create a personal access token (classic) with the `repo` and `read:org` scopes that endpoint asks for.
+
+`DISCORD_WEBHOOK` is the URL of a [Discord webhook](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks) for a channel you can manage.
 
 # Building the Firefox Extension
 
