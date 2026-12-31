@@ -406,6 +406,14 @@ class SmallSectionsTest(unittest.TestCase):
 
         self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", "delor001", 1, 1, 6)])
 
+    def test_a_stored_row_is_unlinked_once_its_professor_is_graded_under_a_second_x500(self):
+        sections = self.sections((1259, "3123", 6, "Ella Deloria", "delor001"))
+        Process.process_small_sections(sections, self.grades(("Ella Deloria", "delor001")))
+
+        Process.process_small_sections(sections, self.grades(("Ella Deloria", "delor001"), ("Ella Deloria", "delor002")))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", "delor001", None, 1, 6)])
+
     def test_an_instructor_without_an_x500_is_not_linked(self):
         Process.process_small_sections(self.sections((1259, "3123", 6, "Ella Deloria", None)), self.grades(("Ella Deloria", "delor001")))
 

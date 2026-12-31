@@ -108,8 +108,8 @@ class Process:
                     professor_id = None if first["PROFESSOR"] is None else first["PROFESSOR"].id
                     row = stored.get((int(class_id), person))
                     if row is not None:
-                        if row.professor_id is None and professor_id is not None:
-                            row.professor_id, row.instructor = professor_id, first["INSTRUCTOR"]
+                        # Grades loaded since may have proved who this is, or shown the professor to be two people.
+                        row.professor_id, row.instructor = professor_id, first["INSTRUCTOR"]
                         continue
                     session.add(SmallSectionTerm(
                         class_id=int(class_id),
