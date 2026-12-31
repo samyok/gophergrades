@@ -19,8 +19,13 @@ if __name__ == "__main__":
 
     Base.metadata.create_all(engine)
     grades = pd.concat([load_grades(grades_filename)[["NAME", "INTERNET_ID"]] for grades_filename in args.grades])
-    for clean_filename in args.clean_filenames:
-        df = pd.read_csv(clean_filename, dtype={"CATALOG_NBR": str})
-        Process.process_small_sections(df)
-        print(f"[MAIN] Loaded the small sections in {clean_filename}")
-    Process.link_small_sections(grades)
+    # Everything is read before anything is stored, and the rows a stopped run did store are still linked.
+    sections = {
+        clean_filename: pd.read_csv(clean_filename, dtype={"CATALOG_NBR": str}) for clean_filename in args.clean_filenames
+    }
+    try:
+        for clean_filename, df in sections.items():
+            Process.process_small_sections(df)
+            print(f"[MAIN] Loaded the small sections in {clean_filename}")
+    finally:
+        Process.link_small_sections(grades)
