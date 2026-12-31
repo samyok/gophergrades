@@ -9,8 +9,14 @@ import { focusRing } from "../lib/focusRing.mjs";
 import { gradeSummary } from "../lib/gradeSummary.mjs";
 import { letterToColor } from "../lib/letterTo";
 import { hideInPrint } from "../lib/printStyles.mjs";
+import { tapTarget } from "../lib/tapTarget.mjs";
 
 const PAGE_SIZE = 25;
+
+// The buttons are 32px tall and the outlined one's border takes 1px of the
+// extension; the extra area stays inside the 8px above them and the 16px gap
+// to the list below.
+const buttonTapTarget = tapTarget({ above: 7, below: 7 });
 
 // How many items are showing is kept per browser history entry, so going back
 // to a page restores its list (and scroll position), while a fresh visit
@@ -160,6 +166,7 @@ export default function ShowMore({ children, itemName = "results" }) {
               size={"sm"}
               variant={"outline"}
               background={"whiteAlpha.700"}
+              sx={buttonTapTarget}
               onClick={() => show(shown + PAGE_SIZE)}
             >
               Show charts for {Math.min(PAGE_SIZE, remaining)} more
@@ -168,6 +175,7 @@ export default function ShowMore({ children, itemName = "results" }) {
               size={"sm"}
               variant={"ghost"}
               color={"gray.600"}
+              sx={buttonTapTarget}
               onClick={() => show(items.length)}
             >
               Show all
