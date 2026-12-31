@@ -20,6 +20,15 @@ export function proxy(request) {
     });
   }
 
+  if (result.status === 400) {
+    return result.isApi
+      ? NextResponse.json(
+          { success: false, error: "Bad request" },
+          { status: 400 }
+        )
+      : NextResponse.rewrite(new URL("/404", request.url), { status: 404 });
+  }
+
   const url = nextUrl.clone();
   url.pathname = result.pathname;
   url.search = result.search;

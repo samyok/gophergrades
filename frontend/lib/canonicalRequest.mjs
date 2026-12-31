@@ -87,7 +87,7 @@ const sameSearch = (searchParams, search) =>
  * @param {URLSearchParams} searchParams the request query
  * @param {boolean} [isDataRequest] whether this is a `/_next/data` request,
  *   whose query also carries the page's identifier
- * @returns {{ status: 405, allow: string[] } | { status: 308, pathname: string, search: string } | null}
+ * @returns {{ status: 405, allow: string[] } | { status: 400, isApi: boolean } | { status: 308, pathname: string, search: string } | null}
  *   null when the request is already canonical or is not a route handled here
  */
 export const canonicalRequest = (
@@ -125,7 +125,8 @@ export const canonicalRequest = (
   if (rest.length > 1 && !slug) return null;
 
   const id = safeDecode(rest[0]);
-  if (id === undefined) return null;
+  // Broken percent-encoding (`%E0`): no page or API route can read this id.
+  if (id === undefined) return { status: 400, isApi: prefix[0] === "api" };
   const canonicalId = encodeURIComponent(toId(id));
   const canonicalPath = `/${[...prefix, canonicalId].join("/")}`;
 
