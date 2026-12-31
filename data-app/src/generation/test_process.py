@@ -528,6 +528,15 @@ class SmallSectionsTest(unittest.TestCase):
 
         self.load(titled(1249, "Dir Rsrch"), self.grades())
         self.assertEqual(self.classes()[1][4], "Directed Research")
+        # The catalog may have spelled the title out since: the terms the class has stored do not title it again.
+        with self.Session() as session, session.begin():
+            session.get(ClassDistribution, self.classes()[1][0]).class_desc = "Directed Research in Dakota"
+        self.load(titled(1259, "Directed Research"), self.grades())
+        self.assertEqual(self.classes()[1][4], "Directed Research in Dakota")
+        # A later term that is not stored does not title it either.
+        with self.assertRaises(ValueError):
+            self.load(titled(1263, "Dir Research").assign(CLASS_HDCNT="few"), self.grades())
+        self.assertEqual(self.classes()[1][4], "Directed Research in Dakota")
         # A class with grades keeps the title of its grades.
         self.load(titled(1263, "Directed Research").assign(CATALOG_NBR="3123"), self.grades())
         self.assertEqual(self.classes()[0][4], "Intermediate Dakota")

@@ -54,7 +54,7 @@ class Process:
         that is already stored is left as it is. A class that has never had grades is stored first, with no
         students and the title of its latest term in `df`, so that it has a page that lists these sections; the
         grades of a later term are added to that same class. A stored class without
-        grades takes that title too, unless its stored sections are of a later term. A department that is not stored is stored with
+        grades takes that title too, once its sections are stored, when they are of a later term than the ones it had. A department that is not stored is stored with
         its class, by its name in `dept_mapping`, or by its code when it has none there.
 
         An instructor is one person by x500, whatever the spelling of the name, and by name without one. A row
@@ -73,17 +73,10 @@ class Process:
         ]
         df["PERSON"] = df["INTERNET_ID"].fillna(df["INSTRUCTOR"])
         latest_terms = dict(zip(latest["CODE"], latest["TERM"].astype(int)))
-        # A stored class without grades has no title but that of its sections, so it takes the title of a term
-        # in `df` that is not before its stored ones.
-        with Session() as session, session.begin():
-            session.execute(text("BEGIN IMMEDIATE"))
+        with Session() as session:
             stored_terms = dict(
                 session.query(SmallSectionTerm.class_id, func.max(SmallSectionTerm.term)).group_by(SmallSectionTerm.class_id)
             )
-            for class_dist in session.query(ClassDistribution).filter(ClassDistribution.total_students == 0):
-                code = (class_dist.campus, class_dist.dept_abbr, class_dist.course_num)
-                if code in titles and latest_terms[code] >= stored_terms.get(class_dist.id, 0):
-                    class_dist.class_desc = titles[code]
         for term, term_rows in df.groupby("TERM"):
             # A class is stored with its first sections, so a stopped run leaves no class with nothing to show.
             with Session() as session, session.begin():
@@ -127,6 +120,16 @@ class Process:
                         sections=len(sections),
                         students=int(sections["CLASS_HDCNT"].sum()),
                     ))
+
+        # A stored class without grades has no title but that of its sections, so it takes the title of a term in
+        # `df` that is after the ones it had stored. It keeps its title for the terms it had, which the catalog may
+        # have spelled out since, and until every term is stored, so it is never titled by sections it does not list.
+        with Session() as session, session.begin():
+            session.execute(text("BEGIN IMMEDIATE"))
+            for class_dist in session.query(ClassDistribution).filter(ClassDistribution.total_students == 0):
+                code = (class_dist.campus, class_dist.dept_abbr, class_dist.course_num)
+                if code in titles and latest_terms[code] > stored_terms.get(class_dist.id, latest_terms[code]):
+                    class_dist.class_desc = titles[code]
 
     @staticmethod
     def link_small_sections(grades: pd.DataFrame) -> None:
