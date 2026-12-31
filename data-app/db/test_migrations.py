@@ -1056,6 +1056,68 @@ class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
         )
 
 
+class RestoreTheDakotaWordForWildRiceTest(unittest.TestCase):
+    MIGRATION = "c7d3a9e5b214_restore_the_dakota_word_for_wild_rice.py"
+    TITLE = "Manoomin/Psi? (Wild Rice) and Its Environment"
+    DESCRIPTION = "Manoomin/Psi? (Ojibwe/Dakota for wild rice) plays a central role. Understanding what supports Manoomin/Psi? requires a look"
+
+    def test_the_word_gets_its_last_letter_back_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("ESCI", "1909"): (self.TITLE, self.DESCRIPTION),
+            ("PSY", "3011"): ("What is Psi?", "Is it Manoomin/Psi?or neither? Ask Psi?"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("ESCI", "1909"): (
+                    "Manoomin/Psi\u014b (Wild Rice) and Its Environment",
+                    "Manoomin/Psi\u014b (Ojibwe/Dakota for wild rice) plays a central role. Understanding what supports Manoomin/Psi\u014b requires a look",
+                ),
+                ("PSY", "3011"): classes[("PSY", "3011")],
+                ("STAT", "3011"): classes[("STAT", "3011")],
+            },
+        )
+
+    def test_the_importer_stores_the_catalog_text_the_same_way(self):
+        migration = load_migration(self.MIGRATION)
+        self.assertEqual(migration.LOST_WORDS, {lost: LOST_WORDS[lost] for lost in migration.LOST_WORDS})
+
+        imported = ClassDistribution(class_desc=self.TITLE, onestop_desc=self.DESCRIPTION)
+        self.assertEqual(imported.class_desc, migration.repair_lost_words(self.TITLE))
+        self.assertEqual(imported.onestop_desc, migration.repair_lost_words(self.DESCRIPTION))
+        # Stored again, the repaired text is unchanged.
+        self.assertEqual(ClassDistribution(class_desc=imported.class_desc).class_desc, imported.class_desc)
+
+    def test_the_shipped_database_names_the_class_with_the_word(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            title, description = connection.execute(
+                "SELECT class_desc, onestop_desc FROM classdistribution WHERE campus = 'UMNTC' AND dept_abbr = 'ESCI' AND course_num = '1909'"
+            ).fetchone()
+            left = connection.execute("SELECT COUNT(*) FROM classdistribution WHERE class_desc LIKE '%Psi?%' OR onestop_desc LIKE '%Psi?%'").fetchone()[0]
+
+        self.assertEqual(title, "Manoomin/Psi\u014b (Wild Rice) and Its Environment")
+        self.assertEqual(description.count("Manoomin/Psi\u014b"), 5)
+        self.assertEqual(left, 0)
+
+
 class RecaseProfessorNamesTest(unittest.TestCase):
     def test_names_in_one_letter_case_get_name_case_and_others_are_kept(self):
         engine = create_engine("sqlite://")
