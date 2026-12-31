@@ -23,6 +23,7 @@ const SRTValues = ({ srtValues }) => {
   const parsedJson = parseJSON(srtValues);
   if (!parsedJson) return null;
   const cards = srtCards(parsedJson);
+  if (cards.length === 0) return null;
 
   return (
     <Wrap spacing={"8px"} width={"100%"} overflow={"visible"} mb={2}>

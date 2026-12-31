@@ -8,7 +8,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution
-from src.srt.srt import SRT
+from src.srt.srt import CARD_SCORES, SRT
 
 HEADER = "Subject,Number,Title,Term,DEEP_UND,STIM_INT,TECH_EFF,ACC_SUP,EFFORT,GRAD_STAND,RECC,RESP"
 
@@ -16,6 +16,7 @@ HEADER = "Subject,Number,Title,Term,DEEP_UND,STIM_INT,TECH_EFF,ACC_SUP,EFFORT,GR
 class SRTAverageTest(unittest.TestCase):
     def setUp(self):
         self.addCleanup(setattr, SRT, "dataframe", None)
+        self.addCleanup(setattr, SRT, "responses", None)
 
     def course(self, name, *rows):
         SRT.initialize(io.StringIO("\n".join([HEADER, *rows])))
@@ -41,6 +42,8 @@ class SRTAverageTest(unittest.TestCase):
         )
         self.assertAlmostEqual(scores["EFFORT"], 4.25)
         self.assertEqual(scores["RESP"], 90)
+        self.assertEqual(SRT.responses.loc["EE 4951W", "EFFORT"], 40)
+        self.assertEqual(SRT.responses.loc["EE 4951W", "RECC"], 90)
 
     def test_zero_score_does_not_count_its_responses(self):
         scores = self.course(
@@ -94,6 +97,7 @@ class SRTAverageTest(unittest.TestCase):
         self.assertIsNone(srt_vals["EFFORT"])
         self.assertEqual(srt_vals["RECC"], 1.5)
         self.assertEqual(srt_vals["RESP"], 4)
+        self.assertEqual(srt_vals["RESPONSES"], {**dict.fromkeys(CARD_SCORES, 4), "EFFORT": 0})
 
     def test_update_reads_the_classes_once_and_commits_once(self):
         engine = create_engine("sqlite://", poolclass=StaticPool)

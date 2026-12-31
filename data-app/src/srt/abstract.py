@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 class AbstractSRT(ABC):
     """Defines the interface to get reviews from SRT (Student Rating of Teachers)."""
     dataframe = None
+    responses = None
 
     @staticmethod
     @abstractmethod
