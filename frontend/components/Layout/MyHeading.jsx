@@ -1,6 +1,8 @@
 import Head from "next/head";
 import { useRouter } from "next/router";
+import { useEffect } from "react";
 import { pageUrl, shareImageUrl } from "../../lib/canonicalUrl.mjs";
+import { showTabTitle } from "../../lib/tabTitle.mjs";
 
 const DEFAULT_TITLE =
   "Gopher Grades - Updated University of Minnesota Grade Data";
@@ -25,6 +27,9 @@ const MyHeading = ({
   const tabTitle = search
     ? `${search.trim()} - Search | Gopher Grades`
     : shareTitle;
+  // next/head rewrites the one <title> in place, which a late translation of
+  // an earlier title can then overwrite
+  useEffect(() => showTabTitle(document, tabTitle), [tabTitle]);
 
   return (
     <Head>

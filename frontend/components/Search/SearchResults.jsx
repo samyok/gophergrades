@@ -166,6 +166,10 @@ export default function SearchResults({
     if (!showPage) setFadingOut(true);
   }, [showPage]);
   const showHeadings = !showPage || fadingOut;
+  // Also the heading's key, so that each search has a heading of its own: a
+  // browser translating the page writes its answer into the heading it read,
+  // which by then could be showing a later search.
+  const searchTitle = `Search Results for \u201c${search.trim()}\u201d`;
 
   useEffect(() => {
     setShowAlert(!extensionBannerDismissed(window));
@@ -203,8 +207,13 @@ export default function SearchResults({
           minH={"75vh"}
         >
           {showHeadings && (
-            <Heading as={titleAs} pt={4} overflowWrap={"anywhere"}>
-              {`Search Results for \u201c${search.trim()}\u201d`}
+            <Heading
+              key={searchTitle}
+              as={titleAs}
+              pt={4}
+              overflowWrap={"anywhere"}
+            >
+              {searchTitle}
             </Heading>
           )}
           <BannerCollapse
