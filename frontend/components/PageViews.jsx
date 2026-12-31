@@ -8,12 +8,24 @@ import { sendVisit, trackEngagement } from "../lib/analytics.mjs";
  * change before that, while the tab still names the page before.
  */
 const PageViews = () => {
-  const { events } = useRouter();
-  const [view, setView] = useState({});
+  const { events, isReady } = useRouter();
+  const [hydrated, setHydrated] = useState(false);
+  const [view, setView] = useState(null);
 
-  useEffect(() => trackEngagement(), []);
+  useEffect(() => {
+    setHydrated(true);
+    return trackEngagement();
+  }, []);
 
-  useEffect(() => sendVisit("page_view", view), [view]);
+  // a search in the address names the tab one render after useSearch can read
+  // it, which is once the page is hydrated and the router has its query
+  useEffect(() => {
+    if (hydrated && isReady) setView({});
+  }, [hydrated, isReady]);
+
+  useEffect(() => {
+    if (view) sendVisit("page_view", view);
+  }, [view]);
 
   useEffect(() => {
     // the address of the page before, which the browser's own referrer
