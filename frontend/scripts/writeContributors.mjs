@@ -1,16 +1,16 @@
-import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import nextEnv from "@next/env";
 import { fetchGithubContributors } from "../lib/githubContributors.mjs";
 
 // Runs before `next build`: asks GitHub for the footer's contributors once
 // per deployment and writes them where the site serves them as a static file,
 // so no request has to.
 const OUTPUT = new URL("../public/contributors.json", import.meta.url);
-const ENV_FILE = new URL("../.env", import.meta.url);
 const ATTEMPTS = 3;
 
-// Next.js reads .env for the site; this runs before it, so reads it too.
-if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+// This runs before Next.js, so loads the same .env files it would.
+nextEnv.loadEnvConfig(fileURLToPath(new URL("..", import.meta.url)));
 
 /**
  * The contributors, or an empty list (the footer then shows only its lead
