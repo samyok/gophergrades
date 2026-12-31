@@ -20,7 +20,6 @@ test("canonical read requests pass through", () => {
     "/api/image/dept/PUBH",
     "/api/image/prof/1000",
     "/api/search?q=csci",
-    "/api/contributors",
     "/sitemap.xml",
   ].forEach((url) => {
     assert.equal(check("GET", url), null, url);
@@ -37,7 +36,6 @@ test("other methods are refused on every read route", () => {
     "/api/prof/1000",
     "/api/image/class/CSCI1133",
     "/api/search?q=csci",
-    "/api/contributors",
     "/sitemap.xml",
   ].forEach((url) => {
     ["POST", "PUT", "DELETE", "PATCH", "OPTIONS"].forEach((method) => {
@@ -77,11 +75,6 @@ test("unused query keys are dropped", () => {
   assert.deepEqual(check("GET", "/sitemap.xml?a"), {
     status: 308,
     pathname: "/sitemap.xml",
-    search: "",
-  });
-  assert.deepEqual(check("GET", "/api/contributors?nonce=2"), {
-    status: 308,
-    pathname: "/api/contributors",
     search: "",
   });
   assert.deepEqual(check("GET", "/api/search?q=csci&nonce=3"), {

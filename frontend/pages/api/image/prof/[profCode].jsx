@@ -18,6 +18,12 @@ export default previewImageHandler({
   notFound: "Professor not found",
   describe: (profData) => ({
     title: profData.name,
-    grades: sumGrades(profData.distributions.map((dist) => dist.grades)),
+    // Summed largest class first, as the instructor page does, so a tie for
+    // the most common grade resolves to the same grade in both.
+    grades: sumGrades(
+      [...profData.distributions]
+        .sort((a, b) => b.students - a.students)
+        .map((dist) => dist.grades)
+    ),
   }),
 });
