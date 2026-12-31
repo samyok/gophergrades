@@ -126,6 +126,29 @@ const matchesAsTyped = (name) => `(
           AND REPLACE(${name}, ' ', '') LIKE $typed_search ESCAPE $escape
         )`;
 
+// A hyphenated name or word is often typed as one word, so a name with a
+// hyphen is also looked at without its hyphens: "aldawood" finds Adel
+// Al-Dawood and "prethesis" finds Doctoral Pre-Thesis Credits. Only 10 results
+// are shown, so what a search finds that way comes after everything it finds
+// in a name as it is written, which stays in the order it had.
+const withoutHyphens = (name) => `REPLACE(${name}, '-', '')`;
+
+// isFoundAsWritten is the search of the names as they are written, as SQL.
+// Only a name with a hyphen is looked at again, as only it can be found
+// without them.
+const foundAsWrittenFirst = (name, isFoundAsWritten) => `CASE
+          WHEN INSTR(${name}, '-') = 0 THEN 1
+          ELSE ${isFoundAsWritten}
+        END`;
+
+// The words of a name on two lines: first as nameWords gives them for the name
+// as it is written, then for the name without its hyphens (see
+// withApostropheFreeLine).
+const withHyphenFreeLine = (name, nameWords) =>
+  `${nameWords(name)} || ' ' || char(10) || ' ' || ${nameWords(
+    withoutHyphens(name)
+  )}`;
+
 // The words of a search, for the names looked for word by word.
 // $word_searches holds a "contains" pattern for each word, and the pattern
 // for a word at the start of one is made by putting a space before the word.
@@ -494,6 +517,16 @@ const CLASS_HAS_NUMBERS_AS_TYPED = `(
           )
         )`;
 
+// titleWords is the words of a title, as SQL. The class is found by them and
+// the parts of its code when the whole code is typed.
+const hasCodeAndEveryTypedWord = (titleWords) => `(
+              ${CLASS_CODE_IS_TYPED}
+              AND ${hasEveryTypedWord(
+                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${titleWords}`,
+                titleWords
+              )}
+            )`;
+
 // Like INSTRUCTOR_HAS_EVERY_WORD, one word is looked for before the rest, and
 // the classes in plain_names and respelled_names get a second look. A class
 // whose whole code is typed is also found with the parts of the code among the
@@ -524,14 +557,42 @@ const CLASS_HAS_EVERY_WORD = `(
               FROM respelled_names
               WHERE ${hasEveryTypedClassWord("name")}
             )
+            OR ${hasCodeAndEveryTypedWord(
+              classTitleWordsEitherWay(CLASS_TITLE)
+            )}
+          )
+        )`;
+
+const CLASS_FOUND_AS_WRITTEN = `(
+          ${CLASS_MATCHES_SEARCH}
+          OR ${CLASS_STARTS_WORD_WITHOUT_APOSTROPHES}
+          OR ${CLASS_HAS_EVERY_WORD}
+        )`;
+
+const CLASS_HYPHEN_FREE_WORDS = withHyphenFreeLine(
+  CLASS_TITLE,
+  classTitleWordsEitherWay
+);
+
+// A title with a hyphen is found without its hyphens the way it is found as
+// it is written: where it holds the search, and by its words, with or without
+// its code (see CLASS_HAS_EVERY_WORD). "decisionmaking" finds Decision-Making
+// as it finds Decision Making, and "labor workingclass" finds U.S. Labor and
+// Working-Class History.
+const CLASS_FOUND_WITHOUT_HYPHENS = `(
+          INSTR(class_desc, '-') > 0
+          AND (
+            ${[CLASS_PLAIN_NAME, CLASS_RESPELLED_NAME].map(
+              (name) => `REPLACE(${withoutHyphens(name)}, ' ', '')
+              LIKE $search ESCAPE $escape`
+            ).join(`
+            OR `)}
             OR (
-              ${CLASS_CODE_IS_TYPED}
-              AND ${hasEveryTypedWord(
-                `dept_abbr || ' ' || course_num || ' ' || ${COURSE_LETTER} || ' ' || ${CLASS_CODE} || ' ' || ${classTitleWordsEitherWay(
-                  CLASS_TITLE
-                )}`,
-                classTitleWordsEitherWay(CLASS_TITLE)
-              )}
+              json_array_length($word_searches) > 0
+              AND (
+                ${hasEveryTypedWord(CLASS_HYPHEN_FREE_WORDS)}
+                OR ${hasCodeAndEveryTypedWord(CLASS_HYPHEN_FREE_WORDS)}
+              )
             )
           )
         )`;
@@ -543,7 +604,8 @@ const CLASS_HAS_EVERY_WORD = `(
 // department whose code is the search come first, as only 10 are shown: "me" is
 // ME before the many titles with "Medical" or "Methods". Then come the classes
 // whose code or one of whose title words starts with the search, before those
-// that hold it in the middle of a word. No class is left out.
+// that hold it in the middle of a word. No class is left out. Classes found
+// only without the hyphens of their title come after all of those.
 // A search without words to look up finds every class as typed, and the CASE
 // keeps the sort from looking again. Among the classes found only by their
 // words, those with every number as typed come first (see
@@ -557,11 +619,11 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLAS
       WHERE campus == "UMNTC" AND
         ($department IS NULL OR dept_abbr = $department) AND
         (
-          ${CLASS_MATCHES_SEARCH}
-          OR ${CLASS_STARTS_WORD_WITHOUT_APOSTROPHES}
-          OR ${CLASS_HAS_EVERY_WORD}
+          ${CLASS_FOUND_AS_WRITTEN}
+          OR ${CLASS_FOUND_WITHOUT_HYPHENS}
         )
       ORDER BY
+        ${foundAsWrittenFirst("class_desc", CLASS_FOUND_AS_WRITTEN)} DESC,
         ${matchesAsTyped("class_desc")} DESC,
         ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
         CASE
@@ -643,16 +705,49 @@ const INSTRUCTOR_HAS_EVERY_WORD = `(
           )
         )`;
 
+const INSTRUCTOR_FOUND_AS_WRITTEN = `(
+          ${INSTRUCTOR_MATCHES_SEARCH}
+          OR ${INSTRUCTOR_HAS_EVERY_WORD}
+        )`;
+
+const instructorHyphenFreeWords = (name) =>
+  withHyphenFreeLine(name, instructorNameWords);
+
+// A name with a hyphen is found without its hyphens the way it is found as it
+// is written: where it holds the search, and by its words. "aldawood" and
+// "aldawood, adel" find Adel Al-Dawood. Like nameMatchesSearch, the names in
+// plain_names get a second look.
+const INSTRUCTOR_FOUND_WITHOUT_HYPHENS = `(
+          INSTR(name, '-') > 0
+          AND (
+            ${nameMatchesSearch("name", (name) =>
+              withoutHyphens(withoutNamePunctuation(name))
+            )}
+            OR (
+              json_array_length($word_searches) > 1
+              AND (
+                ${hasEveryTypedWord(instructorHyphenFreeWords("name"))}
+                OR id IN (
+                  SELECT id
+                  FROM plain_names
+                  WHERE ${hasEveryTypedWord(instructorHyphenFreeWords("name"))}
+                )
+              )
+            )
+          )
+        )`;
+
 // Names that hold the search as it was typed come first, in the order they had
-// before its words were looked for one by one.
+// before its words were looked for one by one. Names found only without their
+// hyphens come last.
 export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL},${typedWordsSql()}
       SELECT id, name
       FROM professor
       WHERE
         NOT ${IS_UNKNOWN_INSTRUCTOR} AND
         (
-          ${INSTRUCTOR_MATCHES_SEARCH}
-          OR ${INSTRUCTOR_HAS_EVERY_WORD}
+          ${INSTRUCTOR_FOUND_AS_WRITTEN}
+          OR ${INSTRUCTOR_FOUND_WITHOUT_HYPHENS}
         ) AND
         EXISTS (
           SELECT 1
@@ -660,6 +755,7 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL},${typedWordsSql()}
           WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
         )
       ORDER BY
+        ${foundAsWrittenFirst("name", INSTRUCTOR_FOUND_AS_WRITTEN)} DESC,
         ${INSTRUCTOR_MATCHES_SEARCH} DESC,
         ${matchesAsTyped("name")} DESC,
         REPLACE(${INSTRUCTOR_PLAIN_NAME}, ' ', '') = $typed COLLATE NOCASE DESC,

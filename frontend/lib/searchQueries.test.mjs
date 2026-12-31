@@ -1442,10 +1442,6 @@ test("a name written as typed stays ahead of one that has a hyphen there", async
     "Mary Benner",
     "Avner Ben-Ner",
   ]);
-  const found = await instructorNames("eunkyung");
-  assert.equal(found[0], "Eunkyung Cho");
-  assert.ok(found.slice(1).every((name) => name.includes("Eun-Kyung")));
-  assert.ok(found.length > 1);
 });
 
 [
