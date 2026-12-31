@@ -14,10 +14,41 @@ const newVisitorId = () =>
   `${Math.floor(Math.random() * 2 ** 31)}.${seconds()}`;
 const newSessionId = () => `${seconds()}`;
 
-const stored = (storage, key, create) => {
-  const value = storage.getItem(key) ?? create();
-  storage.setItem(key, value);
-  return value;
+// Google Analytics ends a session after this long without activity.
+const SESSION_IDLE_SECONDS = 30 * 60;
+
+// What a browser that refuses storage is given, so that it is still counted:
+// its ids last until the page is left.
+const pageItems = new Map();
+const pageStorage = {
+  getItem: (key) => pageItems.get(key) ?? null,
+  setItem: (key, value) => pageItems.set(key, value),
+};
+
+const usable = (getStorage) => {
+  try {
+    const storage = getStorage();
+    storage.setItem("storage-check", "1");
+    return storage;
+  } catch {
+    return pageStorage;
+  }
+};
+
+const visitorId = (storage) => {
+  const id = storage.getItem("visitor-id") ?? newVisitorId();
+  storage.setItem("visitor-id", id);
+  return id;
+};
+
+const sessionId = (storage) => {
+  const idle = seconds() - Number(storage.getItem("session-seen"));
+  const current =
+    idle < SESSION_IDLE_SECONDS ? storage.getItem("session-id") : null;
+  const id = current ?? newSessionId();
+  storage.setItem("session-id", id);
+  storage.setItem("session-seen", `${seconds()}`);
+  return id;
 };
 
 /**
@@ -25,7 +56,8 @@ const stored = (storage, key, create) => {
  * it to Google Analytics: no Google script is loaded, so an ad blocker does
  * not drop it, and a crawler that runs no JavaScript never sends it. The
  * visitor is a random id kept in this browser, the session one kept in this
- * tab.
+ * tab. A page inside a frame is a card the extension embeds, many to a page,
+ * and sends nothing.
  */
 export const sendVisit = (
   name,
@@ -36,26 +68,23 @@ export const sendVisit = (
   if (!enabled) return;
   if (win.navigator.webdriver) return;
   if (AUTOMATED_BROWSER.test(win.navigator.userAgent)) return;
+  if (win.self !== win.top) return;
 
-  try {
-    const body = {
-      name,
-      visitor: stored(win.localStorage, "visitor-id", newVisitorId),
-      session: stored(win.sessionStorage, "session-id", newSessionId),
-      location: win.location.href,
-      referrer: win.document.referrer,
-      ...params,
-    };
-    win
-      .fetch(VISIT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        // still delivered when the visitor leaves the page right away
-        keepalive: true,
-      })
-      .catch(() => {});
-  } catch {
-    // storage is refused in some private modes: the visit goes uncounted
-  }
+  const body = {
+    name,
+    visitor: visitorId(usable(() => win.localStorage)),
+    session: sessionId(usable(() => win.sessionStorage)),
+    location: win.location.href,
+    referrer: win.document.referrer,
+    ...params,
+  };
+  win
+    .fetch(VISIT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      // still delivered when the visitor leaves the page right away
+      keepalive: true,
+    })
+    .catch(() => {});
 };

@@ -59,11 +59,45 @@ test("nothing is sent where no property is set, or by automated browsers", () =>
   assert.deepEqual(crawler.requests, []);
 });
 
-test("a browser that refuses storage goes uncounted without an error", () => {
+test("a page inside a frame, as the extension embeds it, sends nothing", () => {
   const win = browser();
-  win.localStorage.getItem = () => {
-    throw new Error("SecurityError");
-  };
-  assert.doesNotThrow(() => sendVisit("page_view", {}, win, true));
+  win.self = win;
+  win.top = {};
+  sendVisit("page_view", {}, win, true);
   assert.deepEqual(win.requests, []);
+});
+
+test("a session left idle for half an hour is not continued", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(29 * 60 * 1000);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(31 * 60 * 1000);
+  sendVisit("page_view", {}, win, true);
+
+  const [first, soon, later] = win.requests.map(({ body }) => body.session);
+  assert.equal(soon, first);
+  assert.notEqual(later, first);
+  const visitors = win.requests.map(({ body }) => body.visitor);
+  assert.deepEqual(visitors, [visitors[0], visitors[0], visitors[0]]);
+});
+
+test("a browser that refuses storage is still counted, as one visitor", () => {
+  const win = browser();
+  Object.defineProperty(win, "localStorage", {
+    get: () => {
+      throw new Error("SecurityError");
+    },
+  });
+  win.sessionStorage.setItem = () => {
+    throw new Error("QuotaExceededError");
+  };
+  sendVisit("page_view", {}, win, true);
+  sendVisit("search", { search_term: "csci 1133" }, win, true);
+
+  const [view, search] = win.requests.map(({ body }) => body);
+  assert.match(view.visitor, /^\d+\.\d+$/);
+  assert.equal(search.visitor, view.visitor);
+  assert.equal(search.session, view.session);
 });
