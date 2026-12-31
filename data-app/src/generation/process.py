@@ -2,7 +2,7 @@ import re
 import unicodedata
 
 import pandas as pd
-from sqlalchemy import text
+from sqlalchemy import func, text
 from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, SmallSectionTerm, TermDistribution, and_
 from collections import Counter
 from collections.abc import Iterable
@@ -53,7 +53,8 @@ class Process:
         Stores the sections with fewer than ten students in `df` as one row per class, instructor and term; a row
         that is already stored is left as it is. A class that has never had grades is stored first, with no
         students and the title of its latest term in `df`, so that it has a page that lists these sections; the
-        grades of a later term are added to that same class. A class of a department that is not stored is left
+        grades of a later term are added to that same class. A stored class without
+        grades takes that title too, unless its stored sections are of a later term. A class of a department that is not stored is left
         out, as `main.py` is what adds departments.
 
         An instructor is one person by x500, whatever the spelling of the name, and by name without one. A row
@@ -71,6 +72,18 @@ class Process:
             for name in df["NAME"]
         ]
         df["PERSON"] = df["INTERNET_ID"].fillna(df["INSTRUCTOR"])
+        latest_terms = dict(zip(latest["CODE"], latest["TERM"].astype(int)))
+        # A stored class without grades has no title but that of its sections, so it takes the title of a term
+        # in `df` that is not before its stored ones.
+        with Session() as session, session.begin():
+            session.execute(text("BEGIN IMMEDIATE"))
+            stored_terms = dict(
+                session.query(SmallSectionTerm.class_id, func.max(SmallSectionTerm.term)).group_by(SmallSectionTerm.class_id)
+            )
+            for class_dist in session.query(ClassDistribution).filter(ClassDistribution.total_students == 0):
+                code = (class_dist.campus, class_dist.dept_abbr, class_dist.course_num)
+                if code in titles and latest_terms[code] >= stored_terms.get(class_dist.id, 0):
+                    class_dist.class_desc = titles[code]
         for term, term_rows in df.groupby("TERM"):
             # A class is stored with its first sections, so a stopped run leaves no class with nothing to show.
             with Session() as session, session.begin():

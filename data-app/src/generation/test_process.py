@@ -516,6 +516,22 @@ class SmallSectionsTest(unittest.TestCase):
             (1259, 2, "Charles Eastman", "eastm001", None, 1, 1),
         ])
 
+    def test_a_class_without_grades_takes_the_title_of_a_later_term_and_keeps_it_from_an_earlier_one(self):
+        def titled(term, title):
+            sections = self.sections((term, "8994", 1, "Charles Eastman", "eastm001"))
+            sections["DESCR"] = title
+            return sections
+
+        self.load(titled(1253, "Directed Rsrch"), self.grades())
+        self.load(titled(1259, "Directed Research"), self.grades())
+        self.assertEqual(self.classes()[1][4], "Directed Research")
+
+        self.load(titled(1249, "Dir Rsrch"), self.grades())
+        self.assertEqual(self.classes()[1][4], "Directed Research")
+        # A class with grades keeps the title of its grades.
+        self.load(titled(1263, "Directed Research").assign(CATALOG_NBR="3123"), self.grades())
+        self.assertEqual(self.classes()[0][4], "Intermediate Dakota")
+
     def test_a_class_of_a_department_that_is_not_stored_is_left_out(self):
         sections = self.sections((1259, "8994", 1, "Charles Eastman", "eastm001"))
         sections["SUBJECT"] = "OJIB"
