@@ -63,7 +63,7 @@ test("a problem with a page is named in the title and description", () => {
 });
 
 test("a problem that is not on the list is rejected", () => {
-  ["", "toString", "@everyone", 42, null, ["other"]].forEach((problem) =>
+  ["", "toString", "@everyone", 42, null, ["rating"]].forEach((problem) =>
     assert.equal(reportEmbed({ url: "/inst/1822", problem }), null)
   );
 });
