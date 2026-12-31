@@ -19,7 +19,7 @@ from db.Models import CATALOG_SLIPS, CORRECTED_TITLES, DOUBLED_FULL_STOPS, LOST_
 from mapping.retired_catalog_links import retired_catalog_links
 from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.generation.process import Process
-from src.srt.srt import SCORES, SRT
+from src.srt.srt import CARD_SCORES, SCORES, SRT
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
 SHIPPED_DATABASE = Path(__file__).parent.parent.parent / "ProcessedData.db"
@@ -2993,7 +2993,9 @@ class DropRatingsRowsOfOtherClassesTest(unittest.TestCase):
                 (stored,) = connection.execute(
                     "SELECT srt_vals FROM classdistribution WHERE campus = 'UMNTC' AND dept_abbr = ? AND course_num = ?", (dept_abbr, course_num)
                 ).fetchone()
-                self.assertEqual(json.loads(stored), srt_vals)
+                # A later migration adds the responses behind each score.
+                stored = {score: value for score, value in json.loads(stored).items() if score != "RESPONSES"}
+                self.assertEqual(stored, srt_vals)
 
 
 class CompactTheDatabaseFileTest(unittest.TestCase):
@@ -3028,6 +3030,73 @@ class CompactTheDatabaseFileTest(unittest.TestCase):
             (pages,) = connection.execute("PRAGMA page_count").fetchone()
             (emptied_pages,) = connection.execute("PRAGMA freelist_count").fetchone()
         self.assertLess(emptied_pages * 20, pages)
+
+
+class CountResponsesBehindEachRatingTest(unittest.TestCase):
+    MIGRATION = "e4a9c7d25b18_count_responses_behind_each_rating.py"
+    RATED = {"DEEP_UND": 5.0, "STIM_INT": 5.0, "TECH_EFF": 5.0, "ACC_SUP": 5.0, "EFFORT": 5.0, "GRAD_STAND": 5.0, "RECC": 5.0, "RESP": 5.0}
+    IMPORTED_SINCE = {**RATED, "RESPONSES": dict.fromkeys(CARD_SCORES, 3)}
+
+    def setUp(self):
+        self.migration = load_migration(self.MIGRATION)
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def new_class(campus, course_num, srt_vals):
+            return ClassDistribution(campus=campus, dept_abbr="AMES", course_num=course_num, class_desc="", total_students=0, total_grades={}, srt_vals=srt_vals)
+
+        with Session(self.engine) as session:
+            session.add_all(DepartmentDistribution(campus=campus, dept_abbr="AMES", dept_name="AMES") for campus in ("UMNTC", "UMNDL"))
+            session.add_all(
+                [
+                    new_class("UMNTC", "4901W", self.RATED),
+                    new_class("UMNDL", "4901W", self.RATED),
+                    new_class("UMNTC", "1001", {**self.RATED, "EFFORT": None}),
+                    new_class("UMNTC", "1002", self.IMPORTED_SINCE),
+                    new_class("UMNTC", "1003", None),
+                ]
+            )
+            session.commit()
+
+    def srt_vals(self):
+        with Session(self.engine) as session:
+            return {(c.campus, c.course_num): c.srt_vals for c in session.query(ClassDistribution)}
+
+    def test_each_score_gets_its_own_responses(self):
+        upgrade(self.engine, self.MIGRATION)
+
+        srt_vals = self.srt_vals()
+        every = dict.fromkeys(CARD_SCORES, 5)
+        self.assertEqual(srt_vals[("UMNTC", "4901W")], {**self.RATED, "RESPONSES": {**every, "STIM_INT": 4}})
+        self.assertEqual(srt_vals[("UMNDL", "4901W")], {**self.RATED, "RESPONSES": every})
+        self.assertEqual(srt_vals[("UMNTC", "1001")]["RESPONSES"], {**every, "EFFORT": 0})
+        self.assertEqual(srt_vals[("UMNTC", "1002")], self.IMPORTED_SINCE)
+        self.assertIsNone(srt_vals[("UMNTC", "1003")])
+
+    def test_downgrade_restores_what_the_classes_held(self):
+        before = self.srt_vals()
+        upgrade(self.engine, self.MIGRATION)
+
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            self.migration.downgrade()
+
+        self.assertEqual(self.srt_vals(), {**before, ("UMNTC", "1002"): self.RATED})
+
+    def test_shipped_classes_hold_the_responses_the_import_counts(self):
+        self.addCleanup(setattr, SRT, "dataframe", None)
+        self.addCleanup(setattr, SRT, "responses", None)
+        SRT.initialize(SRT_DATA)
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {
+                f"{dept_abbr} {course_num}": json.loads(responses)
+                for dept_abbr, course_num, responses in connection.execute(
+                    "SELECT dept_abbr, course_num, json_extract(srt_vals, '$.RESPONSES') FROM classdistribution WHERE json_type(srt_vals) = 'object'"
+                )
+            }
+
+        named_as_filed = stored.keys() & set(SRT.responses.index)
+        self.assertGreater(len(named_as_filed), 6000)
+        self.assertEqual([name for name in named_as_filed if stored[name] != SRT.responses.loc[name].to_dict()], [])
 
 
 if __name__ == "__main__":

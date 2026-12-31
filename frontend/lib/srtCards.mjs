@@ -28,12 +28,17 @@ const CARDS = [
   },
 ];
 
-// Ratings run from 1 to 6, so a 0 is a rating that was never collected.
+// An average of fewer responses than this says more about who answered than
+// about the class.
+const MIN_RESPONSES = 5;
+
+// RESPONSES counts the responses behind each rating, which is fewer than the
+// class total when a term left that rating out.
 export const srtCards = (ratings) =>
-  CARDS.filter(({ key }) => ratings[key] > 0).map(
+  CARDS.filter(({ key }) => ratings.RESPONSES?.[key] >= MIN_RESPONSES).map(
     ({ key, source, statement }) => ({
       source,
-      tooltip: `${statement} (${count(ratings.RESP, "response")})`,
+      tooltip: `${statement} (${count(ratings.RESPONSES[key], "response")})`,
       val: ratings[key].toFixed(2),
     })
   );
