@@ -87,7 +87,7 @@ const sameSearch = (searchParams, search) =>
  * @param {URLSearchParams} searchParams the request query
  * @param {boolean} [isDataRequest] whether this is a `/_next/data` request,
  *   whose query also carries the page's identifier
- * @returns {{ status: 405, allow: string[] } | { status: 400, isApi: boolean } | { status: 308, pathname: string, search: string } | null}
+ * @returns {{ status: 405, allow: string[] } | { status: 400 } | { status: 404 } | { status: 308, pathname: string, search: string } | null}
  *   null when the request is already canonical or is not a route handled here
  */
 export const canonicalRequest = (
@@ -111,15 +111,15 @@ export const canonicalRequest = (
   // answers 500 when it reaches a dynamic route, so it is refused here. An API
   // path is refused whichever segment is broken, since every API path ends in
   // a dynamic route (the catch-all 404 at least).
-  const isApi = segments[0]?.toLowerCase() === "api";
-  if (isApi && segments.some((segment) => safeDecode(segment) === undefined)) {
-    return { status: 400, isApi };
-  }
+  const brokenApiPath =
+    segments[0]?.toLowerCase() === "api" &&
+    segments.some((segment) => safeDecode(segment) === undefined);
 
-  if (!fixedKeys && !route) return null;
+  if (!fixedKeys && !route) return brokenApiPath ? { status: 400 } : null;
   if (!READ_METHODS.includes(method)) {
     return { status: 405, allow: READ_METHODS };
   }
+  if (brokenApiPath) return { status: 400 };
 
   if (fixedKeys) {
     const search = canonicalSearch(searchParams, fixedKeys);
@@ -134,7 +134,8 @@ export const canonicalRequest = (
   if (rest.length > 1 && !slug) return null;
 
   const id = safeDecode(rest[0]);
-  if (id === undefined) return { status: 400, isApi: false };
+  // Only a page gets here with an id that cannot be decoded: it is missing.
+  if (id === undefined) return { status: 404 };
   const canonicalId = encodeURIComponent(toId(id));
   const canonicalPath = `/${[...prefix, canonicalId].join("/")}`;
 
