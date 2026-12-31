@@ -1423,3 +1423,56 @@ test("several words that end in an ellipsis find what they do without it", async
   const periods = ".".repeat(100000);
   assert.equal(toLooserClassSearch(`a${periods} b${periods}`), "a b");
 });
+
+[
+  ["aldawood", "Adel Al-Dawood"],
+  ["elkhattabi", "Ahmed El-Khattabi"],
+  ["leeyang", "May Lee-Yang"],
+  ["adel aldawood", "Adel Al-Dawood"],
+  ["aldawood, adel", "Adel Al-Dawood"],
+  ["pachecofores", "Sofía Pacheco-Fores"],
+].forEach(([typed, name]) => {
+  test(`"${typed}" finds ${name}, typed without the hyphen`, async () => {
+    assert.ok((await instructorNames(typed)).includes(name));
+  });
+});
+
+test("a name written as typed stays ahead of one that has a hyphen there", async () => {
+  assert.deepEqual(await instructorNames("benner"), [
+    "Mary Benner",
+    "Avner Ben-Ner",
+  ]);
+  const found = await instructorNames("eunkyung");
+  assert.equal(found[0], "Eunkyung Cho");
+  assert.ok(found.slice(1).every((name) => name.includes("Eun-Kyung")));
+  assert.ok(found.length > 1);
+});
+
+[
+  ["prethesis", "CSCI 8666"],
+  ["cooccurring", "ADDS 5071"],
+  ["cooccurring", "ADDS 6001"],
+  ["doctoral prethesis", "CSCI 8666"],
+  ["cooccurring foundations", "ADDS 5071"],
+  ["labor workingclass hist", "HIST 3852"],
+  ["adds 5071 cooccurring", "ADDS 5071"],
+  ["us china tradewar", "LAW 6847"],
+].forEach(([typed, code]) => {
+  test(`"${typed}" finds a title with a hyphen it is typed without`, async () => {
+    const found = await classNames(typed);
+    assert.ok(found.includes(code), `${code} is not in ${found}`);
+  });
+});
+
+test("a title written as typed stays ahead of one that has a hyphen there", async () => {
+  const titles = (await classRowsAsTyped("multiphase")).map(
+    (row) => row.class_desc
+  );
+  const firstHyphenated = titles.findIndex((title) =>
+    /multi-phase/i.test(title)
+  );
+  assert.ok(firstHyphenated > 0);
+  assert.ok(
+    titles.slice(firstHyphenated).every((title) => /multi-phase/i.test(title))
+  );
+});
