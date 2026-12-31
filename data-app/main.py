@@ -2,7 +2,6 @@ import argparse
 import pandas as pd
 from db.Models import Base, Session, Professor, DepartmentDistribution, compact, engine
 
-from mapping.mappings import dept_mapping
 from src.generation.process import Process
 from src.enhance.courseInfo import CourseInfoEnhance
 from src.rmp.rmp import RMP
@@ -59,7 +58,7 @@ if __name__ == "__main__":
     # A department the small sections stored under its code, having no name for it, gets its name with its grades.
     dept_list = [
         (dept.campus, dept.dept_abbr) for dept in session.query(DepartmentDistribution).all()
-        if dept.dept_abbr in dept_mapping.get(dept.campus, {})
+        if dept.dept_name != dept.dept_abbr
     ]
     session.close()
     diff_list = set(zip(df['CAMPUS'], df["SUBJECT"])).difference(set(dept_list))
