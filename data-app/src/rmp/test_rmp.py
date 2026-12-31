@@ -1,4 +1,5 @@
 import unittest
+from base64 import b64encode
 from unittest.mock import patch
 
 from sqlalchemy import create_engine
@@ -23,6 +24,11 @@ def unrated_rmp_result(first_name, last_name, legacy_id=2066361):
 class TransportTest(unittest.TestCase):
     def test_requests_verify_the_tls_certificate(self):
         self.assertIs(RMP().transport.ssl, True)
+
+    def test_requests_carry_the_basic_authorization_header(self):
+        transport = RMP().transport
+        self.assertEqual(transport.headers["Authorization"], "Basic " + b64encode(b"test:test").decode())
+        self.assertIsNone(transport.auth)
 
 
 class ShownProfsTest(unittest.TestCase):

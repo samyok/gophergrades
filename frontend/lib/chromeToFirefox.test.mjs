@@ -57,7 +57,10 @@ const runScript = async ({ webExtInstalled, installSucceeds = true }) => {
     const calls = fs.existsSync(log)
       ? fs.readFileSync(log, "utf8").trim().split("\n")
       : [];
-    return { stdout, calls };
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(dir, "firefox-extension/manifest.json"), "utf8")
+    );
+    return { stdout, calls, manifest };
   } finally {
     fs.rmSync(dir, { recursive: true });
   }
@@ -95,4 +98,15 @@ test("does not start web-ext when its install fails, and says why", async () => 
   assert.match(stdout, /Failed to install web-ext/);
   assert.match(stdout, /network unreachable/);
   assert.doesNotMatch(stdout, /Failed to run firefox-extension/);
+});
+
+// Firefox has no identity.getAuthToken, so Google sign-in is hidden there and
+// nothing in the Firefox build uses these; it warns about oauth2 on every load.
+test("leaves the Chrome-only Google sign-in keys out of the Firefox manifest", async () => {
+  const { manifest } = await runScript({ webExtInstalled: true });
+
+  assert.equal("oauth2" in manifest, false);
+  assert.equal("minimum_chrome_version" in manifest, false);
+  assert.deepEqual(manifest.permissions, ["storage"]);
+  assert.equal(manifest.browser_specific_settings.gecko.id, "firefox@umn.lol");
 });

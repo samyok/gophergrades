@@ -3,11 +3,12 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
 import { isBlankSearch } from "./blankSearch.mjs";
+import { EVERY_DEPARTMENT_SQL } from "./departmentQueries.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
   CLASS_SEARCH_SQL,
-  DOTTED_CLASS_NAMES_SQL,
+  RESPELLED_CLASS_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
@@ -16,21 +17,24 @@ import {
   toLooserClassSearch,
   toClassCodeWords,
   toClassWords,
+  toDepartmentCodeSearch,
+  toDepartmentNames,
   toDepartmentWords,
   toDistinctWords,
   toNumeralSearches,
   toInstructorSearchText,
   toPlainNames,
   toPlainText,
-  toUndottedNames,
+  toTypedText,
+  toRespelledNames,
   withSingleSpaces,
   withoutMarksAroundOneWord,
   withoutRepeatedWord,
   withStraightApostrophes,
   withoutAbbreviationPeriods,
   withoutInstructorMarks,
-  withoutInvisibleCharacters,
   withoutSpaces,
+  withoutSymbols,
 } from "./searchQueries.mjs";
 
 const db = new sqlite3.Database(
@@ -70,9 +74,7 @@ const instructorNames = async (text) => {
   const rows = await query(INSTRUCTOR_SEARCH_SQL, {
     $search: `%${typed}%`,
     $typed_search: `%${withoutSpaces(
-      withoutInstructorMarks(
-        withStraightApostrophes(withoutInvisibleCharacters(text))
-      )
+      withoutInstructorMarks(withStraightApostrophes(toTypedText(text)))
     )}%`,
     $escape: "\\",
     $typed: typed,
@@ -87,7 +89,7 @@ const instructorNames = async (text) => {
   return rows.map((row) => row.name);
 };
 
-const classNamesOf = async (plainText, typedText) => {
+const classRowsOf = async (plainText, typedText, department = null) => {
   const typed = withoutSpaces(plainText);
   const joined = toJoinedClassTitleStart(plainText);
   const rows = await query(CLASS_SEARCH_SQL, {
@@ -104,22 +106,44 @@ const classNamesOf = async (plainText, typedText) => {
     $numeral_searches: JSON.stringify(toNumeralSearches(plainText)),
     $code_words: JSON.stringify(toClassCodeWords(plainText)),
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
-    $undotted_names: toUndottedNames(await query(DOTTED_CLASS_NAMES_SQL)),
+    $respelled_names: toRespelledNames(await query(RESPELLED_CLASS_NAMES_SQL)),
+    $department: department,
   });
-  return rows.map((row) => row.class_name);
+  return rows;
 };
 
 // Like getSearch, a search that finds nothing as typed is looked up again
 // without the marks around its one word or the periods that end its words.
-const classNames = async (search) => {
+const classRowsAsTyped = async (search) => {
   const text = withoutRepeatedWord(search);
   const plainText = toPlainText(text);
   const word = toLooserClassSearch(plainText);
-  const typedText = withoutInvisibleCharacters(text);
-  const names = await classNamesOf(plainText, typedText);
-  return names.length === 0 && word !== plainText
-    ? classNamesOf(word, toLooserClassSearch(typedText))
-    : names;
+  const typedText = toTypedText(text);
+  const rows = await classRowsOf(plainText, typedText);
+  return rows.length === 0 && word !== plainText
+    ? classRowsOf(word, toLooserClassSearch(typedText))
+    : rows;
+};
+
+const toClassNames = (rows) => rows.map((row) => row.class_name);
+
+const classNamesAsTyped = async (search) =>
+  toClassNames(await classRowsAsTyped(search));
+
+// Like getSearch, a search that still finds nothing is looked up with the
+// department name it holds as the code, among the classes of that department.
+const classNames = async (search) => {
+  const rows = await classRowsAsTyped(search);
+  if (rows.length > 0) return toClassNames(rows);
+  const codeSearch = toDepartmentCodeSearch(
+    toLooserClassSearch(toPlainText(withoutRepeatedWord(search))),
+    toDepartmentNames(await query(EVERY_DEPARTMENT_SQL))
+  );
+  return codeSearch === null
+    ? []
+    : toClassNames(
+        await classRowsOf(codeSearch.search, codeSearch.search, codeSearch.code)
+      );
 };
 
 test("a department is found by a name of several words", async () => {
@@ -494,6 +518,22 @@ test("an accented class name is found without its accents", async () => {
   const classes = await classNames("Picasso, Dalí");
   assert.equal(classes.length, 2);
   assert.deepEqual(await classNames("picasso, dali"), classes);
+});
+
+test("a search typed in full-width characters finds what the plain one does", async () => {
+  assert.deepEqual(await classNames("ＣＳＣＩ　２０２１"), ["CSCI 2021"]);
+  assert.deepEqual(
+    await classNames("ｃａｌｃｕｌｕｓ"),
+    await classNames("calculus")
+  );
+  assert.deepEqual(await departmentCodes("ＣＳＣＩ"), ["CSCI"]);
+  assert.deepEqual(await instructorNames("Ｓｅｐｕｌｖｅｄａ"), [
+    "Daniela Sepúlveda Soto",
+  ]);
+  assert.deepEqual(
+    await instructorNames("Ｏ＇Ｂ"),
+    await instructorNames("O'B")
+  );
 });
 
 test("a class is found by its code followed by its title", async () => {
@@ -1022,11 +1062,49 @@ test("a Roman numeral finds the number after a number sign", async () => {
   assert.deepEqual(await classNames(`${search} ii`), ["EPSY 5705"]);
   assert.deepEqual(await classNames(`${search} #2`), ["EPSY 5705"]);
   // A typed "#2" is that of a title, and a typed "2" is a number without the
-  // sign, as before: EPSY 5632 has one, and stays among the 10 classes shown.
+  // sign, as before: STAT 8052 has one, and stays among the 10 classes shown.
   assert.deepEqual(await classNames("in #2"), ["EPSY 5705"]);
   const classes = await classNames("in 2");
-  assert.ok(classes.includes("EPSY 5632"));
+  assert.ok(classes.includes("STAT 8052"));
   assert.ok(!classes.includes("EPSY 5705"));
+});
+
+test("a title with a symbol is found by its words typed without it", async () => {
+  // EPSY 5704 to 5706 are "Field Experience in a Special Education School
+  // Classroom #1", "#2" and "#3".
+  const classroom = "special education school classroom";
+  assert.deepEqual(await classNames(`${classroom} 1`), ["EPSY 5704"]);
+  assert.deepEqual(await classNames(`${classroom} 2`), ["EPSY 5705"]);
+  assert.deepEqual(await classNames(`${classroom} iii`), ["EPSY 5706"]);
+  // DES 1000 is "D@MN: Design@Minnesota".
+  assert.deepEqual(await classNames("design minnesota"), ["DES 1000"]);
+  assert.deepEqual(await classNames("d mn design"), ["DES 1000"]);
+  assert.deepEqual(await classNames("des 1000 design minnesota"), ["DES 1000"]);
+  // MONT 3025W is "French [R]evolutions: Transformations in French Society
+  // from 1945-Now through the Eyes of Filmmakers".
+  assert.deepEqual(await classNames("french revolutions transformations"), [
+    "MONT 3025W",
+  ]);
+  assert.deepEqual(await classNames("revolutions transformations"), [
+    "MONT 3025W",
+  ]);
+});
+
+test("a title with a symbol is still found as it is written", async () => {
+  assert.deepEqual(await classNames("school classroom #1"), ["EPSY 5704"]);
+  assert.deepEqual(await classNames("design@minnesota"), ["DES 1000"]);
+  assert.deepEqual(await classNames("d@mn design"), ["DES 1000"]);
+  assert.deepEqual(await classNames("french [r]evolutions"), ["MONT 3025W"]);
+});
+
+test("withoutSymbols leaves the words of a title as they are typed", () => {
+  assert.equal(withoutSymbols("Classroom #1"), "Classroom  1");
+  assert.equal(
+    withoutSymbols("D@MN: Design@Minnesota"),
+    "D MN: Design Minnesota"
+  );
+  assert.equal(withoutSymbols("French [R]evolutions"), "French Revolutions");
+  assert.equal(withoutSymbols("Art + Ecology"), "Art + Ecology");
 });
 
 test("the letter of a code is not the Roman numeral of a title", async () => {
@@ -1225,6 +1303,82 @@ test("class search reads its classes from the index alone", async () => {
   );
 
   assert.match(classRead.detail, /USING COVERING INDEX .* \(campus=\?\)/);
+});
+
+[
+  ["physics 1301", "phys 1301"],
+  ["psychology 1001", "psy 1001"],
+  ["chemistry 1061", "chem 1061"],
+  ["computer science 2041", "csci 2041"],
+  ["Computer  Science, 2041", "csci 2041"],
+  ["2041 computer science", "2041 csci"],
+  ["history of medicine 3001w", "hmed 3001w"],
+  ["asian and middle eastern studies 3679", "ames 3679"],
+  ["inter-college program 3101w", "icp 3101w"],
+  ["intercollege program 3101w", "icp 3101w"],
+  ["speechlanguage hearing sciences 1302", "slhs 1302"],
+  ["physics 1301...", "phys 1301"],
+  ["physics 1301 introductory", "phys 1301 introductory"],
+].forEach(([named, coded]) => {
+  test(`"${named}" finds the classes "${coded}" does`, async () => {
+    const classes = await classNames(coded);
+    assert.notDeepEqual(classes, []);
+    assert.deepEqual(await classNamesAsTyped(named), []);
+    assert.deepEqual(await classNames(named), classes);
+  });
+});
+
+test("a department name is the code only where a search finds no class", async () => {
+  // Each of these finds classes as typed, by the words of their titles.
+  await Promise.all(
+    [
+      "math 1271",
+      "calculus 1",
+      "econ 1101 micro",
+      "physics for science",
+      "art history",
+      "computer science",
+    ].map(async (search) => {
+      const classes = await classNamesAsTyped(search);
+      assert.notDeepEqual(classes, [], search);
+      assert.deepEqual(await classNames(search), classes, search);
+    })
+  );
+});
+
+test("a department name finds no class of another department", async () => {
+  // "chemical phys" is CHEN 8401, Physical and Chemical Thermodynamics.
+  assert.deepEqual(await classNames("chemical phys"), ["CHEN 8401"]);
+  assert.deepEqual(await classNames("chemical physics"), []);
+});
+
+test("a department name finds its classes past those of other departments", async () => {
+  // "la 2" fills most of its ten classes with other departments' titles.
+  const coded = await classNames("la 2");
+  assert.ok(coded.some((name) => !name.startsWith("LA ")));
+  const named = await classNames("landscape architecture 2");
+  assert.deepEqual(named, ["LA 2301", "LA 2302", "LA 5772"]);
+});
+
+test("toDepartmentCodeSearch puts the code where the whole name is typed", async () => {
+  const names = toDepartmentNames(await query(EVERY_DEPARTMENT_SQL));
+  const coded = (text) => toDepartmentCodeSearch(text, names);
+  const search = (text) => coded(text).search;
+
+  assert.deepEqual(coded("physics 1301"), {
+    code: "PHYS",
+    search: "PHYS 1301",
+  });
+  assert.equal(search("Computer Science 2041"), "CSCI 2041");
+  assert.equal(search("english: literature 1001"), "ENGL 1001");
+  assert.equal(search("veterinary & biomedical sciences 8134"), "VBS 8134");
+  // The longest name: History of Medicine is not History.
+  assert.equal(search("history of medicine 3001"), "HMED 3001");
+  assert.equal(search("history 1301"), "HIST 1301");
+  // Part of a word, the name alone and a name that is its code hold none.
+  assert.equal(coded("astrophysics 1301"), null);
+  assert.equal(coded("physics"), null);
+  assert.equal(coded("urdu 1101"), null);
 });
 
 test("several words that end in an ellipsis find what they do without it", async () => {

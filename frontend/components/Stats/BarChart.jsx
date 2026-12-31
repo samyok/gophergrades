@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { barGrades } from "../../lib/barGrades.mjs";
 import { chartLabel } from "../../lib/chartLabel.mjs";
 import { formatNumber } from "../../lib/count.mjs";
-import { BAR_GRADES } from "../../lib/letterTo";
 import { SHRINK_TO_FIT } from "./shrinkToFit";
 
 export const BarChart = ({ distribution, isMobile = true }) => {
@@ -16,37 +16,19 @@ export const BarChart = ({ distribution, isMobile = true }) => {
   const { grades } = distribution;
   // create a bar graph of the grade distribution of S, P, N, and W only in that order
 
-  // filter out grades that aren't in the bar graph, and sort them to be in that order
-  // also, for each of P and NG, if there are no students in that grade, don't show that bar
-  const filteredGrades = Object.entries(grades)
-    .filter(([grade]) => BAR_GRADES.includes(grade))
-    .sort(
-      ([gradeA], [gradeB]) =>
-        BAR_GRADES.indexOf(gradeA) - BAR_GRADES.indexOf(gradeB)
-    )
-    .filter(([grade]) => grade !== "P" || grades.P > 0)
-    .filter(([grade]) => grade !== "NG" || grades.NG > 0);
+  const { shownGrades, maxValue } = barGrades(grades);
 
-  // get the max value of ALL the grades so the graphs have the same scale
-  const maxValue = Math.max(...Object.values(grades));
-
-  const totalStudents = Object.values(grades).reduce(
-    (total, gradeCount) => total + gradeCount,
-    0
-  );
-
-  const barWidth = BAR_GRAPH_WIDTH / filteredGrades.length;
+  const barWidth = BAR_GRAPH_WIDTH / shownGrades.length;
 
   // a class with none of these grades keeps the chart's space but draws nothing
-  const hasBars = filteredGrades.length > 0;
+  const hasBars = shownGrades.length > 0;
 
   // leave 10 pixels of padding on the top, and create an array of [grade, count, height, color] for each bar
-  // the color should be "red" if the grade is "W" and the number of Ws is greater than 7.5% of the total number of grades, otherwise it should be "rgba(0,0,0,0.5)"
-  const barHeights = filteredGrades.map(([grade, count]) => [
+  const barHeights = shownGrades.map(([grade, count, color]) => [
     grade,
     count,
     (count / maxValue) * BAR_GRAPH_HEIGHT,
-    grade === "W" && count > 0.075 * totalStudents ? "#ff0d14" : "#1B202B",
+    color,
   ]);
 
   // if a bar is hovered over, change the color to "rgba(0,0,0,0.5)" and change the text of that bar to be the number of students who got that grade
@@ -77,7 +59,7 @@ export const BarChart = ({ distribution, isMobile = true }) => {
             "aria-label": chartLabel({
               title: "Students by other grade",
               grades,
-              shown: filteredGrades.map(([grade]) => grade),
+              shown: shownGrades.map(([grade]) => grade),
             }),
           }
         : { "aria-hidden": true })}

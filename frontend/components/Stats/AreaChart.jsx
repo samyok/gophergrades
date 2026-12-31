@@ -61,11 +61,6 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
     return { x, y };
   };
 
-  const totalStudents = Object.values(grades).reduce(
-    (total, gradeCount) => total + gradeCount,
-    0
-  );
-
   const handleMouseMove = (e) => {
     const { x, y } = getMouseCoords(e);
 
@@ -199,7 +194,7 @@ export const AreaChart = ({ distribution, averageGPA, isMobile = true }) => {
               fill: "#1B202B",
             }}
           >
-            {gradeHoverText({ ...hoveredGrade, totalStudents })}
+            {gradeHoverText({ ...hoveredGrade, grades })}
           </text>
         </g>
       )}

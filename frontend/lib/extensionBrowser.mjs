@@ -1,3 +1,5 @@
+import { hideInPrint } from "./printStyles.mjs";
+
 // A touch screen with no mouse. With a desktop Linux user agent that is an
 // Android browser's "Desktop site"; a Windows tablet can still install.
 export const TOUCH_ONLY_QUERY = "(hover: none) and (pointer: coarse)";
@@ -31,5 +33,8 @@ export const extensionBrowserScript = `(function(){var browser=(${detectExtensio
 
 export const extensionBannerDisplay = (browser, display) => ({
   display: "none",
-  [`html[${EXTENSION_BROWSER_ATTRIBUTE}="${browser}"] &`]: { display },
+  [`html[${EXTENSION_BROWSER_ATTRIBUTE}="${browser}"] &`]: {
+    display,
+    ...hideInPrint,
+  },
 });

@@ -34,7 +34,7 @@ import {
 } from "../lib/covidNote.mjs";
 import { disabledPages } from "../lib/config";
 import { hasTermRows } from "../lib/termRows.mjs";
-import { gradeSummary } from "../lib/gradeSummary.mjs";
+import { gradeSummary, hasAverage } from "../lib/gradeSummary.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
@@ -103,6 +103,7 @@ const SingleDistribution = ({
   // The summary heading is too large to share a phone-width row with a chart,
   // so there the text takes the whole row and the charts wrap underneath.
   // Static (embedded) summaries show no heading.
+  const hasTitle = !dist.hideTitle && !(isStatic && dist.isSummary);
   const hasWideHeading = dist.isSummary && isMobile && !isStatic;
 
   return (
@@ -135,14 +136,14 @@ const SingleDistribution = ({
             height={"100%"}
             spacing={0}
           >
-            {!dist.hideTitle && (
+            {hasTitle && (
               <Text
                 // An embedded card is a button, which cannot hold a heading.
                 as={isStatic ? "p" : "h2"}
                 fontSize={dist.isSummary ? "3xl" : "lg"}
                 fontWeight={"bold"}
               >
-                {(!isStatic || !dist.isSummary) && title}
+                {title}
               </Text>
             )}
             {subtitle && (
@@ -152,7 +153,12 @@ const SingleDistribution = ({
             )}
             {/* Phone cards are too narrow for every pill on one line, so whole
                 pills move to a second row instead of breaking their text. */}
-            <Flex pt={3} gap={2} wrap={"wrap"} align={"center"}>
+            <Flex
+              pt={hasTitle || subtitle ? 3 : 0}
+              gap={2}
+              wrap={"wrap"}
+              align={"center"}
+            >
               {dist.rating && (
                 <Tooltip label={"RateMyProfessor rating"} hasArrow>
                   <Tag
@@ -188,7 +194,7 @@ const SingleDistribution = ({
                 </Tooltip>
               )}
 
-              {dist.averageGPA > 0 && (
+              {hasAverage(dist) && (
                 <Tag
                   size={"sm"}
                   textAlign={"center"}
@@ -209,8 +215,7 @@ const SingleDistribution = ({
                   py={1}
                   whiteSpace={"nowrap"}
                 >
-                  Most Common: {dist.mostStudents} ({dist.mostStudentsPercent}
-                  %)
+                  Most Common: {dist.mostStudents} ({dist.mostStudentsShare})
                 </Tag>
                 {showCOVIDTag && (
                   <Tooltip
@@ -257,7 +262,7 @@ const SingleDistribution = ({
                 to reach into. */}
             <HStack maxW={isStatic ? "100%" : "calc(100% + 24px)"}>
               {dist.BarChart}
-              {dist.averageGPA > 0 && dist.Component}
+              {hasAverage(dist) && dist.Component}
             </HStack>
           </VStack>
         </HStack>
@@ -317,6 +322,13 @@ const SingleDistribution = ({
               ? { content: '""', pos: "absolute", inset: "-10px 0 -10px -10px" }
               : undefined
           }
+          // Forced colors paints Chakra's transparent resting outline, a
+          // circle that covers the start of the line beside the chevron.
+          sx={{
+            "@media (forced-colors: active)": {
+              "&:not(:focus-visible)": { outlineWidth: 0 },
+            },
+          }}
         >
           {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
         </IconButton>

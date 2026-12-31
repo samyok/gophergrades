@@ -69,9 +69,11 @@ alembic current        # the revision the database is at
 alembic upgrade head   # apply the migrations it does not have yet
 ```
 
+With no `ProcessedData.db` in place, `alembic upgrade head` builds an empty one with the same tables and indexes.
+
 ## Tests
 
 ```bash
-pip install pytest     # not in the Pipfile
-PYTHONPATH=src/clean python -m pytest
+pipenv install --dev   # also installs pytest
+python -m pytest
 ```

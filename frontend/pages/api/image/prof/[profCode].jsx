@@ -1,15 +1,20 @@
+import { getInstructorClassCards, getInstructorInfo } from "../../../../lib/db";
 import { sumGrades } from "../../../../lib/gpa.mjs";
 import { isInstructorId } from "../../../../lib/instructorId.mjs";
 import { previewImageHandler } from "../../../../lib/previewImage";
 
-export const config = {
-  runtime: "edge",
-};
-
 export default previewImageHandler({
   param: "profCode",
-  kind: "prof",
   isId: isInstructorId,
+  load: async (instructorId) => {
+    const [info] = await getInstructorInfo(instructorId);
+    if (!info) return null;
+
+    return {
+      ...info,
+      distributions: await getInstructorClassCards(instructorId),
+    };
+  },
   notFound: "Professor not found",
   describe: (profData) => ({
     title: profData.name,

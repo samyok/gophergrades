@@ -23,16 +23,16 @@ const MAX_CO_INSTRUCTORS = 10;
 
 const getName = (dist) => dist.professor_name;
 
-// A co-taught section's filter lists its instructors' last names, separated
-// by commas: the card is for the first of them with grades in this class. A
-// name that is only part of a hyphenated last name counts when none of them
-// is anyone's whole last name.
+// A section's filter lists its instructors, each by full name or by last name
+// alone, separated by commas: the card is for the first of them with grades in
+// this class. A name that is only part of a hyphenated last name counts when
+// none of them is anyone's whole last name.
 const firstInstructorWithGrades = (distributions, filter) => {
-  const lastNames = filter.split(",", MAX_CO_INSTRUCTORS);
+  const names = filter.split(",", MAX_CO_INSTRUCTORS);
   return (
     [filterByLastName, filterByInstructor]
       .flatMap((match) =>
-        lastNames.map((lastName) => match(distributions, getName, lastName))
+        names.map((name) => match(distributions, getName, name))
       )
       .find((matches) => matches.length > 0) ?? []
   );

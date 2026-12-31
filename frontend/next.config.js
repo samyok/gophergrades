@@ -45,14 +45,6 @@ const nextConfig = {
       },
     ];
   },
-  rewrites: async () => {
-    return [
-      {
-        source: "/stats/:match*",
-        destination: "https://dash.umn.lol/:match*",
-      },
-    ];
-  },
   redirects: async () => {
     return [
       {
