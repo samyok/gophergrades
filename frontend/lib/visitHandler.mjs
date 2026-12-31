@@ -1,11 +1,17 @@
+import { SESSION_IDLE_SECONDS } from "./analytics.mjs";
+
 const COLLECT_URL = "https://www.google-analytics.com/mp/collect";
 
 const EVENT_NAMES = ["page_view", "search"];
 
 // Google Analytics keeps at most this much of a parameter's value.
 const MAX_LOCATION = 500;
+const MAX_TITLE = 300;
 const MAX_REFERRER = 420;
 const MAX_SEARCH_TERM = 100;
+
+// A session ends when this long passes between two of its events.
+const MAX_ENGAGEMENT = SESSION_IDLE_SECONDS * 1000;
 
 const text = (value, max) =>
   typeof value === "string" && value ? value.slice(0, max) : undefined;
@@ -47,7 +53,9 @@ export const measurementPayload = (req) => {
     visitor,
     session,
     location,
+    title,
     referrer,
+    engagement = 0,
     search_term: term,
   } = req.body ?? {};
 
@@ -58,9 +66,11 @@ export const measurementPayload = (req) => {
   if (typeof session !== "string" || !/^\d{1,10}$/.test(session)) return null;
   const pageLocation = text(location, MAX_LOCATION);
   if (!pageLocation) return null;
+  if (!Number.isSafeInteger(engagement) || engagement < 0) return null;
   const searchTerm = text(term, MAX_SEARCH_TERM);
   if (name === "search" && !searchTerm) return null;
 
+  const pageTitle = text(title, MAX_TITLE);
   const pageReferrer = text(referrer, MAX_REFERRER);
   const userAgent = header(req, "user-agent");
   const visitorLocation = userLocation(req);
@@ -74,9 +84,14 @@ export const measurementPayload = (req) => {
         name,
         params: {
           session_id: session,
-          // without it Google Analytics does not count the visitor as active
-          engagement_time_msec: 1,
+          // the time since the event before; without any, as on the first page
+          // of a session, Google Analytics does not count the visitor as active
+          engagement_time_msec: Math.min(
+            Math.max(engagement, 1),
+            MAX_ENGAGEMENT
+          ),
           page_location: pageLocation,
+          ...(pageTitle && { page_title: pageTitle }),
           ...(pageReferrer && { page_referrer: pageReferrer }),
           ...(name === "search" && { search_term: searchTerm }),
         },

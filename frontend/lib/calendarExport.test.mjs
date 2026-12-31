@@ -118,6 +118,18 @@ test("a meeting with no type line still exports, without a type", async () => {
   assert.equal(await scrapedMeetingType(detailLinesFor("").slice(1)), "");
 });
 
+// MyU's spring 2020 schedule page ended the room line at the room, with no space after it.
+test("a room with no space after it is read instead of throwing", async () => {
+  const { meeting } = await scrapeMeeting([
+    "Lecture",
+    "8:00 - 8:50 AM",
+    " Ferguson Hall 225",
+    "",
+  ]);
+  assert.equal(meeting.room, "Ferguson Hall 225");
+  assert.equal(meeting.meetingType, "Lecture");
+});
+
 test('a one-off meeting exports "&", "<" and ">" as plain text', async () => {
   const { meeting, context } = await scrapeMeeting([
     "Lab & Field <Exam>",

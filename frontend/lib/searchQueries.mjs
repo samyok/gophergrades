@@ -92,6 +92,187 @@ export const toRespelledNames = (rows) =>
       .map(([id, name]) => [id, toRespelledName(name)])
   );
 
+// A hyphenated name or word is often typed as one word: "aldawood" for Adel
+// Al-Dawood, "prethesis" for Doctoral Pre-Thesis Credits. The few names with a
+// hyphen are read once with these, and a search that finds fewer names than
+// are shown looks at them again as $hyphen_free_names (see toHyphenFreeNames).
+export const SEARCH_LIMIT = 10;
+
+export const HYPHENATED_CLASS_NAMES_SQL = `
+      SELECT id, class_desc AS name
+      FROM classdistribution
+      WHERE INSTR(class_desc, '-') > 0`;
+
+export const HYPHENATED_INSTRUCTOR_NAMES_SQL = `
+      SELECT id, name
+      FROM professor
+      WHERE INSTR(name, '-') > 0`;
+
+const toLettersAndDigits = (text) =>
+  toPlainText(text)
+    .toUpperCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+
+const MARK_BEFORE_HYPHEN = /[^\p{L}\p{N}\s]\s*$/u;
+const MARK_AFTER_HYPHEN = /^\s*[^\p{L}\p{N}\s]/u;
+
+// A name without its hyphens as letters and digits, and where in it each
+// hyphen was. A hyphen with a mark next to it, as in "U.S.-China", is typed
+// over with that mark, which is not among the letters.
+const toJoinedName = (name) => {
+  const parts = name.split("-");
+  const letters = parts.map(toLettersAndDigits);
+  const text = letters.join("");
+  const hyphens = parts
+    .slice(0, -1)
+    .map((part, index) => ({
+      at: letters.slice(0, index + 1).join("").length,
+      hasMarkBefore: MARK_BEFORE_HYPHEN.test(part),
+      hasMarkAfter: MARK_AFTER_HYPHEN.test(parts[index + 1]),
+    }))
+    .filter(({ at }) => at > 0 && at < text.length);
+  return { text, hyphens };
+};
+
+// Each name on two lines, without its hyphens and then as it is written, so
+// its words are found either way and nothing is found across the two.
+// "params" stand for the names of a search, which then looks at the lines the
+// way it looks at a name, and "joined" tells which searches need to (see
+// isTypedWithoutHyphen).
+const toHyphenFreeLines = (rows) =>
+  rows.map(({ id, name }) => ({
+    id,
+    name: `${name.replaceAll("-", "")} \n ${name}`,
+  }));
+
+export const toHyphenFreeNames = (rows) => {
+  const names = toHyphenFreeLines(rows);
+  return {
+    joined: rows.map(({ name }) => toJoinedName(name)),
+    params: {
+      $hyphen_free_names: JSON.stringify(
+        names.map(({ id, name }) => [id, name])
+      ),
+      $plain_names: toPlainNames(
+        names.filter(({ name }) => toPlainText(name) !== name)
+      ),
+    },
+  };
+};
+
+export const toHyphenFreeClassNames = (rows) => {
+  const { joined, params } = toHyphenFreeNames(rows);
+  return {
+    joined,
+    params: {
+      ...params,
+      $respelled_names: toRespelledNames(toHyphenFreeLines(rows)),
+    },
+  };
+};
+
+// The typed letters are the ones of the name from where they start, as far as
+// both go: "start" is where in the name their first letter is, and is before
+// the name when a class code is typed before a title.
+const lettersAgree = (typed, text, start) => {
+  const from = Math.max(0, -start);
+  const to = Math.min(typed.length, text.length - start);
+  return (
+    from < to && typed.slice(from, to) === text.slice(start + from, start + to)
+  );
+};
+
+// The typed letters lie over a hyphen of the name: they hold the letter before
+// it and the one after it side by side, and the letters around those are the
+// ones of the name. Next to a mark, they start or end at the hyphen.
+const liesOverHyphen = (typed, { text, hyphens }) =>
+  hyphens.some(({ at: hyphen, hasMarkBefore, hasMarkAfter }) => {
+    if (hasMarkBefore && lettersAgree(typed, text, hyphen)) return true;
+    if (hasMarkAfter && lettersAgree(typed, text, hyphen - typed.length)) {
+      return true;
+    }
+    const pair = text.slice(hyphen - 1, hyphen + 1);
+    for (
+      let at = typed.indexOf(pair);
+      at !== -1;
+      at = typed.indexOf(pair, at + 1)
+    ) {
+      if (lettersAgree(typed, text, hyphen - 1 - at)) return true;
+    }
+    return false;
+  });
+
+// Only a search with a word, or the whole of it, typed over a hyphen of one of
+// the names can find a name without its hyphens that it does not find as
+// written, so the others are not run again. A typed hyphen stands for any
+// character (see typedWordsSql), so a search with one always is.
+export const isTypedWithoutHyphen = (search, joinedNames) => {
+  if (search.includes("-")) return true;
+  const plain = toPlainText(search).toUpperCase();
+  const typed = [
+    ...new Set(
+      [plain, ...plain.split(/\s+/), ...plain.split(/[^\p{L}\p{N}]+/u)].map(
+        toLettersAndDigits
+      )
+    ),
+  ].filter((letters) => letters !== "");
+  return joinedNames.some((name) =>
+    typed.some((letters) => liesOverHyphen(letters, name))
+  );
+};
+
+// The names of a table with a hyphen, as the rows of that table: "name" is the
+// column with the name, and holds the two lines.
+const hyphenFreeRows = (table, name, columns) => `(
+        SELECT ${[...columns, name]
+          .map((column) => `${table}.${column}`)
+          .join(", ")} AS written,
+          hyphen_free_names.name AS ${name}
+        FROM (
+          SELECT
+            json_extract(value, '$[0]') AS id,
+            json_extract(value, '$[1]') AS name
+          FROM json_each($hyphen_free_names)
+        ) AS hyphen_free_names
+        JOIN ${table} ON ${table}.id = hyphen_free_names.id
+      ) AS ${table}`;
+
+// found is what a search of the names as they are written returned, in the
+// order it stays in, and findWithoutHyphens runs the search of the names with a
+// hyphen, which finds the names in "found" again. toKey is what tells two
+// results apart.
+export const withHyphenFreeMatches = async (
+  found,
+  findWithoutHyphens,
+  toKey
+) => {
+  if (found.length >= SEARCH_LIMIT) return found;
+  const keys = new Set(found.map(toKey));
+  return [
+    ...found,
+    ...(await findWithoutHyphens()).filter((row) => !keys.has(toKey(row))),
+  ].slice(0, SEARCH_LIMIT);
+};
+
+// searches are the ones run for a search, in the order they were run, each
+// with what it found in the names as written and its findWithoutHyphens. The
+// last one is the one whose results are shown. When none found a name as
+// written, the first to find one without its hyphens is shown instead: a title
+// typed in full without its hyphen is found before one of its words is taken
+// for a department.
+export const withHyphenFreeMatchesOf = (searches, toKey) => {
+  const shown = searches.at(-1);
+  return shown.asWritten.length > 0
+    ? withHyphenFreeMatches(shown.asWritten, shown.findWithoutHyphens, toKey)
+    : searches.reduce(
+        async (found, { findWithoutHyphens }) =>
+          (await found).length > 0
+            ? found
+            : withHyphenFreeMatches([], findWithoutHyphens, toKey),
+        Promise.resolve([])
+      );
+};
+
 const PLAIN_NAMES_SQL = `
       WITH plain_names(id, name) AS MATERIALIZED (
         SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]')
@@ -437,6 +618,15 @@ const CLASS_STARTS_WITH_SEARCH = `CASE
           ELSE ${otherNameStartsTitleWord("$joined_title_start_search")}
         END`;
 
+// The title that is the whole search is the class that was typed, however
+// few students took it: "physiology" is INMD 6814, "Physiology", before the
+// ten larger classes with the word in their title. $search without its
+// wildcards is the pattern for it.
+const CLASS_TITLE_IS_SEARCH = `(
+          REPLACE(class_desc, ' ', '')
+            LIKE SUBSTR($search, 2, LENGTH($search) - 2) ESCAPE $escape
+        )`;
+
 // Every typed word, to look for the parts of a code among them.
 const TYPED_CODE_WORDS_SQL = `,
       typed_code_words(word) AS MATERIALIZED (
@@ -540,8 +730,9 @@ const CLASS_HAS_EVERY_WORD = `(
 // Classes found by their code or their title as typed come first, as they did
 // before a hyphen in a code was ignored and a search could hold both. Those
 // found only by the words of their title come last, so the classes a search
-// already showed keep their order. Within each of those, the classes of the
-// department whose code is the search come first, as only 10 are shown: "me" is
+// already showed keep their order. Within each of those, the classes whose
+// title is the whole search come first (see CLASS_TITLE_IS_SEARCH), then the
+// classes of the department whose code is the search, as only 10 are shown: "me" is
 // ME before the many titles with "Medical" or "Methods". Then come the classes
 // whose code or one of whose title words starts with the search, before those
 // that hold it in the middle of a word. No class is left out.
@@ -552,9 +743,13 @@ const CLASS_HAS_EVERY_WORD = `(
 // were added in, whichever index the query reads them through.
 // $department keeps the search to the classes of one department; null is all
 // of them.
-export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
-      SELECT dept_abbr || ' ' || course_num AS class_name, class_desc
-      FROM classdistribution
+const classSearchSql = (
+  classes = "classdistribution",
+  title = "class_desc",
+  limit = SEARCH_LIMIT
+) => `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
+      SELECT dept_abbr || ' ' || course_num AS class_name, ${title} AS class_desc
+      FROM ${classes}
       WHERE campus == "${TWIN_CITIES}" AND
         ($department IS NULL OR dept_abbr = $department) AND
         (
@@ -570,11 +765,28 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLAS
           WHEN ${CLASS_MATCHES_SEARCH} THEN 2
           ELSE ${CLASS_HAS_NUMBERS_AS_TYPED}
         END DESC,
+        ${CLASS_TITLE_IS_SEARCH} DESC,
         dept_abbr = $class_typed COLLATE NOCASE DESC,
         ${CLASS_STARTS_WITH_SEARCH} DESC,
         total_students DESC,
         id
-      LIMIT 10`;
+      LIMIT ${limit}`;
+
+export const CLASS_SEARCH_SQL = classSearchSql();
+
+// The same search among the titles with a hyphen. The classes found as written
+// are found again, so there are enough of the others to fill the results.
+export const CLASS_HYPHEN_FREE_SEARCH_SQL = classSearchSql(
+  hyphenFreeRows("classdistribution", "class_desc", [
+    "id",
+    "campus",
+    "dept_abbr",
+    "course_num",
+    "total_students",
+  ]),
+  "written",
+  2 * SEARCH_LIMIT
+);
 
 // Exact matches come first here too, then names with any word that starts with
 // the search, so that "kim" finds Minjung Kim as well as Kimberly Kosto. Each
@@ -646,9 +858,13 @@ const INSTRUCTOR_HAS_EVERY_WORD = `(
 
 // Names that hold the search as it was typed come first, in the order they had
 // before its words were looked for one by one.
-export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL},${typedWordsSql()}
-      SELECT id, name
-      FROM professor
+const instructorSearchSql = (
+  instructors = "professor",
+  name = "name",
+  limit = SEARCH_LIMIT
+) => `${PLAIN_NAMES_SQL},${typedWordsSql()}
+      SELECT id, ${name} AS name
+      FROM ${instructors}
       WHERE
         NOT ${IS_UNKNOWN_INSTRUCTOR} AND
         (
@@ -669,7 +885,17 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL},${typedWordsSql()}
           ' ' || REPLACE(UPPER($typed_name), '-', ' ')
         ) > 0 DESC,
         ${INSTRUCTOR_STUDENTS_SQL} DESC
-      LIMIT 10`;
+      LIMIT ${limit}`;
+
+export const INSTRUCTOR_SEARCH_SQL = instructorSearchSql();
+
+// The same search among the names with a hyphen (see
+// CLASS_HYPHEN_FREE_SEARCH_SQL).
+export const INSTRUCTOR_HYPHEN_FREE_SEARCH_SQL = instructorSearchSql(
+  hyphenFreeRows("professor", "name", ["id"]),
+  "written",
+  2 * SEARCH_LIMIT
+);
 
 // A pasted search can carry non-breaking spaces, tabs or line breaks, so every
 // kind of whitespace counts as a space here, like it does in isBlankSearch.
