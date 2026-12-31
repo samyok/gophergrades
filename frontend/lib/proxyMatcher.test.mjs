@@ -51,17 +51,24 @@ test("the proxy runs on the dynamic routes in any letter case", () => {
   ].forEach((pathname) => assert.equal(runsProxy(pathname), true, pathname));
 });
 
+test("the proxy runs on every API path, served by a route file or not", () => {
+  [
+    "/api/%E0",
+    "/api/nope/%E0",
+    "/api/searching",
+    "/Api/Search",
+    "/API/report",
+    "/api/other/CSCI1133",
+  ].forEach((pathname) => assert.equal(runsProxy(pathname), true, pathname));
+});
+
 test("the proxy stays off every other path", () => {
   [
     "/",
     "/classy",
+    "/apiary",
     "/about",
-    "/api/searching",
-    "/Api/Search",
-    "/api/Contributors",
-    "/API/report",
     "/Sitemap.XML",
-    "/api/other/CSCI1133",
     "/sitemapXxml",
     "/images/hero.png",
     "/_next/static/chunks/main.js",
