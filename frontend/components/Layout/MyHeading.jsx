@@ -4,7 +4,7 @@ import { pageUrl, shareImageUrl } from "../../lib/canonicalUrl.mjs";
 
 const DEFAULT_TITLE =
   "Gopher Grades - Updated University of Minnesota Grade Data";
-const DEFAULT_DESC = "View grades for past classes, professors, and more.";
+const DEFAULT_DESC = "View grades for past classes, instructors, and more.";
 const DEFAULT_IMAGE = shareImageUrl("/images/share-preview.png");
 // The default picture is 1200x630; every other one is drawn by
 // lib/previewImage.jsx at 1200x600.
