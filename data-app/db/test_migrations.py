@@ -19,7 +19,7 @@ from db.Models import CATALOG_SLIPS, CORRECTED_TITLES, DOUBLED_FULL_STOPS, LOST_
 from mapping.retired_catalog_links import retired_catalog_links
 from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
 from src.generation.process import Process
-from src.srt.srt import SCORES, SRT
+from src.srt.srt import CARD_SCORES, SCORES, SRT
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
 SHIPPED_DATABASE = Path(__file__).parent.parent.parent / "ProcessedData.db"
@@ -3039,7 +3039,7 @@ if __name__ == "__main__":
 class CountResponsesBehindEachRatingTest(unittest.TestCase):
     MIGRATION = "e4a9c7d25b18_count_responses_behind_each_rating.py"
     RATED = {"DEEP_UND": 5.0, "STIM_INT": 5.0, "TECH_EFF": 5.0, "ACC_SUP": 5.0, "EFFORT": 5.0, "GRAD_STAND": 5.0, "RECC": 5.0, "RESP": 5.0}
-    IMPORTED_SINCE = {**RATED, "RESPONSES": dict.fromkeys(SCORES, 3)}
+    IMPORTED_SINCE = {**RATED, "RESPONSES": dict.fromkeys(CARD_SCORES, 3)}
 
     def setUp(self):
         self.migration = load_migration(self.MIGRATION)
@@ -3070,7 +3070,7 @@ class CountResponsesBehindEachRatingTest(unittest.TestCase):
         upgrade(self.engine, self.MIGRATION)
 
         srt_vals = self.srt_vals()
-        every = dict.fromkeys(SCORES, 5)
+        every = dict.fromkeys(CARD_SCORES, 5)
         self.assertEqual(srt_vals[("UMNTC", "4901W")], {**self.RATED, "RESPONSES": {**every, "STIM_INT": 4}})
         self.assertEqual(srt_vals[("UMNDL", "4901W")], {**self.RATED, "RESPONSES": every})
         self.assertEqual(srt_vals[("UMNTC", "1001")]["RESPONSES"], {**every, "EFFORT": 0})

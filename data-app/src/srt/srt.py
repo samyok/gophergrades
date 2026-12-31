@@ -5,6 +5,8 @@ from db.Models import Session, ClassDistribution
 from mapping.mappings import srt_retired_subject_codes
 
 SCORES = ["DEEP_UND", "STIM_INT", "TECH_EFF", "ACC_SUP", "EFFORT", "GRAD_STAND", "RECC"]
+# The scores a class page shows.
+CARD_SCORES = ["RECC", "EFFORT", "DEEP_UND", "STIM_INT", "ACC_SUP"]
 CURRENT_COURSE_NAMES = {
     f"{retired} {crse_nbr}": f"{current} {crse_nbr}"
     for (retired, current), crse_nbrs in srt_retired_subject_codes.items()
@@ -38,7 +40,7 @@ class SRT(AbstractSRT):
         grouped_df = weighted_scores.groupby(courses).sum() / responses
         grouped_df["RESP"] = df["RESP"].groupby(courses).sum()
         SRT.dataframe = grouped_df
-        SRT.responses = responses
+        SRT.responses = responses[CARD_SCORES]
 
     @staticmethod
     def insertReviews() -> None:

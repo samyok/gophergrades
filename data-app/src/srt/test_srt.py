@@ -8,7 +8,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution
-from src.srt.srt import SCORES, SRT
+from src.srt.srt import CARD_SCORES, SRT
 
 HEADER = "Subject,Number,Title,Term,DEEP_UND,STIM_INT,TECH_EFF,ACC_SUP,EFFORT,GRAD_STAND,RECC,RESP"
 
@@ -97,7 +97,7 @@ class SRTAverageTest(unittest.TestCase):
         self.assertIsNone(srt_vals["EFFORT"])
         self.assertEqual(srt_vals["RECC"], 1.5)
         self.assertEqual(srt_vals["RESP"], 4)
-        self.assertEqual(srt_vals["RESPONSES"], {**dict.fromkeys(SCORES, 4), "EFFORT": 0})
+        self.assertEqual(srt_vals["RESPONSES"], {**dict.fromkeys(CARD_SCORES, 4), "EFFORT": 0})
 
     def test_update_reads_the_classes_once_and_commits_once(self):
         engine = create_engine("sqlite://", poolclass=StaticPool)
