@@ -56,3 +56,35 @@ test(
     ]);
   }
 );
+
+test("a prepared query returns the rows of each run", async () => {
+  const query = createQuery(
+    fileURLToPath(new URL("../../ProcessedData.db", import.meta.url))
+  );
+  const departmentOf = query.prepared(
+    "SELECT dept_abbr FROM classdistribution WHERE dept_abbr = $dept LIMIT 1"
+  );
+  assert.deepEqual(
+    await Promise.all(
+      ["CSCI", "MATH", "NONE", "CSCI"].map(($dept) => departmentOf({ $dept }))
+    ),
+    [
+      [{ dept_abbr: "CSCI" }],
+      [{ dept_abbr: "MATH" }],
+      [],
+      [{ dept_abbr: "CSCI" }],
+    ]
+  );
+});
+
+test(
+  "a prepared query works once a missing database file is back",
+  { timeout: 2000 },
+  async () => {
+    const dbPath = path.join(folder, "prepared.db");
+    const codes = createQuery(dbPath).prepared("SELECT code FROM class");
+    await assert.rejects(codes(), { code: "SQLITE_CANTOPEN" });
+    await createDatabase(dbPath);
+    assert.deepEqual(await codes(), [{ code: "CSCI 2041" }]);
+  }
+);
