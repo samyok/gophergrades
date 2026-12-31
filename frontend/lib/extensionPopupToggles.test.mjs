@@ -25,7 +25,7 @@ const createStorage = (settings) => {
     },
     set: async (items) => {
       await null;
-      if (storage.failing) return;
+      if (storage.failing) throw new Error("write refused");
       const change = { oldValue: storage.settings, newValue: items.settings };
       Object.assign(storage, items);
       storage.listeners.forEach((listener) =>
@@ -128,23 +128,52 @@ test("the checkboxes show what is stored after two pages change a setting at onc
   );
 });
 
-test("a change that could not be saved is saved with the next one", async () => {
+const shown = (inputs) =>
+  Object.fromEntries(inputs.map(({ id, checked }) => [id, checked]));
+
+test("a change that could not be saved is put back on its checkbox", async () => {
   const storage = createStorage(allOn);
-  const { toggle } = await openPopup(storage);
+  const { inputs, toggle } = await openPopup(storage);
+  storage.failing = true;
+  toggle(GRAPHS, false);
+  await nextTurn();
+  assert.deepEqual(shown(inputs), allOn);
+  assert.deepEqual({ ...storage.settings }, allOn);
+});
+
+test("a change that could not be saved is not saved with the next one", async () => {
+  const storage = createStorage(allOn);
+  const { inputs, toggle } = await openPopup(storage);
   storage.failing = true;
   toggle(GRAPHS, false);
   await nextTurn();
   storage.failing = false;
   toggle(MAP, false);
   await nextTurn();
-  assert.deepEqual(
-    { ...storage.settings },
-    {
-      ...allOn,
-      [GRAPHS]: false,
-      [MAP]: false,
-    }
-  );
+  assert.deepEqual({ ...storage.settings }, { ...allOn, [MAP]: false });
+  assert.deepEqual(shown(inputs), { ...storage.settings });
+});
+
+test("two changes that could not be saved are both put back", async () => {
+  const storage = createStorage(allOn);
+  const { inputs, toggle } = await openPopup(storage);
+  storage.failing = true;
+  toggle(GRAPHS, false);
+  toggle(MAP, false);
+  await nextTurn();
+  assert.deepEqual(shown(inputs), allOn);
+});
+
+test("a change that could not be saved keeps what another page saved since", async () => {
+  const storage = createStorage(allOn);
+  const { inputs, toggle } = await openPopup(storage);
+  const { toggle: toggleInOtherPage } = await openPopup(storage);
+  toggleInOtherPage(MAP, false);
+  await nextTurn();
+  storage.failing = true;
+  toggle(GRAPHS, false);
+  await nextTurn();
+  assert.deepEqual(shown(inputs), { ...allOn, [MAP]: false });
 });
 
 test("news of an earlier change does not undo the ones made since", async () => {

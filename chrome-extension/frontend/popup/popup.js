@@ -39,7 +39,9 @@ chrome.storage.sync.get("settings", (data) => {
   // The stored settings as this page last knew them. Each change is written
   // from this copy as soon as it is made, with no read in between, so a
   // change made right after another includes it instead of overwriting it.
-  const stored = { ...data.settings };
+  let stored = { ...data.settings };
+  // What storage itself holds, as far as this page has been told.
+  let saved = data.settings;
   // Another open popup or options page may store a change too, and only the
   // settings that write changed are taken over. News of a write this page is
   // still waiting on is skipped, so that it does not undo a change made here
@@ -48,6 +50,7 @@ chrome.storage.sync.get("settings", (data) => {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "sync" || !changes.settings) return;
     const { oldValue = {}, newValue = {} } = changes.settings;
+    saved = changes.settings.newValue;
     const key = settingsKey(newValue);
     if (beingSaved.includes(key)) {
       if (key === beingSaved.at(-1)) show(newValue);
@@ -64,8 +67,15 @@ chrome.storage.sync.get("settings", (data) => {
       stored[event.target.id] = event.target.checked;
       const key = settingsKey(stored);
       beingSaved.push(key);
-      chrome.storage.sync.set({ settings: { ...stored } }).finally(() => {
-        beingSaved.splice(beingSaved.indexOf(key), 1);
+      const settle = () => beingSaved.splice(beingSaved.indexOf(key), 1);
+      chrome.storage.sync.set({ settings: { ...stored } }).then(settle, () => {
+        settle();
+        // A refused write leaves storage as it was. A change still on its way
+        // carries this one with it; with none left, this page's copy and its
+        // checkboxes go back to what is stored.
+        if (beingSaved.length) return;
+        stored = { ...saved };
+        show(withDefaultSettings(saved));
       });
     });
   });
