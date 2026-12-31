@@ -57,6 +57,7 @@ Things to know:
 
 - Grades are loaded only for terms the database has no grades for yet, so running a file twice does not count its grades twice. The three updates still run over the whole database on every run unless their flags skip them.
 - A term's grades are stored all at once when its last class is processed. If a run stops partway through a term, nothing of that term is stored and the next run of the file loads it in full. A database left with part of a term by a run stopped before this was so still skips the rest of that term: put `ProcessedData.db` back as it was before that run, then run the file again.
+- The run ends by compacting `ProcessedData.db` (SQLite `VACUUM`), so pages emptied by rewritten rows do not stay in the committed file.
 - A department missing from `dept_mapping` in `mapping/mappings.py` stops the run; add its full name there first.
 - CourseInfo and RateMyProfessor call live services and are slow on the full database. RateMyProfessor often has no match, as many instructors are not listed or are listed under another spelling; those are for RateMyProfessor to correct.
 
@@ -68,6 +69,8 @@ Things to know:
 alembic current        # the revision the database is at
 alembic upgrade head   # apply the migrations it does not have yet
 ```
+
+A migration that rebuilds or empties a table leaves the old pages in the file as empty space; end it with `VACUUM` as `a7d3c9e1f528` does (a test fails once a twentieth of the file is empty pages).
 
 With no `ProcessedData.db` in place, `alembic upgrade head` builds an empty one with the same tables and indexes.
 
