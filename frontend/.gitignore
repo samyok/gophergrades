@@ -15,6 +15,9 @@
 # production
 /build
 
+# written by scripts/writeContributors.mjs before each build
+/public/contributors.json
+
 # misc
 .DS_Store
 *.pem
