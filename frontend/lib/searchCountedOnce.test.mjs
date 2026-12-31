@@ -18,25 +18,26 @@ test("a search typed with pauses and seen again on Back counts once", async (t) 
     await new Promise(setImmediate);
   };
 
+  const type = async (typed) => {
+    Page().handleChange(typed);
+    await pause();
+  };
+
   Page();
   runEffects();
   // "csci 4041", stopping to look at the results four times
-  await ["cs", "csci", "csci 40", "csci 4041"].reduce(
-    (typing, typed) =>
-      typing.then(() => {
-        Page().handleChange(typed);
-        return pause();
-      }),
-    Promise.resolve()
-  );
+  await type("cs");
+  await type("csci");
+  await type("csci 40");
+  await type("csci 4041");
   assert.deepEqual(searchesCounted, [], "not while the visitor is typing");
 
   // opens a class from the results
-  emit("routeChangeStart");
+  emit("routeChangeStart", "/class/CSCI4041");
   assert.deepEqual(searchesCounted, ["csci 4041"]);
 
   // Back to the results, then away again
-  emit("routeChangeStart");
+  emit("routeChangeStart", "/?q=csci+4041");
   router.query = { q: "csci 4041" };
   router.asPath = "/?q=csci+4041";
   Page();
@@ -47,8 +48,15 @@ test("a search typed with pauses and seen again on Back counts once", async (t) 
 
   // the same text searched afresh is another search
   Page().handleChange("");
-  Page().handleChange("csci 4041");
-  await pause();
+  await type("csci 4041");
   emit("pagehide");
   assert.deepEqual(searchesCounted, ["csci 4041", "csci 4041"]);
+
+  // a result opened while the address of the search is still being written
+  router.replace = () => new Promise(() => {});
+  await type("csci 4041 honors");
+  emit("routeChangeStart", "/?q=csci+4041+honors");
+  assert.deepEqual(searchesCounted.length, 2, "the hook's own address write");
+  emit("routeChangeStart", "/class/CSCI4041");
+  assert.deepEqual(searchesCounted.at(-1), "csci 4041 honors");
 });

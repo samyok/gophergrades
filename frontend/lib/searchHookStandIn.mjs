@@ -33,7 +33,7 @@ const hooks = {
 
 const listeners = new Map();
 /** Tells the hook what the router or the window tells it, e.g. "pagehide". */
-export const emit = (event) => listeners.get(event)?.();
+export const emit = (event, ...told) => listeners.get(event)?.(...told);
 const listen = (event, listener) => listeners.set(event, listener);
 const ignore = (event) => listeners.delete(event);
 
@@ -52,7 +52,6 @@ globalThis.window = {
   sessionStorage: {
     getItem: (key) => stored.get(key) ?? null,
     setItem: (key, value) => stored.set(key, value),
-    removeItem: (key) => stored.delete(key),
   },
   addEventListener: listen,
   removeEventListener: ignore,
