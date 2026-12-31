@@ -92,23 +92,25 @@ export default function Class({
 
   const [isMobile] = useMediaQuery("(max-width: 550px)");
 
-  const totalDistributions = distributionsToCards(
-    [
-      {
-        grades: classData.total_grades,
-        students: classData.total_students,
-        title: "All Instructors",
-        distribution_id: classData.id,
-        isSummary: true,
-        info: unknownAmongNamed
-          ? "This total also includes data from semesters with unknown instructors."
-          : undefined,
-      },
-    ],
-    isMobile,
-    "NONE",
-    !!staticFilter
-  );
+  const totalDistributions =
+    hasGrades(classData) &&
+    distributionsToCards(
+      [
+        {
+          grades: classData.total_grades,
+          students: classData.total_students,
+          title: "All Instructors",
+          distribution_id: classData.id,
+          isSummary: true,
+          info: unknownAmongNamed
+            ? "This total also includes data from semesters with unknown instructors."
+            : undefined,
+        },
+      ],
+      isMobile,
+      "NONE",
+      !!staticFilter
+    );
 
   const pageLayoutProps = {
     title: `${classDesc} (${className}) | Gopher Grades`,
