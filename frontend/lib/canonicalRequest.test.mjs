@@ -50,14 +50,16 @@ test("other methods are refused on every read route", () => {
   });
 });
 
-test("the report route takes only a POST", () => {
-  assert.equal(check("POST", "/api/report"), null);
-  ["GET", "HEAD", "PUT", "DELETE"].forEach((method) => {
-    assert.deepEqual(
-      check(method, "/api/report"),
-      { status: 405, allow: ["POST"] },
-      method
-    );
+test("the write routes take only a POST", () => {
+  ["/api/report", "/api/visit"].forEach((path) => {
+    assert.equal(check("POST", path), null);
+    ["GET", "HEAD", "PUT", "DELETE"].forEach((method) => {
+      assert.deepEqual(
+        check(method, path),
+        { status: 405, allow: ["POST"] },
+        `${method} ${path}`
+      );
+    });
   });
 });
 

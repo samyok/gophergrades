@@ -8,7 +8,7 @@ import {
 } from "../../lib/searchHistory.mjs";
 import { takeSearchLinkRequest } from "../../lib/searchLinkRequest.mjs";
 import { getSearchUrl } from "../../lib/searchUrl";
-import { trackSearch } from "../../lib/analytics.mjs";
+import { sendVisit } from "../../lib/analytics.mjs";
 
 import { isBlankSearch } from "../../lib/blankSearch.mjs";
 import { createLatestSearch } from "../../lib/latestSearch";
@@ -30,7 +30,7 @@ export const useSearch = () => {
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
 
   const runSearch = useRef((text) => {
-    trackSearch(text);
+    sendVisit("search", { search_term: text });
     const url = getSearchUrl(text);
     // a search link's results were asked for before this code loaded
     const body =
