@@ -732,7 +732,11 @@ def term_to_name(term: int):
 # either name. Last the nickname or earlier surname of a person, mapped to the name of the latest
 # file: both names carry the same INTERNET_ID, which no third name and neither name's other rows
 # carry, they share a first or last name, and the registrar file names no other person for a class
-# section stored under either name.
+# section stored under either name. Last the names cleaned files from before the cleaner kept first
+# names hold with a generational numeral in its place ("IV Lassiter"), mapped to the one person the
+# registrar files give that surname and numeral. These rows are not merged into the name without
+# the numeral, where there is one: the registrar file gives some of their class sections to
+# someone else.
 professor_name_variants = {
     "Ariel Pino": "Ariel Ibarra Pino",
     "Ayca Atabay": "Ayca Ozdogan Atabay",
@@ -979,6 +983,10 @@ professor_name_variants = {
     "Savanna Westrom Sanders": "Savanna Westrom",
     "Tony Cui": "Haitao Cui",
     "Yu Cao": "Kevin Cao",
+    "III Evans": "Robert Evans III",
+    "IV Lassiter": "Jack Lassiter IV",
+    "III Stratton": "Robert Stratton III",
+    "II Woods": "Timothy Woods",
 }
 
 # Names the source files spell differently from the database, where they were corrected by hand:
