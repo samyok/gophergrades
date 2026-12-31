@@ -96,11 +96,13 @@ const names = (...places) =>
 
 // A section on a class's page, with its meeting table's fourth cell reading
 // `instructors`. `reserved` is its table of reserved seats, which the page
-// puts above the meeting table.
-const section = (instructors, reserved) => {
+// puts above the meeting table; `cellParts` are the elements the cell's
+// selectors find.
+const section = (instructors, reserved, cellParts) => {
   const table = element();
   const panel = element({
     "table tbody tr td:nth-of-type(4)": {
+      ...element(cellParts),
       innerText: instructors,
       closest: (selector) => selector === ".table-responsive" && table,
     },
@@ -131,6 +133,43 @@ test("names the frames on a class's page after the class and the last name each 
     "Grades for PSY 1001, instructors named Murad",
     "Grades for PSY 1001, instructors named Fenton or Cunningham",
   ]);
+});
+
+test("shows a section with no instructor the extension's own notice, not a page of the site", async () => {
+  const courseInfo = element({
+    h2: { innerText: "MATH 1271: Calculus I" },
+  });
+  const sections = [
+    section("David Luo\n"),
+    section("None listed.\n", undefined, { ".text-muted": {} }),
+  ];
+
+  const page = await openPage({
+    "#crse-info": courseInfo,
+    ".panel-body": sections.map(({ panel }) => panel),
+  });
+  page.wait();
+
+  const frames = [courseInfo, ...sections.map(({ table }) => table)].flatMap(
+    (place) => place.frames
+  );
+  assert.deepEqual(
+    frames.map(({ title, src }) => ({ title, src })),
+    [
+      {
+        title: "Grades for MATH 1271",
+        src: "https://umn.lol/class/MATH1271?static=all",
+      },
+      {
+        title: "Grades for MATH 1271, instructors named Luo",
+        src: "https://umn.lol/class/MATH1271?static=Luo&instructors=David%20Luo",
+      },
+      {
+        title: "Grades for MATH 1271: no instructor listed",
+        src: "sidebar/noInstructor.html?course=MATH%201271",
+      },
+    ]
+  );
 });
 
 test("a section with reserved seats gets its frame under the meeting table", async () => {

@@ -1,8 +1,12 @@
 const BASE_URL = "https://umn.lol";
+// the notice for a section with no instructor is a page of the extension
+const NO_INSTRUCTOR_URL = chrome.runtime.getURL("sidebar/noInstructor.html");
+const isFrameOrigin = (origin) =>
+  origin === BASE_URL || NO_INSTRUCTOR_URL.startsWith(`${origin}/`);
 
-// listen for messages from the embedded umn.lol iframes; any other frame is ignored
+// listen for messages from the embedded grade frames; any other frame is ignored
 window.addEventListener("message", (event) => {
-  if (event.origin !== BASE_URL) return;
+  if (!isFrameOrigin(event.origin)) return;
   const { url, requestEmail, height } = event.data ?? {};
   // a clicked card asks for its class page, which opens in a new tab
   if (typeof url === "string" && url.startsWith(`${BASE_URL}/`)) {
@@ -12,7 +16,7 @@ window.addEventListener("message", (event) => {
   // the "no data" page asks who is reporting, so bug reports can be followed up on;
   // one whose frame was removed before its message arrived has no window to answer
   if (requestEmail) {
-    event.source?.postMessage({ email: getInternetId() }, BASE_URL);
+    event.source?.postMessage({ email: getInternetId() }, event.origin);
     return;
   }
   // an embedded page reports how tall its content is
@@ -276,13 +280,27 @@ const loadSectionFrames = debounce(
     const courseId = getCourseId(courseInfo);
 
     Array.from(document.querySelectorAll(".panel-body")).forEach((panel) => {
+      const cell = instructorCell(panel);
+      if (!cell) return;
+      // under the meeting table, also when reserved seats are listed first
+      const section = cell.closest(".table-responsive");
+      // a section with no instructor has a muted "None listed." in place of a
+      // name: umn.lol has no page for it, so the notice comes with the extension
+      if (cell.querySelector(".text-muted")) {
+        appendFrame(
+          `${NO_INSTRUCTOR_URL}?course=${encodeURIComponent(courseId)}`,
+          `Grades for ${courseId}: no instructor listed`,
+          section
+        );
+        return;
+      }
       // a co-taught section lists one instructor a line; the page shows the
       // first of them it has grades for
-      const profs = instructorCell(panel)
-        ?.innerText.split("\n")
+      const profs = cell.innerText
+        .split("\n")
         .map((name) => name.trim().split(" ").reverse()[0])
         .filter(Boolean);
-      if (!profs?.length) return;
+      if (!profs.length) return;
 
       // `instructors` names each in full, so two of the class who share a
       // last name can be told apart. `static` is the name a site from before
@@ -294,8 +312,7 @@ const loadSectionFrames = debounce(
       appendFrame(
         `${BASE_URL}/class/${courseId}?static=${profs.at(-1)}${instructors}`,
         frameTitle(courseId, profs.join(" or ")),
-        // under the meeting table, also when reserved seats are listed first
-        instructorCell(panel).closest(".table-responsive")
+        section
       );
     });
   },
