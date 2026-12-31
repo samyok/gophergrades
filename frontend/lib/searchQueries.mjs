@@ -735,7 +735,9 @@ const CLASS_HAS_EVERY_WORD = `(
 // classes of the department whose code is the search, as only 10 are shown: "me" is
 // ME before the many titles with "Medical" or "Methods". Then come the classes
 // whose code or one of whose title words starts with the search, before those
-// that hold it in the middle of a word. No class is left out.
+// that hold it in the middle of a word. No class is left out. The class whose
+// code is the search comes before the ones whose code goes on with a letter:
+// "phys 1301" is PHYS 1301 before PHYS 1301W, which more students took.
 // A search without words to look up finds every class as typed, and the CASE
 // keeps the sort from looking again. Among the classes found only by their
 // words, those with every number as typed come first (see
@@ -768,6 +770,7 @@ const classSearchSql = (
         ${CLASS_TITLE_IS_SEARCH} DESC,
         dept_abbr = $class_typed COLLATE NOCASE DESC,
         ${CLASS_STARTS_WITH_SEARCH} DESC,
+        ${CLASS_CODE} = $class_typed COLLATE NOCASE DESC,
         total_students DESC,
         id
       LIMIT ${limit}`;
