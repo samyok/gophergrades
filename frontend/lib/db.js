@@ -16,6 +16,7 @@ import {
 } from "./instructorQueries.mjs";
 import { groupSmallSections, SMALL_SECTIONS_SQL } from "./smallSections.mjs";
 import { isBlankSearch } from "./blankSearch.mjs";
+import { TWIN_CITIES } from "./campus.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 import { catalogLink } from "./catalogLink.mjs";
 import { tryJSONParse } from "./tryJSONParse.mjs";
@@ -142,7 +143,7 @@ export const getDistribution = async (classCode) => {
                LEFT JOIN termdistribution t on d.id = t.dist_id
                LEFT JOIN professor p on d.professor_id = p.id
       WHERE 
-        classdistribution.campus == "UMNTC" AND
+        classdistribution.campus == "${TWIN_CITIES}" AND
         ${CLASS_CODE_MATCHES_SQL}
       ${TERM_ROW_ORDER}`;
 
@@ -161,7 +162,7 @@ export const getClassInfo = async (classCode) => {
       SELECT *, (${CLASS_LIBEDS_SQL}) as libEds
       FROM classdistribution
                LEFT JOIN departmentdistribution d on classdistribution.dept_abbr = d.dept_abbr AND classdistribution.campus = d.campus
-      WHERE classdistribution.campus == "UMNTC" AND
+      WHERE classdistribution.campus == "${TWIN_CITIES}" AND
       ${CLASS_CODE_MATCHES_SQL}`;
 
   const rows = await promisedQuery(sql, toClassCodeParams(classCode));
@@ -200,7 +201,7 @@ export const getEveryClassCode = async () => {
   const sql = `
       SELECT dept_abbr, course_num, class_desc
       FROM classdistribution
-      WHERE campus == "UMNTC"`;
+      WHERE campus == "${TWIN_CITIES}"`;
 
   const rows = await promisedQuery(sql);
 
@@ -237,7 +238,7 @@ export const getClassDistribtionsInDept = async (deptCode) => {
         classdistribution.campus = departmentdistribution.campus
       WHERE 
         classdistribution.dept_abbr = $dept_code AND
-        classdistribution.campus == "UMNTC"
+        classdistribution.campus == "${TWIN_CITIES}"
       ORDER BY course_num ASC
   `;
 
@@ -278,7 +279,7 @@ export const getInstructorClasses = async (instructorId) => {
                LEFT JOIN termdistribution t on d.id = t.dist_id
                LEFT JOIN classdistribution c on d.class_id = c.id
       WHERE professor.id = $instructor_id
-      AND c.campus == "UMNTC"
+      AND c.campus == "${TWIN_CITIES}"
       ${TERM_ROW_ORDER}`;
 
   const params = {

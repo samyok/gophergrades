@@ -1,3 +1,4 @@
+import { TWIN_CITIES } from "./campus.mjs";
 import { CLASS_CODE_MATCHES_SQL } from "./classQueries.mjs";
 import { disabledPages } from "./disabledPages.mjs";
 import { TWIN_CITIES_CLASSES_TAUGHT } from "./instructorQueries.mjs";
@@ -19,7 +20,7 @@ export const SMALL_SECTIONS_SQL = `
       FROM smallsectionterm s
                JOIN classdistribution ON classdistribution.id = s.class_id
                LEFT JOIN professor ON professor.id = s.professor_id
-      WHERE classdistribution.campus == "UMNTC" AND
+      WHERE classdistribution.campus == "${TWIN_CITIES}" AND
         ${CLASS_CODE_MATCHES_SQL}`;
 
 const UNKNOWN_INSTRUCTOR = "Unknown Instructor";
