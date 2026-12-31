@@ -1,6 +1,6 @@
 import { count } from "./count.mjs";
 
-const CARDS = [
+export const CARDS = [
   {
     key: "RECC",
     source: "Recommend",

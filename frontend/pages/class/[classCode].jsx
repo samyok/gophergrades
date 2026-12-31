@@ -16,7 +16,7 @@ import { classUrl } from "../../lib/sitemapUrls.mjs";
 import { classDescription } from "../../lib/pageDescriptions.mjs";
 import { creditLabel } from "../../lib/creditLabel.mjs";
 import { catalogDescription } from "../../lib/catalogDescription.mjs";
-import { getClassInfo, getDistribution } from "../../lib/db";
+import { getClassInfo, getDistribution, getSrtPercentiles } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import {
@@ -52,7 +52,12 @@ const DepartmentButton = ({ deptAbbr }) => (
   </ChakraLink>
 );
 
-export default function Class({ classData, staticFilter, unknownAmongNamed }) {
+export default function Class({
+  classData,
+  srtPercentiles,
+  staticFilter,
+  unknownAmongNamed,
+}) {
   const {
     class_desc: classDesc,
     onestop_desc: onestopDesc,
@@ -173,7 +178,7 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
       </Text>
       <VStack spacing={4} align={"start"} pb={4} minH={"50vh"}>
         {totalDistributions}
-        <SRTValues srtValues={srtVals} />
+        <SRTValues srtValues={srtVals} percentiles={srtPercentiles} />
         <SectionDivider />
         <ShowMore key={classData.id} itemName={"instructors"}>
           {renderedDistributions}
@@ -225,6 +230,10 @@ export async function getServerSideProps({ res, params, query }) {
   return {
     props: {
       classData,
+      // An embedded frame shows no rating cards.
+      srtPercentiles: staticFilter
+        ? {}
+        : await getSrtPercentiles(info[0].srt_vals),
       staticFilter: staticFilter ?? null,
       unknownAmongNamed: hasUnknownAmongNamed(distributions),
     },

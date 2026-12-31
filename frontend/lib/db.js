@@ -19,6 +19,8 @@ import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 import { catalogLink } from "./catalogLink.mjs";
 import { tryJSONParse } from "./tryJSONParse.mjs";
 import { createQuery } from "./database.mjs";
+import { CARDS } from "./srtCards.mjs";
+import { rankScores, srtPercentiles } from "./srtPercentiles.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
@@ -139,6 +141,33 @@ export const getClassInfo = async (classCode) => {
 
   return rows.map(parseJSONFromRow);
 };
+
+let rankedSrtScores;
+
+// Every class's ratings are read and sorted once per server process; a
+// failed read is tried again on the next request.
+const getRankedSrtScores = () => {
+  rankedSrtScores ??= promisedQuery(
+    `SELECT srt_vals
+     FROM classdistribution
+     WHERE campus == "UMNTC" AND srt_vals IS NOT NULL`
+  )
+    .then((rows) =>
+      rankScores(
+        rows.map((row) => tryJSONParse(row.srt_vals, {})),
+        CARDS.map(({ key }) => key)
+      )
+    )
+    .catch((error) => {
+      rankedSrtScores = undefined;
+      throw error;
+    });
+  return rankedSrtScores;
+};
+
+/** Where a class's student ratings stand among all classes' ratings. */
+export const getSrtPercentiles = async (srtVals) =>
+  srtPercentiles(tryJSONParse(srtVals, {}), await getRankedSrtScores());
 
 export const getEveryClassCode = async () => {
   const sql = `
