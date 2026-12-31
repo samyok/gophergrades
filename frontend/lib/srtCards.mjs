@@ -34,8 +34,11 @@ const MIN_RESPONSES = 5;
 
 // RESPONSES counts the responses behind each rating, which is fewer than the
 // class total when a term left that rating out.
+export const hasEnoughResponses = (ratings, key) =>
+  ratings.RESPONSES?.[key] >= MIN_RESPONSES;
+
 export const srtCards = (ratings) =>
-  CARDS.filter(({ key }) => ratings.RESPONSES?.[key] >= MIN_RESPONSES).map(
+  CARDS.filter(({ key }) => hasEnoughResponses(ratings, key)).map(
     ({ key, source, statement }) => ({
       source,
       tooltip: `${statement} (${count(ratings.RESPONSES[key], "response")})`,
