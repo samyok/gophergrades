@@ -32,7 +32,6 @@ test("the proxy runs on every canonicalized route", () => {
     "/api/prof/1000",
     "/api/image/class/CSCI1133",
     "/api/search",
-    "/api/contributors",
     "/api/report",
     "/sitemap.xml",
     "/_next/data/build-id/class/CSCI1133.json",

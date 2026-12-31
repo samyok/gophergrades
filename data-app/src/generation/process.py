@@ -3,7 +3,7 @@ import unicodedata
 
 import pandas as pd
 from sqlalchemy import text
-from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
+from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, SmallSectionTerm, TermDistribution, and_
 from collections import Counter
 from collections.abc import Iterable
 from nameparser import HumanName
@@ -20,6 +20,9 @@ PARTICLES = set(CONSTANTS.prefixes) | set(CONSTANTS.conjunctions) | {"den", "ten
 # Capitals that are not a name: degrees and generational suffixes ("Larson DDS", "III Berini"),
 # and the registrar's "first name unknown".
 NOT_NAMES = set(CONSTANTS.suffix_acronyms) | set(CONSTANTS.suffix_not_acronyms) | {"fnu", "licsw"}
+KEPT_NAMES = {
+    variant.casefold(): kept_name for variant, kept_name in {**professor_name_variants, **professor_name_corrections}.items()
+}
 class Process:
     @staticmethod
     def process_new_terms(df: pd.DataFrame) -> None:
@@ -35,6 +38,97 @@ class Process:
                     continue
                 for _, class_rows in term_rows.groupby(["NAME", "FULL_NAME", "CAMPUS"]):
                     Process.process_dist(class_rows, session)
+
+    @staticmethod
+    def stored_professors(session) -> dict:
+        """The stored professors by name, as `process_small_sections` and `link_small_sections` look them up."""
+        professors = {}
+        for professor in session.query(Professor).order_by(Professor.id):
+            professors.setdefault(professor.name.casefold(), professor)
+        return professors
+
+    @staticmethod
+    def process_small_sections(df: pd.DataFrame) -> None:
+        """
+        Stores the sections with fewer than ten students in `df` as one row per class, instructor and term; a row
+        that is already stored is left as it is. Only the sections of classes that have grades are kept: the site
+        has no page for a class without grades. A class that gets its first grades later gets its earlier small
+        sections when their file is loaded again.
+
+        An instructor is one person by x500, whatever the spelling of the name, and by name without one. A row
+        keeps the name the registrar lists and no professor: `link_small_sections` says whose page it links to.
+        """
+        with Session() as session:
+            class_ids = {
+                (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): class_dist.id
+                for class_dist in session.query(ClassDistribution)
+            }
+            professors = Process.stored_professors(session)
+
+        df = df.assign(CLASS_ID=[class_ids.get(code) for code in zip(df["CAMPUS"], df["SUBJECT"], df["CATALOG_NBR"])])
+        df = df.dropna(subset="CLASS_ID")
+        # In the stored spelling of a professor of that name, so that it reads the same here as on the cards above.
+        df["INSTRUCTOR"] = [
+            getattr(professors.get(Process.listed_name(name).casefold()), "name", None)
+            or Process.name_case(Process.listed_name(name))
+            for name in df["NAME"]
+        ]
+        df["PERSON"] = df["INTERNET_ID"].fillna(df["INSTRUCTOR"])
+        for term, term_rows in df.groupby("TERM"):
+            with Session() as session, session.begin():
+                # Takes the write lock before looking, as process_new_terms does.
+                session.execute(text("BEGIN IMMEDIATE"))
+                stored = {
+                    (row.class_id, row.x500 or row.instructor)
+                    for row in session.query(SmallSectionTerm).filter(SmallSectionTerm.term == int(term))
+                }
+                for (class_id, person), sections in term_rows.groupby(["CLASS_ID", "PERSON"]):
+                    if (int(class_id), person) in stored:
+                        continue
+                    first = sections.iloc[0]
+                    session.add(SmallSectionTerm(
+                        class_id=int(class_id),
+                        instructor=first["INSTRUCTOR"],
+                        x500=None if pd.isna(first["INTERNET_ID"]) else first["INTERNET_ID"],
+                        term=int(term),
+                        sections=len(sections),
+                        students=int(sections["CLASS_HDCNT"].sum()),
+                    ))
+
+    @staticmethod
+    def link_small_sections(grades: pd.DataFrame) -> None:
+        """
+        Links every stored small section, of every term, to the professor who taught it, or to none. No professor
+        is added. A row is linked only when `grades`, all the registrar's graded rows that carry an x500, list that
+        professor with the row's x500 and no other: two people share a name often enough that the name alone would
+        link some sections to another person's page. Grades loaded since the last run may prove who taught a row,
+        or show its professor to be two people, so every row is decided again.
+        """
+        with Session() as session, session.begin():
+            session.execute(text("BEGIN IMMEDIATE"))
+            professors = Process.stored_professors(session)
+
+            def stored_professor(prof_name):
+                return professors.get(Process.listed_name(prof_name).casefold())
+
+            graded = grades.dropna(subset=["NAME", "INTERNET_ID"]).drop_duplicates(["NAME", "INTERNET_ID"])
+            graded_x500s = {}
+            for professor, x500 in zip(graded["NAME"].map(stored_professor), graded["INTERNET_ID"]):
+                if professor is not None:
+                    graded_x500s.setdefault(professor.id, set()).add(x500)
+            # A professor graded under two x500s may be two people stored as one, so is linked from neither.
+            professors_of = {}
+            for professor in professors.values():
+                if len(graded_x500s.get(professor.id, ())) == 1:
+                    professors_of.setdefault(*graded_x500s[professor.id], []).append(professor)
+
+            for row in session.query(SmallSectionTerm):
+                # One person stored under two spellings is two professors, and the one spelled as the row is taken;
+                # a name the grades never used (a changed name) links to the only one.
+                candidates = professors_of.get(row.x500, [])
+                named = professors.get(row.instructor.casefold())
+                professor = named if named in candidates else candidates[0] if len(candidates) == 1 else None
+                row.professor_id = getattr(professor, "id", None)
 
     @staticmethod
     def process_dist(x: pd.DataFrame, session) -> None:
@@ -141,6 +235,15 @@ class Process:
         return LEADING_PUNCTUATION.sub("", prof_name) or prof_name
 
     @staticmethod
+    def listed_name(prof_name: str) -> str:
+        """
+        The name a professor is looked up by: without punctuation before it, and the name
+        `professor_name_variants` or `professor_name_corrections` maps it to when it is listed there.
+        """
+        name = Process.without_leading_punctuation(prof_name)
+        return KEPT_NAMES.get(name.casefold(), name)
+
+    @staticmethod
     def process_profs(prof_names: Iterable[str]) -> dict[str, str]:
         """
         Adds the professors that are not stored yet and returns the stored spelling of every name.
@@ -154,12 +257,9 @@ class Process:
         for professor in session.query(Professor).order_by(Professor.id):
             stored_spellings.setdefault(professor.name.casefold(), professor.name)
 
-        listed_names = {**professor_name_variants, **professor_name_corrections}
-        kept_names = {variant.casefold(): kept_name for variant, kept_name in listed_names.items()}
         spellings = {}
         for prof_name in prof_names:
-            name = Process.without_leading_punctuation(prof_name)
-            name = kept_names.get(name.casefold(), name)
+            name = Process.listed_name(prof_name)
             if name.casefold() not in stored_spellings:
                 stored_name = Process.name_case(name)
                 session.add(Professor(name=stored_name))

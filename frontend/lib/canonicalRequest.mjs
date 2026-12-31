@@ -52,7 +52,6 @@ const ID_ROUTES = [
 
 const FIXED_ROUTES = {
   "/api/search": ["q"],
-  "/api/contributors": [],
   "/sitemap.xml": [],
 };
 

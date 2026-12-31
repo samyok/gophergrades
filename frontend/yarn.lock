@@ -637,7 +637,7 @@
     hey-listen "^1.0.8"
     tslib "^2.3.1"
 
-"@next/env@16.5.3":
+"@next/env@16.5.3", "@next/env@^16.5.3":
   version "16.5.3"
   resolved "https://registry.npmjs.org/@next/env/-/env-16.5.3.tgz#2e68c08d33fa527417df96c4a30b03c1ae627198"
   integrity sha512-nbG6LWUHzmaOmclRdHMWDlSUXqnCcYGlnDjSWCWt5YeuKNsRec3GQaBuG6mdK1lDYPnGTm6eurl7qbI4rwadwA==

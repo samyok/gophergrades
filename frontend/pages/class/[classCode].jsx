@@ -16,7 +16,7 @@ import { classUrl } from "../../lib/sitemapUrls.mjs";
 import { classDescription } from "../../lib/pageDescriptions.mjs";
 import { creditLabel } from "../../lib/creditLabel.mjs";
 import { catalogDescription } from "../../lib/catalogDescription.mjs";
-import { getClassInfo, getDistribution } from "../../lib/db";
+import { getClassInfo, getDistribution, getSmallSections } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import {
@@ -30,6 +30,7 @@ import SectionDivider from "../../components/SectionDivider";
 import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
 import ReportProblem from "../../components/ReportProblem";
+import SmallSections from "../../components/SmallSections";
 import { tapTarget } from "../../lib/tapTarget.mjs";
 
 // The link is 17px tall; the area below stays inside the 16px gap under it.
@@ -53,7 +54,12 @@ const DepartmentButton = ({ deptAbbr }) => (
   </ChakraLink>
 );
 
-export default function Class({ classData, staticFilter, unknownAmongNamed }) {
+export default function Class({
+  classData,
+  smallSections,
+  staticFilter,
+  unknownAmongNamed,
+}) {
   const {
     class_desc: classDesc,
     onestop_desc: onestopDesc,
@@ -179,6 +185,12 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
         <ShowMore key={classData.id} itemName={"instructors"}>
           {renderedDistributions}
         </ShowMore>
+        {smallSections.length > 0 && (
+          <>
+            <SectionDivider />
+            <SmallSections instructors={smallSections} />
+          </>
+        )}
         <ReportProblem key={`report-${classData.id}`} />
       </VStack>
     </SearchPage>
@@ -213,6 +225,11 @@ export async function getServerSideProps({ res, params, query }) {
     ? staticEmbedData(info[0], distributions, staticFilter)
     : { ...info[0], distributions };
 
+  // The class exists, so both answers below come from the grade database.
+  // The embed's "no grades for this instructor" 404 is cached with the page:
+  // every view of that instructor's sections asks for it.
+  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
+
   if (
     staticFilter &&
     staticFilter !== "all" &&
@@ -223,10 +240,11 @@ export async function getServerSideProps({ res, params, query }) {
     };
   }
 
-  res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
     props: {
       classData,
+      // An embedded card shows grades, which these sections do not have.
+      smallSections: staticFilter ? [] : await getSmallSections(classCode),
       staticFilter: staticFilter ?? null,
       unknownAmongNamed: hasUnknownAmongNamed(distributions),
     },

@@ -5,19 +5,20 @@
  */
 
 /**
- * Reads the meeting type (e.g. "Lecture", "Seminar") out of a meeting's details text
- * @param {string} classDetails // one line each for the type, the time range and the room
- * @returns {string} meetingType // "" if the details have no type line
+ * Splits a meeting's details text into its parts
+ * @param {string} classDetails // one line each for the type, the time range and the room; MyU has left out the type and padded the room differently over the years
+ * @returns {Object} {meetingType, timeRange, room} // meetingType and room are "" if the details have no such line
  */
-const scrapeMeetingType = (classDetails) => {
-  const knownType = classDetails.match(/^(Lecture)|(Discussion)|(Laboratory)$/m);
-  if (knownType) return knownType[0];
-
-  // any other type: the line that is neither the time range (has a colon) nor the room (space-padded)
-  const typeLine = classDetails
-    .split("\n")
-    .find((line) => line.trim() && !line.includes(":") && !/^ .* $/.test(line));
-  return typeLine ? typeLine.trim() : "";
+const scrapeClassDetails = (classDetails) => {
+  const lines = classDetails.split("\n");
+  const timeLine = lines.findIndex((line) => line.includes(":"));
+  const firstFilled = (someLines) =>
+    (someLines.find((line) => line.trim()) ?? "").trim();
+  return {
+    meetingType: firstFilled(lines.slice(0, timeLine)),
+    timeRange: lines[timeLine],
+    room: firstFilled(lines.slice(timeLine + 1)),
+  };
 };
 
 // The week the export starts from has no classes, so there is no term to export
@@ -82,9 +83,7 @@ const weekToJSON = async (dateString = "today") => {
       term: meetingEl.getAttribute("data-strm").trim(), // {string} // in format `xyyx', where `yy` is the year and `xx` = `13` is spring, `19` is fall
       courseNum: meetingEl.getAttribute("data-class-nbr").trim(), // {string}
       date: parseDate(meetingEl.getAttribute("data-fulldate"), "yyyymmdd"), // {Date}
-      meetingType: scrapeMeetingType(classDetails), // {string}
-      timeRange: classDetails.match(/.*:.*/m)[0], // {string}
-      room: classDetails.match(/^ .* $/m)[0].trim(), // {string} // (room has leading and trailing space)
+      ...scrapeClassDetails(classDetails), // meetingType, timeRange and room {string}
       courseName: meetingEl
         .querySelector(".myu_calendar-class-name-color-referencer")
         .innerText.trim(), // {string}

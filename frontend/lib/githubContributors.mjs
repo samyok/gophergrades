@@ -27,9 +27,13 @@ const DEVIN_AI_INTEGRATION = {
   html_url: "https://github.com/apps/devin-ai-integration",
 };
 
+// A request GitHub never answers must not hold up the build that waits on it.
+const REQUEST_TIMEOUT_MS = 10_000;
+
 const githubJson = async (url, token, init) => {
   const res = await fetch(url, {
     ...init,
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       Authorization: `token ${token}`,
     },
