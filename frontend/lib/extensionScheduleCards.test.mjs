@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
-import { readExtensionScript } from "./extensionScript.mjs";
+import { OffScreenObserver, readExtensionScript } from "./extensionScript.mjs";
 
 const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 
@@ -141,6 +141,8 @@ const openSchedulePage = async () => {
       querySelectorAll: (selector) =>
         selector === "#schedule-courses tr:has(h4)" ? rows : [],
     },
+    IntersectionObserver: OffScreenObserver,
+    clearTimeout: () => {},
     MutationObserver: function MutationObserver(callback) {
       this.observe = () => {
         pageChanged = callback;
@@ -264,7 +266,10 @@ test("a card Next moves shows its loading logo again, one left in place does not
   const page = await openSchedulePage();
   page.show(CSCI1913, MATH1001, PHYS1221);
   const frameOf = (label) => page.card(label).children[0].frame;
-  [CSCI1913, MATH1001, PHYS1221].forEach((label) => frameOf(label).onload());
+  // as each has once its page reported a height
+  [CSCI1913, MATH1001, PHYS1221].forEach((label) =>
+    frameOf(label).classList.add("loaded")
+  );
 
   page.show(MATH1001, PHYS1221, CSCI1913);
 
