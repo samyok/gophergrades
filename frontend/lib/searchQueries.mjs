@@ -436,6 +436,15 @@ const CLASS_STARTS_WITH_SEARCH = `CASE
           ELSE ${otherNameStartsTitleWord("$joined_title_start_search")}
         END`;
 
+// The title that is the whole search is the class that was typed, however
+// few students took it: "physiology" is INMD 6814, "Physiology", before the
+// ten larger classes with the word in their title. $search without its
+// wildcards is the pattern for it.
+const CLASS_TITLE_IS_SEARCH = `(
+          REPLACE(class_desc, ' ', '')
+            LIKE SUBSTR($search, 2, LENGTH($search) - 2) ESCAPE $escape
+        )`;
+
 // Every typed word, to look for the parts of a code among them.
 const TYPED_CODE_WORDS_SQL = `,
       typed_code_words(word) AS MATERIALIZED (
@@ -539,8 +548,9 @@ const CLASS_HAS_EVERY_WORD = `(
 // Classes found by their code or their title as typed come first, as they did
 // before a hyphen in a code was ignored and a search could hold both. Those
 // found only by the words of their title come last, so the classes a search
-// already showed keep their order. Within each of those, the classes of the
-// department whose code is the search come first, as only 10 are shown: "me" is
+// already showed keep their order. Within each of those, the classes whose
+// title is the whole search come first (see CLASS_TITLE_IS_SEARCH), then the
+// classes of the department whose code is the search, as only 10 are shown: "me" is
 // ME before the many titles with "Medical" or "Methods". Then come the classes
 // whose code or one of whose title words starts with the search, before those
 // that hold it in the middle of a word. No class is left out.
@@ -569,6 +579,7 @@ export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLAS
           WHEN ${CLASS_MATCHES_SEARCH} THEN 2
           ELSE ${CLASS_HAS_NUMBERS_AS_TYPED}
         END DESC,
+        ${CLASS_TITLE_IS_SEARCH} DESC,
         dept_abbr = $class_typed COLLATE NOCASE DESC,
         ${CLASS_STARTS_WITH_SEARCH} DESC,
         total_students DESC,
