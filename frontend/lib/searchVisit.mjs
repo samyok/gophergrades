@@ -33,6 +33,8 @@ export const createSearchVisit = (send) => {
 
   return {
     typed: (text) => {
+      // the same text asked for again (Enter, a retry) is the same search
+      if (waiting?.text === text) return;
       waiting = { text, entry: entryKey(), fresh: true };
     },
     restored: (text) => {

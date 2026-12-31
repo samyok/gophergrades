@@ -43,6 +43,8 @@ test("a search typed with pauses and seen again on Back counts once", async (t) 
   Page();
   runEffects();
   await pause();
+  // Enter in the box asks for the same results again
+  await type("csci 4041");
   emit("pagehide");
   assert.deepEqual(searchesCounted, ["csci 4041"]);
 
