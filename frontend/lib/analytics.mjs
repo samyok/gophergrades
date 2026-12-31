@@ -14,10 +14,51 @@ const newVisitorId = () =>
   `${Math.floor(Math.random() * 2 ** 31)}.${seconds()}`;
 const newSessionId = () => `${seconds()}`;
 
-const stored = (storage, key, create) => {
-  const value = storage.getItem(key) ?? create();
-  storage.setItem(key, value);
-  return value;
+// Google Analytics ends a session after this long without activity.
+const SESSION_IDLE_SECONDS = 30 * 60;
+
+// What storage refuses to keep is kept with the page instead, so that a
+// browser that blocks storage, or stops taking writes when full, is still
+// counted: there the ids last until the page is left.
+const refusedItems = new WeakMap();
+
+const kept = (win, getStorage) => {
+  if (!refusedItems.has(win)) refusedItems.set(win, new Map());
+  const refused = refusedItems.get(win);
+  const stored = (key) => {
+    try {
+      return getStorage().getItem(key);
+    } catch {
+      return null;
+    }
+  };
+  return {
+    getItem: (key) => refused.get(key) ?? stored(key),
+    setItem: (key, value) => {
+      try {
+        getStorage().setItem(key, value);
+        refused.delete(key);
+      } catch {
+        refused.set(key, value);
+      }
+    },
+  };
+};
+
+const visitorId = (storage) => {
+  const id = storage.getItem("visitor-id") ?? newVisitorId();
+  storage.setItem("visitor-id", id);
+  return id;
+};
+
+const sessionId = (storage) => {
+  const idle = seconds() - Number(storage.getItem("session-seen"));
+  const current =
+    idle < SESSION_IDLE_SECONDS ? storage.getItem("session-id") : null;
+  const id = current ?? newSessionId();
+  storage.setItem("session-id", id);
+  storage.setItem("session-seen", `${seconds()}`);
+  return id;
 };
 
 /**
@@ -25,7 +66,8 @@ const stored = (storage, key, create) => {
  * it to Google Analytics: no Google script is loaded, so an ad blocker does
  * not drop it, and a crawler that runs no JavaScript never sends it. The
  * visitor is a random id kept in this browser, the session one kept in this
- * tab.
+ * tab. A page inside a frame is a card the extension embeds, many to a page,
+ * and sends nothing.
  */
 export const sendVisit = (
   name,
@@ -36,26 +78,23 @@ export const sendVisit = (
   if (!enabled) return;
   if (win.navigator.webdriver) return;
   if (AUTOMATED_BROWSER.test(win.navigator.userAgent)) return;
+  if (win.self !== win.top) return;
 
-  try {
-    const body = {
-      name,
-      visitor: stored(win.localStorage, "visitor-id", newVisitorId),
-      session: stored(win.sessionStorage, "session-id", newSessionId),
-      location: win.location.href,
-      referrer: win.document.referrer,
-      ...params,
-    };
-    win
-      .fetch(VISIT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        // still delivered when the visitor leaves the page right away
-        keepalive: true,
-      })
-      .catch(() => {});
-  } catch {
-    // storage is refused in some private modes: the visit goes uncounted
-  }
+  const body = {
+    name,
+    visitor: visitorId(kept(win, () => win.localStorage)),
+    session: sessionId(kept(win, () => win.sessionStorage)),
+    location: win.location.href,
+    referrer: win.document.referrer,
+    ...params,
+  };
+  win
+    .fetch(VISIT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      // still delivered when the visitor leaves the page right away
+      keepalive: true,
+    })
+    .catch(() => {});
 };
