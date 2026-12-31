@@ -267,6 +267,14 @@ const escapeIcsText = (text) =>
     .replace(/\r?\n/g, "\\n");
 
 /**
+ * The title of a class's calendar events, in the .ics file and in Google Calendar
+ * @param {Object} meeting a course or additional meeting from `dataToExportJSON()`
+ * @returns {string} e.g. "CSCI 2021: Machine Architecture and Organization"
+ */
+const calendarEventTitle = (meeting) =>
+  `${meeting.courseName}: ${meeting.prettyName}`;
+
+/**
  * The lines of one .ics event, with its times in Chicago time
  * @param {Object} meeting a course or additional meeting from `dataToExportJSON()`
  * @returns {Array<string>}
@@ -280,7 +288,11 @@ const meetingToIcsLines = (meeting) => {
     ...calendarRecurrence(meeting.calendarStrings),
 
     `LOCATION:${escapeIcsText(meeting.room)}`,
-    `SUMMARY:${escapeIcsText(`${meeting.courseName} ${meeting.meetingType}`)}`,
+    `SUMMARY:${escapeIcsText(calendarEventTitle(meeting))}`,
+    // the meeting type goes in the description, as in the Google import
+    ...(meeting.meetingType
+      ? [`DESCRIPTION:${escapeIcsText(meeting.meetingType)}`]
+      : []),
     `DTSTAMP:${formatDatetime(new Date())}`,
     `UID:${uID}`,
     "END:VEVENT",

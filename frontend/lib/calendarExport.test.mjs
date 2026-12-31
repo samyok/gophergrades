@@ -139,7 +139,8 @@ test('a one-off meeting exports "&", "<" and ">" as plain text', async () => {
   assert.equal(cal.additionalMeetings[0].room, "Eng. & Fisheries Lab <110>");
   assert.equal(cal.additionalMeetings[0].meetingType, "Lab & Field <Exam>");
   assert.match(ics, /^LOCATION:Eng\. & Fisheries Lab <110>\r$/m);
-  assert.match(ics, /^SUMMARY:CSCI 8970 Lab & Field <Exam>\r$/m);
+  assert.match(ics, /^SUMMARY:CSCI 8970: Colloquium\r$/m);
+  assert.match(ics, /^DESCRIPTION:Lab & Field <Exam>\r$/m);
 });
 
 test("a failed scrape stops the export after the alert", async () => {
