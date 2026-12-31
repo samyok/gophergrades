@@ -1529,6 +1529,7 @@ const JOINED_NAMES = toHyphenFreeNames([
   "uschina",
   ".China Trade War",
   "s.china",
+  ".C",
 ].forEach((typed) => {
   test(`"${typed}" is looked for in the names without their hyphens`, () => {
     assert.equal(isTypedWithoutHyphen(typed, JOINED_NAMES), true);

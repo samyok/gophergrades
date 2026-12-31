@@ -214,7 +214,7 @@ export const isTypedWithoutHyphen = (search, joinedNames) => {
         toLettersAndDigits
       )
     ),
-  ].filter((letters) => letters.length > 1);
+  ].filter((letters) => letters !== "");
   return joinedNames.some((name) =>
     typed.some((letters) => liesOverHyphen(letters, name))
   );
