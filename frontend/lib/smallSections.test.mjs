@@ -175,6 +175,14 @@ test("MLSP 5112 lists Ally Foley once, with the terms taught as Allyson", async 
   );
 });
 
+test("CSCI 5994 names a renamed instructor as their page does", async () => {
+  const favonia = (await smallSectionsOf("CSCI5994")).find(
+    ({ id }) => id === "kbh"
+  );
+  assert.equal(favonia.name, "F. Favonia");
+  assert.equal(favonia.href, "/inst/2564");
+});
+
 test("a class without small sections lists none", async () => {
   assert.deepEqual(await smallSectionsOf("nope1"), []);
 });

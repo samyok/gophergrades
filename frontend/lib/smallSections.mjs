@@ -7,14 +7,18 @@ import { TWIN_CITIES_CLASSES_TAUGHT } from "./instructorQueries.mjs";
 // A row names a professor only when the registrar's graded rows show that
 // professor under the same x500, so a shared name never links to another
 // person's page; an instructor without such a match has no page to link to.
+// The instructor reads as that professor does on their page, and as the
+// registrar lists them where there is none.
 export const SMALL_SECTIONS_SQL = `
-      SELECT s.term, s.sections, s.students, s.instructor, s.x500,
+      SELECT s.term, s.sections, s.students,
+             COALESCE(professor.name, s.instructor) AS instructor, s.x500,
              s.professor_id,
              EXISTS (
                SELECT 1${TWIN_CITIES_CLASSES_TAUGHT} AND d.professor_id = s.professor_id
              ) AS has_page
       FROM smallsectionterm s
                JOIN classdistribution ON classdistribution.id = s.class_id
+               LEFT JOIN professor ON professor.id = s.professor_id
       WHERE classdistribution.campus == "UMNTC" AND
         ${CLASS_CODE_MATCHES_SQL}`;
 

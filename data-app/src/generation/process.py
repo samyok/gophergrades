@@ -40,57 +40,38 @@ class Process:
                     Process.process_dist(class_rows, session)
 
     @staticmethod
-    def process_small_sections(df: pd.DataFrame, grades: pd.DataFrame) -> None:
+    def stored_professors(session) -> dict:
+        """The stored professors by name, as `process_small_sections` and `link_small_sections` look them up."""
+        professors = {}
+        for professor in session.query(Professor).order_by(Professor.id):
+            professors.setdefault(professor.name.casefold(), professor)
+        return professors
+
+    @staticmethod
+    def process_small_sections(df: pd.DataFrame) -> None:
         """
         Stores the sections with fewer than ten students in `df` as one row per class, instructor and term; a row
         that is already stored is left as it is. Only the sections of classes that have grades are kept: the site
         has no page for a class without grades. A class that gets its first grades later gets its earlier small
         sections when their file is loaded again.
 
-        An instructor is one person by x500, whatever the spelling of the name, and by name without one. No
-        professor is added. A row is linked to a stored professor only when `grades`, the registrar's graded rows,
-        list that professor with that x500 and no other: two people share a name often enough that the name alone
-        would link some sections to another person's page. A stored row without a professor gets one when a later
-        load can link it.
+        An instructor is one person by x500, whatever the spelling of the name, and by name without one. A row
+        keeps the name the registrar lists and no professor: `link_small_sections` says whose page it links to.
         """
         with Session() as session:
             class_ids = {
                 (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): class_dist.id
                 for class_dist in session.query(ClassDistribution)
             }
-            professors = {}
-            for professor in session.query(Professor).order_by(Professor.id):
-                professors.setdefault(professor.name.casefold(), professor)
-
-        def stored_professor(prof_name):
-            return professors.get(Process.listed_name(prof_name).casefold())
-
-        graded = grades.dropna(subset=["NAME", "INTERNET_ID"]).drop_duplicates(["NAME", "INTERNET_ID"])
-        graded_x500s = {}
-        for professor, x500 in zip(graded["NAME"].map(stored_professor), graded["INTERNET_ID"]):
-            if professor is not None:
-                graded_x500s.setdefault(professor.id, set()).add(x500)
-        # A professor graded under two x500s may be two people stored as one, so is linked from neither.
-        professors_of = {}
-        for professor in professors.values():
-            if len(graded_x500s.get(professor.id, ())) == 1:
-                professors_of.setdefault(*graded_x500s[professor.id], []).append(professor)
-
-        def linked_professor(name, x500):
-            """
-            The professor graded under `x500`. One person stored under two spellings is two professors, and the
-            one spelled as `name` is taken; a name the grades never used (a changed name) links to the only one.
-            """
-            candidates = professors_of.get(x500, [])
-            if stored_professor(name) in candidates:
-                return stored_professor(name)
-            return candidates[0] if len(candidates) == 1 else None
+            professors = Process.stored_professors(session)
 
         df = df.assign(CLASS_ID=[class_ids.get(code) for code in zip(df["CAMPUS"], df["SUBJECT"], df["CATALOG_NBR"])])
         df = df.dropna(subset="CLASS_ID")
-        # The stored spelling of a professor, so that a name reads the same here as on the cards above it.
+        # In the stored spelling of a professor of that name, so that it reads the same here as on the cards above.
         df["INSTRUCTOR"] = [
-            getattr(stored_professor(name), "name", None) or Process.name_case(Process.listed_name(name)) for name in df["NAME"]
+            getattr(professors.get(Process.listed_name(name).casefold()), "name", None)
+            or Process.name_case(Process.listed_name(name))
+            for name in df["NAME"]
         ]
         df["PERSON"] = df["INTERNET_ID"].fillna(df["INSTRUCTOR"])
         for term, term_rows in df.groupby("TERM"):
@@ -113,14 +94,41 @@ class Process:
                         sections=len(sections),
                         students=int(sections["CLASS_HDCNT"].sum()),
                     ))
+
+    @staticmethod
+    def link_small_sections(grades: pd.DataFrame) -> None:
+        """
+        Links every stored small section, of every term, to the professor who taught it, or to none. No professor
+        is added. A row is linked only when `grades`, all the registrar's graded rows that carry an x500, list that
+        professor with the row's x500 and no other: two people share a name often enough that the name alone would
+        link some sections to another person's page. Grades loaded since the last run may prove who taught a row,
+        or show its professor to be two people, so every row is decided again.
+        """
         with Session() as session, session.begin():
             session.execute(text("BEGIN IMMEDIATE"))
-            # Every stored row of every term, as the grades may since have proved who taught it, or shown its
-            # professor to be two people.
+            professors = Process.stored_professors(session)
+
+            def stored_professor(prof_name):
+                return professors.get(Process.listed_name(prof_name).casefold())
+
+            graded = grades.dropna(subset=["NAME", "INTERNET_ID"]).drop_duplicates(["NAME", "INTERNET_ID"])
+            graded_x500s = {}
+            for professor, x500 in zip(graded["NAME"].map(stored_professor), graded["INTERNET_ID"]):
+                if professor is not None:
+                    graded_x500s.setdefault(professor.id, set()).add(x500)
+            # A professor graded under two x500s may be two people stored as one, so is linked from neither.
+            professors_of = {}
+            for professor in professors.values():
+                if len(graded_x500s.get(professor.id, ())) == 1:
+                    professors_of.setdefault(*graded_x500s[professor.id], []).append(professor)
+
             for row in session.query(SmallSectionTerm):
-                professor = linked_professor(row.instructor, row.x500)
+                # One person stored under two spellings is two professors, and the one spelled as the row is taken;
+                # a name the grades never used (a changed name) links to the only one.
+                candidates = professors_of.get(row.x500, [])
+                named = professors.get(row.instructor.casefold())
+                professor = named if named in candidates else candidates[0] if len(candidates) == 1 else None
                 row.professor_id = getattr(professor, "id", None)
-                row.instructor = getattr(professor, "name", row.instructor)
 
     @staticmethod
     def process_dist(x: pd.DataFrame, session) -> None:
