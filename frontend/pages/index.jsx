@@ -1,14 +1,14 @@
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Box,
   chakra,
-  Collapse,
   Flex,
   Heading,
   Text,
   useSafeLayoutEffect,
   VStack,
 } from "@chakra-ui/react";
+import Collapse from "../components/Collapse";
 import ChromeExtensionBanner from "../components/ChromeExtensionBanner";
 import PageLayout from "../components/Layout/PageLayout";
 import SearchBar from "../components/Search/SearchBar";
@@ -20,12 +20,14 @@ import {
   HERO_IMAGE,
   HERO_SIZES,
   HERO_SRCSET,
+  isHeroHidden,
   preloadHero,
   showHero,
 } from "../lib/searchLinkHero.mjs";
 
 const Home = () => {
   const {
+    inputRef,
     search,
     searchResults,
     pageShown: [rawShowPage, setShowPage],
@@ -39,11 +41,19 @@ const Home = () => {
   // A search link keeps its hero out of the first paint (see searchLinkHero)
   // until the page has collapsed it. A hero that reopens before that must be
   // back in the layout before its height is measured for the animation.
+  // Such a load has painted no page for its results to replace, so they open
+  // at once instead of sliding in over what would be a blank screen.
+  const [heroHidden, setHeroHidden] = useState(false);
+  useSafeLayoutEffect(() => setHeroHidden(isHeroHidden()), []);
+  const revealHero = useCallback(() => {
+    showHero();
+    setHeroHidden(false);
+  }, []);
   const collapsing = useRef(false);
   useSafeLayoutEffect(() => {
     if (!showPage) collapsing.current = true;
-    else if (collapsing.current) showHero();
-  }, [showPage]);
+    else if (collapsing.current) revealHero();
+  }, [showPage, revealHero]);
   // also when leaving for another page before the hero has collapsed
   useEffect(() => showHero, []);
 
@@ -76,6 +86,7 @@ const Home = () => {
               width={"650px"}
               transitionDuration={"0.2s"}
               transitionDelay={"0.2s"}
+              _mediaReduceMotion={{ transition: "none" }}
               maxW={["75vw", "50vw", "50vw"]}
               opacity={0.34}
               style={{
@@ -112,7 +123,7 @@ const Home = () => {
             in={showPage}
             startingHeight={0.01}
             animateOpacity
-            onAnimationComplete={showHero}
+            onAnimationComplete={revealHero}
             transition={{
               exit: { duration: searchDurations.exit },
               enter: { duration: searchDurations.enter },
@@ -150,7 +161,11 @@ const Home = () => {
             maxW={"calc(100vw - 50px)"}
             width={"100%"}
           >
-            <SearchBar value={search} onChange={handleChange} />
+            <SearchBar
+              inputRef={inputRef}
+              value={search}
+              onChange={handleChange}
+            />
           </Box>
           <Collapse in={showPage} animateOpacity>
             <Box className={HERO_CLASS}>
@@ -165,6 +180,7 @@ const Home = () => {
         onRetry={() => handleChange(search)}
         titleAs={"h2"}
         pageShown={[showPage, setShowPage]}
+        openAtOnce={heroHidden}
       />
       <Box pb={[200, 250, 100]} />
     </PageLayout>

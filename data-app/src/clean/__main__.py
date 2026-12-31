@@ -25,7 +25,7 @@ def add_columns(x: pd.DataFrame) -> pd.DataFrame:
 
 def main():
     if len(sys.argv) != 4:
-        print("Usage: python -m clean <file_name> <output_file> <term>")
+        print("Usage (from data-app): python src/clean <file_name> <output_file> <term>")
         return 1
     
     fileName = sys.argv[1]
@@ -33,7 +33,7 @@ def main():
     term = int(sys.argv[3])
     print(f"Processing file: {fileName} for term: {term}")
 
-    df = pd.read_csv(fileName, dtype={"CLASS_SECTION": str})
+    df = pd.read_csv(fileName, dtype={"CLASS_SECTION": str, "CATALOG_NBR": str})
     df = drop_columns(df)
     df = add_term(df, term)
     df = add_columns(df)

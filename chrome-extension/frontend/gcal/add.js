@@ -74,6 +74,13 @@ const unifyClasses = (classes) => {
 let cal;
 chrome.storage.local.get(["cal"], (result) => {
   cal = result.cal;
+  // Nothing is saved until the "Add Classes to Calendar" button on MyU is used,
+  // e.g. when this page is opened from a bookmark or after a reinstall.
+  if (!cal) {
+    document.querySelector("#initial-screen").classList.add("hidden");
+    document.querySelector("#no-schedule-screen").classList.remove("hidden");
+    return;
+  }
 
   // add cards for each class: its weekly meetings, then its single-date ones (e.g. exams)
   const classes = [...cal.courses, ...(cal.additionalMeetings ?? [])];
@@ -246,7 +253,7 @@ const addToGoogleCalendar = async () => {
   // The button that had focus is hidden now, so focus moves to the new heading.
   document.querySelector("#loading-screen h1").focus();
   const setLoadingMessage = (message) => {
-    document.querySelector("#loading-screen .subtitle").innerHTML = message;
+    document.querySelector("#loading-screen .subtitle").textContent = message;
   };
 
   const createNewCalendar = document.querySelector("#new-calendar")?.checked;
@@ -347,6 +354,7 @@ const addToGoogleCalendar = async () => {
 // there; the .ics download is the way to add the classes.
 if (!chrome.identity?.getAuthToken) {
   document.body.classList.add("no-google");
+  document.querySelector("#ics").className = "btn primary";
 }
 
 const addButton = document.querySelector("#add");
@@ -364,7 +372,7 @@ addButton.addEventListener("click", async () => {
     document.querySelector("#initial-screen").classList.remove("hidden");
     addButton.disabled = false;
     addButton.focus();
-    errorMessage.textContent = `Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (${error.message})`;
+    errorMessage.textContent = `Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file instead. (${error.message})`;
     errorMessage.classList.remove("hidden");
   }
 });

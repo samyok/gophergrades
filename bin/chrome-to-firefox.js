@@ -22,8 +22,14 @@ console.log(DebugColor, 'Copied chrome-extension folder to firefox-extension fol
 
 
 // update the manifest
+// Chrome-only keys: Firefox has no identity.getAuthToken, so Google sign-in
+// (the only use of identity and oauth2) is hidden in this build
+const {minimum_chrome_version, oauth2, ...sharedManifest} = manifest;
+
 const firefoxManifest = {
-  ...manifest, background: {
+  ...sharedManifest,
+  permissions: manifest.permissions.filter((permission) => permission !== 'identity'),
+  background: {
     scripts: ['settings.js', 'background.js'],
   }, browser_specific_settings: {
     gecko: {

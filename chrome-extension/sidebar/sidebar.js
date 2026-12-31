@@ -35,7 +35,65 @@ const resizeFrame = (source, height) => {
     document.querySelectorAll(".gopher-grades-container"),
     (container) => container.shadowRoot.querySelector("iframe")
   ).find((iframe) => iframe.contentWindow === source);
-  if (frame) frame.style.height = `${Math.min(height, MAX_FRAME_HEIGHT)}px`;
+  if (!frame) return;
+  frame.style.height = `${Math.min(height, MAX_FRAME_HEIGHT)}px`;
+  // only a page of the site reports a height, so this is the one sign that the
+  // frame's page arrived: it covers the loading logo, which stops animating
+  frame.classList.add("loaded");
+  setUnavailable(frame.getRootNode().host, false);
+};
+
+// a frame given up on, and the card of a built schedule it is in, take no room
+// and cannot be seen or reached (see sidebar.css), which leaves the page as
+// Schedule Builder draws it; a page that arrives after all shows again
+const setUnavailable = (container, unavailable) => {
+  [container, container.closest(".gopher-grades-portal")].forEach((part) => {
+    if (part) part.inert = unavailable;
+  });
+};
+
+// `load` also fires for the browser's own error page and for an error the
+// server answers with. A page of the site reports its height about 20ms after
+// its `load`, or after it comes on screen: how long one may take
+const REPORT_GRACE_MS = 1000;
+
+// a request that is never answered fires no `load`: how long a frame on screen
+// may take to show its page
+const ANSWER_TIMEOUT_MS = 10000;
+
+// the frame containers whose `load` fired
+const answered = new WeakSet();
+
+// the wait running for the page of each frame container
+const waits = new WeakMap();
+
+// frames load lazily, and the browser does not draw a frame that is off screen,
+// so its page cannot report a height from there: the wait for a frame's page
+// starts when it is on screen, and the frame is given up on at its end
+const framesOnScreen = new IntersectionObserver((entries) => {
+  entries
+    .filter((entry) => entry.isIntersecting)
+    .forEach(({ target }) => {
+      framesOnScreen.unobserve(target);
+      waits.set(
+        target,
+        setTimeout(
+          () => {
+            const frame = target.shadowRoot.querySelector("iframe");
+            if (!frame.classList.contains("loaded"))
+              setUnavailable(target, true);
+          },
+          answered.has(target) ? REPORT_GRACE_MS : ANSWER_TIMEOUT_MS
+        )
+      );
+    });
+});
+
+// starts the wait for the page of the frame in `container`, again if it had begun
+const expectPage = (container) => {
+  clearTimeout(waits.get(container));
+  framesOnScreen.unobserve(container);
+  framesOnScreen.observe(container);
 };
 
 // a debounce function to prevent the findCourses function from being called too many times
@@ -102,11 +160,20 @@ const placePortal = (iframeId, target, courseName, previous) => {
     document.querySelector(`#${iframeId}`) ??
     htmlToElement(iframePortalTemplate(iframeId, courseName));
   const first = target.querySelector(".gopher-grades-portal");
-  // moving a card reloads its frame, so one already in its place stays
+  // moving a card reloads its frame, which shows its loading logo again
+  const move = (anchor, position) => {
+    anchor[position](portal);
+    const container = portal.querySelector(".gopher-grades-container");
+    if (!container) return;
+    container.shadowRoot.querySelector("iframe").classList.remove("loaded");
+    answered.delete(container);
+    expectPage(container);
+  };
+  // so one already in its place stays
   if (previous) {
-    if (previous.nextElementSibling !== portal) previous.after(portal);
-  } else if (!first) target.append(portal);
-  else if (first !== portal) first.before(portal);
+    if (previous.nextElementSibling !== portal) move(previous, "after");
+  } else if (!first) move(target, "append");
+  else if (first !== portal) move(first, "before");
   return portal;
 };
 
@@ -126,41 +193,58 @@ const prependFrame = (url, title, elem, direction = "prepend") => {
   frameContainer.attachShadow({ mode: "open" }).append(...frameContainer.childNodes);
   frame.src = url.replace(/ /g, "");
   frame.title = title;
+  frame.onload = () => {
+    answered.add(frameContainer);
+    expectPage(frameContainer);
+  };
   elem[direction](frameContainer);
+  expectPage(frameContainer);
 };
 
 // if we need to go the other way, we can use this function (append instead of prepend)
 const appendFrame = (url, title, elem) =>
   prependFrame(url, title, elem, "append");
 
-// find courses in the course list
-const debouncedFindCourses = debounce((courseList) => {
-  // the delayed second look may come after the option was turned off
-  if (!displayGraphsInline) return;
+// whether Schedule Builder is still waiting for data, as sidebar/campus.js
+// reads it from Schedule Builder
+const isLoading = () => document.documentElement.dataset.ggLoading === "true";
 
-  // list all ".panel" elements in the course list
-  const coursePanels = courseList.querySelectorAll(".panel");
-  Array.from(coursePanels).map((coursePanel) => {
-    const parentPanel = coursePanel.parentElement;
-    const courseId = parentPanel.querySelector("a[name]")?.getAttribute("name");
-    // the heading reads "PSY 1001: Introduction to Psychology"
-    const course = parentPanel
-      .querySelector(".panel-heading")
-      .innerText.split(":")[0]
-      .trim();
-    prependFrame(
-      `${BASE_URL}/class/${courseId}?static=all`,
-      frameTitle(course),
-      parentPanel.querySelector(".panel-body")
-    );
-  });
-}, 50);
+// Schedule Builder draws the course list again 50ms after the last class it
+// was waiting for arrives (the debounced `updateCollection` of its
+// CourseListView), which throws away any frame put in the list before. Course
+// frames wait until Schedule Builder has all its answers and the page has then
+// been still for longer than that.
+const COURSES_SETTLE_MS = 100;
 
-// if we're on the course list page (search), load the courses
-const loadCourses = (courseList) => {
-  debouncedFindCourses(courseList);
-  setTimeout(() => debouncedFindCourses(courseList), 200);
-};
+// if we're on the course list page (search), add a frame to each course in it
+const loadCourses = debounce(
+  (courseList) => {
+    // the wait may end after the option was turned off; the end of loading
+    // starts the wait again
+    if (!displayGraphsInline || isLoading()) return;
+
+    // list all ".panel" elements in the course list
+    const coursePanels = courseList.querySelectorAll(".panel");
+    Array.from(coursePanels).map((coursePanel) => {
+      const parentPanel = coursePanel.parentElement;
+      const courseId = parentPanel
+        .querySelector("a[name]")
+        ?.getAttribute("name");
+      // the heading reads "PSY 1001: Introduction to Psychology"
+      const course = parentPanel
+        .querySelector(".panel-heading")
+        .innerText.split(":")[0]
+        .trim();
+      prependFrame(
+        `${BASE_URL}/class/${courseId}?static=all`,
+        frameTitle(course),
+        parentPanel.querySelector(".panel-body")
+      );
+    });
+  },
+  COURSES_SETTLE_MS,
+  false
+);
 
 // Schedule Builder draws a class's sections as each answer with some arrives,
 // then draws the whole list again 25ms after the last (the debounced render of
@@ -169,13 +253,21 @@ const loadCourses = (courseList) => {
 // page has then been still for longer than that.
 const SECTIONS_SETTLE_MS = 100;
 
-// whether Schedule Builder is still waiting for data, as sidebar/campus.js
-// reads it from Schedule Builder
-const isLoading = () => document.documentElement.dataset.ggLoading === "true";
-
 // the class a course info page is about, as its heading reads: "CSCI 2021"
 const getCourseId = (courseInfo) =>
   courseInfo.querySelector("h2").innerText.split(":")[0];
+
+// the cell of a section's meeting table that names its instructors. A table
+// of reserved seats above it has two columns, so it is never found there
+const instructorCell = (panel) =>
+  panel.querySelector("table tbody tr td:nth-of-type(4)");
+
+// the instructors of a section, as its row names them: one a line
+const sectionInstructors = (panel) =>
+  instructorCell(panel)
+    .innerText.split("\n")
+    .map((name) => name.trim())
+    .filter(Boolean);
 
 // add a frame to each section of the class on the course info page, showing
 // the instructors with the last name of one teaching it
@@ -188,14 +280,13 @@ const loadSectionFrames = debounce(
     const courseId = getCourseId(courseInfo);
 
     Array.from(document.querySelectorAll(".panel-body")).forEach((panel) => {
-      const instructorCell = panel.querySelector(
-        "table tbody tr td:nth-of-type(4)"
-      );
-      if (!instructorCell) return;
-      const section = panel.querySelector(".table-responsive");
+      const cell = instructorCell(panel);
+      if (!cell) return;
+      // under the meeting table, also when reserved seats are listed first
+      const section = cell.closest(".table-responsive");
       // a section with no instructor has a muted "None listed." in place of a
       // name: umn.lol has no page for it, so the notice comes with the extension
-      if (instructorCell.querySelector(".text-muted")) {
+      if (cell.querySelector(".text-muted")) {
         appendFrame(
           `${NO_INSTRUCTOR_URL}?course=${encodeURIComponent(courseId)}`,
           `Grades for ${courseId}: no instructor listed`,
@@ -205,16 +296,19 @@ const loadSectionFrames = debounce(
       }
       // a co-taught section lists one instructor a line; the page shows the
       // first of them it has grades for
-      const profs = instructorCell.innerText
+      const profs = cell.innerText
         .split("\n")
         .map((name) => name.trim().split(" ").reverse()[0])
         .filter(Boolean);
       if (!profs.length) return;
 
-      // `static` is the name a site from before `instructors` shows; it sends
-      // a request with a key it does not read on to the one without
-      const instructors =
-        profs.length > 1 ? `&instructors=${profs.join(",")}` : "";
+      // `instructors` names each in full, so two of the class who share a
+      // last name can be told apart. `static` is the name a site from before
+      // `instructors` shows; it sends a request with a key it does not read on
+      // to the one without
+      const instructors = `&instructors=${sectionInstructors(panel)
+        .map(encodeURIComponent)
+        .join(",")}`;
       appendFrame(
         `${BASE_URL}/class/${courseId}?static=${profs.at(-1)}${instructors}`,
         frameTitle(courseId, profs.join(" or ")),

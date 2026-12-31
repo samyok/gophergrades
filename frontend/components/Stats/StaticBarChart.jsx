@@ -1,5 +1,5 @@
-import { BAR_GRADES } from "../../lib/letterTo";
-import { percentOf } from "../../lib/percent.mjs";
+import { barGrades } from "../../lib/barGrades.mjs";
+import { percentsOf } from "../../lib/percent.mjs";
 import { LABEL_HEIGHT, labelStyle } from "./staticChartLabel";
 
 export const StaticBarChart = ({ distribution, hasLetterGrades }) => {
@@ -11,33 +11,16 @@ export const StaticBarChart = ({ distribution, hasLetterGrades }) => {
   const { grades } = distribution;
   // create a bar graph of the grade distribution of NG, S, P, N, and W only in that order
 
-  // filter out grades that aren't in the bar graph, and sort them to be in that order
-  // also, for each of P and NG, if there are no students in that grade, don't show that bar
-  const filteredGrades = Object.entries(grades)
-    .filter(([grade]) => BAR_GRADES.includes(grade))
-    .sort(
-      ([gradeA], [gradeB]) =>
-        BAR_GRADES.indexOf(gradeA) - BAR_GRADES.indexOf(gradeB)
-    )
-    .filter(([grade]) => grade !== "P" || grades.P > 0)
-    .filter(([grade]) => grade !== "NG" || grades.NG > 0);
+  const { shownGrades, maxValue } = barGrades(grades);
 
-  // get the max value of ALL the grades so the graphs have the same scale
-  const maxValue = Math.max(...Object.values(grades));
+  const percents = percentsOf(grades);
 
-  const totalStudents = Object.values(grades).reduce(
-    (total, gradeCount) => total + gradeCount,
-    0
-  );
-
-  // the color should be red if the grade is "W" and the number of Ws is greater than 7.5% of the total number of grades
-  const bars = filteredGrades.map(([grade, count]) => ({
+  const bars = shownGrades.map(([grade, count, color]) => ({
     grade,
-    share: percentOf(count, totalStudents),
+    share: percents[grade],
     // keep a sliver for grades too rare to reach a pixel
     height: count > 0 ? Math.max(2, (count / maxValue) * BAR_GRAPH_HEIGHT) : 0,
-    color:
-      grade === "W" && count > 0.075 * totalStudents ? "#ff0d14" : "#1B202B",
+    color,
   }));
 
   return (

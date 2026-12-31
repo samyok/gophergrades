@@ -1,8 +1,5 @@
 import React from "react";
 import {
-  Box,
-  Collapse,
-  Divider,
   Flex,
   Heading,
   Link as ChakraLink,
@@ -19,7 +16,6 @@ import { classUrl } from "../../lib/sitemapUrls.mjs";
 import { classDescription } from "../../lib/pageDescriptions.mjs";
 import { creditLabel } from "../../lib/creditLabel.mjs";
 import { catalogDescription } from "../../lib/catalogDescription.mjs";
-import SearchBar from "../../components/Search/SearchBar";
 import { getClassInfo, getDistribution } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
@@ -29,10 +25,8 @@ import {
 } from "../../lib/staticEmbed.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
 import { distributionsToCards } from "../../components/distributionsToCards";
-import { useSearch } from "../../components/Search/useSearch";
-import SearchResults, {
-  SearchSwapArea,
-} from "../../components/Search/SearchResults";
+import SearchPage from "../../components/Search/SearchPage";
+import SectionDivider from "../../components/SectionDivider";
 import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
 import { tapTarget } from "../../lib/tapTarget.mjs";
@@ -75,12 +69,6 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
   const className = `${deptAbbr} ${classNumber}`;
 
   const [isMobile] = useMediaQuery("(max-width: 550px)");
-  const {
-    search,
-    searchResults,
-    pageShown: [showPage, setShowPage],
-    handleChange,
-  } = useSearch();
 
   const totalDistributions = distributionsToCards(
     [
@@ -153,84 +141,49 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
     ));
 
   return (
-    <PageLayout {...pageLayoutProps} search={showPage ? "" : search}>
-      <Box py={8} align={"start"} width={"100%"}>
-        <SearchBar value={search} onChange={handleChange} />
-        <SearchSwapArea showPage={showPage} searchResults={searchResults}>
-          <SearchResults
-            searchResults={searchResults}
-            search={search}
-            onRetry={() => handleChange(search)}
-            pageShown={[showPage, setShowPage]}
-          />
-          <Collapse
-            in={showPage}
-            animateOpacity
-            style={{
-              width: "100%",
-              paddingRight: 10,
-              paddingLeft: 10,
-            }}
+    <SearchPage {...pageLayoutProps}>
+      {/* One text node for ": " would shift the title's glyphs. */}
+      {/* prettier-ignore */}
+      <Heading key={className} as={"h1"} mt={4}>
+        <DepartmentButton deptAbbr={deptAbbr} /> {classNumber}:{" "}
+        {classDesc}
+      </Heading>
+      <Flex mt={1} gap={2} wrap={"wrap"}>
+        {creditMin !== null && (
+          <Tag size={"md"}>{creditLabel(creditMin, creditMax)}</Tag>
+        )}
+        {libEdTags}
+      </Flex>
+      <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
+        {catalogDescription(onestopDesc, classDesc)}
+      </Text>
+      <Text mb={4} fontSize={"sm"}>
+        {onestop && (
+          <ChakraLink
+            as={NextLink}
+            href={onestop}
+            isExternal
+            color={"gray.600"}
+            sx={catalogLinkTapTarget}
           >
-            <Heading as={"h1"} mt={4}>
-              <DepartmentButton deptAbbr={deptAbbr} /> {classNumber}:{" "}
-              {classDesc}
-            </Heading>
-            <Flex mt={1} gap={2} wrap={"wrap"}>
-              {creditMin !== null && (
-                <Tag size={"md"}>{creditLabel(creditMin, creditMax)}</Tag>
-              )}
-              {libEdTags}
-            </Flex>
-            <Text mt={4} mb={2} fontSize={"sm"} whiteSpace={"pre-line"}>
-              {catalogDescription(onestopDesc, classDesc)}
-            </Text>
-            <Text mb={4} fontSize={"sm"}>
-              {onestop && (
-                <ChakraLink
-                  as={NextLink}
-                  href={onestop}
-                  isExternal
-                  color={"gray.600"}
-                  sx={catalogLinkTapTarget}
-                >
-                  View on University Catalog
-                  <ExternalLinkIcon mx={1} mb={1} />
-                </ChakraLink>
-              )}
-            </Text>
-            <VStack spacing={4} align={"start"} pb={4} minH={"50vh"}>
-              {totalDistributions}
-              <SRTValues srtValues={srtVals} />
-              <Divider
-                orientation={"horizontal"}
-                style={{
-                  borderColor: "#49080F",
-                  borderBottomWidth: 1,
-                  opacity: 0.15,
-                }}
-              />
-              <ShowMore key={classData.id} itemName={"instructors"}>
-                {renderedDistributions}
-              </ShowMore>
-            </VStack>
-          </Collapse>
-        </SearchSwapArea>
-      </Box>
-    </PageLayout>
+            View on University Catalog
+            <ExternalLinkIcon mx={1} mb={1} />
+          </ChakraLink>
+        )}
+      </Text>
+      <VStack spacing={4} align={"start"} pb={4} minH={"50vh"}>
+        {totalDistributions}
+        <SRTValues srtValues={srtVals} />
+        <SectionDivider />
+        <ShowMore key={classData.id} itemName={"instructors"}>
+          {renderedDistributions}
+        </ShowMore>
+      </VStack>
+    </SearchPage>
   );
 }
 
 export async function getServerSideProps({ res, params, query }) {
-  if (!params.classCode) {
-    return {
-      redirect: {
-        destination: `/`,
-        permanent: false,
-      },
-    };
-  }
-
   const { classCode } = params;
   // A co-taught section's frame lists its instructors in `instructors`, and
   // names in `static` the one that a site from before that key shows.

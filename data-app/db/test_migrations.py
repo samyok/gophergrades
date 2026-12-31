@@ -1,6 +1,11 @@
 import importlib.util
 import json
+import os
+import re
 import sqlite3
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -10,8 +15,10 @@ from alembic.operations import Operations
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from db.Models import CATALOG_SLIPS, DOUBLED_FULL_STOPS, LOST_WORDS, REPEATED_LINES, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
+from db.Models import CATALOG_SLIPS, CORRECTED_TITLES, DOUBLED_FULL_STOPS, LOST_WORDS, REPEATED_LINES, TITLE_SLIPS, Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution, repair_catalog_slips, repair_lost_words, repair_punctuation
+from mapping.retired_catalog_links import retired_catalog_links
 from mapping.mappings import dept_mapping, libed_mapping, professor_name_corrections, professor_name_variants, srt_retired_subject_codes
+from src.generation.process import Process
 from src.srt.srt import SCORES, SRT
 
 VERSIONS = Path(__file__).parent.parent / "alembic" / "versions"
@@ -498,7 +505,60 @@ class RepairRepeatedWordsAndStraySpacesTest(unittest.TestCase):
         slips = load_migration("d7b3e9f24a61_repair_repeated_words_and_stray_spaces.py").CATALOG_SLIPS
         commas = load_migration("b8e4a1c63f27_space_commas_in_class_descriptions.py").UNSPACED_COMMAS
         one_offs = load_migration("f3b9d2c84a61_repair_one_off_description_defects.py").CATALOG_SLIPS
-        self.assertEqual(slips | commas | one_offs, CATALOG_SLIPS)
+        punctuation = load_migration("a4d7c1e95b38_repair_punctuation_slips_in_three_descriptions.py").CATALOG_SLIPS
+        self.assertEqual(slips | commas | one_offs | punctuation, CATALOG_SLIPS)
+
+
+class RepairPunctuationSlipsInThreeDescriptionsTest(unittest.TestCase):
+    MIGRATION = "a4d7c1e95b38_repair_punctuation_slips_in_three_descriptions.py"
+
+    def test_listed_slips_are_repaired_and_other_descriptions_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        descriptions = {
+            ("MUS", "3021"): "Survey of European and American .art. and .popular. music in the context of those cultures; aural analyses of musical styles and forms.  ",
+            ("NSCI", "6110"): "Lectures, reading assignments.\n\nprereq: Credit will not be granted if credit has been received for: : 5110; Dental student",
+            ("PUBH", "6535"): "Developing financial statements. Ration analysis. \n.\nprereq: MHA student or instr consent",
+            # Left alone: the quotation marks MUS 1021 has, a single colon, a full stop ending a line and one on a line of another class.
+            ("MUS", "1021"): 'Survey of European/American "art," "popular" music in context of those cultures.',
+            ("ITAL", "1001"): "Credit will not be granted if credit has been received for: FLOR 1001, ITAL 4001",
+            ("PUBH", "6541"): "Ratio analysis.\n\nprereq: MHA student or instr consent",
+            ("MATH", "1001"): "See the syllabus.\n.\nprereq: 1031",
+            ("PHIL", "1002"): None,
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "Class", "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), desc in descriptions.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.onestop_desc for c in session.query(ClassDistribution)}
+        repaired = {
+            **descriptions,
+            ("MUS", "3021"): "Survey of European and American \u201cart\u201d and \u201cpopular\u201d music in the context of those cultures; aural analyses of musical styles and forms.  ",
+            ("NSCI", "6110"): "Lectures, reading assignments.\n\nprereq: Credit will not be granted if credit has been received for: 5110; Dental student",
+            ("PUBH", "6535"): "Developing financial statements. Ration analysis.\n\nprereq: MHA student or instr consent",
+        }
+        self.assertEqual(stored, repaired)
+
+        # The importer stores the catalog's text the same way, and stores it again unchanged.
+        for served, expected in zip(descriptions.values(), repaired.values()):
+            with self.subTest(served=served):
+                self.assertEqual(ClassDistribution(onestop_desc=served).onestop_desc, expected)
+                self.assertEqual(ClassDistribution(onestop_desc=expected).onestop_desc, expected)
+
+    def test_the_shipped_database_holds_none_of_the_listed_slips(self):
+        slips = load_migration(self.MIGRATION).CATALOG_SLIPS
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            descriptions = [description for (description,) in connection.execute("SELECT onestop_desc FROM classdistribution WHERE onestop_desc IS NOT NULL")]
+        self.assertEqual([slip for slip in slips if any(slip in description for description in descriptions)], [])
 
 
 class SpaceCommasInDescriptionsTest(unittest.TestCase):
@@ -581,6 +641,160 @@ class AddMissingSpacesToClassTitlesTest(unittest.TestCase):
     def test_the_importer_repairs_a_listed_title(self):
         imported = ClassDistribution(class_desc="Honors:Principles of Marketing")
         self.assertEqual(imported.class_desc, "Honors: Principles of Marketing")
+
+
+class CorrectSixClassTitlesTest(unittest.TestCase):
+    MIGRATION = "a2f6c8e41b73_correct_six_class_titles.py"
+
+    def test_listed_titles_are_corrected_and_other_titles_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        titles = {
+            ("IBUS", "4325"): "IBUS 4325 - Behavioral Finance",
+            ("BLAW", "6158"): "The study of laws affecting private business and publicly-traded companies.",
+            ("SEA", "3029"): "Leadership in a Dynamic Envir.",
+            ("MADR", "3014"): "Corporate Soc Responsibility",
+            ("MADR", "3031"): "Intro Sensation and Perception",
+            ("ESCI", "1912"): "Glaciers, Global Warming...",
+            ("FINA", "4325"): "Behavioral Finance",
+            ("FORS", "3313"): "HIST 3313 Global Surf Culture - Study Abroad",
+            ("PSY", "3031"): "Introduction to Sensation and Perception",
+            ("SCO", "3048"): "Corporate Responsibility",
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [{"dept_abbr": dept, "course_num": num, "class_desc": title, "total_students": 0, "total_grades": {}} for (dept, num), title in titles.items()],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.class_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                **titles,
+                ("IBUS", "4325"): "Behavioral Finance",
+                ("BLAW", "6158"): "American Business Law",
+                ("SEA", "3029"): "Leadership in a Dynamic Environment",
+                ("MADR", "3014"): "Corporate Social Responsibility",
+                ("MADR", "3031"): "Introduction to Sensation and Perception",
+                ("ESCI", "1912"): "Glaciers, Global Warming, and the Future",
+            },
+        )
+
+    def test_the_migrations_and_the_importer_correct_the_same_titles(self):
+        migrated = {
+            **load_migration(self.MIGRATION).CORRECTED_TITLES,
+            **load_migration(CompleteTheGcc1909TitleTest.MIGRATION).CORRECTED_TITLES,
+            **load_migration(SpellEvaluationInTwoYostTitlesTest.MIGRATION).CORRECTED_TITLES,
+        }
+        self.assertEqual(migrated, CORRECTED_TITLES)
+
+    def test_the_importer_corrects_the_title_the_registrar_and_the_catalog_send(self):
+        imported = ClassDistribution(class_desc="Leadership in a Dynamic Envir.")
+        self.assertEqual(imported.class_desc, "Leadership in a Dynamic Environment")
+        # The catalog step of an import writes its own title over the stored one.
+        imported = ClassDistribution(class_desc="American Business Law")
+        imported.class_desc = "The study of laws affecting private business and publicly-traded companies."
+        self.assertEqual(imported.class_desc, "American Business Law")
+
+    def test_the_shipped_database_holds_no_listed_title(self):
+        with sqlite3.connect(SHIPPED_DATABASE) as connection:
+            stored = {title for (title,) in connection.execute("SELECT class_desc FROM classdistribution")}
+        self.assertEqual([title for title in CORRECTED_TITLES if title in stored], [])
+
+
+class CompleteTheGcc1909TitleTest(unittest.TestCase):
+    MIGRATION = "b9e4d1f7a362_complete_the_gcc_1909_title.py"
+    CUT = "Introduction to Ecosystem Health: Challenges at the Intersection of Human, Animal, and Environmental"
+
+    def test_the_cut_title_is_completed_and_other_100_character_titles_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        titles = {
+            ("GCC", "1909"): self.CUT,
+            # 100 characters too, and whole
+            ("AFRO", "3125W"): "Black Visions of Liberation: Ella, Martin, Malcolm, and the Radical Transformation of U.S. Democracy",
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [{"dept_abbr": dept, "course_num": num, "class_desc": title, "total_students": 0, "total_grades": {}} for (dept, num), title in titles.items()],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.class_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(stored, {**titles, ("GCC", "1909"): self.CUT + " Health"})
+
+
+class SpellEvaluationInTwoYostTitlesTest(unittest.TestCase):
+    MIGRATION = "c5e2a7f918b4_spell_evaluation_in_two_yost_titles.py"
+    MISSPELLED = "Ways of Knowing in Youth Development Leadership: Using Research and Evlauation to Support Community"
+    CORRECTED = "Ways of Knowing in Youth Development Leadership: Using Research and Evaluation to Support Community"
+
+    def test_both_classes_are_respelled_and_other_titles_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        titles = {
+            ("YOST", "5950"): self.MISSPELLED,
+            ("YOST", "5951"): self.MISSPELLED,
+            ("YOST", "5958"): "Community: Context for Youth Development Leadership",
+            ("OLPD", "5501"): "Principles and Methods of Evaluation",
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [{"dept_abbr": dept, "course_num": num, "class_desc": title, "total_students": 0, "total_grades": {}} for (dept, num), title in titles.items()],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): c.class_desc for c in session.query(ClassDistribution)}
+        self.assertEqual(stored, {**titles, ("YOST", "5950"): self.CORRECTED, ("YOST", "5951"): self.CORRECTED})
+
+    def test_the_importer_respells_the_title_the_registrar_and_the_catalog_send(self):
+        # The catalog sends two spaces after the colon.
+        imported = ClassDistribution(class_desc=self.MISSPELLED.replace(": ", ":  "))
+        self.assertEqual(imported.class_desc, self.CORRECTED)
+
+
+class ClearLinksToRetiredCatalogPagesTest(unittest.TestCase):
+    MIGRATION = "d6f3b9e28a57_clear_links_to_retired_catalog_pages.py"
+    RETIRED = "https://umtc.catalog.prod.coursedog.com/courses/7976141"
+    CURRENT = "https://umtc.catalog.prod.coursedog.com/courses/0131181"
+
+    def test_only_links_to_retired_pages_are_cleared(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        links = {("CHEM", "1015"): self.RETIRED, ("FINA", "3001"): self.CURRENT, ("FINA", "3002"): None}
+        # Written with SQL so the model does not drop the link on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": "", "total_students": 0, "total_grades": {}, "onestop": link, "onestop_desc": "Kept", "cred_min": 3, "cred_max": 3}
+                    for (dept, num), link in links.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.onestop, c.onestop_desc, c.cred_min, c.cred_max) for c in session.query(ClassDistribution)}
+        self.assertEqual(stored, {class_: (link if link != self.RETIRED else None, "Kept", 3, 3) for class_, link in links.items()})
+
+    def test_the_shipped_database_links_no_retired_page(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            linked = {onestop for (onestop,) in connection.execute("SELECT onestop FROM classdistribution WHERE onestop IS NOT NULL")}
+        self.assertEqual(linked & retired_catalog_links, set())
 
 
 class RepairDoubledFullStopsTest(unittest.TestCase):
@@ -874,6 +1088,121 @@ class RepairQuestionMarkQuotesAndDashesTest(unittest.TestCase):
         )
 
 
+class RestoreTheDakotaWordForWildRiceTest(unittest.TestCase):
+    MIGRATION = "c7d3a9e5b214_restore_the_dakota_word_for_wild_rice.py"
+    TITLE = "Manoomin/Psi? (Wild Rice) and Its Environment"
+    DESCRIPTION = "Manoomin/Psi? (Ojibwe/Dakota for wild rice) plays a central role. Understanding what supports Manoomin/Psi? requires a look"
+
+    def test_the_word_gets_its_last_letter_back_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("ESCI", "1909"): (self.TITLE, self.DESCRIPTION),
+            ("PSY", "3011"): ("What is Psi?", "Is it Manoomin/Psi?or neither? Ask Psi?"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(
+            stored,
+            {
+                ("ESCI", "1909"): (
+                    "Manoomin/Psi\u014b (Wild Rice) and Its Environment",
+                    "Manoomin/Psi\u014b (Ojibwe/Dakota for wild rice) plays a central role. Understanding what supports Manoomin/Psi\u014b requires a look",
+                ),
+                ("PSY", "3011"): classes[("PSY", "3011")],
+                ("STAT", "3011"): classes[("STAT", "3011")],
+            },
+        )
+
+    def test_the_importer_stores_the_catalog_text_the_same_way(self):
+        migration = load_migration(self.MIGRATION)
+        self.assertEqual(LOST_WORDS[migration.LOST_WORD], migration.REPAIRED)
+
+        imported = ClassDistribution(class_desc=self.TITLE, onestop_desc=self.DESCRIPTION)
+        self.assertEqual(imported.class_desc, migration.repair_lost_word(self.TITLE))
+        self.assertEqual(imported.onestop_desc, migration.repair_lost_word(self.DESCRIPTION))
+        kept = "Is it Manoomin/Psi?or neither?"
+        self.assertEqual(ClassDistribution(class_desc="Wild Rice", onestop_desc=kept).onestop_desc, migration.repair_lost_word(kept))
+        # Stored again, the repaired text is unchanged.
+        self.assertEqual(ClassDistribution(class_desc=imported.class_desc).class_desc, imported.class_desc)
+
+    def test_the_shipped_database_names_the_class_with_the_word(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            title, description = connection.execute(
+                "SELECT class_desc, onestop_desc FROM classdistribution WHERE campus = 'UMNTC' AND dept_abbr = 'ESCI' AND course_num = '1909'"
+            ).fetchone()
+            left = connection.execute("SELECT COUNT(*) FROM classdistribution WHERE class_desc LIKE '%Psi?%' OR onestop_desc LIKE '%Psi?%'").fetchone()[0]
+
+        self.assertEqual(title, "Manoomin/Psi\u014b (Wild Rice) and Its Environment")
+        self.assertEqual(description.count("Manoomin/Psi\u014b"), 5)
+        self.assertEqual(left, 0)
+
+
+class RestoreTheColonInTheSoc4451DescriptionTest(unittest.TestCase):
+    MIGRATION = "d8f2b6c4a371_restore_the_colon_in_the_soc_4451_description.py"
+    DESCRIPTION = "This course is intended to stimulate critical, sociological thinking about sport? how it is socially organized, who participates in what and why"
+    REPAIRED = "This course is intended to stimulate critical, sociological thinking about sport: how it is socially organized, who participates in what and why"
+
+    def test_the_colon_comes_back_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("SOC", "4451"): ("Sport, Culture & Society", self.DESCRIPTION),
+            ("HSEM", "3247H"): ("Is climbing sport? How?", "Is climbing sport? Play? Both? What does it take to be a sport? How do we define play?"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(stored, {**classes, ("SOC", "4451"): ("Sport, Culture & Society", self.REPAIRED)})
+
+    def test_the_importer_stores_the_catalog_text_the_same_way(self):
+        migration = load_migration(self.MIGRATION)
+        self.assertEqual(LOST_WORDS[migration.LOST_WORD], migration.REPAIRED)
+
+        imported = ClassDistribution(class_desc="Sport, Culture & Society", onestop_desc=self.DESCRIPTION)
+        self.assertEqual(imported.onestop_desc, self.REPAIRED)
+        self.assertEqual(imported.onestop_desc, migration.repair_lost_word(self.DESCRIPTION))
+        kept = "Is climbing sport? How do we define play?"
+        self.assertEqual(ClassDistribution(class_desc="Philosophy on the Rocks", onestop_desc=kept).onestop_desc, kept)
+
+    def test_the_shipped_database_holds_the_repaired_description(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            description = connection.execute(
+                "SELECT onestop_desc FROM classdistribution WHERE campus = 'UMNTC' AND dept_abbr = 'SOC' AND course_num = '4451'"
+            ).fetchone()[0]
+            left = connection.execute("SELECT COUNT(*) FROM classdistribution WHERE onestop_desc LIKE '%thinking about sport? how%'").fetchone()[0]
+
+        self.assertTrue(description.startswith(self.REPAIRED))
+        self.assertEqual(left, 0)
+
+
 class RecaseProfessorNamesTest(unittest.TestCase):
     def test_names_in_one_letter_case_get_name_case_and_others_are_kept(self):
         engine = create_engine("sqlite://")
@@ -944,6 +1273,33 @@ class RecaseWordsInProfessorNamesTest(unittest.TestCase):
                 7: "Kathryn O'Donnell",
             },
         )
+
+
+class RecaseMcAndHyphenatedSurnamesTest(unittest.TestCase):
+    def test_flattened_surnames_get_their_capital_and_doubtful_names_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        migration = load_migration("c7d4a9e15b83_recase_mc_and_hyphenated_surnames.py")
+        kept = ["Mckenzie Arbeiter", "Ru-yu Lai", "Qurat-ul-ain G", "Deborah Mackay", "Matt Mc Gue", "Neil McKay", "Unknown Instructor"]
+        with Session(engine) as session:
+            session.add_all([Professor(name=name) for name in [*migration.RECASED_NAMES, *kept]])
+            session.commit()
+
+        upgrade(engine, "c7d4a9e15b83_recase_mc_and_hyphenated_surnames.py")
+
+        with Session(engine) as session:
+            stored = [prof.name for prof in session.query(Professor).order_by(Professor.id)]
+        self.assertEqual(stored, [*migration.RECASED_NAMES.values(), *kept])
+        self.assertEqual(len(migration.RECASED_NAMES), 17)
+        self.assertEqual(
+            [stored for stored, wanted in migration.RECASED_NAMES.items() if stored.casefold() != wanted.casefold()], []
+        )
+
+    def test_the_importer_spells_every_stored_name_as_it_is_stored(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = [name for (name,) in connection.execute("SELECT name FROM professor")]
+
+        self.assertEqual([name for name in stored if Process.name_case(name) != name], [])
 
 
 class StripProfessorNamePunctuationTest(unittest.TestCase):
@@ -1642,7 +1998,212 @@ class RestoreTagsFromEarlierCatalogTermsTest(unittest.TestCase):
         self.assertEqual({class_: terms for class_, terms in terms_of_class.items() if len(terms) > 1}, {})
 
 
+class NewDatabaseTest(unittest.TestCase):
+    def test_upgrading_an_empty_database_builds_the_shipped_tables_and_indexes(self):
+        data_app = Path(__file__).resolve().parents[1]
+        upgrade_to_head = (
+            "import sys; from alembic import command; from alembic.config import Config;"
+            " config = Config(sys.argv[1]); config.set_main_option('script_location', sys.argv[2]); command.upgrade(config, 'head')"
+        )
+        with tempfile.TemporaryDirectory() as root:
+            # alembic.ini and db.Models open ../ProcessedData.db, so the upgrade runs from a folder beside no database.
+            working_directory = Path(root, "data-app")
+            working_directory.mkdir()
+            subprocess.run(
+                [sys.executable, "-c", upgrade_to_head, str(data_app / "alembic.ini"), str(data_app / "alembic")],
+                cwd=working_directory,
+                env={**os.environ, "PYTHONPATH": str(data_app)},
+                check=True,
+                capture_output=True,
+            )
+            built, shipped = (
+                self.schema_and_revision(database) for database in (Path(root, "ProcessedData.db"), SHIPPED_DATABASE)
+            )
+        self.assertEqual(built, shipped)
+
+    @staticmethod
+    def schema_and_revision(database):
+        with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as connection:
+            schema = connection.execute("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY name").fetchall()
+            return schema, connection.execute("SELECT version_num FROM alembic_version").fetchall()
+
+
+class MatchCreditsToTheCurrentCatalogTest(unittest.TestCase):
+    MIGRATION = "a9c4e7d25f13_match_credits_to_the_current_catalog.py"
+
+    def setUp(self):
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def new_class(campus, dept_abbr, course_num, cred_min, cred_max):
+            return ClassDistribution(
+                campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc="Class", total_students=0, total_grades={}, cred_min=cred_min, cred_max=cred_max
+            )
+
+        with Session(self.engine) as session:
+            session.add_all(
+                [DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr) for campus in ("UMNTC", "UMNDL") for dept_abbr in ("MSMK", "PA", "PSY")]
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "PA", "5631", 1.5, 1.5),
+                    new_class("UMNTC", "MSMK", "6901", 0, 2),
+                    new_class("UMNTC", "PSY", "8881", 4, 4),  # imported since with other credits
+                    new_class("UMNTC", "PA", "5632", 1.5, 1.5),  # not listed
+                    new_class("UMNDL", "PA", "5631", 1.5, 1.5),  # listed on UMNTC only
+                ]
+            )
+            session.commit()
+
+    def stored_credits(self):
+        with self.engine.connect() as connection:
+            return {
+                (campus, dept_abbr, course_num): (cred_min, cred_max)
+                for campus, dept_abbr, course_num, cred_min, cred_max in connection.exec_driver_sql(
+                    "SELECT campus, dept_abbr, course_num, cred_min, cred_max FROM classdistribution"
+                )
+            }
+
+    def test_listed_classes_holding_the_old_credits_get_the_catalog_credits(self):
+        upgrade(self.engine, self.MIGRATION)
+        upgrade(self.engine, self.MIGRATION)
+
+        self.assertEqual(
+            self.stored_credits(),
+            {
+                ("UMNTC", "PA", "5631"): (3, 3),
+                ("UMNTC", "MSMK", "6901"): (2, 2),
+                ("UMNTC", "PSY", "8881"): (4, 4),
+                ("UMNTC", "PA", "5632"): (1.5, 1.5),
+                ("UMNDL", "PA", "5631"): (1.5, 1.5),
+            },
+        )
+
+        after = self.stored_credits()
+        migration = load_migration(self.MIGRATION)
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            migration.downgrade()
+        self.assertEqual(self.stored_credits(), after)
+
+    def test_every_listed_class_changes_credits(self):
+        listed = load_migration(self.MIGRATION).CATALOG_CREDITS
+        self.assertEqual([class_ for class_, (stored, catalog) in listed.items() if stored == catalog], [])
+
+
+class MatchTitlesAndDescriptionsToTheCurrentCatalogTest(unittest.TestCase):
+    MIGRATION = "b6e1f4a92c57_match_titles_and_descriptions_to_the_current_catalog.py"
+    OLD_TITLE = "Information Technology Governance and Assurance"
+
+    def setUp(self):
+        self.migration = load_migration(self.MIGRATION)
+        self.old_ger_description = f"Intro. {self.migration.CATALOG_DESCRIPTIONS[('GER', '3633')][0]} Outro."
+        self.engine = create_engine("sqlite://")
+        Base.metadata.create_all(self.engine)
+
+        def new_class(campus, dept_abbr, course_num, class_desc, onestop_desc):
+            return ClassDistribution(
+                campus=campus, dept_abbr=dept_abbr, course_num=course_num, class_desc=class_desc, onestop_desc=onestop_desc, total_students=0, total_grades={}
+            )
+
+        with Session(self.engine) as session:
+            session.add_all(
+                [DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_abbr) for campus in ("UMNTC", "UMNDL") for dept_abbr in ("GER", "IDSC", "MSBA")]
+            )
+            session.add_all(
+                [
+                    new_class("UMNTC", "IDSC", "4411", self.OLD_TITLE, f"{self.migration.CATALOG_DESCRIPTIONS[('IDSC', '4411')][0]}."),
+                    new_class("UMNTC", "GER", "3633", "The Holocaust: Memory, Narrative, History", self.old_ger_description),
+                    new_class("UMNTC", "MSBA", "6321", "Databases Today", "Imported since."),  # imported since with another title and description
+                    new_class("UMNTC", "IDSC", "4412", self.OLD_TITLE, self.old_ger_description),  # not listed
+                    new_class("UMNDL", "IDSC", "4411", self.OLD_TITLE, self.old_ger_description),  # listed on UMNTC only
+                    new_class("UMNTC", "GER", "3634", "No Description", None),
+                ]
+            )
+            session.commit()
+
+    def stored_texts(self):
+        with self.engine.connect() as connection:
+            return {
+                (campus, dept_abbr, course_num): (class_desc, onestop_desc)
+                for campus, dept_abbr, course_num, class_desc, onestop_desc in connection.exec_driver_sql(
+                    "SELECT campus, dept_abbr, course_num, class_desc, onestop_desc FROM classdistribution"
+                )
+            }
+
+    def test_listed_classes_holding_the_old_text_get_the_catalog_text(self):
+        before = self.stored_texts()
+        upgrade(self.engine, self.MIGRATION)
+        upgrade(self.engine, self.MIGRATION)
+
+        after = self.stored_texts()
+        self.assertEqual(
+            after.pop(("UMNTC", "IDSC", "4411")),
+            ("Accounting Information Systems & IT Governance", self.migration.CATALOG_DESCRIPTIONS[("IDSC", "4411")][1]),
+        )
+        self.assertEqual(
+            after.pop(("UMNTC", "GER", "3633")), ("The Holocaust: Memory, Narrative, History", self.migration.CATALOG_DESCRIPTIONS[("GER", "3633")][1])
+        )
+        self.assertEqual(after, {class_: texts for class_, texts in before.items() if class_ in after})
+
+        after = self.stored_texts()
+        with self.engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            self.migration.downgrade()
+        self.assertEqual(self.stored_texts(), after)
+
+    def test_every_listed_text_is_what_an_import_stores(self):
+        for class_, (stored, catalog) in self.migration.CATALOG_TITLES.items():
+            with self.subTest(class_=class_):
+                self.assertNotEqual(stored, catalog)
+                self.assertEqual(ClassDistribution(class_desc=catalog).class_desc, catalog)
+        for class_, (stored_phrase, catalog) in self.migration.CATALOG_DESCRIPTIONS.items():
+            with self.subTest(class_=class_):
+                self.assertNotIn(stored_phrase.lower(), catalog.lower())  # SQLite's LIKE matches whatever the case
+                self.assertEqual(ClassDistribution(onestop_desc=catalog).onestop_desc, catalog)
+
+    def test_every_question_mark_in_a_listed_description_ends_a_question(self):
+        descriptions = {class_: catalog for class_, (_, catalog) in self.migration.CATALOG_DESCRIPTIONS.items()}
+
+        # Schedule Builder serves the same 18 question marks for these four classes, and none for the other 24.
+        self.assertEqual(
+            {class_: catalog.count("?") for class_, catalog in descriptions.items() if "?" in catalog},
+            {("ANTH", "3043"): 10, ("ANTH", "4019"): 6, ("GER", "3104W"): 1, ("GER", "3655"): 1},
+        )
+        for class_, catalog in descriptions.items():
+            with self.subTest(class_=class_):
+                self.assertEqual(re.findall(r".{0,20}(?:(?<!\w)\?|\?(?![\s\u201d]|\Z)).{0,20}", catalog), [])
+
+
 class ShippedDatabaseTest(unittest.TestCase):
+    def test_every_class_listed_with_catalog_credits_has_them(self):
+        listed = load_migration(MatchCreditsToTheCurrentCatalogTest.MIGRATION).CATALOG_CREDITS
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {
+                (dept_abbr, course_num): (cred_min, cred_max)
+                for dept_abbr, course_num, cred_min, cred_max in connection.execute(
+                    "SELECT dept_abbr, course_num, cred_min, cred_max FROM classdistribution WHERE campus = 'UMNTC'"
+                )
+            }
+
+        self.assertEqual({class_: stored.get(class_) for class_ in listed}, {class_: catalog for class_, (_, catalog) in listed.items()})
+
+    def test_every_class_listed_with_a_catalog_title_or_description_has_it(self):
+        migration = load_migration(MatchTitlesAndDescriptionsToTheCurrentCatalogTest.MIGRATION)
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = {
+                (dept_abbr, course_num): (class_desc, onestop_desc)
+                for dept_abbr, course_num, class_desc, onestop_desc in connection.execute(
+                    "SELECT dept_abbr, course_num, class_desc, onestop_desc FROM classdistribution WHERE campus = 'UMNTC'"
+                )
+            }
+
+        self.assertEqual(
+            {class_: stored[class_][0] for class_ in migration.CATALOG_TITLES}, {class_: catalog for class_, (_, catalog) in migration.CATALOG_TITLES.items()}
+        )
+        self.assertEqual(
+            {class_: stored[class_][1] for class_ in migration.CATALOG_DESCRIPTIONS},
+            {class_: catalog for class_, (_, catalog) in migration.CATALOG_DESCRIPTIONS.items()},
+        )
+
     def test_every_class_listed_with_a_tag_of_an_earlier_catalog_term_has_it(self):
         listed = load_migration(RestoreTagsFromEarlierCatalogTermsTest.MIGRATION).TAGGED_CLASSES
         with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
@@ -1888,6 +2449,114 @@ class RenameCnesToItsOwnNameTest(unittest.TestCase):
 
         self.assertEqual(stored, own_name)
         self.assertEqual(dept_mapping["UMNTC"]["CNES"], own_name)
+
+
+class RenameRmToRetailAndConsumerStudiesTest(unittest.TestCase):
+    MIGRATION = "f5a1c9d27b46_rename_rm_to_retail_and_consumer_studies.py"
+
+    def test_only_rm_is_renamed(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        names = {
+            ("UMNTC", "RM"): "Retail Merchandising",
+            ("UMNDL", "RM"): "Retail Merchandising",
+            ("UMNTC", "ADES"): "Apparel Design",
+        }
+        with Session(engine) as session:
+            session.add_all(
+                DepartmentDistribution(campus=campus, dept_abbr=dept_abbr, dept_name=dept_name) for (campus, dept_abbr), dept_name in names.items()
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(dept.campus, dept.dept_abbr): dept.dept_name for dept in session.query(DepartmentDistribution)}
+        self.assertEqual(stored, {**names, ("UMNTC", "RM"): "Retail and Consumer Studies"})
+
+    def test_the_shipped_database_and_new_imports_use_the_name(self):
+        current_name = load_migration(self.MIGRATION).CURRENT_NAME
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = connection.execute("SELECT dept_name FROM departmentdistribution WHERE campus = 'UMNTC' AND dept_abbr = 'RM'").fetchone()[0]
+
+        self.assertEqual(stored, current_name)
+        self.assertEqual(dept_mapping["UMNTC"]["RM"], current_name)
+
+
+class NameAiaHilgerAsTheCleanerDoesTest(unittest.TestCase):
+    MIGRATION = "d3b8f6a41c92_name_aia_hilger_as_the_cleaner_does.py"
+
+    def professors_after_upgrade(self, names):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            session.add_all(Professor(id=prof_id, name=name) for prof_id, name in names.items())
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            return {prof.id: prof.name for prof in session.query(Professor)}
+
+    def test_only_aia_hilger_is_renamed_and_keeps_his_row(self):
+        names = {4: "AIA Hilger", 5: "Sarah Hilger", 6: "AIA Larson", 7: "A Adams"}
+
+        self.assertEqual(self.professors_after_upgrade(names), {**names, 4: "A Hilger"})
+
+    def test_a_row_an_import_added_under_the_name_since_is_merged_into_his(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="CMGT", dept_name="Construction Management"))
+            taught_before, taught_since = (
+                ClassDistribution(campus="UMNTC", dept_abbr="CMGT", course_num=course_num, class_desc="", total_students=0, total_grades={})
+                for course_num in ("4011", "4031")
+            )
+            stored, added = Professor(id=4, name="AIA Hilger"), Professor(id=9, name="A Hilger")
+            session.add_all(
+                [
+                    Distribution(classdist=taught_before, prof=stored, term_dists=[TermDistribution(term=1265, students=30, grades={"A": 30})]),
+                    Distribution(classdist=taught_before, prof=added, term_dists=[TermDistribution(term=1269, students=20, grades={"A": 20})]),
+                    Distribution(classdist=taught_since, prof=added, term_dists=[TermDistribution(term=1269, students=10, grades={"B": 10})]),
+                ]
+            )
+            session.commit()
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            self.assertEqual([(prof.id, prof.name) for prof in session.query(Professor)], [(4, "A Hilger")])
+            terms = sorted(
+                (dist.professor_id, dist.classdist.course_num, term_dist.term, term_dist.students)
+                for dist in session.query(Distribution)
+                for term_dist in dist.term_dists
+            )
+        self.assertEqual(terms, [(4, "4011", 1265, 30), (4, "4011", 1269, 20), (4, "4031", 1269, 10)])
+
+    def test_downgrade_changes_no_name(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            session.add(Professor(id=9, name="A Hilger"))
+            session.commit()
+
+        with engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            load_migration(self.MIGRATION).downgrade()
+
+        with Session(engine) as session:
+            self.assertEqual([prof.name for prof in session.query(Professor)], ["A Hilger"])
+
+    def test_the_shipped_database_and_new_imports_use_the_name(self):
+        migration = load_migration(self.MIGRATION)
+
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            stored = connection.execute("SELECT id, name FROM professor WHERE name LIKE '% Hilger' AND name NOT IN ('Sarah Hilger', 'Ryan Hilger')").fetchall()
+
+        self.assertEqual(stored, [(4, migration.CLEANED_NAME)])
+        self.assertEqual(professor_name_variants[migration.STORED_NAME], migration.CLEANED_NAME)
 
 
 class AddRatingsFiledWithoutTheWTest(unittest.TestCase):
@@ -2269,6 +2938,40 @@ class DropRatingsRowsOfOtherClassesTest(unittest.TestCase):
                     "SELECT srt_vals FROM classdistribution WHERE campus = 'UMNTC' AND dept_abbr = ? AND course_num = ?", (dept_abbr, course_num)
                 ).fetchone()
                 self.assertEqual(json.loads(stored), srt_vals)
+
+
+class CompactTheDatabaseFileTest(unittest.TestCase):
+    MIGRATION = "a7d3c9e1f528_compact_the_database_file.py"
+
+    def test_emptied_pages_leave_the_file_and_rows_stay(self):
+        with tempfile.TemporaryDirectory() as root:
+            database = Path(root, "ProcessedData.db")
+            engine = create_engine(f"sqlite:///{database}")
+            self.addCleanup(engine.dispose)
+            Base.metadata.create_all(engine)
+            with Session(engine) as session:
+                session.add_all(Professor(name=f"Professor {number}", RMP_link="https://www.ratemyprofessors.com/professor/" * 50) for number in range(500))
+                session.commit()
+                session.query(Professor).filter(Professor.name != "Professor 7").delete()
+                session.commit()
+            size_with_emptied_pages = database.stat().st_size
+
+            # Alembic's own run opens no transaction around a SQLite migration, and VACUUM cannot run inside one.
+            with engine.connect() as connection, Operations.context(MigrationContext.configure(connection)):
+                load_migration(self.MIGRATION).upgrade()
+
+            with engine.connect() as connection:
+                self.assertEqual(connection.exec_driver_sql("PRAGMA freelist_count").scalar(), 0)
+            self.assertLess(database.stat().st_size, size_with_emptied_pages)
+            with Session(engine) as session:
+                self.assertEqual([professor.name for professor in session.query(Professor)], ["Professor 7"])
+
+    def test_the_shipped_database_is_not_mostly_emptied_pages(self):
+        # A migration that rebuilds or empties a table leaves its old pages in the file: end it with VACUUM as this one does.
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            (pages,) = connection.execute("PRAGMA page_count").fetchone()
+            (emptied_pages,) = connection.execute("PRAGMA freelist_count").fetchone()
+        self.assertLess(emptied_pages * 20, pages)
 
 
 if __name__ == "__main__":

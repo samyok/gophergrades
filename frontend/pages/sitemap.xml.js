@@ -31,9 +31,12 @@ export async function getServerSideProps({ res }) {
     throw error;
   });
 
+  // Awaited before the headers, so a failure is not sent as cacheable XML
+  const xml = await sitemap;
+
   res.setHeader("Content-Type", "application/xml");
   res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
-  res.end(await sitemap);
+  res.end(xml);
 
   return { props: {} };
 }

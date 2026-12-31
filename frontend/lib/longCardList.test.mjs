@@ -1,34 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import Module, { createRequire } from "node:module";
 import { test } from "node:test";
-
-const require = createRequire(import.meta.url);
-// eslint-disable-next-line import/no-extraneous-dependencies
-const ts = require("typescript");
-
-// The components are JSX without file extensions, which Node cannot load.
-const loadScript = Module._extensions[".js"];
-const compile = (module, filename) => {
-  if (filename.includes("node_modules")) {
-    loadScript(module, filename);
-    return;
-  }
-  const { outputText } = ts.transpileModule(readFileSync(filename, "utf8"), {
-    fileName: filename,
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      jsx: ts.JsxEmit.ReactJSX,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true,
-      allowJs: true,
-    },
-  });
-  module._compile(outputText, filename);
-};
-[".js", ".jsx", ".mjs"].forEach((extension) => {
-  Module._extensions[extension] = compile;
-});
+import require from "./requireComponent.mjs";
 
 const { createElement } = require("react");
 const { renderToString } = require("react-dom/server");
@@ -102,4 +74,23 @@ test("each expand button names its own card and reports that it is closed", () =
     ["TEST 1", "TEST 2", "TEST 3"].map((title) => `Show terms for ${title}`)
   );
   buttons.forEach((button) => assert.match(button, /aria-expanded="false"/));
+});
+
+test("both Show more buttons get a 44px tall touch area", () => {
+  const html = renderList(60);
+  const buttons = html.match(/<button[^>]*>Show (charts for|all)/g);
+  assert.equal(buttons.length, 2);
+  buttons.forEach((button) => {
+    const className = button.match(/class="[^"]*(css-[\w-]+)"/)[1];
+    const [, touchRules] = html.match(
+      new RegExp(
+        `@media \\(pointer: coarse\\)\\{\\.${className}::after\\{([^}]*)\\}`
+      )
+    );
+    const [above, below] = ["top", "bottom"].map((side) =>
+      Number(touchRules.match(new RegExp(`${side}:-(\\d+)px`))[1])
+    );
+    // 32px button; a 1px border on each side takes up part of the extension
+    assert.ok(32 + above + below - 2 >= 44, touchRules);
+  });
 });

@@ -9,8 +9,8 @@ const script = (name) =>
 
 // Runs the plotter content scripts the way the browser does, as plain scripts
 // sharing one global scope, on a stub page. `fetch` answers the Schedule
-// Builder API, `querySelector` supplies the page's elements and `campus` is
-// the campus the page is showing. `pictures.requested` collects the addresses
+// Builder API, `querySelector` supplies the page's elements, `campus` is the
+// campus the page is showing and `term` the term sidebar/campus.js published. `pictures.requested` collects the addresses
 // of the pictures the scripts load, each loading unless its address contains
 // `pictures.broken`.
 export const twinCities = { campus: "UMNTC", institution: "UMNTC" };
@@ -18,6 +18,7 @@ export const loadPlotter = ({
   fetch,
   querySelector = () => ({}),
   campus = twinCities,
+  term = "1273",
   pictures = { requested: [] },
 }) => {
   const context = vm.createContext({
@@ -33,10 +34,11 @@ export const loadPlotter = ({
       },
     },
     document: {
+      documentElement: { dataset: { ggTerm: term } },
       querySelector,
     },
     // main.js takes these from sidebar/sidebar.js
-    htmlToElement: () => ({}),
+    htmlToElement: () => ({ style: {} }),
     getCampus: () => campus,
     Image: function Image() {
       this.decode = async () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
-import { readExtensionScript } from "./extensionScript.mjs";
+import { OffScreenObserver, readExtensionScript } from "./extensionScript.mjs";
 
 const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 
@@ -82,6 +82,7 @@ const openPage = async (elements, loading = "false") => {
       querySelector: (selector) => elements[selector],
       querySelectorAll: (selector) => elements[selector] ?? [],
     },
+    IntersectionObserver: OffScreenObserver,
     MutationObserver: function MutationObserver(callback) {
       this.observe = () => observers.add(callback);
     },
@@ -93,18 +94,21 @@ const openPage = async (elements, loading = "false") => {
 const names = (...places) =>
   places.flatMap(({ frames }) => frames.map(({ title }) => title));
 
-// A section on a class's page, with its table's fourth cell reading
-// `instructors`; `cellParts` are the elements that cell's selectors find.
-const section = (instructors, cellParts) => {
+// A section on a class's page, with its meeting table's fourth cell reading
+// `instructors`. `reserved` is its table of reserved seats, which the page
+// puts above the meeting table; `cellParts` are the elements the cell's
+// selectors find.
+const section = (instructors, reserved, cellParts) => {
   const table = element();
   const panel = element({
-    "table tbody tr td:nth-of-type(4)": element({
+    "table tbody tr td:nth-of-type(4)": {
+      ...element(cellParts),
       innerText: instructors,
-      ...cellParts,
-    }),
-    ".table-responsive": table,
+      closest: (selector) => selector === ".table-responsive" && table,
+    },
+    ".table-responsive": reserved ?? table,
   });
-  return { panel, table };
+  return { panel, table, reserved };
 };
 
 test("names the frames on a class's page after the class and the last name each one shows", async () => {
@@ -137,7 +141,7 @@ test("shows a section with no instructor the extension's own notice, not a page 
   });
   const sections = [
     section("David Luo\n"),
-    section("None listed.\n", { ".text-muted": {} }),
+    section("None listed.\n", undefined, { ".text-muted": {} }),
   ];
 
   const page = await openPage({
@@ -158,7 +162,7 @@ test("shows a section with no instructor the extension's own notice, not a page 
       },
       {
         title: "Grades for MATH 1271, instructors named Luo",
-        src: "https://umn.lol/class/MATH1271?static=Luo",
+        src: "https://umn.lol/class/MATH1271?static=Luo&instructors=David%20Luo",
       },
       {
         title: "Grades for MATH 1271: no instructor listed",
@@ -166,6 +170,24 @@ test("shows a section with no instructor the extension's own notice, not a page 
       },
     ]
   );
+});
+
+test("a section with reserved seats gets its frame under the meeting table", async () => {
+  const courseInfo = element({
+    h2: { innerText: "SPAN 1001: Beginning Spanish" },
+  });
+  const { panel, table, reserved } = section("Sara Mack\n", element());
+
+  const page = await openPage({
+    "#crse-info": courseInfo,
+    ".panel-body": [panel],
+  });
+  page.wait();
+
+  assert.deepEqual(names(table), [
+    "Grades for SPAN 1001, instructors named Mack",
+  ]);
+  assert.deepEqual(names(reserved), []);
 });
 
 test("a co-taught section asks for each of its instructors, in the order listed", async () => {
@@ -186,8 +208,8 @@ test("a co-taught section asks for each of its instructors, in the order listed"
   assert.deepEqual(
     sections.map(({ table }) => table.frames[0].src),
     [
-      "https://umn.lol/class/BIOL1003?static=Hammarlund&instructors=Prescott,Hammarlund",
-      "https://umn.lol/class/BIOL1003?static=Hammarlund",
+      "https://umn.lol/class/BIOL1003?static=Hammarlund&instructors=Kristina%20Prescott,Sarah%20Hammarlund",
+      "https://umn.lol/class/BIOL1003?static=Hammarlund&instructors=Sarah%20Hammarlund",
     ]
   );
 });
@@ -231,16 +253,45 @@ test("names each frame in a course list after its class", async () => {
     course("PSY3011", " PSY 3011: Introduction to Learning and Behavior "),
   ];
 
-  await openPage({
+  const page = await openPage({
     ".course-list-results": element({
       ".panel": courses.map(({ panel }) => panel),
     }),
   });
+  page.wait();
 
   assert.deepEqual(names(...courses.map(({ body }) => body)), [
     "Grades for PSY 1001",
     "Grades for PSY 3011",
   ]);
+});
+
+test("a course list gets its frames once Schedule Builder has stopped loading and redrawing it", async () => {
+  const body = element();
+  const entry = element({
+    "a[name]": { getAttribute: () => "PSY1001" },
+    ".panel-heading": { innerText: " PSY 1001: Introduction to Psychology " },
+    ".panel-body": body,
+  });
+
+  const page = await openPage(
+    {
+      "#app-container": {},
+      ".course-list-results": element({
+        ".panel": [{ parentElement: entry }],
+      }),
+    },
+    "true"
+  );
+  page.wait();
+  assert.equal(body.frames.length, 0, "none while more classes may arrive");
+
+  page.dataset.ggLoading = "false";
+  page.change();
+  assert.equal(body.frames.length, 0, "none before the redraw has passed");
+
+  page.wait();
+  assert.equal(body.frames.length, 1);
 });
 
 test("names each frame on a built schedule after its class", async () => {

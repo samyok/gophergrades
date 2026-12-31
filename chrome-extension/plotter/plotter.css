@@ -6,21 +6,30 @@
     max-width: 100%;
 }
 
-#gg-map-btn button {
+:is(#gg-map-btn, #gg-map-btn-narrow) button {
     background-color: rgb(242, 220, 200);
     color: rgb(80, 0, 12);
 }
 
 /* darker when pressed, as the site's own buttons are; hover sits a step
    below it, so a click always changes the colour under the mouse */
-#gg-map-btn button:hover {
+:is(#gg-map-btn, #gg-map-btn-narrow) button:hover {
     background-color: rgb(237, 207, 180);
 }
 
-#gg-map-btn button.active {
+:is(#gg-map-btn, #gg-map-btn-narrow) button.active {
     background-color: rgb(232, 194, 159);
 }
 
-#gg-map-btn button.active:hover {
+:is(#gg-map-btn, #gg-map-btn-narrow) button.active:hover {
     background-color: rgb(225, 176, 131);
+}
+
+/* between 992 and 1199px the page's three buttons fill their half-width
+   column, so a fourth only fits beside them with narrower side padding */
+@media (min-width: 992px) and (max-width: 1199px) {
+    .btn-group-justified:has(> :is(#gg-map-btn, #gg-map-btn-narrow)) .btn {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
 }

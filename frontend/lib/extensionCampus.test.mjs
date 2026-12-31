@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
-import { loadPlotter } from "./plotterPage.mjs";
-import { readExtensionScript } from "./extensionScript.mjs";
+import { loadPlotter, twinCities } from "./plotterPage.mjs";
+import { OffScreenObserver, readExtensionScript } from "./extensionScript.mjs";
 
 const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 
@@ -34,11 +34,12 @@ const framesEmbedded = async (campus) => {
     },
   };
   const observers = [];
+  const timers = [];
 
   vm.runInNewContext(sidebarScript, {
     window: { addEventListener: () => {} },
     console: { log: () => {} },
-    setTimeout: () => {},
+    setTimeout: (callback) => timers.push(callback),
     clearTimeout: () => {},
     chrome: {
       runtime: { getURL: (path) => path },
@@ -63,12 +64,15 @@ const framesEmbedded = async (campus) => {
       },
       querySelector: (selector) => elements[selector],
     },
+    IntersectionObserver: OffScreenObserver,
     MutationObserver: function MutationObserver(callback) {
       this.observe = () => observers.push(callback);
     },
   });
   await settled();
   observers.forEach((callback) => callback([]));
+  // the course list has been still for long enough
+  timers.forEach((callback) => callback());
   return frames;
 };
 
@@ -96,6 +100,7 @@ test("the page's campus is published, and again when Schedule Builder changes it
   const listeners = {};
   const Application = {
     campus: "UMNRO",
+    term: 1273,
     ajax_in_progress: false,
     on: (event, listener) => {
       listeners[event] = listener;
@@ -115,6 +120,7 @@ test("the page's campus is published, and again when Schedule Builder changes it
     ggCampus: "UMNRO",
     ggInstitution: "UMNTC",
     ggLoading: "false",
+    ggTerm: "1273",
   });
 
   Application.campus = "UMNDL";
@@ -123,7 +129,50 @@ test("the page's campus is published, and again when Schedule Builder changes it
     ggCampus: "UMNDL",
     ggInstitution: "UMNDL",
     ggLoading: "false",
+    ggTerm: "1273",
   });
+});
+
+test("the page's term is published, and again when Schedule Builder changes it", () => {
+  const dataset = {};
+  const listeners = {};
+  const Application = {
+    campus: "UMNTC",
+    term: 1273,
+    ajax_in_progress: false,
+    on: (event, listener) => {
+      listeners[event] = listener;
+    },
+  };
+  vm.runInNewContext(campusScript, {
+    document: { documentElement: { dataset } },
+    SB2: { Application, campuses: { UMNTC: { institution: "UMNTC" } } },
+  });
+  assert.equal(dataset.ggTerm, "1273");
+
+  Application.term = 1279;
+  listeners.term();
+  assert.equal(dataset.ggTerm, "1279");
+});
+
+test("the map asks for the published term on a page without breadcrumbs", async () => {
+  const requested = [];
+  const context = loadPlotter({
+    term: "1279",
+    querySelector: () => null,
+    fetch: async (url) => {
+      requested.push(new URL(url).searchParams.get("term"));
+      return { json: async () => [] };
+    },
+  });
+  const api = vm.runInContext("SBAPI", context);
+
+  await api.fetchSectionInformation(
+    [46030],
+    Number(context.getTermStrm()),
+    twinCities
+  );
+  assert.deepEqual(requested, ["1279"]);
 });
 
 const monday = {

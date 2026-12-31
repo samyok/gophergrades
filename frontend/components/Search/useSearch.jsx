@@ -6,6 +6,7 @@ import {
   searchInQuery,
   withSearchQuery,
 } from "../../lib/searchHistory.mjs";
+import { takeSearchLinkRequest } from "../../lib/searchLinkRequest.mjs";
 import { getSearchUrl } from "../../lib/searchUrl";
 
 import { isBlankSearch } from "../../lib/blankSearch.mjs";
@@ -28,10 +29,14 @@ export const useSearch = () => {
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
 
   const runSearch = useRef((text) => {
-    fetch(getSearchUrl(text))
-      .then((r) => r.json())
-      .catch(() => null)
-      .then(latestSearch.start());
+    const url = getSearchUrl(text);
+    // a search link's results were asked for before this code loaded
+    const body =
+      takeSearchLinkRequest(url) ??
+      fetch(url)
+        .then((r) => r.json())
+        .catch(() => null);
+    body.then(latestSearch.start());
   }).current;
 
   // typing waits for a pause; a search from the address is already complete
@@ -95,6 +100,8 @@ export const useSearch = () => {
   useEffect(() => {
     if (query === addressSearch.current) return;
     addressSearch.current = query;
+    // the address wins over text adopted from before the page loaded
+    debouncedUpdateAddress.cancel();
 
     if (query) {
       setSearch(query);
@@ -109,9 +116,27 @@ export const useSearch = () => {
       latestSearch.cancel();
       debouncedSearch.cancel();
     }
-  }, [query, router.asPath]);
+  }, [
+    query,
+    router.asPath,
+    debouncedSearch,
+    debouncedUpdateAddress,
+    latestSearch,
+    runSearch,
+  ]);
+
+  // The box is usable as soon as the server's page paints: what was typed in
+  // it before this code loaded is a search like any other, not text to erase.
+  const inputRef = useRef(null);
+  useEffect(() => {
+    const typed = inputRef.current?.value ?? "";
+    if (typed !== search) handleChange(typed);
+    // only on arrival: after that, typing reaches handleChange by itself
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return {
+    inputRef,
     search,
     searchResults,
     pageShown: [showPage, setShowPage],

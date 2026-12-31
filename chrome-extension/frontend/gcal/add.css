@@ -37,6 +37,7 @@
 .event .title {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   margin-bottom: 10px;
 }
 
@@ -125,6 +126,19 @@
   cursor: pointer;
 }
 
+/* Forced colors (e.g. Windows High Contrast) repaint backgrounds, and the swatch is its background. */
+@media (forced-colors: active) {
+  .color {
+    forced-color-adjust: none;
+    box-sizing: border-box;
+    border: 1px solid CanvasText;
+  }
+
+  .color-picker .color:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
 /* Creates a downward pointing triangle */
 .arrow {
   border: solid #2f2f2f;
@@ -140,8 +154,14 @@
 .action-row {
   margin-top: 20px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-start;
-  align-items: center;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.action-row .btn {
+  margin: 0;
 }
 
 /* Without Google sign-in only the .ics download works, and it carries no colors */

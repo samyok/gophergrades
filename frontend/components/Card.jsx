@@ -64,7 +64,8 @@ export default function Card({
       },
     };
   } else if (href) {
-    elementProps = { as: "button" };
+    // Block, so the button is not set on a text line with space around it.
+    elementProps = { as: "button", display: "block" };
   }
 
   return (

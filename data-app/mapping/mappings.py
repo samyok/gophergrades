@@ -290,7 +290,7 @@ dept_mapping = {
         "RAD": "Radiology",
         "REC": "Recreation, Park, and Leisure Studies",
         "RELS": "Religious Studies",
-        "RM": "Retail Merchandising",
+        "RM": "Retail and Consumer Studies",
         "ROB": "Robotics",
         "ROME": "Study Abroad in Rome",
         "RSC": "Rehabilitation Science",
@@ -805,6 +805,7 @@ professor_name_variants = {
     "Hardeman": "Rachel Hardeman",
     "Hartmann": "Douglas Hartmann",
     "II Haynes": "David Haynes",
+    "AIA Hilger": "A Hilger",  # "Hilger,AIA,A Peter": the name the cleaner gives now, which the stored row was renamed to
     "Hozalski": "Raymond Hozalski",
     "Inoue": "Yuhei Inoue",
     "Jehangir": "Rashné Jehangir",
@@ -987,6 +988,7 @@ professor_name_corrections = {
     "Challou": "Dan Challou",
     "John Lapine": "John LaPine",
     "Mckinley Green": "McKinley Green",
+    "Mckenzie Kaubrys": "McKenzie Kaubrys",
     "Chelli Riddiough": "Unknown Instructor",
     "Nick Biondich": "Unknown Instructor",
 }
