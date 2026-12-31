@@ -1453,6 +1453,8 @@ test("a name written as typed stays ahead of one that has a hyphen there", async
   ["labor workingclass hist", "HIST 3852"],
   ["adds 5071 cooccurring", "ADDS 5071"],
   ["us china tradewar", "LAW 6847"],
+  ["csci8666doctoralprethesiscredits", "CSCI 8666"],
+  ["CSCI 8666: Doctoral PreThesis", "CSCI 8666"],
 ].forEach(([typed, code]) => {
   test(`"${typed}" finds a title with a hyphen it is typed without`, async () => {
     const found = await classNames(typed);

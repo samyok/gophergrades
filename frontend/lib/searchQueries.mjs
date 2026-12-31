@@ -236,7 +236,8 @@ const withoutApostrophes = (title) => `REPLACE(${title}, '''', '')`;
 // (a plain title is never longer than the stored one) cannot be either, and is
 // not scanned for the code. The title is also the one without its apostrophes:
 // "law6034womens" is LAW 6034, "Women's Legal History".
-const CLASS_MATCHES_CODE_WITH_TITLE = `(
+// titleSpelling gives the spelling of the title that follows the code.
+const classMatchesCodeWithTitle = (titleSpelling = (name) => name) => `(
           LENGTH($class_typed) <= LENGTH(${CLASS_CODE} || ':' || class_desc)
           AND INSTR(UPPER($class_typed), ${CLASS_CODE}) > 0
           AND (${["", ":", "-"]
@@ -248,7 +249,9 @@ const CLASS_MATCHES_CODE_WITH_TITLE = `(
                 withoutApostrophes(CLASS_RESPELLED_NAME),
               ].map(
                 (name) => `
-            ${CLASS_CODE} || '${separator}' || REPLACE(${name}, ' ', '')
+            ${CLASS_CODE} || '${separator}' || REPLACE(${titleSpelling(
+                  name
+                )}, ' ', '')
               LIKE $class_search ESCAPE $escape`
               )
             )
@@ -259,7 +262,7 @@ const CLASS_MATCHES_CODE_WITH_TITLE = `(
 const CLASS_MATCHES_SEARCH = `(
           ${CLASS_MATCHES_CODE_OR_TITLE}
           OR ${CLASS_CODE} LIKE $class_search ESCAPE $escape
-          OR ${CLASS_MATCHES_CODE_WITH_TITLE}
+          OR ${classMatchesCodeWithTitle()}
         )`;
 
 // A class is often typed with the words of its title shortened, apart or in
@@ -578,7 +581,7 @@ const CLASS_HYPHEN_FREE_WORDS = withHyphenFreeLine(
 // it is written: where it holds the search, and by its words, with or without
 // its code (see CLASS_HAS_EVERY_WORD). "decisionmaking" finds Decision-Making
 // as it finds Decision Making, and "labor workingclass" finds U.S. Labor and
-// Working-Class History.
+// Working-Class History. "csci8666doctoralprethesis" is CSCI 8666.
 const CLASS_FOUND_WITHOUT_HYPHENS = `(
           INSTR(class_desc, '-') > 0
           AND (
@@ -587,6 +590,7 @@ const CLASS_FOUND_WITHOUT_HYPHENS = `(
               LIKE $search ESCAPE $escape`
             ).join(`
             OR `)}
+            OR ${classMatchesCodeWithTitle(withoutHyphens)}
             OR (
               json_array_length($word_searches) > 0
               AND (
