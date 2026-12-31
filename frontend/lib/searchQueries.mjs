@@ -1,3 +1,4 @@
+import { TWIN_CITIES } from "./campus.mjs";
 import { DEPARTMENT_HAS_CLASSES_SQL } from "./departmentQueries.mjs";
 
 const COMBINING_MARKS = /\p{M}/gu;
@@ -328,7 +329,7 @@ export const DEPARTMENT_SEARCH_SQL = `WITH RECURSIVE ${typedWordsSql(
           ${DEPARTMENT_MATCHES_SEARCH}
           OR ${DEPARTMENT_HAS_EVERY_WORD}
         ) AND
-        campus == "UMNTC"
+        campus == "${TWIN_CITIES}"
       ORDER BY
         ${DEPARTMENT_MATCHES_SEARCH} DESC,
         (
@@ -554,7 +555,7 @@ const CLASS_HAS_EVERY_WORD = `(
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
       SELECT dept_abbr || ' ' || course_num AS class_name, class_desc
       FROM classdistribution
-      WHERE campus == "UMNTC" AND
+      WHERE campus == "${TWIN_CITIES}" AND
         ($department IS NULL OR dept_abbr = $department) AND
         (
           ${CLASS_MATCHES_SEARCH}
@@ -613,7 +614,7 @@ const INSTRUCTOR_STUDENTS_SQL = `(
           WHERE
             d.professor_id = professor.id AND
             d.class_id = c.id AND
-            c.campus == "UMNTC" AND
+            c.campus == "${TWIN_CITIES}" AND
             t.dist_id = d.id
         )`;
 
@@ -657,7 +658,7 @@ export const INSTRUCTOR_SEARCH_SQL = `${PLAIN_NAMES_SQL},${typedWordsSql()}
         EXISTS (
           SELECT 1
           FROM distribution d, classdistribution c
-          WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "UMNTC"
+          WHERE d.professor_id = professor.id AND d.class_id = c.id AND c.campus == "${TWIN_CITIES}"
         )
       ORDER BY
         ${INSTRUCTOR_MATCHES_SEARCH} DESC,

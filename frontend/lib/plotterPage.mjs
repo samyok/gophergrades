@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { TWIN_CITIES } from "./campus.mjs";
 
 const script = (name) =>
   readFileSync(
@@ -13,7 +14,7 @@ const script = (name) =>
 // campus the page is showing and `term` the term sidebar/campus.js published. `pictures.requested` collects the addresses
 // of the pictures the scripts load, each loading unless its address contains
 // `pictures.broken`.
-export const twinCities = { campus: "UMNTC", institution: "UMNTC" };
+export const twinCities = { campus: TWIN_CITIES, institution: TWIN_CITIES };
 export const loadPlotter = ({
   fetch,
   querySelector = () => ({}),

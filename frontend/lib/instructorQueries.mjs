@@ -1,8 +1,10 @@
+import { TWIN_CITIES } from "./campus.mjs";
+
 // The site only shows Twin Cities classes, so an instructor who never taught
 // one has no page.
 const TWIN_CITIES_CLASSES_TAUGHT = `
         FROM distribution d, classdistribution c
-        WHERE d.class_id = c.id AND c.campus == "UMNTC"`;
+        WHERE d.class_id = c.id AND c.campus == "${TWIN_CITIES}"`;
 
 export const EVERY_INSTRUCTOR_SQL = `
       SELECT id, name
@@ -28,5 +30,5 @@ export const INSTRUCTOR_CLASS_CARDS_SQL = `
                LEFT JOIN termdistribution t on d.id = t.dist_id
                LEFT JOIN classdistribution c on d.class_id = c.id
       WHERE d.professor_id = $instructor_id
-        AND c.campus == "UMNTC"
+        AND c.campus == "${TWIN_CITIES}"
       ORDER BY d.id, t.students, t.term`;
