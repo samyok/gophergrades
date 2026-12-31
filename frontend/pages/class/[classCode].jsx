@@ -34,6 +34,7 @@ import SearchPage from "../../components/Search/SearchPage";
 import SectionDivider from "../../components/SectionDivider";
 import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
+import ReportProblem from "../../components/ReportProblem";
 import SmallSections from "../../components/SmallSections";
 import { tapTarget } from "../../lib/tapTarget.mjs";
 
@@ -196,6 +197,7 @@ export default function Class({
             <SmallSections instructors={smallSections} />
           </>
         )}
+        <ReportProblem key={`report-${classData.id}`} />
       </VStack>
     </SearchPage>
   );
