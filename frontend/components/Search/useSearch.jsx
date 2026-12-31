@@ -29,8 +29,14 @@ export const useSearch = () => {
   const [showPage, setShowPage] = useState(!query);
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
 
+  // counted once shown, when the tab has been given this search's title
+  const [searchRun, setSearchRun] = useState(null);
+  useEffect(() => {
+    if (searchRun) sendVisit("search", { search_term: searchRun.text });
+  }, [searchRun]);
+
   const runSearch = useRef((text) => {
-    sendVisit("search", { search_term: text });
+    setSearchRun({ text });
     const url = getSearchUrl(text);
     // a search link's results were asked for before this code loaded
     const body =
