@@ -478,7 +478,8 @@ test("a curly apostrophe finds the same instructors as a straight one", async ()
 });
 
 test("a curly apostrophe finds the same classes as a straight one", async () => {
-  const classes = ["CI 3401W", "ENGL 3023", "SCAN 3613"];
+  // ENGL 3023 is "Children's Literature", the whole search.
+  const classes = ["ENGL 3023", "CI 3401W", "SCAN 3613"];
   assert.deepEqual(await classNames("Children's Literature"), classes);
   assert.deepEqual(await classNames("Children’s Literature"), classes);
 });
@@ -813,6 +814,17 @@ test("classes holding the search as typed stay ahead of those with its words", a
   assert.deepEqual(names.slice(0, 3), ["HIST 1011W", "HIST 3413", "AFRO 3103"]);
   // "Global History of World War II" holds the words apart.
   assert.ok(names.indexOf("HIST 1362") > 2);
+});
+
+test("a class whose title is the whole search comes first", async () => {
+  // INMD 6814 is "Physiology"; ten larger classes hold the word in a title.
+  assert.equal((await classNames("physiology"))[0], "INMD 6814");
+  // SCO 6190 and SCO 6185 are both "Statistics", the larger one first.
+  assert.deepEqual((await classNames("Statistics")).slice(0, 3), [
+    "SCO 6190",
+    "SCO 6185",
+    "STAT 3021",
+  ]);
 });
 
 test("a department code shows the classes of that department first", async () => {
@@ -1212,9 +1224,10 @@ test("a class is found by a possessive typed without its apostrophe", async () =
 test("a possessive is still found with its apostrophe", async () => {
   assert.deepEqual(await classNames("us women's legal"), ["HIST 3349"]);
   assert.deepEqual(await classNames("US Women’s legal"), ["HIST 3349"]);
+  // LAW 6034 is "Women's Legal History", the whole search.
   assert.deepEqual(await classNames("women's legal history"), [
-    "HIST 3349",
     "LAW 6034",
+    "HIST 3349",
   ]);
   assert.deepEqual(await classNames("'green'"), ["HSEM 2231H"]);
 });
