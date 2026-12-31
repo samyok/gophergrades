@@ -25,6 +25,9 @@ const ratings = {
   RECC: 5.564,
   RESP: 2243,
 };
+ratings.RESPONSES = Object.fromEntries(
+  Object.keys(ratings).map((score) => [score, ratings.RESP])
+);
 
 test("a fully rated class gets its five cards in order", () => {
   assert.deepEqual(srtCards(ratings), [
@@ -57,10 +60,14 @@ test("a fully rated class gets its five cards in order", () => {
   ]);
 });
 
-const sources = (values) => srtCards(values).map((card) => card.source);
+const sources = (responses) =>
+  srtCards({
+    ...ratings,
+    RESPONSES: { ...ratings.RESPONSES, ...responses },
+  }).map((card) => card.source);
 
-test("a rating of 0 gets no card and leaves nothing behind", () => {
-  assert.deepEqual(sources({ ...ratings, EFFORT: 0 }), [
+test("a rating needs five responses of its own to get a card", () => {
+  assert.deepEqual(sources({ EFFORT: 4, STIM_INT: 5 }), [
     "Recommend",
     "Understanding",
     "Interesting",
@@ -68,17 +75,13 @@ test("a rating of 0 gets no card and leaves nothing behind", () => {
   ]);
 });
 
-test("a class needs five responses to get rating cards", () => {
-  assert.deepEqual(sources({ ...ratings, RESP: 4 }), []);
-  assert.equal(sources({ ...ratings, RESP: 5 }).length, 5);
-});
-
-test("a missing rating gets no card", () => {
-  assert.deepEqual(sources({ ...ratings, EFFORT: null, RECC: undefined }), [
-    "Understanding",
-    "Interesting",
-    "Activities",
-  ]);
+test("the tooltip counts the responses behind its own rating", () => {
+  const [recommend, effort] = srtCards({
+    ...ratings,
+    RESPONSES: { ...ratings.RESPONSES, EFFORT: 1900 },
+  });
+  assert.match(recommend.tooltip, /\(2,243 responses\)$/);
+  assert.match(effort.tooltip, /\(1,900 responses\)$/);
 });
 
 test("every class's rating cards each carry a score", async () => {

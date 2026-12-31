@@ -34,9 +34,11 @@ class SRT(AbstractSRT):
         weights = df[SCORES].notna().mul(df["RESP"], axis=0)
         weighted_scores = df[SCORES].mul(df["RESP"], axis=0)
         courses = df["FULL_NAME"]
-        grouped_df = weighted_scores.groupby(courses).sum() / weights.groupby(courses).sum()
+        responses = weights.groupby(courses).sum()
+        grouped_df = weighted_scores.groupby(courses).sum() / responses
         grouped_df["RESP"] = df["RESP"].groupby(courses).sum()
         SRT.dataframe = grouped_df
+        SRT.responses = responses
 
     @staticmethod
     def insertReviews() -> None:
@@ -67,9 +69,10 @@ class SRT(AbstractSRT):
                     print(f"[SRT FAIL] ClassDistribution for {name} not found. Cannot update SRT data.")
                     continue
                 # A score nobody answered is NaN, which is not valid JSON; store null.
+                # RESPONSES is how many responses each score is the average of: a term that left a score out adds none.
                 classDist.srt_vals = {
-                    score: None if pd.isna(value) else value
-                    for score, value in row.items()
+                    **{score: None if pd.isna(value) else value for score, value in row.items()},
+                    "RESPONSES": {score: int(count) for score, count in SRT.responses.loc[name].items()},
                 }
                 print(f"[SRT UPDATE] Updated {name} with new SRT data")
             session.commit()

@@ -23,8 +23,6 @@ const SRTValues = ({ srtValues }) => {
   const parsedJson = parseJSON(srtValues);
   if (!parsedJson) return null;
   const cards = srtCards(parsedJson);
-
-  const cards = srtCards(parsedJson);
   if (cards.length === 0) return null;
 
   return (
