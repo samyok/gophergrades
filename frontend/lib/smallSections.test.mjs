@@ -79,6 +79,31 @@ test("two people with one name are two entries", () => {
   );
 });
 
+test("a term without an x500 joins the one x500 the class has under that name", () => {
+  const [kahnert, ...others] = groupSmallSections([
+    row("Emily Kahnert", 1259, { x500: "kahnert", professorId: 7 }),
+    row("Emily Kahnert", 1249),
+  ]);
+  assert.deepEqual(others, []);
+  assert.equal(kahnert.href, "/inst/7");
+  assert.deepEqual(
+    kahnert.terms.map(({ term }) => term),
+    [1259, 1249]
+  );
+});
+
+test("a term without an x500 stays apart when two x500s share its name", () => {
+  const people = groupSmallSections([
+    row("Michael Wilson", 1259, { x500: "wilso198" }),
+    row("Michael Wilson", 1253, { x500: "wils0888" }),
+    row("Michael Wilson", 1249),
+  ]);
+  assert.deepEqual(
+    people.map(({ id }) => id),
+    ["wilso198", "wils0888", "Michael Wilson"]
+  );
+});
+
 test("whoever taught most recently is first, then by name, and sections without an instructor are last", () => {
   assert.deepEqual(
     names([

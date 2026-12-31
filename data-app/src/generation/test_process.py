@@ -378,6 +378,34 @@ class SmallSectionsTest(unittest.TestCase):
 
                 self.assertEqual(self.stored()[-1], (term, 1, "Ella Deloria", "delor001", professor_id, 1, 6))
 
+    def test_a_changed_name_is_linked_by_x500_under_the_stored_name(self):
+        Process.process_small_sections(self.sections((1259, "3123", 6, "Ella Cara Deloria", "delor001")), self.grades(("Ella Deloria", "delor001")))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", "delor001", 1, 1, 6)])
+
+    def test_one_person_stored_under_two_spellings_is_linked_by_the_spelling_used(self):
+        with self.Session() as session:
+            session.add(Professor(id=2, name="Ellie Deloria"))
+            session.commit()
+        grades = self.grades(("Ella Deloria", "delor001"), ("Ellie Deloria", "delor001"))
+
+        Process.process_small_sections(
+            self.sections((1253, "3123", 6, "Ellie Deloria", "delor001"), (1259, "3123", 6, "E Deloria", "delor001")), grades
+        )
+
+        self.assertEqual(self.stored(), [
+            (1253, 1, "Ellie Deloria", "delor001", 2, 1, 6),
+            (1259, 1, "E Deloria", "delor001", None, 1, 6),
+        ])
+
+    def test_a_stored_row_is_linked_once_its_instructor_is_graded(self):
+        sections = self.sections((1259, "3123", 6, "Ella Deloria", "delor001"))
+        Process.process_small_sections(sections, self.grades())
+
+        Process.process_small_sections(sections, self.grades(("Ella Deloria", "delor001")))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", "delor001", 1, 1, 6)])
+
     def test_an_instructor_without_an_x500_is_not_linked(self):
         Process.process_small_sections(self.sections((1259, "3123", 6, "Ella Deloria", None)), self.grades(("Ella Deloria", "delor001")))
 

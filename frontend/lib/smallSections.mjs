@@ -27,13 +27,26 @@ const instructorHref = ({ professor_id: id, has_page: hasPage }) => {
 
 // One entry per person with their terms newest first. A person is an x500,
 // under whichever spellings the registrar used, or a name where it gave no
-// x500; the entry takes the name and the page of the newest term. Whoever
+// x500. A term listed without an x500 belongs to the one x500 this class has
+// under that name, when there is exactly one. The entry takes the name of the
+// newest term and the page of the newest term that has one. Whoever
 // taught most recently comes first, then by name; the sections without a
 // named instructor come last.
 export const groupSmallSections = (rows) => {
+  const x500sByName = new Map();
+  rows.forEach(({ instructor, x500 }) => {
+    if (!x500) return;
+    if (!x500sByName.has(instructor)) x500sByName.set(instructor, new Set());
+    x500sByName.get(instructor).add(x500);
+  });
+  const personOf = ({ instructor, x500 }) => {
+    if (x500) return x500;
+    const x500s = x500sByName.get(instructor);
+    return x500s?.size === 1 ? [...x500s][0] : instructor;
+  };
   const people = new Map();
   rows.forEach((row) => {
-    const person = row.x500 ?? row.instructor;
+    const person = personOf(row);
     if (!people.has(person)) people.set(person, []);
     people.get(person).push(row);
   });
@@ -43,7 +56,7 @@ export const groupSmallSections = (rows) => {
       return {
         id: person,
         name: newestFirst[0].instructor,
-        href: instructorHref(newestFirst[0]),
+        href: newestFirst.map(instructorHref).find(Boolean) ?? null,
         terms: newestFirst.map(({ term, sections, students }) => ({
           term,
           sections,

@@ -13,7 +13,7 @@ if __name__ == "__main__":
         "--grades",
         nargs="+",
         default=[],
-        help="Cleaned grade files with an INTERNET_ID column. An instructor is linked to a professor only when one of them lists that name with the same x500.",
+        help="Cleaned grade files with an INTERNET_ID column. An instructor is linked to a professor only when they list that professor under the same x500 and no other.",
     )
     args = parser.parse_args()
 

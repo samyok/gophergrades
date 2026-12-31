@@ -49,8 +49,9 @@ class Process:
 
         An instructor is one person by x500, whatever the spelling of the name, and by name without one. No
         professor is added. A row is linked to a stored professor only when `grades`, the registrar's graded rows,
-        list that professor's name with that x500 and no other: two people share a name often enough that the name
-        alone would link some sections to another person's page.
+        list that professor with that x500 and no other: two people share a name often enough that the name alone
+        would link some sections to another person's page. A stored row without a professor gets one when a later
+        load can link it.
         """
         with Session() as session:
             class_ids = {
@@ -69,34 +70,52 @@ class Process:
         for professor, x500 in zip(graded["NAME"].map(stored_professor), graded["INTERNET_ID"]):
             if professor is not None:
                 graded_x500s.setdefault(professor.id, set()).add(x500)
+        # A professor graded under two x500s may be two people stored as one, so is linked from neither.
+        professors_of = {}
+        for professor in professors.values():
+            if len(graded_x500s.get(professor.id, ())) == 1:
+                professors_of.setdefault(*graded_x500s[professor.id], []).append(professor)
+
+        def linked_professor(name, x500):
+            """
+            The professor graded under `x500`. One person stored under two spellings is two professors, and the
+            one spelled as `name` is taken; a name the grades never used (a changed name) links to the only one.
+            """
+            candidates = professors_of.get(x500, [])
+            if stored_professor(name) in candidates:
+                return stored_professor(name)
+            return candidates[0] if len(candidates) == 1 else None
 
         df = df.assign(CLASS_ID=[class_ids.get(code) for code in zip(df["CAMPUS"], df["SUBJECT"], df["CATALOG_NBR"])])
         df = df.dropna(subset="CLASS_ID")
+        df["PROFESSOR"] = [linked_professor(name, x500) for name, x500 in zip(df["NAME"], df["INTERNET_ID"])]
         # The stored spelling of a professor, so that a name reads the same here as on the cards above it.
-        df["INSTRUCTOR"] = df["NAME"].map(
-            lambda name: getattr(stored_professor(name), "name", None) or Process.name_case(Process.listed_name(name))
-        )
+        df["INSTRUCTOR"] = [
+            getattr(professor or stored_professor(name), "name", None) or Process.name_case(Process.listed_name(name))
+            for name, professor in zip(df["NAME"], df["PROFESSOR"])
+        ]
         df["PERSON"] = df["INTERNET_ID"].fillna(df["INSTRUCTOR"])
         for term, term_rows in df.groupby("TERM"):
             with Session() as session, session.begin():
                 # Takes the write lock before looking, as process_new_terms does.
                 session.execute(text("BEGIN IMMEDIATE"))
                 stored = {
-                    (row.class_id, row.x500 or row.instructor)
+                    (row.class_id, row.x500 or row.instructor): row
                     for row in session.query(SmallSectionTerm).filter(SmallSectionTerm.term == int(term))
                 }
                 for (class_id, person), sections in term_rows.groupby(["CLASS_ID", "PERSON"]):
-                    if (int(class_id), person) in stored:
+                    first = sections.iloc[0]
+                    professor_id = None if first["PROFESSOR"] is None else first["PROFESSOR"].id
+                    row = stored.get((int(class_id), person))
+                    if row is not None:
+                        if row.professor_id is None and professor_id is not None:
+                            row.professor_id, row.instructor = professor_id, first["INSTRUCTOR"]
                         continue
-                    name, x500 = sections["NAME"].iloc[0], sections["INTERNET_ID"].iloc[0]
-                    professor = stored_professor(name)
-                    # A professor graded under two x500s may be two people stored as one, so neither is linked.
-                    linked = professor is not None and graded_x500s.get(professor.id) == {x500}
                     session.add(SmallSectionTerm(
                         class_id=int(class_id),
-                        professor_id=professor.id if linked else None,
-                        instructor=sections["INSTRUCTOR"].iloc[0],
-                        x500=None if pd.isna(x500) else x500,
+                        professor_id=professor_id,
+                        instructor=first["INSTRUCTOR"],
+                        x500=None if pd.isna(first["INTERNET_ID"]) else first["INTERNET_ID"],
                         term=int(term),
                         sections=len(sections),
                         students=int(sections["CLASS_HDCNT"].sum()),
