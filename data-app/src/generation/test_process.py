@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, SmallSectionTerm, TermDistribution
-from mapping.mappings import libed_mapping
+from mapping.mappings import dept_mapping, libed_mapping
 from src.generation.process import Process
 
 
@@ -532,14 +532,23 @@ class SmallSectionsTest(unittest.TestCase):
         self.load(titled(1263, "Directed Research").assign(CATALOG_NBR="3123"), self.grades())
         self.assertEqual(self.classes()[0][4], "Intermediate Dakota")
 
-    def test_a_class_of_a_department_that_is_not_stored_is_left_out(self):
+    def test_a_class_of_a_department_that_is_not_stored_is_stored_with_its_department(self):
         sections = self.sections((1259, "8994", 1, "Charles Eastman", "eastm001"))
-        sections["SUBJECT"] = "OJIB"
+        named = sections.assign(SUBJECT="OJIB")
+        # No department of this code is in `dept_mapping`.
+        unnamed = sections.assign(SUBJECT="ZZZZ")
 
-        self.load(sections, self.grades())
+        self.load(pd.concat([named, unnamed]), self.grades())
+        self.load(pd.concat([named, unnamed]), self.grades())
 
-        self.assertEqual(len(self.classes()), 1)
-        self.assertEqual(self.stored(), [])
+        with self.Session() as session:
+            names = {
+                dept.dept_abbr: dept.dept_name
+                for dept in session.query(DepartmentDistribution).filter(DepartmentDistribution.dept_abbr != "DAKO")
+            }
+        self.assertEqual(names, {"OJIB": dept_mapping["UMNTC"]["OJIB"], "ZZZZ": "ZZZZ"})
+        self.assertEqual(sorted(row[2:4] for row in self.classes()[1:]), [("OJIB", "8994"), ("ZZZZ", "8994")])
+        self.assertEqual(len(self.stored()), 2)
 
     def test_the_first_grades_of_a_class_are_added_to_the_class_its_small_sections_stored(self):
         self.load(self.sections((1253, "8994", 1, "Ella Deloria", "delor001")), self.grades())

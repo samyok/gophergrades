@@ -54,8 +54,8 @@ class Process:
         that is already stored is left as it is. A class that has never had grades is stored first, with no
         students and the title of its latest term in `df`, so that it has a page that lists these sections; the
         grades of a later term are added to that same class. A stored class without
-        grades takes that title too, unless its stored sections are of a later term. A class of a department that is not stored is left
-        out, as `main.py` is what adds departments.
+        grades takes that title too, unless its stored sections are of a later term. A department that is not stored is stored with
+        its class, by its name in `dept_mapping`, or by its code when it has none there.
 
         An instructor is one person by x500, whatever the spelling of the name, and by name without one. A row
         keeps the name the registrar lists and no professor: `link_small_sections` says whose page it links to.
@@ -101,7 +101,13 @@ class Process:
                 for (code, person), sections in term_rows.groupby(["CODE", "PERSON"]):
                     campus, dept_abbr, course_num = code
                     if (campus, dept_abbr) not in departments:
-                        continue
+                        # A department `main.py` has not added has no grades. One without a known name is stored
+                        # under its code, which is all that is certain of it.
+                        session.add(DepartmentDistribution(
+                            campus=campus, dept_abbr=dept_abbr,
+                            dept_name=dept_mapping.get(campus, {}).get(dept_abbr, dept_abbr),
+                        ))
+                        departments.add((campus, dept_abbr))
                     if code not in class_ids:
                         class_dist = ClassDistribution(
                             campus=campus, dept_abbr=dept_abbr, course_num=course_num,
