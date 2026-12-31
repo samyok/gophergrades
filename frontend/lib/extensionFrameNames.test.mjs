@@ -94,14 +94,19 @@ const openPage = async (elements, loading = "false") => {
 const names = (...places) =>
   places.flatMap(({ frames }) => frames.map(({ title }) => title));
 
-// A section on a class's page, with its table's fourth cell reading `instructors`.
-const section = (instructors) => {
+// A section on a class's page, with its meeting table's fourth cell reading
+// `instructors`. `reserved` is its table of reserved seats, which the page
+// puts above the meeting table.
+const section = (instructors, reserved) => {
   const table = element();
   const panel = element({
-    "table tbody tr td:nth-of-type(4)": { innerText: instructors },
-    ".table-responsive": table,
+    "table tbody tr td:nth-of-type(4)": {
+      innerText: instructors,
+      closest: (selector) => selector === ".table-responsive" && table,
+    },
+    ".table-responsive": reserved ?? table,
   });
-  return { panel, table };
+  return { panel, table, reserved };
 };
 
 test("names the frames on a class's page after the class and the last name each one shows", async () => {
@@ -126,6 +131,24 @@ test("names the frames on a class's page after the class and the last name each 
     "Grades for PSY 1001, instructors named Murad",
     "Grades for PSY 1001, instructors named Fenton or Cunningham",
   ]);
+});
+
+test("a section with reserved seats gets its frame under the meeting table", async () => {
+  const courseInfo = element({
+    h2: { innerText: "SPAN 1001: Beginning Spanish" },
+  });
+  const { panel, table, reserved } = section("Sara Mack\n", element());
+
+  const page = await openPage({
+    "#crse-info": courseInfo,
+    ".panel-body": [panel],
+  });
+  page.wait();
+
+  assert.deepEqual(names(table), [
+    "Grades for SPAN 1001, instructors named Mack",
+  ]);
+  assert.deepEqual(names(reserved), []);
 });
 
 test("a co-taught section asks for each of its instructors, in the order listed", async () => {
