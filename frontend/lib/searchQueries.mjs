@@ -775,12 +775,19 @@ export const toDepartmentNames = (rows) => {
 // The search with the department name it holds as the code, and that code, for
 // a search that finds no class as typed; null when it holds no name. The name
 // is whole words of the search and not all of it: a name alone already finds
-// its department.
-export const toDepartmentCodeSearch = (text, departmentNames) => {
+// its department, unless its code is in codesWithoutPage: a department with
+// no page is not found, so its name alone is a search for its classes.
+export const toDepartmentCodeSearch = (
+  text,
+  departmentNames,
+  codesWithoutPage = new Set()
+) => {
   const typed = ` ${toTypedClassWords(text.toLowerCase()).join(" ")} `;
   const [name, code] =
     departmentNames.find(
-      ([words]) => typed.includes(` ${words} `) && typed !== ` ${words} `
+      ([words, codeOfWords]) =>
+        typed.includes(` ${words} `) &&
+        (typed !== ` ${words} ` || codesWithoutPage.has(codeOfWords))
     ) ?? [];
   return name === undefined
     ? null

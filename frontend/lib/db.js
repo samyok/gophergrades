@@ -294,6 +294,15 @@ export const getSearch = async (search) => {
     departmentOfAClassNames,
   ] = await getPlainNames();
 
+  const departmentCodesWithPage = new Set(
+    departmentNames.map(([, code]) => code)
+  );
+  const departmentCodesWithoutPage = new Set(
+    departmentOfAClassNames
+      .map(([, code]) => code)
+      .filter((code) => !departmentCodesWithPage.has(code))
+  );
+
   const plainSearch = toPlainText(search);
   const typed = withoutSpaces(plainSearch);
   const typedName = withSingleSpaces(plainSearch);
@@ -368,12 +377,14 @@ export const getSearch = async (search) => {
     // A search that still finds nothing is looked up with the department name it
     // holds as the code, among the classes of that department: "physics 1301" is
     // "PHYS 1301". A class with grades is in a department with a page, and one
-    // without may be in a department without: "radiology 7101" is "RAD 7101".
+    // without may be in a department without: "radiology 7101" is "RAD 7101",
+    // and "radiology" alone is the classes of RAD.
     const codeSearch =
       classesOfWord.length === 0
         ? toDepartmentCodeSearch(
             looserClassSearch,
-            hasGrades ? departmentNames : departmentOfAClassNames
+            hasGrades ? departmentNames : departmentOfAClassNames,
+            hasGrades ? undefined : departmentCodesWithoutPage
           )
         : null;
     return codeSearch === null

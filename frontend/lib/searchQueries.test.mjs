@@ -1503,6 +1503,15 @@ test("a department without graded classes is named in a search for its classes w
   );
 });
 
+test("the name alone of a department without a page is a search for its classes", async () => {
+  const names = toDepartmentNames(await query(EVERY_DEPARTMENT_OF_A_CLASS_SQL));
+  const coded = (text) => toDepartmentCodeSearch(text, names, new Set(["RAD"]));
+
+  assert.deepEqual(coded("Radiology"), { code: "RAD", search: "RAD" });
+  // A department with a page is found by its name.
+  assert.equal(coded("physics"), null);
+});
+
 test("several words that end in an ellipsis find what they do without it", async () => {
   // The registrar's cut-off title of ESCI 1912, with its code and without.
   const glaciers = await classNames("glaciers, global warming");
