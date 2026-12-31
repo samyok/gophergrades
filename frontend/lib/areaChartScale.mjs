@@ -4,15 +4,19 @@ const GRADES_BY_GPA = Object.keys(GPA_MAP).sort(
   (a, b) => GPA_MAP[a] - GPA_MAP[b]
 );
 
+// Grades the data rarely or never holds: an empty point for one would pull
+// every curve down to zero there.
+const RARE_GRADES = ["A+", "D-"];
+
 /**
  * Shared geometry of the grade area chart: one evenly spaced point per letter
- * grade from F up to A (and A+ when anyone got one), with the most common
- * letter grade at the top. Grades without a GPA value (S, N, W, ...) are drawn
- * in the bar chart, so they take no part in either axis.
+ * grade from F up to A (plus A+ and D- when anyone got one), with the most
+ * common letter grade at the top. Grades without a GPA value (S, N, W, ...)
+ * are drawn in the bar chart, so they take no part in either axis.
  */
 export const areaChartScale = ({ grades, width, height }) => {
   const letterGrades = GRADES_BY_GPA.filter(
-    (grade) => grade !== "A+" || grades?.["A+"] > 0
+    (grade) => !RARE_GRADES.includes(grade) || grades?.[grade] > 0
   );
   const lastIndex = letterGrades.length - 1;
   const maxCount = Math.max(
