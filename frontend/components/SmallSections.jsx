@@ -1,7 +1,7 @@
 import React from "react";
 import {
   Box,
-  Flex,
+  Grid,
   Heading,
   Link as ChakraLink,
   Tag,
@@ -36,15 +36,20 @@ const SmallSections = ({ instructors }) => (
       py={1}
     >
       {instructors.map(({ id, name, href, terms }) => (
-        <Flex
+        // One layout for every row: the name in its own column and the terms
+        // beside it in columns shared by every row, however many lines they
+        // take. On a phone the terms go under the name.
+        <Grid
           as={"li"}
           key={id}
           py={2.5}
           columnGap={4}
           rowGap={1.5}
-          wrap={"wrap"}
-          align={"center"}
-          justify={"space-between"}
+          templateColumns={{
+            base: "minmax(0, 1fr)",
+            md: "14rem minmax(0, 1fr)",
+          }}
+          alignItems={"start"}
           borderTop={"1px solid rgba(73, 8, 15, 0.1)"}
           _first={{ borderTop: "none" }}
         >
@@ -63,21 +68,25 @@ const SmallSections = ({ instructors }) => (
           ) : (
             <Text fontWeight={"bold"}>{name}</Text>
           )}
-          {/* On a phone the terms always start their own line, so every row
-              reads the same whether or not they would fit beside the name. */}
-          <Flex
+          <Grid
             gap={2}
-            wrap={"wrap"}
-            width={{ base: "full", md: "auto" }}
-            justify={{ md: "flex-end" }}
+            templateColumns={"repeat(auto-fill, minmax(10.5rem, 1fr))"}
           >
             {terms.map((term) => (
-              <Tag key={term.term} size={"sm"} py={1} whiteSpace={"nowrap"}>
+              // The longer label of a term with several sections takes two
+              // columns where there are two.
+              <Tag
+                key={term.term}
+                size={"sm"}
+                py={1}
+                justifySelf={"start"}
+                gridColumn={{ md: term.sections > 1 ? "span 2" : "auto" }}
+              >
                 {termLabel(term)}
               </Tag>
             ))}
-          </Flex>
-        </Flex>
+          </Grid>
+        </Grid>
       ))}
     </Box>
   </Box>
