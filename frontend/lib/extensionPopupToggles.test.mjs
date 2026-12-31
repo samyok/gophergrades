@@ -206,10 +206,7 @@ test("a change refused while an earlier one is still being saved keeps what anot
   const storage = createStorage(allOn);
   const { inputs, toggle } = await openPopup(storage);
   const { toggle: toggleInOtherPage } = await openPopup(storage);
-  let release;
-  storage.held = new Promise((resolve) => {
-    release = resolve;
-  });
+  storage.held = new Promise(() => {});
   toggle(GRAPHS, false);
   storage.held = null;
   toggleInOtherPage(MAP, false);
