@@ -49,7 +49,15 @@ const SmallSections = ({ instructors }) => (
           _first={{ borderTop: "none" }}
         >
           {href ? (
-            <ChakraLink as={NextLink} href={href} fontWeight={"bold"}>
+            // Underlined, to tell it from an instructor without a page.
+            <ChakraLink
+              as={NextLink}
+              href={href}
+              fontWeight={"bold"}
+              textDecoration={"underline"}
+              textDecorationColor={"rgba(73, 8, 15, 0.35)"}
+              textUnderlineOffset={"3px"}
+            >
               {name}
             </ChakraLink>
           ) : (
