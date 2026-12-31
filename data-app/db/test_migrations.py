@@ -2966,6 +2966,13 @@ class CompactTheDatabaseFileTest(unittest.TestCase):
             with Session(engine) as session:
                 self.assertEqual([professor.name for professor in session.query(Professor)], ["Professor 7"])
 
+    def test_the_shipped_database_is_not_mostly_emptied_pages(self):
+        # A migration that rebuilds or empties a table leaves its old pages in the file: end it with VACUUM as this one does.
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            (pages,) = connection.execute("PRAGMA page_count").fetchone()
+            (emptied_pages,) = connection.execute("PRAGMA freelist_count").fetchone()
+        self.assertLess(emptied_pages * 20, pages)
+
 
 if __name__ == "__main__":
     unittest.main()

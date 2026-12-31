@@ -70,6 +70,8 @@ alembic current        # the revision the database is at
 alembic upgrade head   # apply the migrations it does not have yet
 ```
 
+A migration that rebuilds or empties a table leaves the old pages in the file as empty space; end it with `VACUUM` as `a7d3c9e1f528` does (a test fails once a twentieth of the file is empty pages).
+
 With no `ProcessedData.db` in place, `alembic upgrade head` builds an empty one with the same tables and indexes.
 
 ## Tests
