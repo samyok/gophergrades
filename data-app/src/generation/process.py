@@ -76,14 +76,11 @@ class Process:
             with Session() as session, session.begin():
                 # Takes the write lock before looking, as process_new_terms does.
                 session.execute(text("BEGIN IMMEDIATE"))
+                classes = list(session.query(ClassDistribution))
                 class_ids = {
-                    (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): class_dist.id
-                    for class_dist in session.query(ClassDistribution)
+                    (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): class_dist.id for class_dist in classes
                 }
-                without_grades = {
-                    class_dist.id: class_dist
-                    for class_dist in session.query(ClassDistribution).filter(ClassDistribution.total_students == 0)
-                }
+                without_grades = {class_dist.id: class_dist for class_dist in classes if class_dist.total_students == 0}
                 latest_terms = dict(
                     session.query(SmallSectionTerm.class_id, func.max(SmallSectionTerm.term)).group_by(SmallSectionTerm.class_id)
                 )
