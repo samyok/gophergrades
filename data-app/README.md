@@ -20,7 +20,7 @@ python src/clean <raw_csv> <cleaned_csv> <term>
 # e.g. python src/clean CLASS_DATA/SPR26_raw_data.csv CLASS_DATA/SPR26_cleaned_data.csv 1263
 ```
 
-`<term>` is the term ID used on [Classinfo](http://classinfo.umn.edu/): the year minus 1900, then `3` for spring, `5` for summer or `9` for fall (`1263` is Spring 2026).
+`<term>` is the University's term ID, shown beside each term on the [class schedule production calendar](https://classroom.umn.edu/scheduling/classes/production-calendar): the year minus 1900, then `3` for spring, `5` for summer or `9` for fall (`1263` is Spring 2026).
 
 The step drops the columns we do not use and the `NR` grade rows, pads `CLASS_SECTION` to three digits, rewrites instructor names from `Last,First` to `First Last`, and looks up sections with no instructor on [Schedule Builder](https://schedulebuilder.umn.edu) (`Unknown Instructor` when it has none). The cleaned file has these columns:
 

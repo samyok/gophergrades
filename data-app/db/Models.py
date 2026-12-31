@@ -4,6 +4,7 @@ import re
 from sqlalchemy import Column, ForeignKeyConstraint, Index, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker, validates
 from mapping.mappings import term_to_name
+from mapping.retired_catalog_links import retired_catalog_links
 
 """
 This file establishes the ORM for SqlAlchemy.
@@ -630,6 +631,11 @@ class ClassDistribution(Base):
         title = " ".join(repair_punctuation(class_desc).split())
         title = TITLE_SLIPS.get(title, title)
         return CORRECTED_TITLES.get(title, title)
+
+    @validates("onestop")
+    def drop_retired_catalog_link(self, key: str, onestop: str | None) -> str | None:
+        # The registrar still lists some classes whose catalog page is gone, so the importer would link them again.
+        return None if onestop in retired_catalog_links else onestop
 
     @validates("onestop_desc")
     def repair_onestop_desc(self, key: str, onestop_desc: str | None) -> str | None:

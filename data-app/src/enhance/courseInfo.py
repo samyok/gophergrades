@@ -106,10 +106,11 @@ class CourseInfoEnhance(EnhanceBase):
         """
         Tags the classes no import has found in the catalog, which have no attributes to read, with what their
         suffix says. A class the catalog has listed, now or in an earlier import, keeps exactly what it was given.
+        Such a class is told by its credits: its link is dropped once its catalog page is retired.
         """
         with Session() as session:
             never_listed = session.query(ClassDistribution).filter(
-                and_(ClassDistribution.dept_abbr == dept_dist.dept_abbr, ClassDistribution.campus == dept_dist.campus, ClassDistribution.onestop.is_(None))
+                and_(ClassDistribution.dept_abbr == dept_dist.dept_abbr, ClassDistribution.campus == dept_dist.campus, ClassDistribution.cred_min.is_(None))
             )
             libeds = {}
             for class_dist in never_listed:
