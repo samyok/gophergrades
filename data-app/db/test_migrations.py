@@ -3032,10 +3032,6 @@ class CompactTheDatabaseFileTest(unittest.TestCase):
         self.assertLess(emptied_pages * 20, pages)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CountResponsesBehindEachRatingTest(unittest.TestCase):
     MIGRATION = "e4a9c7d25b18_count_responses_behind_each_rating.py"
     RATED = {"DEEP_UND": 5.0, "STIM_INT": 5.0, "TECH_EFF": 5.0, "ACC_SUP": 5.0, "EFFORT": 5.0, "GRAD_STAND": 5.0, "RECC": 5.0, "RESP": 5.0}
@@ -3102,3 +3098,6 @@ class CountResponsesBehindEachRatingTest(unittest.TestCase):
         self.assertGreater(len(named_as_filed), 6000)
         self.assertEqual([name for name in named_as_filed if stored[name] != SRT.responses.loc[name].to_dict()], [])
 
+
+if __name__ == "__main__":
+    unittest.main()
