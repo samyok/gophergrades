@@ -347,17 +347,16 @@ export const getSearch = async (search) => {
       $respelled_names: respelledClassNames,
       $department: department,
     };
-    return withHyphenFreeMatches(
-      await searchClassesAsWritten(classParams),
-      () =>
+    return {
+      asWritten: await searchClassesAsWritten(classParams),
+      findWithoutHyphens: () =>
         isTypedWithoutHyphen(classPlainSearch, hyphenFreeClassNames.joined)
           ? searchHyphenFreeClasses({
               ...classParams,
               ...hyphenFreeClassNames.params,
             })
           : [],
-      (row) => row.class_name
-    );
+    };
   };
   // A search that finds nothing as typed is looked up again without the marks
   // around its one word or the periods that end its words (see
@@ -370,7 +369,8 @@ export const getSearch = async (search) => {
     classTypedSearch
   );
   const classesOfWord =
-    classesAsTyped.length === 0 && looserClassSearch !== classPlainSearch
+    classesAsTyped.asWritten.length === 0 &&
+    looserClassSearch !== classPlainSearch
       ? await searchClasses(
           looserClassSearch,
           toLooserClassSearch(classTypedSearch)
@@ -380,10 +380,10 @@ export const getSearch = async (search) => {
   // holds as the code, among the classes of that department: "physics 1301" is
   // "PHYS 1301".
   const codeSearch =
-    classesOfWord.length === 0
+    classesOfWord.asWritten.length === 0
       ? toDepartmentCodeSearch(looserClassSearch, departmentNames)
       : null;
-  const classes =
+  const classesFound =
     codeSearch === null
       ? classesOfWord
       : await searchClasses(
@@ -391,6 +391,14 @@ export const getSearch = async (search) => {
           codeSearch.search,
           codeSearch.code
         );
+  // Which of these searches is used is told by the titles as they are written
+  // alone, so a title found without its hyphens keeps none of them from being
+  // run. It is looked for in the search that is used.
+  const classes = await withHyphenFreeMatches(
+    classesFound.asWritten,
+    classesFound.findWithoutHyphens,
+    (row) => row.class_name
+  );
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const instructorParams = {
