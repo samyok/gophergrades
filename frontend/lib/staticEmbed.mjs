@@ -1,4 +1,4 @@
-import { filterByInstructor } from "./instructorFilter.mjs";
+import { filterByInstructor, filterByLastName } from "./instructorFilter.mjs";
 
 // Sections with no named instructor are filed under this placeholder.
 const isUnknownInstructor = (dist) =>
@@ -18,6 +18,26 @@ const embedClassInfo = (info) => ({
   total_grades: info.total_grades,
 });
 
+// A request may name this many instructors; a section lists a few at most.
+const MAX_CO_INSTRUCTORS = 10;
+
+const getName = (dist) => dist.professor_name;
+
+// A section's filter lists its instructors, each by full name or by last name
+// alone, separated by commas: the card is for the first of them with grades in
+// this class. A name that is only part of a hyphenated last name counts when
+// none of them is anyone's whole last name.
+const firstInstructorWithGrades = (distributions, filter) => {
+  const names = filter.split(",", MAX_CO_INSTRUCTORS);
+  return (
+    [filterByLastName, filterByInstructor]
+      .flatMap((match) =>
+        names.map((name) => match(distributions, getName, name))
+      )
+      .find((matches) => matches.length > 0) ?? []
+  );
+};
+
 /**
  * The part of a class's data that `/class/<code>?static=<filter>` draws. The
  * "all" card shows the class totals alone. An instructor's card shows which
@@ -28,11 +48,7 @@ export const staticEmbedData = (info, distributions, filter) => ({
   distributions:
     filter === "all"
       ? []
-      : filterByInstructor(
-          distributions,
-          (dist) => dist.professor_name,
-          filter
-        ).map((dist) => ({
+      : firstInstructorWithGrades(distributions, filter).map((dist) => ({
           ...dist,
           terms: dist.terms.map(({ term }) => ({ term })),
         })),

@@ -71,7 +71,7 @@ dept_mapping = {
         "CMB": "Comparative and Molecular Biosciences",
         "CMBA": "Carlson Executive MBA",
         "CMGT": "Construction Management",
-        "CNES": "Classical and Near Eastern Religions and Cultures",
+        "CNES": "Classical and Near Eastern Studies",
         "CNRC": "Classical and Near Eastern Religions and Cultures",
         "COMM": "Communication Studies",
         "CONS": "Conservation Sciences",
@@ -290,7 +290,7 @@ dept_mapping = {
         "RAD": "Radiology",
         "REC": "Recreation, Park, and Leisure Studies",
         "RELS": "Religious Studies",
-        "RM": "Retail Merchandising",
+        "RM": "Retail and Consumer Studies",
         "ROB": "Robotics",
         "ROME": "Study Abroad in Rome",
         "RSC": "Rehabilitation Science",
@@ -732,7 +732,11 @@ def term_to_name(term: int):
 # either name. Last the nickname or earlier surname of a person, mapped to the name of the latest
 # file: both names carry the same INTERNET_ID, which no third name and neither name's other rows
 # carry, they share a first or last name, and the registrar file names no other person for a class
-# section stored under either name.
+# section stored under either name. Last the names cleaned files from before the cleaner kept first
+# names hold with a generational numeral in its place ("IV Lassiter"), mapped to the one person the
+# registrar files give that surname and numeral. These rows are not merged into the name without
+# the numeral, where there is one: the registrar file gives some of their class sections to
+# someone else.
 professor_name_variants = {
     "Ariel Pino": "Ariel Ibarra Pino",
     "Ayca Atabay": "Ayca Ozdogan Atabay",
@@ -805,6 +809,7 @@ professor_name_variants = {
     "Hardeman": "Rachel Hardeman",
     "Hartmann": "Douglas Hartmann",
     "II Haynes": "David Haynes",
+    "AIA Hilger": "A Hilger",  # "Hilger,AIA,A Peter": the name the cleaner gives now, which the stored row was renamed to
     "Hozalski": "Raymond Hozalski",
     "Inoue": "Yuhei Inoue",
     "Jehangir": "Rashné Jehangir",
@@ -978,6 +983,10 @@ professor_name_variants = {
     "Savanna Westrom Sanders": "Savanna Westrom",
     "Tony Cui": "Haitao Cui",
     "Yu Cao": "Kevin Cao",
+    "III Evans": "Robert Evans III",
+    "IV Lassiter": "Jack Lassiter IV",
+    "III Stratton": "Robert Stratton III",
+    "II Woods": "Timothy Woods",
 }
 
 # Names the source files spell differently from the database, where they were corrected by hand:
@@ -987,6 +996,7 @@ professor_name_corrections = {
     "Challou": "Dan Challou",
     "John Lapine": "John LaPine",
     "Mckinley Green": "McKinley Green",
+    "Mckenzie Kaubrys": "McKenzie Kaubrys",
     "Chelli Riddiough": "Unknown Instructor",
     "Nick Biondich": "Unknown Instructor",
 }

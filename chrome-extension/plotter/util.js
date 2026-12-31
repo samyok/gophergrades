@@ -36,11 +36,13 @@ class PlotterSection {
    * @param id{int?}
    * @param location{PlotterLocation}
    * @param color
+   * @param label{string?} the section's name in the page's week grid
    */
-  constructor(id, location, color) {
+  constructor(id, location, color, label) {
     this.id = id
     this.location = location
     this.color = color
+    this.label = label
   }
 }
 
@@ -222,36 +224,14 @@ function pixelsToLatLong(sections) {
 }
 
 /**
- * gets term from page's breadcrumb element and converts it to strm for use in API
+ * gets the term the page is showing, as sidebar/campus.js publishes it on the
+ * root element: the strm for use in API
  *
  * @returns {?string}
  */
 function getTermStrm() {
-  //getting term from breadcrumbs (or so they're called)
-  let term = document.querySelector(
-      "#app-header > div > div.row.app-crumbs.hidden-print > div > ol > li:nth-child(2) > a")
-  if (term) {
-    term = term.textContent
-    term = strms[term]
-  } else {
-    term = null
-  }
-
-  return term
+  return document.documentElement.dataset.ggTerm ?? null
 }
-
-const strms = function () {
-  let terms = {}
-  //future-proofing
-  for (let i = 20; i < 50; i++) {
-    const year = 2000 + i
-    const strm = 1000 + 10 * i
-    terms["Spring " + year] = strm + 3
-    terms["Summer " + year] = strm + 5
-    terms["Fall " + year] = strm + 9
-  }
-  return terms
-}()
 
 //todo succeed this garbage
 const locations = function () {

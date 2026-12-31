@@ -11,3 +11,10 @@ const read = (path) =>
 // the settings.
 export const readExtensionScript = (path) =>
   `${read("settings.js")}\n${read(path)}`;
+
+// The IntersectionObserver of a stub page with nothing on screen, where the
+// script's wait for a grade frame's page never starts.
+export function OffScreenObserver() {
+  this.observe = () => {};
+  this.unobserve = () => {};
+}

@@ -11,3 +11,15 @@ export const hasCovidNote = (dist) =>
 export const isKeyboardFocus = (event) =>
   event.target === event.currentTarget &&
   event.target.matches(":focus-visible");
+
+// Touch and pen have no hover to read the note with.
+export const isTouchPointer = (event) =>
+  event.pointerType === "touch" || event.pointerType === "pen";
+
+// A tap on the icon reads the note instead of following the card around it.
+export const toggleNoteOnTap = (event, isTouch, toggle) => {
+  if (!isTouch) return;
+  event.preventDefault();
+  event.stopPropagation();
+  toggle();
+};

@@ -14,9 +14,9 @@
 <body>
 <div class="layout" id="initial-screen">
     <h1>Add to Calendar</h1>
-    <p class="subtitle">Review and add these classes to your Google Calendar. If you don't have a Google Calendar,
-        you can download an .ics file to import into your calendar of choice.</p>
-    <p class="subtitle">You can also change the color of each class by clicking on the color swatch.</p>
+    <p class="subtitle">Review these classes, then <span class="google-only">add them to your Google Calendar or </span>download
+        an .ics file to import into your calendar of choice.</p>
+    <p class="subtitle google-only">You can also change the color of each class by clicking on the color swatch.</p>
 
     <div class="event-container">
         <div class="events"></div>
@@ -24,7 +24,7 @@
 
 
     <div class="action-row">
-        <button id="add" class="gsi-material-button" style="width:100px">
+        <button id="add" class="gsi-material-button google-only" style="width:100px">
             <div class="gsi-material-button-state"></div>
             <div class="gsi-material-button-content-wrapper">
                 <div class="gsi-material-button-icon">
@@ -45,29 +45,33 @@
                 <span style="display: none;">Continue with Google</span>
             </div>
         </button>
-        <!--        <button class="btn primary" id="add">Add to Google Calendar</button>-->
+        <button class="btn small bordered" id="ics">Download .ics</button>
     </div>
     <p id="add-error" class="hidden" role="alert"></p>
-    <p>
-        To add these classes to your Google Calendar, click the button above.
+    <p class="google-only">
+        To add these classes to your Google Calendar, click "Continue with Google" above.
     </p>
 
-    <hr style="margin-top: 20px;"/>
-    <p style="font-weight: 500;">
+    <hr class="google-only" style="margin-top: 20px;"/>
+    <p class="google-only" style="font-weight: 500;">
         Options
     </p>
-    <div class="center-vertically">
+    <div class="center-vertically google-only">
         <!-- create a checkbox asking if this should be added to a new calendar or their primary calendar -->
         <input type="checkbox" id="new-calendar" checked>
         <label for="new-calendar">Create a new Calendar Group (for editing or sharing in bulk, recommended)</label>
     </div>
-    <button class="btn small" id="ics" style="margin-top: 10px;">Download .ics</button>
     <p style="opacity: 70%; font-size: 13px;">
         View our <a href="https://umn.lol/privacy">privacy policy</a> for more information, including our
-        <a href="https://umn.lol/privacy#:~:text=class%20schedule%20feature.-,Limited%20Use%20Policy,-GopherGrades%27%20use%20and">
+        <a href="https://umn.lol/privacy#:~:text=Limited%20Use%20Policy">
             Limited Use Policy</a> covering our use of your data. TLDR: nothing is stored on our servers, and we don't
         see, access, or sell your data.
     </p>
+</div>
+<div class="layout hidden" id="no-schedule-screen">
+    <h1>Add to Calendar</h1>
+    <p class="subtitle">No classes to add yet. Open the Academics tab in MyU and click "Add Classes to
+        Calendar" to see them here.</p>
 </div>
 <div class="layout hidden" id="loading-screen">
     <h1 tabindex="-1">Adding to Calendar</h1>

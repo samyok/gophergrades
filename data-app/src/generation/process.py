@@ -98,10 +98,26 @@ class Process:
         return word
 
     @staticmethod
+    def surname_case(surname: str) -> str:
+        """
+        Gives a capital to the parts of a surname the source files flattened: the letter after "Mc"
+        ("Mcdonald") and the name after a hyphen ("Sarraf-knowles"). A particle after a hyphen stays lowercase.
+        """
+        first, *rest = surname.split("-")
+        parts = [first, *(part if part in PARTICLES else part[:1].upper() + part[1:] for part in rest)]
+        # "Mc" before two letters or fewer ("Mcx") is not read as the prefix.
+        return "-".join(
+            "Mc" + part[2:].capitalize() if part.startswith("Mc") and len(part) > 4 and part[2:].islower() else part
+            for part in parts
+        )
+
+    @staticmethod
     def name_case(prof_name: str) -> str:
         """
         Gives name case to a name, or a word of it, that the source files wrote wholly in capitals or
-        lowercase ("PATRICIA LORCIN", "liz thomson", "Sasha CHOI"); other words are kept as given.
+        lowercase ("PATRICIA LORCIN", "liz thomson", "Sasha CHOI"), and to a flattened surname
+        ("Amee Mcdonald", "Nada Sarraf-knowles"); other words are kept as given. Only the last word is
+        read as the surname: a given name is spelled both ways ("Mckenzie", "Ru-yu").
         """
         # A name without a vowel ("MT MT") is initials, which stay as the source spells them.
         # Decomposed, so an accented vowel ("JÖRG") counts as its base letter.
@@ -113,7 +129,8 @@ class Process:
         # Anything but a change of letter case means the parser rearranged the name.
         if recased.casefold() != prof_name.casefold():
             recased = prof_name
-        return re.sub(r"\S+", lambda word: Process.word_case(word[0]), recased)
+        *given, surname = re.sub(r"\S+", lambda word: Process.word_case(word[0]), recased).rsplit(" ", 1)
+        return " ".join([*given, Process.surname_case(surname)])
 
     @staticmethod
     def without_leading_punctuation(prof_name: str) -> str:

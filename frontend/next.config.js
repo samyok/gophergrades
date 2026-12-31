@@ -45,20 +45,12 @@ const nextConfig = {
       },
     ];
   },
-  rewrites: async () => {
-    return [
-      {
-        source: "/stats/:match*",
-        destination: "https://dash.umn.lol/:match*",
-      },
-    ];
-  },
   redirects: async () => {
     return [
       {
         source: "/chrome",
         destination:
-          "https://chrome.google.com/webstore/detail/gophergrades-past-grades/lhekbajaehiokcacoaeicphgdnmeaedp",
+          "https://chromewebstore.google.com/detail/gopher-grades-past-grades/lhekbajaehiokcacoaeicphgdnmeaedp",
         permanent: true,
       },
       {

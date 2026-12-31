@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution
+from db.Models import Base, ClassDistribution, DepartmentDistribution, compact
 
 
 class ClassTitleTest(unittest.TestCase):
@@ -37,6 +37,13 @@ class ClassPunctuationTest(unittest.TestCase):
         )
         self.assertEqual(class_dist.class_desc, "Global Climate Challenge \u2013 Creating an Empowered Movement for Change")
         self.assertEqual(class_dist.onestop_desc, "China\u2019s economy \u201clegalized\u201d the complexity of orgs & teams\u2026")
+
+    def test_a_link_to_a_retired_catalog_page_is_not_stored(self):
+        retired = "https://umtc.catalog.prod.coursedog.com/courses/7976141"  # CHEM 1015
+        current = "https://umtc.catalog.prod.coursedog.com/courses/0131181"  # FINA 3001
+        self.assertIsNone(ClassDistribution(onestop=retired).onestop)
+        self.assertEqual(ClassDistribution(onestop=current).onestop, current)
+        self.assertIsNone(ClassDistribution(onestop=None).onestop)
 
     def test_known_lost_characters_are_restored_when_the_catalog_serves_them_again(self):
         descriptions = {
@@ -181,6 +188,10 @@ class ClassPunctuationTest(unittest.TestCase):
 
     def test_listed_words_get_their_lost_letter_or_dash_back(self):
         descriptions = {
+            "based on physicians? working experience": "based on physicians\u2019 working experience",
+            "the Internet meme ?#MeToo.? The power": "the Internet meme \u201c#MeToo.\u201d The power",
+            "systemic disparities?including social determinants": "systemic disparities\u2014including social determinants",
+            "2nd-?and 3rd-generation Holocaust literature": "2nd- and 3rd-generation Holocaust literature",
             "le troisi?me semestre de fran?ais": "le troisi\u00e8me semestre de fran\u00e7ais",
             "crisis of faith (S?ren Kierkegaard)": "crisis of faith (S\u00f8ren Kierkegaard)",
             "the Qur?an\u2019s revelation and Qur?anic interpretation": "the Qur\u2019an\u2019s revelation and Qur\u2019anic interpretation",
@@ -446,6 +457,31 @@ class StoredDataTest(unittest.TestCase):
                     stored = [session.scalar(select(func.count()).select_from(model)) for model in (DepartmentDistribution, ClassDistribution)]
                 engine.dispose()
                 self.assertEqual(stored, [1, 1])
+
+
+class CompactTest(unittest.TestCase):
+    def test_emptied_pages_leave_the_file_and_rows_stay(self):
+        with tempfile.TemporaryDirectory() as root:
+            database = Path(root, "ProcessedData.db")
+            engine = create_engine(f"sqlite:///{database}")
+            self.addCleanup(engine.dispose)
+            Base.metadata.create_all(engine)
+            with Session(engine) as session:
+                session.add_all(DepartmentDistribution(campus="UMNTC", dept_abbr=f"D{number}", dept_name="Department " * 100) for number in range(500))
+                session.commit()
+                session.query(DepartmentDistribution).filter(DepartmentDistribution.dept_abbr != "D7").delete()
+                session.commit()
+            size_with_emptied_pages = database.stat().st_size
+
+            with engine.connect() as connection:
+                self.assertGreater(connection.exec_driver_sql("PRAGMA freelist_count").scalar(), 0)
+            compact(engine)
+
+            with engine.connect() as connection:
+                self.assertEqual(connection.exec_driver_sql("PRAGMA freelist_count").scalar(), 0)
+            self.assertLess(database.stat().st_size, size_with_emptied_pages)
+            with Session(engine) as session:
+                self.assertEqual(session.scalars(select(DepartmentDistribution.dept_abbr)).all(), ["D7"])
 
 
 if __name__ == "__main__":

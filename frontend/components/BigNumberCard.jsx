@@ -18,14 +18,27 @@ import { tapTarget } from "../lib/tapTarget.mjs";
 // The label is 18px tall; the extra area is the card's own bottom padding.
 const labelTapTarget = tapTarget({ above: 6, below: 20 });
 
-const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
+// Below sm every card asks for the same width, so two share a row equally
+// (from 360px wide) or each takes a row; from sm a card is as wide as its
+// content.
+export const PHONE_BASIS = "158px";
+
+const BigNumberCard = ({
+  val,
+  outOf,
+  source,
+  href,
+  style,
+  flexBasis = { base: PHONE_BASIS, sm: "auto" },
+  tooltip = "",
+}) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const labelRef = useRef(null);
   // Safari does not focus a tapped button, so blur alone would never close it.
   useOutsideClick({ ref: labelRef, handler: onClose, enabled: isOpen });
 
   return (
-    <WrapItem flexGrow={1}>
+    <WrapItem flexGrow={1} flexBasis={flexBasis}>
       <Card
         isSummary
         style={{
@@ -36,7 +49,8 @@ const BigNumberCard = ({ val, outOf, source, href, style, tooltip = "" }) => {
         href={href}
         isExternal
       >
-        <VStack align={"center"} spacing={0}>
+        {/* On phones the longest label needs 12px of the 20px side padding. */}
+        <VStack align={"center"} spacing={0} mx={{ base: -3, sm: 0 }}>
           <HStack align={"start"}>
             <Heading as={"p"} color={"black"} size={"2xl"} m={0}>
               {val}

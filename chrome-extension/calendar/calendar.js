@@ -4,7 +4,7 @@ const buttonTemplate = `
 <div id="gg_gcal_btn_group">
   <button id="gg_gcal_button">
     <img id="gg_icon" src="${chrome.runtime.getURL("static/icons/icon-128.png")}" alt="" />
-    Add Classes to Google Calendar
+    Add Classes to Calendar
   </button>
 </div>
 `;
@@ -85,7 +85,16 @@ const buttonBody = async () => {
     scrape = await scrapeASemester(formatDate(currentWeek, "yyyy-mm-dd"));
   } catch (error) {
     console.error(error);
-    alert("Please navigate to a week with scheduled courses and try again.");
+    // a page that is not the schedule (e.g. a sign-in page) has no classes on it either,
+    // so the week is only empty if the open page shows none
+    const weekIsEmpty =
+      error instanceof EmptyWeekError &&
+      !document.querySelector(".myu_calendar-class:not(.no-class)");
+    alert(
+      weekIsEmpty
+        ? "Please navigate to a week with scheduled courses and try again."
+        : "Gopher Grades could not read your schedule from MyU. Please reload the page and try again."
+    );
     return; // nothing was scraped, so there is nothing to export
   } finally {
     loadingPage.remove();

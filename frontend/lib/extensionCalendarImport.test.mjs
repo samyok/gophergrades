@@ -17,6 +17,7 @@ const { rrulestr } = createRequire(import.meta.url)(
 const SCRIPTS = [
   "calendar/utils/date.js",
   "frontend/gcal/colors.js",
+  "calendar/utils/icsFile.js",
   "frontend/gcal/add.js",
 ].map(extensionScript);
 
@@ -49,7 +50,8 @@ const FORBIDDEN = jsonResponse(403, {
 // returns what the page shows afterwards.
 // `token` is what Google sign-in hands back; `google` answers each API call.
 // `cal` is the schedule the MyU scraper stored; `cards` collects the HTML of
-// each class card the review screen draws.
+// each class card the review screen draws; `elements` collects the page's
+// elements by selector. `identity` is the browser's chrome.identity.
 const importClasses = async ({
   token,
   google,
@@ -57,17 +59,25 @@ const importClasses = async ({
   cal = { courses: [course], additionalMeetings: [] },
   cards = [],
   clicks = 1,
+  identity = {
+    getAuthToken: (options, callback) => setImmediate(() => callback(token)),
+  },
+  elements: page = {},
 }) => {
-  const elements = {};
+  const elements = page;
   const element = (selector) => {
     elements[selector] ??= {
-      hidden: selector === "#loading-screen" || selector === "#add-error",
+      hidden: ["#loading-screen", "#no-schedule-screen", "#add-error"].includes(
+        selector
+      ),
       checked: true,
       textContent: "",
       listeners: {},
+      classes: [],
       classList: {
-        add: () => {
-          elements[selector].hidden = true;
+        add: (name) => {
+          if (name === "hidden") elements[selector].hidden = true;
+          else elements[selector].classes.push(name);
         },
         remove: () => {
           elements[selector].hidden = false;
@@ -93,6 +103,9 @@ const importClasses = async ({
       referrer: "",
       title: "Add to Calendar",
       querySelector: element,
+      get body() {
+        return element("body");
+      },
       createElement: () => ({
         content: {
           firstChild: {
@@ -122,10 +135,7 @@ const importClasses = async ({
           get: (keys, callback) => setImmediate(() => callback({ cal })),
         },
       },
-      identity: {
-        getAuthToken: (options, callback) =>
-          setImmediate(() => callback(token)),
-      },
+      identity,
     },
     fetch: async (url, { method, body }) => {
       if (!url.startsWith("https://www.googleapis.com/")) {
@@ -178,6 +188,41 @@ test("a successful import shows Done! and opens Google Calendar", async () => {
   });
 });
 
+test("import progress is written to the page as plain text", async () => {
+  const page = {};
+  await importClasses({
+    token: "token",
+    google: () => jsonResponse(200, { id: "new-calendar" }),
+    elements: page,
+  });
+
+  const progress = page["#loading-screen .subtitle"];
+  assert.equal(progress.textContent, "Done!");
+  assert.equal("innerHTML" in progress, false);
+});
+
+test("Firefox, which has no Google sign-in, is not offered the Google import", async () => {
+  const chromePage = {};
+  const firefoxPage = {};
+  await importClasses({ clicks: 0, elements: chromePage });
+  await importClasses({ clicks: 0, elements: firefoxPage, identity: {} });
+
+  assert.equal(chromePage.body, undefined);
+  assert.deepEqual(firefoxPage.body.classes, ["no-google"]);
+});
+
+test("with no saved schedule the page says so instead of offering buttons", async () => {
+  const page = {};
+  const result = await importClasses({
+    cal: null,
+    clicks: 0,
+    elements: page,
+  });
+
+  assert.equal(result.reviewScreenShown, false);
+  assert.equal(page["#no-schedule-screen"]?.hidden, false);
+});
+
 test("a double click on Continue with Google imports the classes once", async () => {
   const result = await importClasses({
     token: "token",
@@ -205,7 +250,7 @@ test("a failed Google request returns to the review screen with an error", async
     loadingScreenShown: false,
     addButtonDisabled: false,
     error:
-      "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Insufficient authentication scopes.)",
+      "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file instead. (Insufficient authentication scopes.)",
   });
 });
 
@@ -290,7 +335,7 @@ test("a cancelled sign-in stays on the review screen with an error", async () =>
     loadingScreenShown: false,
     addButtonDisabled: false,
     error:
-      "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file below. (Google sign-in was cancelled.)",
+      "Couldn't finish adding your classes to Google Calendar. Check Google Calendar for anything already added before trying again, or download the .ics file instead. (Google sign-in was cancelled.)",
   });
 });
 
@@ -451,7 +496,7 @@ Object.entries(SCHEDULES).forEach(([name, { exDate, ...schedule }]) =>
 
 // A weekly lecture with two evening exams, exported by the extension's own
 // code and stored the way chrome.storage keeps it (as JSON).
-const scheduleWithExams = () => {
+const scheduleWithExams = (firstDate = "2027-01-20") => {
   const context = vm.createContext({ console: { log: () => {} } });
   ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
     vm.runInContext(extensionScript(path), context)
@@ -464,7 +509,7 @@ const scheduleWithExams = () => {
     courseNum: "54321",
     timeRange: "09:05 AM - 09:55 AM",
     daysOfWeek: [false, true, false, true, false, true, false],
-    firstDate: new Date("2027-01-20"),
+    firstDate: new Date(firstDate),
     dateRange: [new Date("2027-01-20"), new Date("2027-05-03")],
     excludedDates: [],
   };
@@ -488,6 +533,42 @@ const scheduleWithExams = () => {
     )
   );
 };
+
+const icsUids = (ics) => ics.match(/^UID:.*$/gm);
+
+test("exporting a schedule again gives each event the same UID", () => {
+  const first = icsUids(scheduleWithExams().ics);
+
+  assert.deepEqual(icsUids(scheduleWithExams().ics), first);
+  assert.equal(new Set(first).size, 3);
+  first.forEach((uid) => assert.match(uid, /^UID:[\w.@-]+$/));
+});
+
+test("a class whose first meeting is cancelled keeps its UIDs", () => {
+  assert.deepEqual(
+    icsUids(scheduleWithExams("2027-01-22").ics),
+    icsUids(scheduleWithExams().ics)
+  );
+});
+
+test("two meetings of a class at the same time keep separate UIDs", () => {
+  const context = vm.createContext({ console: { log: () => {} } });
+  ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
+    vm.runInContext(extensionScript(path), context)
+  );
+  const exam = {
+    term: "1273",
+    courseNum: "54321",
+    timeRange: "06:00 - 08:00 PM",
+    date: new Date("2027-02-18"),
+  };
+  context.scraped = { coursesInfo: [], additionalMeetings: [exam, exam] };
+  const uids = icsUids(
+    vm.runInContext("portableToIcsBlob(dataToExportJSON(scraped))", context)
+  );
+
+  assert.equal(new Set(uids).size, 2);
+});
 
 test("exams on a single date reach Google Calendar as they do the .ics file", async () => {
   const { cal, ics } = scheduleWithExams();
@@ -538,12 +619,95 @@ test("exams on a single date reach Google Calendar as they do the .ics file", as
       ],
     ]
   );
+  // The file titles each event as Google does, with the meeting type in the
+  // description of both.
+  const title = "STAT 3011: Intro to Statistical Analysis";
+  assert.deepEqual(
+    events.map(({ summary }) => summary),
+    [title, title, title]
+  );
+  assert.deepEqual(
+    ics.match(/^SUMMARY:.*$/gm),
+    Array(3).fill(`SUMMARY:${title}`)
+  );
+  events.forEach(({ description }) =>
+    assert.match(description, />Lecture<\/b>/)
+  );
+  assert.deepEqual(
+    ics.match(/^DESCRIPTION:.*$/gm),
+    Array(3).fill("DESCRIPTION:Lecture")
+  );
   assert.equal(cards.length, 1);
   assert.match(
     cards[0],
     /06:00 PM - 08:00 PM on Thu, Feb 18 in <b[^>]*>Anderson Hall 210<\/b>/
   );
   assert.match(cards[0], /06:00 PM - 08:00 PM on Thu, Apr 1 in /);
+});
+
+test("a single date that MyU's week view does not show is not exported", () => {
+  const context = vm.createContext({ console: { log: () => {} } });
+  ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
+    vm.runInContext(extensionScript(path), context)
+  );
+  const day = new Date("2027-10-03");
+  const single = {
+    ...COURSE,
+    term: "1269",
+    timeRange: "09:00 AM - 04:00 PM",
+    daysOfWeek: [true, false, false, false, false, false, false],
+    firstDate: day,
+    dateRange: [day, day],
+  };
+  context.scraped = {
+    coursesInfo: [
+      { ...single, courseNum: "11111", excludedDates: [] },
+      { ...single, courseNum: "22222", excludedDates: [day] },
+    ],
+    additionalMeetings: [],
+  };
+  const exported = vm.runInContext(
+    "dataToExportJSON(scraped).courses.map(({ courseNum }) => courseNum)",
+    context
+  );
+
+  assert.deepEqual([...exported], ["11111"]);
+});
+
+test("a class that meets on a single date is a single event, not a weekly one", async () => {
+  const { exported, ics } = exportedClass({
+    timeRange: "09:00 AM - 04:00 PM",
+    weekdays: ["SU"],
+    firstDay: "2027-10-03",
+    lastDay: "2027-10-03",
+    daysOff: [],
+  });
+  const events = [];
+  const cards = [];
+  await importClasses({
+    token: "token",
+    course: exported,
+    cards,
+    google: (url, body) => {
+      if (url.endsWith("/events")) events.push(body);
+      return jsonResponse(200, { id: "new-calendar" });
+    },
+  });
+
+  assert.match(cards[0], /: 09:00 AM - 04:00 PM on Sun, Oct 3 in /);
+  assert.deepEqual(
+    events.map(({ start, end, recurrence }) => [start, end, recurrence]),
+    [
+      [
+        { dateTime: "2027-10-03T09:00:00.000", timeZone: "America/Chicago" },
+        { dateTime: "2027-10-03T16:00:00.000", timeZone: "America/Chicago" },
+        undefined,
+      ],
+    ]
+  );
+  const [, icsEvent] = ics.split("BEGIN:VEVENT");
+  assert.match(icsEvent, /^DTSTART;TZID=America\/Chicago:20271003T090000\r$/m);
+  assert.doesNotMatch(icsEvent, /^RRULE:/m);
 });
 
 test('class text with "&" and markup is shown and sent as text, not HTML', async () => {
@@ -648,14 +812,16 @@ test("the .ics file dates daylight saving by the rules of each era", () => {
   ]);
 });
 
-test("the .ics file escapes punctuation in class names and rooms", () => {
+test("the .ics file escapes punctuation in class names, types and rooms", () => {
   const context = vm.createContext({ console: { log: () => {} } });
   ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
     vm.runInContext(extensionScript(path), context)
   );
   context.meeting = {
     ...COURSE,
-    courseName: "ARTS 1001; Drawing, Painting",
+    courseName: "ARTS 1001",
+    prettyName: "Drawing, Painting; Print",
+    meetingType: "Lecture, Studio",
     room: "Regis Center, West \\ E110",
     calendarStrings: { dtStart: "20270119T132500", dtEnd: "20270119T141500" },
     term: "1273",
@@ -669,5 +835,6 @@ test("the .ics file escapes punctuation in class names and rooms", () => {
   );
 
   assert.ok(lines.includes("LOCATION:Regis Center\\, West \\\\ E110"));
-  assert.ok(lines.includes("SUMMARY:ARTS 1001\\; Drawing\\, Painting Lecture"));
+  assert.ok(lines.includes("SUMMARY:ARTS 1001: Drawing\\, Painting\\; Print"));
+  assert.ok(lines.includes("DESCRIPTION:Lecture\\, Studio"));
 });

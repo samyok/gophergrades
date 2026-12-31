@@ -32,9 +32,10 @@ import {
   hasCovidNote,
   isKeyboardFocus,
 } from "../lib/covidNote.mjs";
+import { useTappedNote } from "../lib/useTappedNote";
 import { disabledPages } from "../lib/config";
 import { hasTermRows } from "../lib/termRows.mjs";
-import { gradeSummary } from "../lib/gradeSummary.mjs";
+import { gradeSummary, hasAverage } from "../lib/gradeSummary.mjs";
 
 const sortingFunctions = {
   NONE: (array) => array,
@@ -67,6 +68,9 @@ const SingleDistribution = ({
   const { isOpen, onToggle } = useDisclosure();
   const covidNote = useDisclosure();
   const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
+  // A hovering pen has already opened the note, so its tap takes the note over
+  // from the hover and a second tap can close it.
+  const tappedNote = useTappedNote({ onTap: covidNote.onClose });
   // `dist.terms` belongs to the page props, so it is sorted as a copy.
   const terms = useMemo(
     () => (dist.terms ? [...dist.terms].sort(newestFirst) : []),
@@ -91,10 +95,22 @@ const SingleDistribution = ({
   const href = isStatic ? "#" : dist.href;
   const isFocusableCard = Boolean(href) && !disabledPages.includes(href);
   const isIconFocusable = !isFocusableCard && !isInsideFocusableCard;
+  // A tap focuses an icon that takes focus, which opens its note. An icon
+  // inside a card that takes focus opens its note on the tap itself.
+  const iconTapProps = isIconFocusable ? {} : tappedNote.iconProps;
+
+  // A card link would otherwise be named by everything in it, both charts'
+  // text alternatives included. The title and the grade summary name it; the
+  // rest stays inside the link to be read through.
+  const isNamedLink = isFocusableCard && !isStatic && !dist.hideTitle;
+  const linkName = isNamedLink
+    ? `${title} ${gradeSummary(dist).label}`
+    : undefined;
 
   // The summary heading is too large to share a phone-width row with a chart,
   // so there the text takes the whole row and the charts wrap underneath.
   // Static (embedded) summaries show no heading.
+  const hasTitle = !dist.hideTitle && !(isStatic && dist.isSummary);
   const hasWideHeading = dist.isSummary && isMobile && !isStatic;
 
   return (
@@ -105,6 +121,7 @@ const SingleDistribution = ({
         href={href}
         isStatic={isStatic}
         style={isTerm && isMobile ? flatTermStyle : undefined}
+        aria-label={linkName}
         onFocus={(event) => setHasKeyboardFocus(isKeyboardFocus(event))}
         onBlur={() => setHasKeyboardFocus(false)}
         onKeyDown={(event) =>
@@ -126,12 +143,14 @@ const SingleDistribution = ({
             height={"100%"}
             spacing={0}
           >
-            {!dist.hideTitle && (
+            {hasTitle && (
               <Text
+                // An embedded card is a button, which cannot hold a heading.
+                as={isStatic ? "p" : "h2"}
                 fontSize={dist.isSummary ? "3xl" : "lg"}
                 fontWeight={"bold"}
               >
-                {(!isStatic || !dist.isSummary) && title}
+                {title}
               </Text>
             )}
             {subtitle && (
@@ -141,9 +160,14 @@ const SingleDistribution = ({
             )}
             {/* Phone cards are too narrow for every pill on one line, so whole
                 pills move to a second row instead of breaking their text. */}
-            <Flex pt={3} gap={2} wrap={"wrap"} align={"center"}>
+            <Flex
+              pt={hasTitle || subtitle ? 3 : 0}
+              gap={2}
+              wrap={"wrap"}
+              align={"center"}
+            >
               {dist.rating && (
-                <Tooltip label={"RateMyProfessor rating"} hasArrow>
+                <Tooltip label={"Rate My Professors rating"} hasArrow>
                   <Tag
                     size={"sm"}
                     variant={"outline"}
@@ -151,7 +175,7 @@ const SingleDistribution = ({
                     colorScheme={RMPToColor(dist.rating)}
                     color={`${RMPToColor(dist.rating)}.700`}
                     role={"img"}
-                    aria-label={`RateMyProfessor rating ${dist.rating.toFixed(
+                    aria-label={`Rate My Professors rating ${dist.rating.toFixed(
                       1
                     )} out of 5`}
                     py={1}
@@ -177,7 +201,7 @@ const SingleDistribution = ({
                 </Tooltip>
               )}
 
-              {dist.averageGPA > 0 && (
+              {hasAverage(dist) && (
                 <Tag
                   size={"sm"}
                   textAlign={"center"}
@@ -198,8 +222,7 @@ const SingleDistribution = ({
                   py={1}
                   whiteSpace={"nowrap"}
                 >
-                  Most Common: {dist.mostStudents} ({dist.mostStudentsPercent}
-                  %)
+                  Most Common: {dist.mostStudents} ({dist.mostStudentsShare})
                 </Tag>
                 {showCOVIDTag && (
                   <Tooltip
@@ -207,6 +230,7 @@ const SingleDistribution = ({
                     hasArrow
                     isOpen={
                       covidNote.isOpen ||
+                      tappedNote.isOpen ||
                       hasKeyboardFocus ||
                       isParentCardFocused
                     }
@@ -214,6 +238,7 @@ const SingleDistribution = ({
                     onClose={covidNote.onClose}
                   >
                     <Tag
+                      {...iconTapProps}
                       size={"sm"}
                       textAlign={"center"}
                       py={1.5}
@@ -246,7 +271,7 @@ const SingleDistribution = ({
                 to reach into. */}
             <HStack maxW={isStatic ? "100%" : "calc(100% + 24px)"}>
               {dist.BarChart}
-              {dist.averageGPA > 0 && dist.Component}
+              {hasAverage(dist) && dist.Component}
             </HStack>
           </VStack>
         </HStack>
@@ -306,6 +331,13 @@ const SingleDistribution = ({
               ? { content: '""', pos: "absolute", inset: "-10px 0 -10px -10px" }
               : undefined
           }
+          // Forced colors paints Chakra's transparent resting outline, a
+          // circle that covers the start of the line beside the chevron.
+          sx={{
+            "@media (forced-colors: active)": {
+              "&:not(:focus-visible)": { outlineWidth: 0 },
+            },
+          }}
         >
           {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
         </IconButton>
@@ -319,7 +351,9 @@ const SingleDistribution = ({
 // them) but without the tags and charts that make a card costly to draw.
 const CardPlaceholder = ({ dist }) => (
   <Card href={dist.href}>
-    <b style={{ fontSize: "var(--chakra-fontSizes-lg)" }}>{dist.title}</b>
+    <h2 style={{ fontSize: "var(--chakra-fontSizes-lg)", fontWeight: "bold" }}>
+      {dist.title}
+    </h2>
     <div style={{ fontSize: "var(--chakra-fontSizes-xs)" }}>
       {gradeSummary(dist).label} · {count(dist.students, "student")}
     </div>

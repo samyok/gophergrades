@@ -8,7 +8,7 @@
     "airbnb",
     "airbnb-typescript",
     "airbnb/hooks",
-    "plugin:@next/next/recommended",
+    "plugin:@next/next/recommended-legacy",
     "plugin:@typescript-eslint/recommended",
     "prettier"
   ],
@@ -50,7 +50,6 @@
   ],
   "root": true,
   "rules": {
-    "@next/next/link-passhref": "off",
     "@next/next/next-script-for-ga": "error",
     "@next/next/no-html-link-for-pages": "error",
     "@next/next/no-img-element": "off",
@@ -114,10 +113,5 @@
     "react/react-in-jsx-scope": "off",
     "react/require-default-props": "off",
     "react-hooks/exhaustive-deps": "warn"
-  },
-  "settings": {
-    "next": {
-      "rootDir": "packages/frontend/"
-    }
   }
 }

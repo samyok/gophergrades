@@ -4,6 +4,7 @@ import re
 from sqlalchemy import Column, ForeignKeyConstraint, Index, Integer, PrimaryKeyConstraint, SmallInteger, ForeignKey, VARCHAR, JSON, Float, Table, create_engine, and_
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker, validates
 from mapping.mappings import term_to_name
+from mapping.retired_catalog_links import retired_catalog_links
 
 """
 This file establishes the ORM for SqlAlchemy.
@@ -130,6 +131,7 @@ LOST_WORDS = {
     "DevSecOps? has": "DevSecOps\u2014 has",
     "di?erent": "different",
     "disasters? has": "disasters\u2014 has",
+    "disparities?including": "disparities\u2014including",
     "dr?ben": "dr\u00fcben",
     "dva? in Sanscript": "dva\u00fa in Sanscript",
     "D?rer": "D\u00fcrer",
@@ -141,6 +143,7 @@ LOST_WORDS = {
     "(francit?)": "(francit\u00e9)",
     "fran?ais": "fran\u00e7ais",
     "Fran?ois": "Fran\u00e7ois",
+    "?#MeToo.?": "\u201c#MeToo.\u201d",
     "?Garbage in?Garbage out?": "\u201cGarbage in\u2014Garbage out\u201d",
     "?gender: what did it mean to be espa?ola?": "\u2014gender: what did it mean to be espa\u00f1ola?",
     "Gl?ck": "Gl\u00fcck",
@@ -164,6 +167,7 @@ LOST_WORDS = {
     "l?gende": "l\u00e9gende",
     "l?histoire": "l\u2019histoire",
     "l?impact": "l\u2019impact",
+    "Manoomin/Psi?": "Manoomin/Psi\u014b",  # ESCI 1909; Schedule Builder serves "?" too, the spelling is the one the university's own pages use
     "Mart?n": "Mart\u00edn",
     "media? from": "media\u2014 from",
     "mesti?agem": "mesti\u00e7agem",
@@ -177,6 +181,7 @@ LOST_WORDS = {
     "O?Hara": "O\u2019Hara",
     "O?Hare": "O\u2019Hare",
     "Ph?dre": "Ph\u00e8dre",
+    "physicians? working": "physicians\u2019 working",
     "players of Giday?": "players of Giday\u00fb",
     "Pol?tica": "Pol\u00edtica",
     "Qur?an": "Qur\u2019an",
@@ -198,6 +203,7 @@ LOST_WORDS = {
     "S?bastien": "S\u00e9bastien",
     "S?ren": "S\u00f8ren",
     "Ta?a": "Ta\u00efa",
+    "thinking about sport? how": "thinking about sport: how",  # SOC 4451; the colon is the one the College of Liberal Arts prints when it quotes the description
     "?the institutionalization": "\u2014the institutionalization",
     "?the Spanish colonies": "\u2014the Spanish colonies",
     "?the subversive concept": "\u2014the subversive concept",
@@ -305,6 +311,7 @@ LOST_WORDS = {
     "(cohort program).?5051-5052": "(cohort program). 5051-5052",
     "(cohort program).?5053-5054": "(cohort program). 5053-5054",
     "(cohort program).?5055-5056": "(cohort program). 5055-5056",
+    "2nd-?and 3rd-generation": "2nd- and 3rd-generation",
     "BA 3000.?)": "BA 3000.)",
     "historical research.??": "historical research.",
     "planning course not regularly offered. ?Topics": "planning course not regularly offered. Topics",  # JOUR 4890; JOUR 4790 has "?" at the source
@@ -314,6 +321,12 @@ LOST_WORDS = {
     "JPN1011).?": "JPN1011).",
     "various means.? Students": "various means. Students",
     "various means.?Students": "various means. Students",
+    # a dash served as "?", and the hyphen its pair was typed as
+    "signal ?speech production -": "signal \u2013 speech production \u2013",  # SLHS 3305W
+    "into language? speech perception": "into language \u2013 speech perception",  # SLHS 3305W
+    # a letter cut off the start or the end of the description
+    "echniques for design and development of software using Java": "Techniques for design and development of software using Java",  # CSCI 2081
+    "chemfaq@umn.ed": "chemfaq@umn.edu",  # CHEM 1015
     # Nothing where two sentences meet. Each gets the separator its class has in the catalog or Schedule Builder, or a space where they run it together too.
     # Only listed phrases change, so abbreviations, URLs, decimals and course codes are never split.
     **{
@@ -323,8 +336,8 @@ LOST_WORDS = {
                 "1040.Students who", "3015?Congratulations", "3101.Team participation", "addiction.Credit for", "algorithms.Credit for",
                 "category.Maximum credits", "class.English majors", "communities.The purpose", "competencies.IBH 6121", "concurrently.Credit will",
                 "context.Impact of", "credit.Prerequisites", "Department.Students registering", "developments.For each", "healthy.This course",
-                "ideas.Pre-req", "language.Prereqs", "practice.Taught utilizing", "problem.This is", "properties.Recommended prereq",
-                "setting.This course", "society.To apply", "society?In particular", "society?Understanding that", "solutions.Prerequisites",
+                "ideas.Pre-req", "language.Prereqs", "markets.Topics vary", "practice.Taught utilizing", "problem.This is", "properties.Recommended prereq",
+                "sector.They learn", "setting.This course", "society.To apply", "society?In particular", "society?Understanding that", "solutions.Prerequisites",
                 "system.This course", "universe.This course",
             ),
             "\n": ("changes.The solutions", "impacts.Risk management"),
@@ -336,7 +349,7 @@ LOST_WORDS = {
         for phrase in phrases
     },
 }
-# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, a space before a comma or a full stop, or none after a comma.
+# Slips in the catalog's own wording, which Schedule Builder serves too: a repeated word, a space before a comma, a full stop or a bracket, or none after a comma or a bracket.
 # A repeated word can be meant ("engage in in-depth learning", "What makes these states states?") and so can an unspaced comma ("prereq:soph,jr,sr", "10,000"), so a phrase that is not listed is left alone.
 CATALOG_SLIPS = {
     # a repeated word
@@ -377,7 +390,34 @@ CATALOG_SLIPS = {
     "odometry, inertial,laser scan": "odometry, inertial, laser scan",  # CSCI 5552
     "processes, problem,s and resources": "processes, problems, and resources",  # PA 5927
     "theoretical papers,we will": "theoretical papers, we will",  # ANTH 4009W
+    # a space before a closing bracket, or none after one
+    "BA 3000 or BA 2021. )": "BA 3000 or BA 2021.)",  # IBUS 2021
+    "1)compare and contrast": "1) compare and contrast",  # FNRM 4232W, as are the next four
+    "2)develop and demonstrate": "2) develop and demonstrate",
+    "3)evaluate visitor caused": "3) evaluate visitor caused",
+    "4)understand and apply": "4) understand and apply",
+    "5)demonstrate an understanding": "5) demonstrate an understanding",
+    # "prereq" twice at the start of the prerequisites
+    "prereq: prereq FR 3131": "prereq: FR 3131",  # LA 3004
+    "prereq: Prereq-HRIR MA student": "prereq: HRIR MA student",  # HRIR 5662
+    # a small first letter
+    "pre-calculus introduction to the nature of the atmosphere": "Pre-calculus introduction to the nature of the atmosphere",  # ESPM 1425
+    # full stops where the quotation marks belong; MUS 1021 has the same sentence with them
+    ".art. and .popular. music": "\u201cart\u201d and \u201cpopular\u201d music",  # MUS 3021
+    # a colon twice
+    "credit has been received for: : 5110": "credit has been received for: 5110",  # NSCI 6110
+    # a line holding only a full stop
+    "Ration analysis. \n.\nprereq: MHA student": "Ration analysis.\n\nprereq: MHA student",  # PUBH 6535
 }
+# Lines the catalog has twice in a row, each listed by how it starts.
+# A line can be repeated on purpose (the sign-up sentence under each programme in PUBH 8888), so a line that is not listed is left alone.
+REPEATED_LINES = (
+    "Learn how ordinary individuals and communities can inspire",  # LEAD 4481
+    "prereq: 2003, 3020, Psychology major",  # PSY 3021 (Duluth)
+    "prereq: 2nd or 3rd year in nursing curriculum",  # NURS 5011
+    "prereq: [3015, 3025] or instr consent",  # EE 4541
+    "prereq: psychology major, PSY 3020, 3021 or instructor consent",  # PSY 3022 (Duluth)
+)
 # Titles with no space after a colon or a comma, listed whole so that a time, a ratio or a number in another title is left alone.
 TITLE_SLIPS = {
     # the catalog's own wording, which Schedule Builder serves too
@@ -394,6 +434,23 @@ TITLE_SLIPS = {
     "US History:From Nixon to Trump": "US History: From Nixon to Trump",  # Morris HIST 3467
     "VSNM:Digitally Assisted Design": "VSNM: Digitally Assisted Design",  # Morris ARTS 1002
 }
+# Titles that are not the name of the class, each with the name the catalog (app.coursedog.com) gives it.
+# Listed whole: the same words are another class's correct title, and no rule tells an abbreviation from a name.
+CORRECTED_TITLES = {
+    # the registrar's short titles, of classes the catalog search does not list; the catalog's long title, which Schedule Builder serves too
+    "Corporate Soc Responsibility": "Corporate Social Responsibility",  # MADR 3014
+    "Glaciers, Global Warming...": "Glaciers, Global Warming, and the Future",  # ESCI 1912
+    "Intro Sensation and Perception": "Introduction to Sensation and Perception",  # MADR 3031
+    "Leadership in a Dynamic Envir.": "Leadership in a Dynamic Environment",  # SEA 3029
+    # the catalog's long title is a sentence about the class; its short title is the registrar's in every term
+    "The study of laws affecting private business and publicly-traded companies.": "American Business Law",  # BLAW 6158
+    # the catalog and the registrar repeat the class code in the title
+    "IBUS 4325 - Behavioral Finance": "Behavioral Finance",  # IBUS 4325
+    # the registrar and the catalog keep 100 characters of the title; the department's own page (gcc.umn.edu) has the rest
+    "Introduction to Ecosystem Health: Challenges at the Intersection of Human, Animal, and Environmental": "Introduction to Ecosystem Health: Challenges at the Intersection of Human, Animal, and Environmental Health",  # GCC 1909
+    # the registrar and the catalog misspell a word, which Schedule Builder serves too
+    "Ways of Knowing in Youth Development Leadership: Using Research and Evlauation to Support Community": "Ways of Knowing in Youth Development Leadership: Using Research and Evaluation to Support Community",  # YOST 5950, YOST 5951
+}
 # Sentences the catalog ends with two full stops, which Schedule Builder serves too.
 # Two full stops can be a pause ("like, well.. like nothing else" in HSEM 2074H), so a sentence that is not listed is left alone.
 DOUBLED_FULL_STOPS = (
@@ -405,6 +462,7 @@ DOUBLED_FULL_STOPS = (
     "two interconnected parts",  # HECU 3573
 )
 DOUBLED_FULL_STOP = re.compile("(" + "|".join(map(re.escape, DOUBLED_FULL_STOPS)) + r")\. ?\.(?!\.)")
+REPEATED_LINE = re.compile("^((?:" + "|".join(map(re.escape, REPEATED_LINES)) + r")[^\n]*)(?:\n[ \t]*)+\1$", re.MULTILINE)
 
 LOST_WORD = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(LOST_WORDS, key=len, reverse=True))) + r")(?!\w)")
 
@@ -470,7 +528,7 @@ def repair_punctuation(text: str) -> str:
 def repair_catalog_slips(text: str) -> str:
     for slip, repaired in CATALOG_SLIPS.items():
         text = text.replace(slip, repaired)
-    return DOUBLED_FULL_STOP.sub(r"\1.", text)
+    return REPEATED_LINE.sub(r"\1", DOUBLED_FULL_STOP.sub(r"\1.", text))
 
 libedAssociationTable = Table(
     "libedAssociationTable",
@@ -562,14 +620,22 @@ class ClassDistribution(Base):
 
     __table_args__ = (
         ForeignKeyConstraint(['campus','dept_abbr'], ['departmentdistribution.campus','departmentdistribution.dept_abbr']),
-        Index('ix_classdistribution_campus_dept_abbr_course_num','campus','dept_abbr','course_num'),
+        # Class lookups use the first three columns. Class search reads all five
+        # and nothing else, so it never opens the class rows.
+        Index('ix_classdistribution_search','campus','dept_abbr','course_num','class_desc','total_students'),
     )
 
     @validates("class_desc")
     def normalize_class_desc(self, key: str, class_desc: str) -> str:
         # Source titles arrive with line breaks, tabs and padding, which search cannot match.
         title = " ".join(repair_punctuation(class_desc).split())
-        return TITLE_SLIPS.get(title, title)
+        title = TITLE_SLIPS.get(title, title)
+        return CORRECTED_TITLES.get(title, title)
+
+    @validates("onestop")
+    def drop_retired_catalog_link(self, key: str, onestop: str | None) -> str | None:
+        # The registrar still lists some classes whose catalog page is gone, so the importer would link them again.
+        return None if onestop in retired_catalog_links else onestop
 
     @validates("onestop_desc")
     def repair_onestop_desc(self, key: str, onestop_desc: str | None) -> str | None:
@@ -605,5 +671,10 @@ class DepartmentDistribution(Base):
 
 # An import waits up to ten minutes for another to finish storing a term, which takes about half a minute.
 engine = create_engine("sqlite:///../ProcessedData.db",echo=False,future=True,connect_args={"timeout": 600})
-Base.metadata.create_all(engine)
 Session = sessionmaker(bind=engine, autoflush=False)
+
+
+def compact(engine):
+    """Rewrites the database file without the pages emptied by replaced or deleted rows, which SQLite otherwise keeps."""
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        connection.exec_driver_sql("VACUUM")

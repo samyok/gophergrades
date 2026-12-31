@@ -84,6 +84,13 @@ a {
   padding: 10px;
 }
 
+/* Forced colors (e.g. Windows High Contrast) drop the card's tint and shadow, its only edge. */
+@media (forced-colors: active) {
+  .card {
+    border: 1px solid CanvasText;
+  }
+}
+
 #footer {
   text-align: center;
   margin-top: 30px;

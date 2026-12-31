@@ -1,6 +1,6 @@
 import argparse
 import pandas as pd
-from db.Models import Session, Professor, DepartmentDistribution
+from db.Models import Base, Session, Professor, DepartmentDistribution, compact, engine
 
 from src.generation.process import Process
 from src.enhance.courseInfo import CourseInfoEnhance
@@ -8,6 +8,16 @@ from src.rmp.rmp import RMP
 from src.srt.srt import SRT
 
 # Add all libeds as defined in libed_mapping. This is a constant addition as there are a finite amount of libed requirements.
+
+# The files cleaned before this term (Spring 2023) hold only Twin Cities classes and have no CAMPUS column.
+FIRST_TERM_WITH_CAMPUS = 1233
+
+def load_grades(clean_filename: str) -> pd.DataFrame:
+    # Files cleaned before Spring 2025 name the instructor column HR_NAME.
+    df = pd.read_csv(clean_filename, dtype={"CLASS_SECTION": str, "CATALOG_NBR": str}).rename(columns={"HR_NAME": "NAME"})
+    if "CAMPUS" not in df and (df["TERM"] < FIRST_TERM_WITH_CAMPUS).all():
+        df["CAMPUS"] = "UMNTC"
+    return df
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Run Data Generation!')
@@ -19,8 +29,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     clean_filename = args.clean_filename
 
+    Base.metadata.create_all(engine)
+
     print("[MAIN] Loading Data")
-    df = pd.read_csv(clean_filename, dtype={"CLASS_SECTION": str})
+    df = load_grades(clean_filename)
     print(f"[MAIN] Loaded Data from {clean_filename}")
 
     print("[MAIN] Defining Libeds")
@@ -48,7 +60,7 @@ if __name__ == "__main__":
     diff_list = set(zip(df['CAMPUS'], df["SUBJECT"])).difference(set(dept_list))
     if len(diff_list) > 0:
         missingDepts = []
-        for x in diff_list:
+        for x in sorted(diff_list):
             print(f"[MAIN] Processing Department: {x[0], x[1]}")
             try:
                 Process.process_dept(x)
@@ -86,3 +98,7 @@ if __name__ == "__main__":
         SRT.initialize("SRT_DATA/main.csv")
         SRT.insertReviews()
         print("[MAIN] Finished SRT Updating")
+
+    print("[MAIN] Compacting the Database")
+    compact(engine)
+    print("[MAIN] Database Compacted")

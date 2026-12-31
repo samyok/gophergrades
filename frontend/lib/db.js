@@ -1,4 +1,3 @@
-import { Database, OPEN_READONLY } from "sqlite3";
 import path from "path";
 import {
   CLASS_CODE_MATCHES_SQL,
@@ -19,37 +18,40 @@ import { isBlankSearch } from "./blankSearch.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 import { catalogLink } from "./catalogLink.mjs";
 import { tryJSONParse } from "./tryJSONParse.mjs";
+import { createQuery } from "./database.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
-  DOTTED_CLASS_NAMES_SQL,
+  RESPELLED_CLASS_NAMES_SQL,
   CLASS_SEARCH_SQL,
   DEPARTMENT_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
+  toLooserClassSearch,
   toClassCodeWords,
   toClassWords,
+  toDepartmentNames,
+  toDepartmentCodeSearch,
   toDepartmentWords,
-  withoutMarksAroundOneWord,
   toNumeralSearches,
   toDistinctWords,
   toInstructorSearchText,
   toPlainNames,
-  toUndottedNames,
+  toRespelledNames,
   toPlainText,
+  toTypedText,
   withSingleSpaces,
   withoutRepeatedWord,
   withStraightApostrophes,
   withoutInstructorMarks,
-  withoutInvisibleCharacters,
   withoutSpaces,
 } from "./searchQueries.mjs";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
 
-const db = new Database(dbPath, OPEN_READONLY);
+const promisedQuery = createQuery(dbPath);
 
 const parseJSONFromRow = (row) => {
   const newRow = { ...row };
@@ -99,18 +101,6 @@ const summarizeTerms = (groupedDistributions) => {
       });
     });
     return { ...distributions[0], grades, terms, students };
-  });
-};
-
-const promisedQuery = (query, params) => {
-  return new Promise((resolve, reject) => {
-    db.all(query, params, (err, rows) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(rows);
-      }
-    });
   });
 };
 
@@ -256,14 +246,15 @@ export const getInstructorClassCards = async (instructorId) => {
 
 let plainNames;
 
-// The database is read-only, so its accented names and the titles with a
-// dotted abbreviation are read once.
+// The database is read-only, so its accented names, the titles with a dotted
+// abbreviation or a symbol and the names of its departments are read once.
 const getPlainNames = () => {
   plainNames ??= Promise.all(
     [
       [ACCENTED_CLASS_NAMES_SQL, toPlainNames],
       [ACCENTED_INSTRUCTOR_NAMES_SQL, toPlainNames],
-      [DOTTED_CLASS_NAMES_SQL, toUndottedNames],
+      [RESPELLED_CLASS_NAMES_SQL, toRespelledNames],
+      [EVERY_DEPARTMENT_SQL, toDepartmentNames],
     ].map(async ([sql, toNames]) => toNames(await promisedQuery(sql)))
   ).catch((error) => {
     plainNames = undefined;
@@ -273,8 +264,12 @@ const getPlainNames = () => {
 };
 
 export const getSearch = async (search) => {
-  const [plainClassNames, plainInstructorNames, undottedClassNames] =
-    await getPlainNames();
+  const [
+    plainClassNames,
+    plainInstructorNames,
+    respelledClassNames,
+    departmentNames,
+  ] = await getPlainNames();
 
   const plainSearch = toPlainText(search);
   const typed = withoutSpaces(plainSearch);
@@ -287,12 +282,6 @@ export const getSearch = async (search) => {
     $search: toContainsPattern(typed),
     $escape: LIKE_ESCAPE,
   };
-  const nameParams = {
-    ...params,
-    $typed_search: toContainsPattern(
-      withoutSpaces(withoutInvisibleCharacters(search))
-    ),
-  };
 
   const departments = await promisedQuery(DEPARTMENT_SEARCH_SQL, {
     ...params,
@@ -304,8 +293,8 @@ export const getSearch = async (search) => {
     ),
   });
   const classSearch = withoutRepeatedWord(search);
-  const classTypedSearch = withoutInvisibleCharacters(classSearch);
-  const searchClasses = (classPlainSearch, typedSearch) => {
+  const classTypedSearch = toTypedText(classSearch);
+  const searchClasses = (classPlainSearch, typedSearch, department = null) => {
     const classTyped = toClassSearchText(withoutSpaces(classPlainSearch));
     const joinedTitleStart = toJoinedClassTitleStart(classPlainSearch);
     const classWords = toClassWords(classPlainSearch);
@@ -326,40 +315,55 @@ export const getSearch = async (search) => {
       $numeral_searches: JSON.stringify(toNumeralSearches(classPlainSearch)),
       $code_words: JSON.stringify(toClassCodeWords(classPlainSearch)),
       $plain_names: plainClassNames,
-      $undotted_names: undottedClassNames,
+      $respelled_names: respelledClassNames,
+      $department: department,
     });
   };
-  // One word that finds nothing as typed is looked up again without the marks
-  // around it (see withoutMarksAroundOneWord), and without them in the text it
-  // is typed as too, so a title with its accents still comes first.
+  // A search that finds nothing as typed is looked up again without the marks
+  // around its one word or the periods that end its words (see
+  // toLooserClassSearch), and without them in the text it is typed as too, so
+  // a title with its accents still comes first.
   const classPlainSearch = toPlainText(classSearch);
-  const classWord = withoutMarksAroundOneWord(classPlainSearch);
+  const looserClassSearch = toLooserClassSearch(classPlainSearch);
   const classesAsTyped = await searchClasses(
     classPlainSearch,
     classTypedSearch
   );
-  const classes =
-    classesAsTyped.length === 0 && classWord !== classPlainSearch
+  const classesOfWord =
+    classesAsTyped.length === 0 && looserClassSearch !== classPlainSearch
       ? await searchClasses(
-          classWord,
-          withoutMarksAroundOneWord(classTypedSearch)
+          looserClassSearch,
+          toLooserClassSearch(classTypedSearch)
         )
       : classesAsTyped;
+  // A search that still finds nothing is looked up with the department name it
+  // holds as the code, among the classes of that department: "physics 1301" is
+  // "PHYS 1301".
+  const codeSearch =
+    classesOfWord.length === 0
+      ? toDepartmentCodeSearch(looserClassSearch, departmentNames)
+      : null;
+  const classes =
+    codeSearch === null
+      ? classesOfWord
+      : await searchClasses(
+          codeSearch.search,
+          codeSearch.search,
+          codeSearch.code
+        );
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)
     ? []
     : await promisedQuery(INSTRUCTOR_SEARCH_SQL, {
-        ...nameParams,
+        ...params,
         $search: toContainsPattern(instructorTyped),
         // The apostrophe a name was typed with puts the names that have one
         // first, whichever kind it is, and so do its accents, with or without
         // marks around it: "Lê?" shows Adam Lê first, as "Lê" does.
         $typed_search: toContainsPattern(
           withoutSpaces(
-            withoutInstructorMarks(
-              withStraightApostrophes(withoutInvisibleCharacters(search))
-            )
+            withoutInstructorMarks(withStraightApostrophes(toTypedText(search)))
           )
         ),
         $plain_names: plainInstructorNames,
