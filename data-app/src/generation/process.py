@@ -3,7 +3,7 @@ import unicodedata
 
 import pandas as pd
 from sqlalchemy import text
-from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, TermDistribution, and_
+from db.Models import Session, ClassDistribution, DepartmentDistribution, Professor, Distribution, Libed, SmallSectionTerm, TermDistribution, and_
 from collections import Counter
 from collections.abc import Iterable
 from nameparser import HumanName
@@ -35,6 +35,38 @@ class Process:
                     continue
                 for _, class_rows in term_rows.groupby(["NAME", "FULL_NAME", "CAMPUS"]):
                     Process.process_dist(class_rows, session)
+
+    @staticmethod
+    def process_small_sections(df: pd.DataFrame) -> None:
+        """
+        Stores the sections with fewer than ten students of every term in `df` that the database has none for yet,
+        as one row per class, instructor and term. Only the sections of classes that have grades are kept, and only
+        their instructors are added: the site has no page for a class without grades.
+        """
+        with Session() as session:
+            class_ids = {
+                (class_dist.campus, class_dist.dept_abbr, class_dist.course_num): class_dist.id
+                for class_dist in session.query(ClassDistribution)
+            }
+        df = df.assign(CLASS_ID=[class_ids.get(code) for code in zip(df["CAMPUS"], df["SUBJECT"], df["CATALOG_NBR"])])
+        df = df.dropna(subset="CLASS_ID")
+        # Every row then carries the stored spelling of its instructor, so one person is one group below.
+        df["NAME"] = df["NAME"].map(Process.process_profs(df["NAME"].unique()))
+        for term, term_rows in df.groupby("TERM"):
+            with Session() as session, session.begin():
+                # Takes the write lock before looking, as process_new_terms does.
+                session.execute(text("BEGIN IMMEDIATE"))
+                if session.query(SmallSectionTerm).filter(SmallSectionTerm.term == int(term)).first():
+                    continue
+                professor_ids = {professor.name: professor.id for professor in session.query(Professor)}
+                for (class_id, prof_name), sections in term_rows.groupby(["CLASS_ID", "NAME"]):
+                    session.add(SmallSectionTerm(
+                        class_id=int(class_id),
+                        professor_id=professor_ids[prof_name],
+                        term=int(term),
+                        sections=len(sections),
+                        students=int(sections["CLASS_HDCNT"].sum()),
+                    ))
 
     @staticmethod
     def process_dist(x: pd.DataFrame, session) -> None:

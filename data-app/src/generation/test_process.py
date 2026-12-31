@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, SmallSectionTerm, TermDistribution
 from mapping.mappings import libed_mapping
 from src.generation.process import Process
 
@@ -314,6 +314,65 @@ class DepartmentTest(unittest.TestCase):
         with Session() as session:
             names = {dept.dept_abbr: dept.dept_name for dept in session.query(DepartmentDistribution)}
         self.assertEqual(names, {"DNCE": "Dance", "GER": "German"})
+
+
+class SmallSectionsTest(unittest.TestCase):
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine, autoflush=False)
+        patcher = patch("src.generation.process.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        with self.Session() as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="DAKO", dept_name="Dakota"))
+            session.add(ClassDistribution(id=1, campus="UMNTC", dept_abbr="DAKO", course_num="3123", class_desc="Intermediate Dakota", total_students=12, total_grades={"A": 12}))
+            session.commit()
+
+    @staticmethod
+    def sections(*rows):
+        columns = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "CLASS_SECTION", "CLASS_HDCNT", "NAME"]
+        return pd.DataFrame([dict(zip(columns, (term, "UMNTC", "DAKO", number, section, students, name))) for term, number, section, students, name in rows])
+
+    def stored(self):
+        with self.Session() as session:
+            return [
+                (row.term, row.class_id, session.get(Professor, row.professor_id).name, row.sections, row.students)
+                for row in session.query(SmallSectionTerm).order_by(SmallSectionTerm.term, SmallSectionTerm.id)
+            ]
+
+    def test_the_sections_of_one_instructor_in_one_term_are_one_row(self):
+        Process.process_small_sections(self.sections(
+            (1259, "3123", "001", 6, "Ella Deloria"),
+            (1259, "3123", "002", 7, "ELLA DELORIA"),
+            (1259, "3123", "003", 2, "Unknown Instructor"),
+            (1253, "3123", "001", 9, "Ella Deloria"),
+        ))
+
+        self.assertEqual(self.stored(), [
+            (1253, 1, "Ella Deloria", 1, 9),
+            (1259, 1, "Ella Deloria", 2, 13),
+            (1259, 1, "Unknown Instructor", 1, 2),
+        ])
+
+    def test_a_class_without_grades_is_left_out_with_its_instructor(self):
+        Process.process_small_sections(self.sections(
+            (1259, "3123", "001", 6, "Ella Deloria"),
+            (1259, "8994", "001", 1, "Charles Eastman"),
+        ))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", 1, 6)])
+        with self.Session() as session:
+            self.assertEqual([prof.name for prof in session.query(Professor)], ["Ella Deloria"])
+
+    def test_a_term_already_stored_is_not_stored_again(self):
+        sections = self.sections((1259, "3123", "001", 6, "Ella Deloria"))
+
+        Process.process_small_sections(sections)
+        Process.process_small_sections(sections)
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", 1, 6)])
 
 
 class LibedNamesTest(unittest.TestCase):

@@ -61,6 +61,20 @@ Things to know:
 - A department missing from `dept_mapping` in `mapping/mappings.py` stops the run; add its full name there first.
 - CourseInfo and RateMyProfessor call live services and are slow on the full database. RateMyProfessor often has no match, as many instructors are not listed or are listed under another spelling; those are for RateMyProfessor to correct.
 
+## Sections with fewer than 10 students
+
+The registrar withholds the grades of a section with fewer than ten students and lists those sections apart (an `Excluded` sheet or file), with the instructor and the head count. They are saved in `CLASS_DATA/` as `<term>_raw_data_excluded.csv` and loaded with their own two steps, after the term's grades:
+
+```bash
+python src/clean/small_sections.py <raw_csv> <cleaned_csv> <term>
+# e.g. python src/clean/small_sections.py CLASS_DATA/FALL2025_raw_data_excluded.csv CLASS_DATA/FALL2025_cleaned_data_excluded.csv 1259
+python small_sections.py <cleaned_csv> [<cleaned_csv> ...]
+```
+
+- The clean step keeps `TERM`, `CAMPUS`, `SUBJECT`, `CATALOG_NBR`, `CLASS_SECTION`, `DESCR`, `CLASS_HDCNT`, `NAME` and `INTERNET_ID`. A section listed without an instructor becomes `Unknown Instructor`; Schedule Builder is not asked.
+- The load step stores one row per class, instructor and term (`smallsectionterm`: the number of sections and their students), which the class page lists under its grades. Like grades, a term is stored once.
+- Only classes that already have grades are stored, as the site has no page for the others. Load a term's grades first.
+
 ## Changing data that is already in the database
 
 `ProcessedData.db` is committed, so a fix to stored data (a renamed department, merged instructors) is an [Alembic](https://alembic.sqlalchemy.org) migration in `alembic/versions`, with the tables defined in `db/Models.py`:

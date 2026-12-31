@@ -1,0 +1,850 @@
+TERM,CAMPUS,SUBJECT,CATALOG_NBR,CLASS_SECTION,DESCR,CLASS_HDCNT,NAME,INTERNET_ID
+1235,UMNTC,ABUS,3051,302,Career Search for Profl Envt,6,Alyssa Maples,mapl0009
+1235,UMNTC,ABUS,3052,301,Careers in Remote Gig Economy,6,Uriah Giordana,ugiordan
+1235,UMNTC,ABUS,4041,301,Dynamics of Leadership,8,David Kaiser,kaise178
+1235,UMNTC,ABUS,4101,301,Accounting&Finance for Mgrs,2,Stacy O'Fallon,sofallon
+1235,UMNTC,ABUS,4702,301,Applied Digital Marketing,7,Jeff Neidt,neidt004
+1235,UMNTC,ACCT,5125W,020,Auditing,8,Frank Beil,beilx002
+1235,UMNTC,ADDS,5041,101,Motivational Counseling,8,Jennifer Weigelt,jweigelt
+1235,UMNTC,ADDS,5071,301,Found. Co-occurring Disorders,6,Ann Ingwalson,abecheri
+1235,UMNTC,ADDS,5121,001,Internship Prep,5,Unknown Instructor,
+1235,UMNTC,ADDS,5996,101,Intern. Behavioral Health,6,Tom Hegblom,hegbl003
+1235,UMNTC,ADDS,5996,102,Intern. Behavioral Health,4,Tom Hegblom,hegbl003
+1235,UMNTC,ADES,4193,001,Dir Study in Apparel Design,1,Missy Bye,ebye
+1235,UMNTC,AECM,5995,001,Integrating Paper,1,Amy Smith,arsmith
+1235,UMNTC,AEM,8444,001,FTE: Doctoral,1,Unknown Instructor,
+1235,UMNTC,AMST,3993,001,Directed Studies,1,David Karjanen,karjanen
+1235,UMNTC,ANES,7181,011,Introduction to Anesthesiology,4,Wendy Nguyen,nguye747
+1235,UMNTC,ANES,7181,021,Introduction to Anesthesiology,2,Wendy Nguyen,nguye747
+1235,UMNTC,ANES,7181,022,Introduction to Anesthesiology,1,Wendy Nguyen,nguye747
+1235,UMNTC,ANES,7188,011,Pain Medicine Elective,1,Elena Averbakh,aver0034
+1235,UMNTC,ANES,7188,022,Pain Medicine Elective,1,Elena Averbakh,aver0034
+1235,UMNTC,ANSC,4096,002,PEP: Internship,1,Andres Gomez Zapata,gomeza
+1235,UMNTC,ANSC,4096,003,PEP: Internship,2,Kahina Boukherroub,kahina
+1235,UMNTC,ANSC,8594,001,Res AnSc,1,Anup Kollanoor Johny,anupjohn
+1235,UMNTC,ANSC,8777,001,Thesis Credit:Mast*,1,Unknown Instructor,
+1235,UMNTC,ANTH,3221,001,Field School,8,Edward Fleming,flem0033
+1235,UMNTC,APSC,8777,001,Thesis Credit:Mast*,1,Unknown Instructor,
+1235,UMNTC,APSC,8888,001,Thesis Credit:Doct*,3,Unknown Instructor,
+1235,UMNTC,ARAB,3201,001,Arabic Calligraphy,8,Raghda Skeik,skeik003
+1235,UMNTC,ARAB,3811,001,Egyptian Colloquial Arabic I,5,Nasr Abdo,abdo0022
+1235,UMNTC,ARCH,3993,004,Directed Study,1,Thomas Fisher,tfisher
+1235,UMNTC,ARCH,3993,005,Directed Study,1,Thomas Fisher,tfisher
+1235,UMNTC,ARCH,5001,001,Architectural Design Studies,5,Andrzej Piotrowski,piotr001
+1235,UMNTC,ARCH,5250,001,Advanced Topics in Design,5,Alexis Duval-Arnould,aduval
+1235,UMNTC,ARCH,5993,010,Directed Study,1,Thomas Fisher,tfisher
+1235,UMNTC,ARGN,1003,500,Intermediate Spanish III,1,Unknown Instructor,
+1235,UMNTC,ARGN,1004,500,Intermediate Spanish IV,5,Unknown Instructor,
+1235,UMNTC,ARGN,3001,500,Colloquial Spanish,3,Unknown Instructor,
+1235,UMNTC,ARGN,3009,500,Argnta: Stereotypes & Identity,3,Unknown Instructor,
+1235,UMNTC,ARGN,3011,500,City of Arts: Buenos Aires-SP,3,Unknown Instructor,
+1235,UMNTC,ARGN,3015W,500,Spanish Comp & Communication,1,Unknown Instructor,
+1235,UMNTC,ARGN,3104W,500,Intro to Hispanic Literature,4,Unknown Instructor,
+1235,UMNTC,ARTH,3896,001,Professional Experience,1,Daniel Greenberg,gree2948
+1235,UMNTC,ARTH,3896,003,Professional Experience,2,Sinem Casale,sinem
+1235,UMNTC,ARTS,1101,001,Introduction to Drawing,7,Kristen Sanders,sandersk
+1235,UMNTC,ARTS,3896,001,Internship,1,Chotsani Dean,chotsani
+1235,UMNTC,ARTS,3896,002,Internship,1,Rotem Tamir,rzintami
+1235,UMNTC,AST,1001,102,Explore Universe,4,Nico Adams,
+1235,UMNTC,AST,8888,001,Thesis Credit:Doct*,1,Unknown Instructor,
+1235,UMNTC,BA,3993,001,Directed Study,1,Unknown Instructor,
+1235,UMNTC,BBE,8777,001,Thesis Credit:Mast*,1,Unknown Instructor,
+1235,UMNTC,BBE,8888,001,Thesis Credit:Doct*,1,Unknown Instructor,
+1235,UMNTC,BCLA,1004,500,Intermediate Spanish II,1,Unknown Instructor,
+1235,UMNTC,BCLA,3001,500,Comparative Nationalism,1,Unknown Instructor,
+1235,UMNTC,BCLA,3002,500,Global Marketing,7,Unknown Instructor,
+1235,UMNTC,BCLA,3003,500,Intercultural Management,4,Unknown Instructor,
+1235,UMNTC,BCLA,3004,500,Advertising and Society,1,Unknown Instructor,
+1235,UMNTC,BCLA,3005,500,Analyze and Explore the City,6,Unknown Instructor,
+1235,UMNTC,BCLA,3013W,500,Writing the City,8,Unknown Instructor,
+1235,UMNTC,BCLA,3015,500,Capturing Barcelona in Photog.,3,Unknown Instructor,
+1235,UMNTC,BCLA,3017,500,The Business of Social Media,5,Unknown Instructor,
+1235,UMNTC,BCLA,4622W,500,International Finance,6,Unknown Instructor,
+1235,UMNTC,BIOC,4994,001,Directed Research,1,Anath Das,dasxx002
+1235,UMNTC,BIOC,6021,090,Biochemistry,2,Robert Roon,roonx001
+1235,UMNTC,BIOL,3004,004,Foundations of Biology II Lab,9,Maxwell Kramer,kram0247
+1235,UMNTC,BIOL,3696,001,Internship: Bio Sciences,5,Mary Bocock,msbocock
+1235,UMNTC,BIOL,3800,001,Special Topics in Biology,2,Brian Sostek,soste001
+1235,UMNTC,BIOL,4994,001,Directed Research,9,Tamar Resnick,resni030
+1235,UMNTC,BMEN,4793,001,Directed Study,1,Patrick Alford,pwalford
+1235,UMNTC,BMEN,8720,001,BMEn Intern,3,Casim Sarkar,csarkar
+1235,UMNTC,BSE,3994,001,Directed Research,1,Ivan Bialostosky,bial0026
+1235,UMNTC,CEGE,3190,001,Curricular Practical Training,2,Joseph Labuz,jlabuz
+1235,UMNTC,CEGE,3202,101,Surveying & Mapping,9,Chris Mavis,mavi0002
+1235,UMNTC,CEGE,8888,001,Thesis Credit:Doct*,2,Unknown Instructor,
+1235,UMNTC,CFAN,3505,500,French Language and Culture,2,Vanessa Walton,vwalton
+1235,UMNTC,CFAN,3512,500,"Terroir, Food Sys, Value Chain",2,Vanessa Walton,vwalton
+1235,UMNTC,CGSC,8777,001,Thesis Credit: Masters,1,Unknown Instructor,
+1235,UMNTC,CHEM,2094,001,Dir Research,1,Stephanie Stathopoulos,stephs
+1235,UMNTC,CHEM,3101,001,Intro Analytical Chemistry,5,Kyle Bantz,bantz008
+1235,UMNTC,CHEM,3111,002,Intro Anal Chem Lab,4,Kyle Bantz,bantz008
+1235,UMNTC,CHEM,4094W,001,Directed Research,1,Stephanie Stathopoulos,stephs
+1235,UMNTC,CHEM,4501,001,"Intro to Thermo, Kin, Stat Mec",6,Aron Anderson,ande5768
+1235,UMNTC,CHEM,4502,001,"Intro to Quantum, Spectroscopy",7,Steve Miller,mille409
+1235,UMNTC,CHIC,1102H,001,Latinos in the United States,3,Kiara Padilla,
+1235,UMNTC,CHN,1012,001,Beginning Modern Chinese II,4,Jin Stone,jinx0017
+1235,UMNTC,CHN,4002,001,Beg Mod Chinese II Grad Resrch,1,Jin Stone,jinx0017
+1235,UMNTC,CHPH,8888,001,Thesis Credit:Doct*,1,Unknown Instructor,
+1235,UMNTC,CI,5102,004,"Culture, Schools, Community I",8,Unknown Instructor,
+1235,UMNTC,CI,5111,101,Intro: Elem School Teaching,4,Unknown Instructor,
+1235,UMNTC,CI,5150,002,Curriculum Topics,7,Melissa Scott,gilb0180
+1235,UMNTC,CI,5163,001,CHILD & ADOLESCENT DEVELOP I,1,Unknown Instructor,
+1235,UMNTC,CI,5163,003,CHILD & ADOLESCENT DEVELOP I,1,Unknown Instructor,
+1235,UMNTC,CI,5186,200,School-related projects,9,Jennifer Clifden,jclifden
+1235,UMNTC,CI,5190,001,Directed Ind Stud: Curric/Inst,1,Betsy Maloney Leaf,malo0069
+1235,UMNTC,CI,5213,200,El Ed Content and Pedagogy III,6,Laura Mogelson,mogelson
+1235,UMNTC,CI,5452,200,Read Content Area ILP Cand,6,Gretchen Kleinsasser,gkleinsa
+1235,UMNTC,CI,5463,001,MWP Writing Institute,9,Lee Fisher,lcf
+1235,UMNTC,CI,5465,001,Writing for Social Justice,8,Unknown Instructor,
+1235,UMNTC,CI,5483,001,"Crit Lit, Storytelling, Drama",9,Maria Asp,
+1235,UMNTC,CI,5533,001,Current Dev in Sci Teaching,9,Eva Nelson,
+1235,UMNTC,CI,5608,001,CARLA Institute Seminar,2,Sarah Hutton,
+1235,UMNTC,CI,5615,200,Academic English for ESL,5,Caroline Maguire,maguire
+1235,UMNTC,CI,5621,001,Culture as Core:SecLangClassrm,4,Kaishan Kong,
+1235,UMNTC,CI,5625,001,Second Language Assessment,1,Donna Clementi,dclement
+1235,UMNTC,CI,5627,001,Creativity in the Classroom,1,Amy Young,youn0629
+1235,UMNTC,CI,5638,001,Heritage Language Education,1,Jenna Cushing-Leubner,cushi033
+1235,UMNTC,CI,5667,001,TL Texts for Literacies Dev,2,Mandy Menke,menkem
+1235,UMNTC,CI,5668,001,Teaching Language Online,2,Marlene Johnshoy,johns484
+1235,UMNTC,CI,5693,001,Dir Study: Second Lang/Ed,1,Diane Tedick,djtedick
+1235,UMNTC,CI,5985,200,Academic Language,6,Nicki May,nicmay
+1235,UMNTC,CI,8161,001,Research I: Design & Planning,5,Mary Hermes,mhermes
+1235,UMNTC,CI,8197,001,Prob: Curr Studies,1,Mark Vagle,mvagle
+1235,UMNTC,CI,8198,001,Prob: Teacher Educ,1,Ramon Vasquez,vasquezr
+1235,UMNTC,CI,8444,001,FTE: Doctoral,1,Unknown Instructor,
+1235,UMNTC,CI,8595,001,Prob in Science Ed,1,Gillian Roehrig,roehr013
+1235,UMNTC,CI,8888,001,Thesis Credit:Doct*,4,Unknown Instructor,
+1235,UMNTC,CMGT,4193,401,Directed Study,1,A Hilger,aphilger
+1235,UMNTC,COMM,3201,001,Electronic Media Production,9,Dawn Schot Klotzbach,scho0062
+1235,UMNTC,COMM,3422,001,Interviewing &Comm,9,Andrea Shada,slon0010
+1235,UMNTC,COMM,3993,001,Directed Study,1,Unknown Instructor,
+1235,UMNTC,COMM,3994,001,Directed Research,1,Unknown Instructor,
+1235,UMNTC,CONS,8333,001,FTE: Master's,1,Unknown Instructor,
+1235,UMNTC,CONS,8777,001,Thesis Credit:Mast*,1,Unknown Instructor,
+1235,UMNTC,COP,4994,001,Directed Research,1,Sarah Malmquist,malm0070
+1235,UMNTC,CPSY,3896,001,Internship in Child Psychology,7,Meghan Eliason,alle0335
+1235,UMNTC,CPSY,4994,004,Directed Research in Dvp,4,Jed Elison,jtelison
+1235,UMNTC,CPSY,4994,008,Directed Research in Dvp,2,Megan Gunnar,gunnar
+1235,UMNTC,CPSY,4994,010,Directed Research in Dvp,2,Melissa Koenig,mkoenig
+1235,UMNTC,CPSY,4994,020,Directed Research in Dvp,1,Gail Ferguson,gmfergus
+1235,UMNTC,CPSY,4994,023,Directed Research in Dvp,1,Damien Fair,faird
+1235,UMNTC,CPSY,4994,027,Directed Research in Dvp,2,Stephanie Carlson,smc
+1235,UMNTC,CPSY,4994,028,Directed Research in Dvp,3,Charisse Pickron,cpickron
+1235,UMNTC,CPSY,5996,001,Field Exp Child Adolscnt Dev,9,Theresa Bunkers,dendi003
+1235,UMNTC,CPSY,5996,007,Field Exp Child Adolscnt Dev,9,Elizabeth Carlson,carls032
+1235,UMNTC,CSCI,1113,003,Intro to C/C++,9,Timothy Wrenn,wrenn001
+1235,UMNTC,CSCI,1133,003,Intro to Programming Concepts,8,Andy Exley,exle0002
+1235,UMNTC,CSCI,5707,883,Principles of DB Systems,1,Jaideep Srivastava,srivasta
+1235,UMNTC,CSCI,5991,001,Independent study,1,Nick Hopper,hoppernj
+1235,UMNTC,CSCI,5996,001,Curr Practical Training,2,Chris Dovolis,dovol002
+1235,UMNTC,CSCI,8666,001,Doct Pre-Thesis Cr*,1,Unknown Instructor,
+1235,UMNTC,CSCI,8994,001,Dir Rsrch in CSci,1,George Karypis,karypis
+1235,UMNTC,CSPH,5313,001,Acupressure,6,Megan Voss,vossx146
+1235,UMNTC,CSPH,5318,500,Tibet Med/Ayurveda/Yoga--India,8,Katie Schuver,schuv007
+1235,UMNTC,CSPH,5423,001,Botanicals: Practical Apps,4,Carolyn Porta,porta
+1235,UMNTC,CSPH,5431,001,Functional Nutrition,5,Carolyn Denton,dent0006
+1235,UMNTC,CSPH,5535,001,Reiki Healing,7,Deborah Ringdahl,ringd001
+1235,UMNTC,CSPH,5536,001,Advanced Reiki Healing,6,Deborah Ringdahl,ringd001
+1235,UMNTC,CSPH,5631,001,Healing Imagery I,9,Susan Thompson,hille183
+1235,UMNTC,CSPH,5706,001,Lifestyle Medicine,5,Andrew Litchy,litc0008
+1235,UMNTC,CVM,6010,004,Urgent Care,2,Kendra Dauenhauer,dauen006
+1235,UMNTC,CVM,6010,005,Urgent Care,2,Kendra Dauenhauer,dauen006
+1235,UMNTC,CVM,6010,006,Urgent Care,2,Kendra Dauenhauer,dauen006
+1235,UMNTC,CVM,6010,007,Urgent Care,2,Kendra Dauenhauer,dauen006
+1235,UMNTC,CVM,6010,008,Urgent Care,3,Kendra Dauenhauer,dauen006
+1235,UMNTC,CVM,6010,009,Urgent Care,3,Kendra Dauenhauer,dauen006
+1235,UMNTC,CVM,6502,004,Necropsy,6,Arno Wuenschmann,wunsc001
+1235,UMNTC,CVM,6502,005,Necropsy,4,Arno Wuenschmann,wunsc001
+1235,UMNTC,CVM,6509,004,Directed Studies - DiSt,2,Erin Burton,burt0233
+1235,UMNTC,CVM,6515,008,Externship,7,Unknown Instructor,
+1235,UMNTC,CVM,6531,004,Biosecurity/contaiment  for FA,5,Montse Torremorell,torr0033
+1235,UMNTC,CVM,6562,004,Adv Anesthesiology & Pain Med,2,Lauren Ienello,ienel001
+1235,UMNTC,CVM,6562,005,Adv Anesthesiology & Pain Med,1,Lauren Ienello,ienel001
+1235,UMNTC,CVM,6562,006,Adv Anesthesiology & Pain Med,2,Lauren Ienello,ienel001
+1235,UMNTC,CVM,6562,007,Adv Anesthesiology & Pain Med,1,Lauren Ienello,ienel001
+1235,UMNTC,CVM,6562,008,Adv Anesthesiology & Pain Med,1,Lauren Ienello,ienel001
+1235,UMNTC,CVM,6562,009,Adv Anesthesiology & Pain Med,1,Lauren Ienello,ienel001
+1235,UMNTC,CVM,6601,004,Sm Animal Medicine - SAM-A,9,Lindsay Merkel,makel002
+1235,UMNTC,CVM,6601,005,Sm Animal Medicine - SAM-A,9,Lindsay Merkel,makel002
+1235,UMNTC,CVM,6601,007,Sm Animal Medicine - SAM-A,8,Lindsay Merkel,makel002
+1235,UMNTC,CVM,6601,008,Sm Animal Medicine - SAM-A,5,Lindsay Merkel,makel002
+1235,UMNTC,CVM,6601,009,Sm Animal Medicine - SAM-A,6,Lindsay Merkel,makel002
+1235,UMNTC,CVM,6602,004,Sm Animal Medicine - SAM-B,1,Lindsay Merkel,makel002
+1235,UMNTC,CVM,6602,006,Sm Animal Medicine - SAM-B,1,Lindsay Merkel,makel002
+1235,UMNTC,CVM,6602,007,Sm Animal Medicine - SAM-B,1,Lindsay Merkel,makel002
+1235,UMNTC,CVM,6602,008,Sm Animal Medicine - SAM-B,3,Lindsay Merkel,makel002
+1235,UMNTC,CVM,6602,009,Sm Animal Medicine - SAM-B,2,Lindsay Merkel,makel002
+1235,UMNTC,CVM,6609,004,Emergency/Critical Care,6,Tasia Ludwik,tnielsen
+1235,UMNTC,CVM,6609,005,Emergency/Critical Care,6,Tasia Ludwik,tnielsen
+1235,UMNTC,CVM,6609,006,Emergency/Critical Care,6,Tasia Ludwik,tnielsen
+1235,UMNTC,CVM,6609,007,Emergency/Critical Care,6,Tasia Ludwik,tnielsen
+1235,UMNTC,CVM,6609,009,Emergency/Critical Care,3,Tasia Ludwik,tnielsen
+1235,UMNTC,CVM,6632,004,Dermatology,4,Sandra Koch,nogu0005
+1235,UMNTC,CVM,6632,005,Dermatology,4,Sandra Koch,nogu0005
+1235,UMNTC,CVM,6632,007,Dermatology,4,Sandra Koch,nogu0005
+1235,UMNTC,CVM,6632,008,Dermatology,4,Sandra Koch,nogu0005
+1235,UMNTC,CVM,6634,004,Ophthalmology,4,Jordan Roberts,rober839
+1235,UMNTC,CVM,6634,006,Ophthalmology,4,Jordan Roberts,rober839
+1235,UMNTC,CVM,6634,007,Ophthalmology,4,Jordan Roberts,rober839
+1235,UMNTC,CVM,6634,008,Ophthalmology,4,Jordan Roberts,rober839
+1235,UMNTC,CVM,6634,009,Ophthalmology,4,Jordan Roberts,rober839
+1235,UMNTC,CVM,6636,004,Cardiology,5,Allison Masters,maste289
+1235,UMNTC,CVM,6636,006,Cardiology,5,Allison Masters,maste289
+1235,UMNTC,CVM,6636,007,Cardiology,5,Allison Masters,maste289
+1235,UMNTC,CVM,6636,008,Cardiology,4,Allison Masters,maste289
+1235,UMNTC,CVM,6636,009,Cardiology,5,Allison Masters,maste289
+1235,UMNTC,CVM,6644,004,Primary Care A,5,Kara Carmody,carmo045
+1235,UMNTC,CVM,6644,005,Primary Care A,4,Kara Carmody,carmo045
+1235,UMNTC,CVM,6644,006,Primary Care A,6,Kara Carmody,carmo045
+1235,UMNTC,CVM,6644,007,Primary Care A,6,Kara Carmody,carmo045
+1235,UMNTC,CVM,6644,008,Primary Care A,4,Kara Carmody,carmo045
+1235,UMNTC,CVM,6644,009,Primary Care A,6,Kara Carmody,carmo045
+1235,UMNTC,CVM,6648,004,Adv  Clinical Oncology,4,Antonella Borgatti,borgatti
+1235,UMNTC,CVM,6648,005,Adv  Clinical Oncology,2,Antonella Borgatti,borgatti
+1235,UMNTC,CVM,6648,006,Adv  Clinical Oncology,3,Antonella Borgatti,borgatti
+1235,UMNTC,CVM,6648,007,Adv  Clinical Oncology,2,Antonella Borgatti,borgatti
+1235,UMNTC,CVM,6648,008,Adv  Clinical Oncology,2,Antonella Borgatti,borgatti
+1235,UMNTC,CVM,6648,009,Adv  Clinical Oncology,2,Antonella Borgatti,borgatti
+1235,UMNTC,CVM,6661,004,Neurology,4,Alistair Mc Vey,mcvey005
+1235,UMNTC,CVM,6661,006,Neurology,4,Alistair Mc Vey,mcvey005
+1235,UMNTC,CVM,6661,007,Neurology,4,Alistair Mc Vey,mcvey005
+1235,UMNTC,CVM,6661,008,Neurology,3,Alistair Mc Vey,mcvey005
+1235,UMNTC,CVM,6661,009,Neurology,3,Alistair Mc Vey,mcvey005
+1235,UMNTC,CVM,6662,004,Comparative Anesthesiology,6,Erin Wendt Hornickle,ewendtho
+1235,UMNTC,CVM,6662,005,Comparative Anesthesiology,3,Erin Wendt Hornickle,ewendtho
+1235,UMNTC,CVM,6662,006,Comparative Anesthesiology,6,Erin Wendt Hornickle,ewendtho
+1235,UMNTC,CVM,6662,007,Comparative Anesthesiology,4,Erin Wendt Hornickle,ewendtho
+1235,UMNTC,CVM,6662,008,Comparative Anesthesiology,4,Erin Wendt Hornickle,ewendtho
+1235,UMNTC,CVM,6662,009,Comparative Anesthesiology,4,Erin Wendt Hornickle,ewendtho
+1235,UMNTC,CVM,6663,004,SA Surgery,4,Wanda Gordon-Evans,wgordone
+1235,UMNTC,CVM,6663,006,SA Surgery,5,Wanda Gordon-Evans,wgordone
+1235,UMNTC,CVM,6663,007,SA Surgery,6,Wanda Gordon-Evans,wgordone
+1235,UMNTC,CVM,6663,008,SA Surgery,4,Wanda Gordon-Evans,wgordone
+1235,UMNTC,CVM,6663,009,SA Surgery,5,Wanda Gordon-Evans,wgordone
+1235,UMNTC,CVM,6664,005,UMN Spay and Neuter,4,Julie Steller,stel0060
+1235,UMNTC,CVM,6664,007,UMN Spay and Neuter,6,Julie Steller,stel0060
+1235,UMNTC,CVM,6664,008,UMN Spay and Neuter,4,Julie Steller,stel0060
+1235,UMNTC,CVM,6664,009,UMN Spay and Neuter,4,Julie Steller,stel0060
+1235,UMNTC,CVM,6711,004,Large Animal Medicine,3,Christie Ward,malaz002
+1235,UMNTC,CVM,6711,005,Large Animal Medicine,4,Christie Ward,malaz002
+1235,UMNTC,CVM,6711,006,Large Animal Medicine,4,Christie Ward,malaz002
+1235,UMNTC,CVM,6711,007,Large Animal Medicine,4,Christie Ward,malaz002
+1235,UMNTC,CVM,6711,008,Large Animal Medicine,4,Christie Ward,malaz002
+1235,UMNTC,CVM,6711,009,Large Animal Medicine,4,Christie Ward,malaz002
+1235,UMNTC,CVM,6712,004,Equine  Ambulatory Rotation,2,Kerry Kuhle,kuhl0004
+1235,UMNTC,CVM,6712,005,Equine  Ambulatory Rotation,2,Kerry Kuhle,kuhl0004
+1235,UMNTC,CVM,6712,006,Equine  Ambulatory Rotation,2,Kerry Kuhle,kuhl0004
+1235,UMNTC,CVM,6712,007,Equine  Ambulatory Rotation,2,Kerry Kuhle,kuhl0004
+1235,UMNTC,CVM,6712,008,Equine  Ambulatory Rotation,2,Kerry Kuhle,kuhl0004
+1235,UMNTC,CVM,6712,009,Equine  Ambulatory Rotation,2,Kerry Kuhle,kuhl0004
+1235,UMNTC,CVM,6715,004,LA Surgery & Lameness,3,Nicolas Ernst Castro,ernst110
+1235,UMNTC,CVM,6715,005,LA Surgery & Lameness,2,Nicolas Ernst Castro,ernst110
+1235,UMNTC,CVM,6715,006,LA Surgery & Lameness,1,Nicolas Ernst Castro,ernst110
+1235,UMNTC,CVM,6715,007,LA Surgery & Lameness,2,Nicolas Ernst Castro,ernst110
+1235,UMNTC,CVM,6715,008,LA Surgery & Lameness,1,Nicolas Ernst Castro,ernst110
+1235,UMNTC,CVM,6715,009,LA Surgery & Lameness,1,Nicolas Ernst Castro,ernst110
+1235,UMNTC,CVM,6729,004,Mission Animal Hospital,4,Amy OBrien,olso5469
+1235,UMNTC,CVM,6729,005,Mission Animal Hospital,2,Amy OBrien,olso5469
+1235,UMNTC,CVM,6729,006,Mission Animal Hospital,3,Amy OBrien,olso5469
+1235,UMNTC,CVM,6729,007,Mission Animal Hospital,4,Amy OBrien,olso5469
+1235,UMNTC,CVM,6729,008,Mission Animal Hospital,1,Amy OBrien,olso5469
+1235,UMNTC,CVM,6729,009,Mission Animal Hospital,2,Amy OBrien,olso5469
+1235,UMNTC,CVM,6747,004,Equine Theriogenology,3,Scott Madill,madil001
+1235,UMNTC,CVM,6747,005,Equine Theriogenology,2,Scott Madill,madil001
+1235,UMNTC,CVM,6747,006,Equine Theriogenology,2,Scott Madill,madil001
+1235,UMNTC,CVM,6797,005,BPSM Cow Calf,9,Timothy Goldsmith,gold0188
+1235,UMNTC,CVM,6821,005,Dairy On Farm Clinical,6,Sandra Godden,godde002
+1235,UMNTC,CVM,6832,004,Comparative Imaging Rotation,6,Drew Melin,melin142
+1235,UMNTC,CVM,6832,005,Comparative Imaging Rotation,4,Drew Melin,melin142
+1235,UMNTC,CVM,6832,006,Comparative Imaging Rotation,7,Drew Melin,melin142
+1235,UMNTC,CVM,6832,007,Comparative Imaging Rotation,6,Drew Melin,melin142
+1235,UMNTC,CVM,6832,008,Comparative Imaging Rotation,4,Drew Melin,melin142
+1235,UMNTC,CVM,6832,009,Comparative Imaging Rotation,5,Drew Melin,melin142
+1235,UMNTC,CVM,6854,006,Intro Swine Hlth and Prod,6,Perle Zhitnitskiy,pboyer
+1235,UMNTC,CVM,6883,004,Raptor,2,Annette Ahlmann-Garcia,aahlmann
+1235,UMNTC,CVM,6883,006,Raptor,2,Annette Ahlmann-Garcia,aahlmann
+1235,UMNTC,CVM,6883,007,Raptor,2,Annette Ahlmann-Garcia,aahlmann
+1235,UMNTC,CVM,6883,008,Raptor,1,Annette Ahlmann-Garcia,aahlmann
+1235,UMNTC,CVM,6884,006,Poultry Medicine Clerkship,5,Saad Gharaibeh,sgharaib
+1235,UMNTC,CVM,6955,004,Community Based Medicine,4,Lindsey Knox,knoxx139
+1235,UMNTC,CVM,6955,006,Community Based Medicine,4,Lindsey Knox,knoxx139
+1235,UMNTC,CVM,6955,008,Community Based Medicine,4,Lindsey Knox,knoxx139
+1235,UMNTC,CVM,6977,007,Adv Dairy Production Med I,8,Gerard Cramer,gcramer
+1235,UMNTC,CVM,6978,008,Adv Dairy Production Med II,8,Gerard Cramer,gcramer
+1235,UMNTC,CVM,6995,007,Communications in SA practice,3,Margaret Root Kustritz,rootk001
+1235,UMNTC,DBLN,3015,500,Irish Literature and Film,3,Unknown Instructor,
+1235,UMNTC,DBLN,3016,500,International Marketing,5,Unknown Instructor,
+1235,UMNTC,DBLN,3017,500,International Economics,4,Unknown Instructor,
+1235,UMNTC,DBLN,3018,500,Analyze and Explore the City,2,Unknown Instructor,
+1235,UMNTC,DBLN,3375,500,Global Internship: Dublin,6,Unknown Instructor,
+1235,UMNTC,DDS,6614,001,Predoctoral Perio Honors,5,Flavia Lakschevitz,laksc001
+1235,UMNTC,DENT,7411,001,Dental Biomaterials in Pros,3,Fengyuan Zheng,zhen0110
+1235,UMNTC,DENT,8114,001,Topics Adv Perio: Lit Review,7,Flavia Lakschevitz,laksc001
+1235,UMNTC,DENT,8121,001,Literature in TMD & Orofacial,4,Donald Nixdorf,nixdorf
+1235,UMNTC,DH,5407,001,Instructional Strategies,2,Michelle Arnett,marnett
+1235,UMNTC,DH,5409,001,Dental Hygiene Clinic Admin.,2,Yvette Reibel,yreibel
+1235,UMNTC,DH,5427,001,Instructional Strategies,6,Priscilla Flynn,flynn125
+1235,UMNTC,DH,5428,001,Assessment,6,Kristin Shingler,kshingle
+1235,UMNTC,DH,8777,005,Thesis Credits: Master's,1,Priscilla Flynn,flynn125
+1235,UMNTC,DSCI,8760,001,Data Science MS Plan B Project,1,Daniel Boley,boley
+1235,UMNTC,DT,3121,002,Local Anesthesia & Pain Mgmt,7,Jill Hormann,mudr0012
+1235,UMNTC,DT,3123,002,Clinical Application III,5,Mercedes VanDeWiele,borde111
+1235,UMNTC,DT,3133,001,Pharmacology,7,Yvette Reibel,yreibel
+1235,UMNTC,DT,4226,002,Clinical Application VI,7,Yvette Reibel,yreibel
+1235,UMNTC,DT,4234,001,Leadership: Prof Development,7,Cyndee Stull,stul0045
+1235,UMNTC,DT,4965,001,Clinical Care Dental Therapist,2,Drew Christianson,chri1855
+1235,UMNTC,DT,5162,001,Exodontia & Minor Oral Surg,7,Robert Nadeau,nade0016
+1235,UMNTC,DT,5471,001,Pros for Dental Therapy,7,Drew Christianson,chri1855
+1235,UMNTC,ECON,3951,001,Economics Capstone,5,Unknown Instructor,
+1235,UMNTC,ECON,4261,002,Introduction to Econometrics,4,Unknown Instructor,
+1235,UMNTC,ECP,8444,001,FTE: Doctoral,1,Unknown Instructor,
+1235,UMNTC,ECP,8777,001,Thesis Credit:Mast*,1,Unknown Instructor,
+1235,UMNTC,EE,2015,002,Signals Circuits Electronics,7,Sharat Batra,batra052
+1235,UMNTC,EE,2301,002,Intro to Digital System Design,5,Ahmet Turkmen,aturkmen
+1235,UMNTC,EE,2361,004,Intro to Microcontrollers,7,Kenan Baltaci,balta031
+1235,UMNTC,EE,3005,001,Fundamentals EE,7,Cheol-Hong Min,minxx016
+1235,UMNTC,EE,3005,883,Fundamentals EE,1,Cheol-Hong Min,minxx016
+1235,UMNTC,EE,3006,002,Fund EE Lab,4,Cheol-Hong Min,minxx016
+1235,UMNTC,EE,4301,002,Dig Des&Prog Logic,8,Abolghassem Mahmoodi,mahmo006
+1235,UMNTC,EE,4301,003,Dig Des&Prog Logic,3,Abolghassem Mahmoodi,mahmo006
+1235,UMNTC,EE,4301,884,Dig Des&Prog Logic,3,Abolghassem Mahmoodi,mahmo006
+1235,UMNTC,EE,4541,001,Dig Sig Proc,4,Abolghassem Mahmoodi,mahmo006
+1235,UMNTC,EE,5990,001,Curricular Practical Training,1,Ann Rausch,arausch
+1235,UMNTC,EEB,3811W,001,Animal Behavior in the Field,9,Brian Wisenden,wisen002
+1235,UMNTC,EEB,4839,001,Field Mammalogy,9,Joe Whittaker,whit0243
+1235,UMNTC,EEB,4994,001,Directed Research,1,Keith Barker,barke042
+1235,UMNTC,EMMD,7512,002,Bedside Ultrasound,1,Unknown Instructor,
+1235,UMNTC,EMMD,7600,001,Acting Intern Adv Emerg Med,1,Unknown Instructor,
+1235,UMNTC,EMMD,7600,003,Acting Intern Adv Emerg Med,1,Unknown Instructor,
+1235,UMNTC,ENDO,5300,001,Endo Orientation,4,William Noblett,noble310
+1235,UMNTC,ENDO,5304,001,Adv Clin Endo,4,William Noblett,noble310
+1235,UMNTC,ENDO,5307,001,Adv Clin Endo,4,William Noblett,noble310
+1235,UMNTC,ENDO,5310,001,Adv Clin Endo,3,William Noblett,noble310
+1235,UMNTC,ENDO,5314,001,Adv Endo Emg,4,William Noblett,noble310
+1235,UMNTC,ENGL,3993,001,Directed Study,1,Peter Campion,pcampion
+1235,UMNTC,ENGL,8444,001,FTE Doctoral,1,Unknown Instructor,
+1235,UMNTC,EPSY,5015,002,Special Needs/Inclus. Settings,7,Amber Reilly,
+1235,UMNTC,EPSY,5482,001,Prac in Clinical Mental Health,4,Marguerite Ohrtman,mohrtman
+1235,UMNTC,EPSY,5482,002,Prac in Clinical Mental Health,3,Carolyn Berger,caberger
+1235,UMNTC,EPSY,5482,003,Prac in Clinical Mental Health,3,Seth Christman,chri2031
+1235,UMNTC,EPSY,5483,101,Intern I,1,Marguerite Ohrtman,mohrtman
+1235,UMNTC,EPSY,5642,001,Early Intervention: DHH,4,Brynn Kraning,
+1235,UMNTC,EPSY,5647,001,Spoken Lang & Asst Tech: DHH,4,Brynn Kraning,
+1235,UMNTC,EPSY,5762,001,ECSE Birth to Three Teaching,2,Brenna Rudolph,nolan225
+1235,UMNTC,EPSY,5991,002,Ind Study-EPsy,1,Unknown Instructor,
+1235,UMNTC,EPSY,8888,001,Thesis Credit:Doct*,2,Unknown Instructor,
+1235,UMNTC,ESCI,1001,101,Earth and Its Environments,8,Justin Revenaugh,justinr
+1235,UMNTC,ESCI,1101,001,Introduction to Geology,4,Sanath Aithala,aitha012
+1235,UMNTC,ESCI,4093,001,Directed Studies in ESci:Sr,2,Unknown Instructor,
+1235,UMNTC,ESCI,5971,001,Field Hydrogeology,1,Gene-Hua Ng,gcng
+1235,UMNTC,FM,5993,001,Directed Study (Fin. Math),3,John Dodson,dodso013
+1235,UMNTC,FMCH,7500,001,Acting Intern Family Medicine,3,David Power,power007
+1235,UMNTC,FMCH,7500,002,Acting Intern Family Medicine,5,David Power,power007
+1235,UMNTC,FMCH,7503,012,Preceptorship in FM Obstetrics,1,Laura Miller,welli045
+1235,UMNTC,FMCH,7503,021,Preceptorship in FM Obstetrics,1,Laura Miller,welli045
+1235,UMNTC,FMCH,7503,022,Preceptorship in FM Obstetrics,1,Laura Miller,welli045
+1235,UMNTC,FMCH,7503,031,Preceptorship in FM Obstetrics,1,Laura Miller,welli045
+1235,UMNTC,FMCH,7524,011,Palliative Medicine & Hospice,1,Unknown Instructor,
+1235,UMNTC,FMCH,7524,012,Palliative Medicine & Hospice,1,Unknown Instructor,
+1235,UMNTC,FMCH,7524,021,Palliative Medicine & Hospice,1,Unknown Instructor,
+1235,UMNTC,FMCH,7525,012,Cardiovascular Medicine,1,Timothy Ronneberg,ronn0041
+1235,UMNTC,FMCH,7525,031,Cardiovascular Medicine,1,Timothy Ronneberg,ronn0041
+1235,UMNTC,FMCH,7525,032,Cardiovascular Medicine,1,Timothy Ronneberg,ronn0041
+1235,UMNTC,FMCH,7560,011,Addic & Subst Abuse Disorder,1,Unknown Instructor,
+1235,UMNTC,FMCH,7560,021,Addic & Subst Abuse Disorder,1,Unknown Instructor,
+1235,UMNTC,FMCH,7560,022,Addic & Subst Abuse Disorder,1,Unknown Instructor,
+1235,UMNTC,FMCH,7560,031,Addic & Subst Abuse Disorder,1,Unknown Instructor,
+1235,UMNTC,FMCH,7560,032,Addic & Subst Abuse Disorder,1,Unknown Instructor,
+1235,UMNTC,FMCH,7585,012,Sexual Health Concerns in Clin,1,Kristen Mark,kpmark
+1235,UMNTC,FMCH,7585,022,Sexual Health Concerns in Clin,1,Kristen Mark,kpmark
+1235,UMNTC,FMCH,7595,099,Family Medicine Research,1,David Power,power007
+1235,UMNTC,FMCH,7599,099,Family Med Independent Study,1,David Power,power007
+1235,UMNTC,FMCH,7600,001,Family Medicine Clerkship,9,Christopher Fallert,fall0001
+1235,UMNTC,FOST,1201,500,Study Abroad,3,Unknown Instructor,
+1235,UMNTC,FOST,3203,500,Study Abroad,6,Unknown Instructor,
+1235,UMNTC,FOST,3214,501,Study Abroad,2,Unknown Instructor,
+1235,UMNTC,FOST,3215,501,Study Abroad,2,Unknown Instructor,
+1235,UMNTC,FOST,3410,500,Study Abroad,2,Unknown Instructor,
+1235,UMNTC,FOST,3420,500,Study Abroad,1,Unknown Instructor,
+1235,UMNTC,FOST,3500,500,Study Abroad,5,Unknown Instructor,
+1235,UMNTC,FOST,3530,500,Study Abroad,1,Unknown Instructor,
+1235,UMNTC,FOST,3540,500,Study Abroad,3,Unknown Instructor,
+1235,UMNTC,FOST,3590,500,Study Abroad,6,Unknown Instructor,
+1235,UMNTC,FOST,3800,500,Study Abroad,1,Unknown Instructor,
+1235,UMNTC,FOST,3840,500,Study Abroad,2,Unknown Instructor,
+1235,UMNTC,FREN,1003,001,Intermediate French I,9,Pauline Maison-Dessemme,
+1235,UMNTC,FSCN,5993,001,Directed Study,2,Unknown Instructor,
+1235,UMNTC,FSOS,5193,002,Dir Study in Fam Soc Sci,2,Sara Axtell,axtel002
+1235,UMNTC,FSOS,8193,015,Dir Stud Fam Soc Sc,1,Shannon Rader,rade0081
+1235,UMNTC,FSOS,8777,019,Thesis Credit:Mast*,1,Lindsey Weiler,lmweiler
+1235,UMNTC,FSOS,8794,006,Direct Research Family Soc Sci,1,Jodi Dworkin,jdworkin
+1235,UMNTC,FW,3293,007,Directed Study Fisheries,1,Michael Verhoeven,verh0064
+1235,UMNTC,FW,5494,005,Directed Research Cons Bio,1,Gretchen Hansen,ghansen
+1235,UMNTC,GCD,3485,001,Bioinformatic Analysis,6,David Matthes,dmatthes
+1235,UMNTC,GCD,5111,001,Quantitative Microscopy,3,Sivaraj Sivaramakrishnan,sivaraj
+1235,UMNTC,GCD,8001,001,Genetic Counseling Intern I,6,Krista Redlinger-Grosse,redli009
+1235,UMNTC,GDES,4196,003,Internship,1,Brad Hokanson,brad
+1235,UMNTC,GDES,4196,004,Internship,1,Daniel Jasper,djasper
+1235,UMNTC,GDES,4196,005,Internship,2,Terresa Moses,moses
+1235,UMNTC,GDES,4196,006,Internship,1,Frances Trice,tric0001
+1235,UMNTC,GDES,4196,007,Internship,2,Sungduck Lee,sungduck
+1235,UMNTC,GDES,4196,008,Internship,1,Eugene Park,ebpark
+1235,UMNTC,GHSR,6723,500,Ecuador: Enviro Detrmts Health,4,Kumi Smith,smi00831
+1235,UMNTC,GWSS,1001,001,"Gender, Power, Everyday Life",9,Samhar Khalfani,
+1235,UMNTC,HINF,5496,001,Internship HINF,1,David Pieczkiewicz,piecz001
+1235,UMNTC,HINF,8888,002,Thesis Credit: Doctoral,1,Chih-Lin Chi,cchi
+1235,UMNTC,HIST,3705,500,History of the Premodern Book,9,JB Shank,jbshank
+1235,UMNTC,HIST,3993,003,Directed Study,1,Unknown Instructor,
+1235,UMNTC,HSEX,6950,500,Topics in Sexuality and Sex Ed,7,Kristen Mark,kpmark
+1235,UMNTC,HSEX,6994,001,Directed Research,1,Kristen Mark,kpmark
+1235,UMNTC,HSM,4193,401,Directed Study,1,Frances Fernandez,fernandf
+1235,UMNTC,HSM,4583,301,Long Term Care Supports & Serv,6,Rajean Moone,moon0060
+1235,UMNTC,HSM,4584,301,LTC Health and Medical Needs,4,Rajean Moone,moon0060
+1235,UMNTC,HSM,4587,301,Long Term Care Regulatory Mgmt,2,Rajean Moone,moon0060
+1235,UMNTC,HSM,4588,301,LTC Qual Mgmt & Perf Improvmt,5,Rajean Moone,moon0060
+1235,UMNTC,HSM,4593,301,Gerontology for Hlth Care Mgrs,4,Rajean Moone,moon0060
+1235,UMNTC,IBH,6032,001,Adv. Multicultural Practice,7,Fiyyaz Karim,kari0057
+1235,UMNTC,IBH,6061,002,Applied Adv Diagnostics I,6,Jennifer Weigelt,jweigelt
+1235,UMNTC,IBH,6111,101,Research & Evaluation Methods,2,Eugene Hall,hall0907
+1235,UMNTC,IBH,6221,101,Counseling Theories,7,Emily Jensen,jorda675
+1235,UMNTC,IBH,6234,001,Counseling Grief and Loss,7,Fiyyaz Karim,kari0057
+1235,UMNTC,IBH,6993,001,Directed Study,1,Emily Jensen,jorda675
+1235,UMNTC,IBH,6993,002,Directed Study,1,Unknown Instructor,
+1235,UMNTC,IBH,6993,003,Directed Study,1,Fiyyaz Karim,kari0057
+1235,UMNTC,IBH,6996,302,Internship for IBH,9,Ann Ingwalson,abecheri
+1235,UMNTC,IBH,6996,303,Internship for IBH,6,Ann Ingwalson,abecheri
+1235,UMNTC,IBH,6996,304,Internship for IBH,4,Ann Ingwalson,abecheri
+1235,UMNTC,IBUS,3700,001,LSE Summer Program,2,Unknown Instructor,
+1235,UMNTC,IBUS,3999,001,Self-Designed Int'l Research,1,Unknown Instructor,
+1235,UMNTC,IBUS,5140,001,Vienna Summer Program,1,Unknown Instructor,
+1235,UMNTC,IBUS,5301,001,Graduate Exchange Int'l Bus,3,Unknown Instructor,
+1235,UMNTC,IBUS,5302,001,Graduate Exchange,1,Unknown Instructor,
+1235,UMNTC,IBUS,6997,001,MILI Global Valulation Lab,3,Stephen Parente,paren010
+1235,UMNTC,IDES,4196,003,Internship,4,Stephanie Zollinger,szolling
+1235,UMNTC,IE,4096,001,Curricular Practical Training,1,Lisa Miller,lisamill
+1235,UMNTC,IE,8888,001,Thesis Credit:Doct*,2,Unknown Instructor,
+1235,UMNTC,IE,8991,001,Curricular Practical Training,1,William Cooper,billcoop
+1235,UMNTC,INET,4596,401,Internship,2,John Raabe,raabe005
+1235,UMNTC,INMD,7020,012,USMLE Step 1 Struc. Prep.,1,Unknown Instructor,
+1235,UMNTC,INMD,7020,022,USMLE Step 1 Struc. Prep.,1,Unknown Instructor,
+1235,UMNTC,INMD,7021,011,USMLE Step 2CK Structured Prep,5,Unknown Instructor,
+1235,UMNTC,INMD,7021,012,USMLE Step 2CK Structured Prep,1,Unknown Instructor,
+1235,UMNTC,INMD,7021,021,USMLE Step 2CK Structured Prep,1,Unknown Instructor,
+1235,UMNTC,INMD,7021,022,USMLE Step 2CK Structured Prep,3,Unknown Instructor,
+1235,UMNTC,INMD,7021,031,USMLE Step 2CK Structured Prep,1,Unknown Instructor,
+1235,UMNTC,INMD,7021,032,USMLE Step 2CK Structured Prep,1,Unknown Instructor,
+1235,UMNTC,INMD,7564,011,Pathology for Primary Care,1,Unknown Instructor,
+1235,UMNTC,INMD,7718,001,FLIIC Gen Surg Subspecialty,2,Unknown Instructor,
+1235,UMNTC,INMD,7719,001,FLIIC Specialty Plus Elective,2,Unknown Instructor,
+1235,UMNTC,INMD,7911,001,Acting Intern - SICU,3,Unknown Instructor,
+1235,UMNTC,INMD,7911,002,Acting Intern - SICU,3,Unknown Instructor,
+1235,UMNTC,INMD,7911,003,Acting Intern - SICU,4,Unknown Instructor,
+1235,UMNTC,INMD,7912,002,Acting Intern - PICU,1,Unknown Instructor,
+1235,UMNTC,INMD,7912,003,Acting Intern - PICU,1,Unknown Instructor,
+1235,UMNTC,INMD,7913,002,Acting Intern - NICU,1,Unknown Instructor,
+1235,UMNTC,INMD,7913,003,Acting Intern - NICU,3,Unknown Instructor,
+1235,UMNTC,JOUR,3590,500,Spec Topic Mass Comm: Context,7,Regina McCombs,rmccombs
+1235,UMNTC,JOUR,4590,001,Spec Topic Mass Comm: Context,7,Allison Steinke,stei1341
+1235,UMNTC,JOUR,8206,001,Directed Study-Strat Camp Dev,8,Erich Sommerfeldt,esommerf
+1235,UMNTC,JOUR,8206,002,Directed Study-Strat Camp Dev,6,Scott Meyer,sdm
+1235,UMNTC,JOUR,8208,001,"Digital Strat, Plan & Analytic",7,Erich Sommerfeldt,esommerf
+1235,UMNTC,JPN,3021,001,Intermed Japanese I,9,Ayumi Mita,amita
+1235,UMNTC,KIN,3027,003,Human Anatomy,9,Unknown Instructor,
+1235,UMNTC,KIN,3112,103,Introduction to Biomechanics,8,Juergen Konczak,jkonczak
+1235,UMNTC,KIN,3254,500,Empowering Kenyan Youth,7,Daheia Barr-Anderson,barra027
+1235,UMNTC,KIN,3993,111,Directed Study Kinesiology,1,Christopher Lundstrom,lund0982
+1235,UMNTC,KIN,4385,002,Exercise Physiology,6,Hannah Westerberg,
+1235,UMNTC,KIN,4385,003,Exercise Physiology,8,Hannah Westerberg,
+1235,UMNTC,KIN,5696,001,Practicum in Kinesiology,1,Christopher Lundstrom,lund0982
+1235,UMNTC,KIN,5696,002,Practicum in Kinesiology,2,Vicki Schull,schu1850
+1235,UMNTC,KIN,5992,011,Readings in Kinesiology,1,Vicki Schull,schu1850
+1235,UMNTC,KIN,5992,014,Readings in Kinesiology,2,Christopher Lundstrom,lund0982
+1235,UMNTC,KIN,5992,127,Readings in Kinesiology,2,Vicki Schull,schu1850
+1235,UMNTC,KIN,5995,014,Research Problems-Applied Kin,2,Christopher Lundstrom,lund0982
+1235,UMNTC,KIN,5995,125,Research Problems-Applied Kin,3,Vicki Schull,schu1850
+1235,UMNTC,KOR,1011,001,Beginning Korean I,8,Hangtae Cho,htcho
+1235,UMNTC,KOR,1012,001,Beginning Korean II,7,Hangtae Cho,htcho
+1235,UMNTC,KOR,3021,001,Intermediate Korean I,9,Bryce Johnson,bljohnso
+1235,UMNTC,KOR,3022,001,Intermediate Korean II,7,Bryce Johnson,bljohnso
+1235,UMNTC,LA,5381,516,The City in Visual Culture,8,Vincent deBritto,debri001
+1235,UMNTC,LAAS,8888,001,Thesis Credit:Doct*,1,Unknown Instructor,
+1235,UMNTC,LAMP,7120,002,Perinatal/Pediatric Pathology,1,Unknown Instructor,
+1235,UMNTC,LAMP,7500,002,Acting Intern-Hematopathology,1,Unknown Instructor,
+1235,UMNTC,LAW,7606,001,Independent Research & Writing,1,Perry Moriearty,pmoriear
+1235,UMNTC,LAW,7607,001,Ind Field Plcmt - Experiential,1,Mitchell Zamoff,mezamoff
+1235,UMNTC,LAW,7608,001,Independent Research & Writing,1,Ryan Greenwood,rgreenwo
+1235,UMNTC,LAW,7608,002,Independent Research & Writing,1,Fionnuala Ni Aolain,niaol002
+1235,UMNTC,LAW,7609,001,Independent Field Placement,1,Kiri Somermeyer,ksomer
+1235,UMNTC,LAW,7623,001,Public Interest Field Placemnt,1,Elizabeth Oji,ojixx012
+1235,UMNTC,LAW,7629,001,Patent Field Placement,1,Christopher Turoski,cturoski
+1235,UMNTC,LEAD,3971,001,Ldrship Minor Field Experience,2,Melanie Buford,bufor011
+1235,UMNTC,LEAD,4961W,001,Leadership-Global Citizenship,9,Evan Witt,evanwitt
+1235,UMNTC,LGTT,5111,001,The Web for Language Learning,4,Unknown Instructor,
+1235,UMNTC,LING,3001,002,Introduction to Linguistics,8,Caleb Hicks,caleb
+1235,UMNTC,LNDN,3217W,500,Writing the City: London,4,Unknown Instructor,
+1235,UMNTC,LNDN,3218,500,Contemporary British Film,3,Unknown Instructor,
+1235,UMNTC,LNDN,3236,500,Law of Wrongful Convictions,2,Unknown Instructor,
+1235,UMNTC,LNDN,3242,500,Global Perspct on Human Rights,2,Unknown Instructor,
+1235,UMNTC,LNDN,3245,500,Comparative Health Systems,6,Unknown Instructor,
+1235,UMNTC,LNDN,3246,500,Global Persp Nursing Midwifery,4,Unknown Instructor,
+1235,UMNTC,LNDN,3343W,500,Post War Popular Culture,5,Unknown Instructor,
+1235,UMNTC,LNDN,3536,500,Child Dev. in British Context,4,Unknown Instructor,
+1235,UMNTC,LNDN,3613,500,The Global City: London,5,Unknown Instructor,
+1235,UMNTC,LNDN,3733,500,International Finance,2,Unknown Instructor,
+1235,UMNTC,LNDN,3752,500,International Marketing,5,Unknown Instructor,
+1235,UMNTC,MADR,1004,500,Intermediate Spanish IV,1,Unknown Instructor,
+1235,UMNTC,MADR,3012,500,Internships in Spain,1,Unknown Instructor,
+1235,UMNTC,MADR,3013,500,Spanish Civilization,1,Unknown Instructor,
+1235,UMNTC,MADR,3017,500,Spanish Conversation,4,Unknown Instructor,
+1235,UMNTC,MADR,3018,500,Intro to Biological Psychology,9,Unknown Instructor,
+1235,UMNTC,MADR,3206,500,Health Psychology,7,Unknown Instructor,
+1235,UMNTC,MADR,3604,500,Intro to Abnormal Psychology,8,Unknown Instructor,
+1235,UMNTC,MADR,3711,500,Psychology in the Workplace,5,Unknown Instructor,
+1235,UMNTC,MATH,1031,001,College Algebra & Probability,5,Carlos Osco Huaricapcha,
+1235,UMNTC,MATH,1142,001,Short Calculus,9,David Luo,
+1235,UMNTC,MATH,4281,001,Intro to Modern Algebra,7,Eli Schlossberg,
+1235,UMNTC,MATH,4997W,001,Senior project (WI),1,Li Wang,liwang
+1235,UMNTC,MATH,4997W,002,Senior project (WI),1,Markus Keel,keel
+1235,UMNTC,MATH,8991,001,Independent Study,1,David Favero,favero
+1235,UMNTC,MATS,4594,001,Directed Research,1,Unknown Instructor,
+1235,UMNTC,MBS,6002,101,Final Project Plan B MBS Stdnt,2,Romas Kazlauskas,rjk
+1235,UMNTC,MBS,6003,101,Capstone Plan C MBS Students,3,Sarah Jaumann,jauma002
+1235,UMNTC,MBS,6110,101,Graduate Seminar Series,2,Anke Reinders,anke
+1235,UMNTC,MBS,6993,003,Directed Studies,1,Unknown Instructor,
+1235,UMNTC,MBS,6994,001,Directed Research,1,Unknown Instructor,
+1235,UMNTC,MBT,6420,200,Current Topics in Taxation,1,Paul Gutterman,pgutterm
+1235,UMNTC,ME,3990,001,Curricular Practical Training,5,Terrence Simon,simon002
+1235,UMNTC,ME,4031W,002,Basic Measure Lab,7,Jeffrey Bies,
+1235,UMNTC,ME,4031W,003,Basic Measure Lab,9,Jeffrey Bies,
+1235,UMNTC,ME,4031W,004,Basic Measure Lab,7,Jeffrey Bies,
+1235,UMNTC,ME,8794,001,Mech Eng Research,1,Unknown Instructor,
+1235,UMNTC,ME,8990,001,Curricular Practical Training,5,Unknown Instructor,
+1235,UMNTC,MED,7019,032, Global Pediatric Educ Series,3,Jameel Winter,winte281
+1235,UMNTC,MED,7521,003,Infectious Disease,1,Karam Obeid,kmobeid
+1235,UMNTC,MED,7540,002,Internal Medicine Research,1,James Nixon,nixon007
+1235,UMNTC,MED,7800,001,Acting Intern IM Primary Care,1,Sally Berryman,berry022
+1235,UMNTC,MEDC,8444,001,FTE: Doctoral,1,Unknown Instructor,
+1235,UMNTC,MGMT,6004,050,Negotiation Strategies,8,Yelena Hydrie,yers0001
+1235,UMNTC,MICB,3303,001,Biology of Microorg (w/o lab),9,Christian Mohr,mohrx005
+1235,UMNTC,MICB,4994,001,Directed Research,1,Leslie Schiff,schif002
+1235,UMNTC,MKTG,6052,070,MKTG Analytics: Mgrl Decisions,1,Haitao Cui,tcui
+1235,UMNTC,MLSP,1010,001,Introduction to MLS,6,Lorna Ruskin,lmruskin
+1235,UMNTC,MLSP,7005,001, Adv Rsrch Methds Lab Sciences,1,Jennifer Brown,brown200
+1235,UMNTC,MONT,1001,500,Beginning French,1,Unknown Instructor,
+1235,UMNTC,MONT,1002,500,Beginning French,1,Unknown Instructor,
+1235,UMNTC,MONT,1003,500,Intermediate French,1,Unknown Instructor,
+1235,UMNTC,MONT,1004,500,Intermediate French,3,Unknown Instructor,
+1235,UMNTC,MONT,3010,500,French Expression,4,Unknown Instructor,
+1235,UMNTC,MONT,3015,500,Adv. Fr. Grammar & Commun.,2,Unknown Instructor,
+1235,UMNTC,MONT,3016,500,Adv. Fr. Comp. & Commun.,4,Unknown Instructor,
+1235,UMNTC,MONT,3311W,500,La France Mosaïque,7,Unknown Instructor,
+1235,UMNTC,MONT,3701,500,Sports and Culture in France,6,Unknown Instructor,
+1235,UMNTC,MOT,4001,001,Ldrshp and Business Basics Eng,2,Mark Sanders,sandersm
+1235,UMNTC,MOT,4002,001,Tech Speak'g Ldrshp Lec Series,2,Mark Sanders,sandersm
+1235,UMNTC,MOT,4003,001,Leading Technology Innovation,2,Mark Sanders,sandersm
+1235,UMNTC,MOT,4004,001,Leading Innovation Teams,2,Mark Sanders,sandersm
+1235,UMNTC,MOT,8333,001,FTE: Master's,1,Steve Kelley,kelle644
+1235,UMNTC,MSF,6801,001,Finance Independent Study,1,Unknown Instructor,
+1235,UMNTC,MTHE,5011,001,Arithmetic Structures in Math,6,Terrence Wyberg,wyber001
+1235,UMNTC,MTHE,5993,001,Directed Studies in Math Educ,1,Terrence Wyberg,wyber001
+1235,UMNTC,MUED,8880,001,MA Research Project,1,Unknown Instructor,
+1235,UMNTC,MUS,3993,101,Directed Studies,1,Unknown Instructor,
+1235,UMNTC,MUS,8888,001,Thesis Credit:Doct*,1,Unknown Instructor,
+1235,UMNTC,MUS,8999,001,Doctoral Recital,1,Unknown Instructor,
+1235,UMNTC,MUSA,1104,001,Voice: Elective,1,Philip Zawisza,zawis014
+1235,UMNTC,MUSA,1123,001,Guitar: Elective,1,Maja Radovanlija,mradovan
+1235,UMNTC,NR,8888,001,Thesis Credit:Doct*,1,Unknown Instructor,
+1235,UMNTC,NSC,5551,001,Itasca Neurobio Lab,2,Unknown Instructor,
+1235,UMNTC,NSC,8666,001,Doct Pre-Thesis Cr,2,Unknown Instructor,
+1235,UMNTC,NSC,8888,001,Thesis Credit:Doct*,1,Unknown Instructor,
+1235,UMNTC,NSCI,4994,001,Directed  Research,1,Lorene Lanier,lanier
+1235,UMNTC,NURS,5033,002,Popultn hlth pub & mental hlth,7,Camille Brown,brow1552
+1235,UMNTC,NURS,5033,003,Popultn hlth pub & mental hlth,8,Camille Brown,brow1552
+1235,UMNTC,NURS,5033,004,Popultn hlth pub & mental hlth,8,Jaymie Mark,
+1235,UMNTC,NURS,5033,005,Popultn hlth pub & mental hlth,8,Jaymie Mark,
+1235,UMNTC,NURS,5033,006,Popultn hlth pub & mental hlth,7,Christina Buban,
+1235,UMNTC,NURS,5033,007,Popultn hlth pub & mental hlth,7,Christina Buban,
+1235,UMNTC,NURS,5033,008,Popultn hlth pub & mental hlth,8,Bridget Ravis-Hart,
+1235,UMNTC,NURS,5033,009,Popultn hlth pub & mental hlth,8,Bridget Ravis-Hart,
+1235,UMNTC,NURS,5604,001,Adv Adol Ass/Interv,1,Renee Sieving,sievi001
+1235,UMNTC,NURS,6422,001,Interprofess S&G Healthcare,5,Maria Ruud,ruud0024
+1235,UMNTC,NURS,6927,001,Adv Concepts Women's Health II,9,Stephanie Delkoski,pottx003
+1235,UMNTC,NURS,6928,001,AdvConcWomen'sHealth IIPrac,9,Stephanie Delkoski,pottx003
+1235,UMNTC,NURS,7105,001,KnowledgeRepresenInteroperabil,6,Robin Austin,quis0026
+1235,UMNTC,NURS,7106,001,KnowledgeRepresInteroperaPrac,5,Robin Austin,quis0026
+1235,UMNTC,NURS,7110,002,NURS 7110 DNP Prjct Practicum,1,Erin Galegher,gale0071
+1235,UMNTC,NURS,7110,003,NURS 7110 DNP Prjct Practicum,1,Terri Harvath,harva152
+1235,UMNTC,NURS,7110,004,NURS 7110 DNP Prjct Practicum,2,Mary Benbenek,benbe001
+1235,UMNTC,NURS,7110,006,NURS 7110 DNP Prjct Practicum,2,Mary Hearst,hearst
+1235,UMNTC,NURS,7110,007,NURS 7110 DNP Prjct Practicum,2,Megan Kakela,
+1235,UMNTC,NURS,7110,008,NURS 7110 DNP Prjct Practicum,1,Sripriya Rajamani,sripriya
+1235,UMNTC,NURS,7110,009,NURS 7110 DNP Prjct Practicum,2,Ann Hayden,ahayden
+1235,UMNTC,NURS,7110,011,NURS 7110 DNP Prjct Practicum,2,Rozina Bhimani,bhim0001
+1235,UMNTC,NURS,7110,012,NURS 7110 DNP Prjct Practicum,1,Olof Indridadottir,indri008
+1235,UMNTC,NURS,7110,013,NURS 7110 DNP Prjct Practicum,1,Lauren Martin,mart2114
+1235,UMNTC,NURS,7110,015,NURS 7110 DNP Prjct Practicum,1,Lauren Petersen,lpete
+1235,UMNTC,NURS,7110,016,NURS 7110 DNP Prjct Practicum,1,Cheri Friedrich,fried020
+1235,UMNTC,NURS,7110,019,NURS 7110 DNP Prjct Practicum,3,Cynthia Bradley,cbradley
+1235,UMNTC,NURS,7110,021,NURS 7110 DNP Prjct Practicum,1,Melissa Horning,horn0199
+1235,UMNTC,NURS,7110,024,NURS 7110 DNP Prjct Practicum,2,Carrie Neerland,neerland
+1235,UMNTC,NURS,7110,027,NURS 7110 DNP Prjct Practicum,2,Jenna Marquard,marquard
+1235,UMNTC,NURS,7110,028,NURS 7110 DNP Prjct Practicum,1,Sarah Hoffman,hoff0742
+1235,UMNTC,NURS,7110,029,NURS 7110 DNP Prjct Practicum,1,Dereck Salisbury,salis048
+1235,UMNTC,NURS,7110,031,NURS 7110 DNP Prjct Practicum,2,Wendy Looman,looma003
+1235,UMNTC,NURS,7110,034,NURS 7110 DNP Prjct Practicum,2,Lucy Mkandawire-Valhmu,lmkandaw
+1235,UMNTC,NURS,7110,036,NURS 7110 DNP Prjct Practicum,1,Susan O'Conner-Von,ocon0025
+1235,UMNTC,NURS,7110,037,NURS 7110 DNP Prjct Practicum,2,Ryan Mays,rjmays
+1235,UMNTC,NURS,7110,039,NURS 7110 DNP Prjct Practicum,4,Trevor Goldsmith,
+1235,UMNTC,NURS,7110,040,NURS 7110 DNP Prjct Practicum,2,Stephanie Gingerich,ginge018
+1235,UMNTC,NURS,7110,041,NURS 7110 DNP Prjct Practicum,2,Samantha Sommerness,somme259
+1235,UMNTC,NURS,7110,042,NURS 7110 DNP Prjct Practicum,2,Teddie Potter,tmpotter
+1235,UMNTC,NURS,7110,043,NURS 7110 DNP Prjct Practicum,2,Megan Voss,vossx146
+1235,UMNTC,NURS,7110,049,NURS 7110 DNP Prjct Practicum,2,Mary Steffes,steff005
+1235,UMNTC,NURS,7110,050,NURS 7110 DNP Prjct Practicum,3,Kristine Talley,carl0106
+1235,UMNTC,NURS,7110,052,NURS 7110 DNP Prjct Practicum,3,Sheila Smith,smit0171
+1235,UMNTC,NURS,7110,053,NURS 7110 DNP Prjct Practicum,3,Elena Geiger-Simpson,geige048
+1235,UMNTC,NURS,7110,055,NURS 7110 DNP Prjct Practicum,1,Jen Zaremba,
+1235,UMNTC,NURS,7110,056,NURS 7110 DNP Prjct Practicum,1,Mary Whipple,whipp042
+1235,UMNTC,NURS,7110,057,NURS 7110 DNP Prjct Practicum,5,Maria Ruud,ruud0024
+1235,UMNTC,NURS,7110,058,NURS 7110 DNP Prjct Practicum,1,Donna Eull,eullx016
+1235,UMNTC,NURS,7110,059,NURS 7110 DNP Prjct Practicum,3,Judith Pechacek,pech0004
+1235,UMNTC,NURS,7110,060,NURS 7110 DNP Prjct Practicum,2,Barbara Peterson,pete1389
+1235,UMNTC,NURS,7110,061,NURS 7110 DNP Prjct Practicum,1,Eunice Areba,areba002
+1235,UMNTC,NURS,7110,062,NURS 7110 DNP Prjct Practicum,1,Jane Anderson,and01606
+1235,UMNTC,NURS,7110,063,NURS 7110 DNP Prjct Practicum,3,Robin Austin,quis0026
+1235,UMNTC,NURS,7110,065,NURS 7110 DNP Prjct Practicum,3,Elaine Darst,darst005
+1235,UMNTC,NURS,7110,067,NURS 7110 DNP Prjct Practicum,5,Joanne Donnelly,donne320
+1235,UMNTC,NURS,7110,071,NURS 7110 DNP Prjct Practicum,1,Misty Wilkie,wilk0241
+1235,UMNTC,NURS,7110,073,NURS 7110 DNP Prjct Practicum,2,Jiwoo Lee,leex5222
+1235,UMNTC,NURS,7110,074,NURS 7110 DNP Prjct Practicum,3,Dorcas Kunkel,kunk0041
+1235,UMNTC,NURS,7110,076,NURS 7110 DNP Prjct Practicum,1,Barbara McMorris,mcmo0023
+1235,UMNTC,NURS,7110,078,NURS 7110 DNP Prjct Practicum,2,Erica Schorr,scho0828
+1235,UMNTC,NURS,7110,080,NURS 7110 DNP Prjct Practicum,3,Stephanie Delkoski,pottx003
+1235,UMNTC,NURS,7110,083,NURS 7110 DNP Prjct Practicum,1,Mary Tracy,tracy005
+1235,UMNTC,NURS,7110,084,NURS 7110 DNP Prjct Practicum,1,Martin Michalowski,martinm
+1235,UMNTC,NURS,7110,086,NURS 7110 DNP Prjct Practicum,1,Linnea Benike,jorg0227
+1235,UMNTC,OBST,7500,002,Ob/Gyn Women's Hlth Clerkship,1,Sarah Hutto,hutt0066
+1235,UMNTC,OBST,7541,002,ActingIntern MaternalFetal Med,1,Jessica Nyholm,klarstjl
+1235,UMNTC,OLPD,4426,001,Strategic CRM,2,Nicole Shopbell,wileb011
+1235,UMNTC,OLPD,5095,005,Problems: OLPD,2,Tania Mitchell,tmitchel
+1235,UMNTC,OLPD,5095,006,Problems: OLPD,1,Karen Miksch,miksc001
+1235,UMNTC,OLPD,5121,001,Educ Reform in Intl Context,9,Matthew Schuelka,schu1168
+1235,UMNTC,OLPD,5122,001,Indigenous Edu Res Pol & Pract,9,Elizabeth Sumida Huaman,eshuaman
+1235,UMNTC,OLPD,5296,001,Field Exper ADED,1,Rosemarie Park,parkx002
+1235,UMNTC,OLPD,5321,063,The Principal as Leader,8,Andrew Vollmuth,voll0063
+1235,UMNTC,OLPD,5344,001,School Law,5,Paula Forbes,forbe049
+1235,UMNTC,OLPD,5348,001,Leaders of Human Resources Adm,5,Michael Lovett,lovet003
+1235,UMNTC,OLPD,5348,064,Leaders of Human Resources Adm,7,Sonya Sailer,ssailer
+1235,UMNTC,OLPD,5356,001,Disability Policy & Services,7,Rebecca Dosch Brown,dosch018
+1235,UMNTC,OLPD,5376,001,Leading School Tax Elections,9,Don Lifto,lift0001
+1235,UMNTC,OLPD,5384,001,Special Ed Law for Leaders,5,Bonnie Johnson,john0657
+1235,UMNTC,OLPD,5385,001,Licensure Seminar,1,Christine Sonenblum,sone0001
+1235,UMNTC,OLPD,5387,001,Leadership for Tchg & Lrng,3,Patrick Duffy,duff0028
+1235,UMNTC,OLPD,5387,063,Leadership for Tchg & Lrng,7,Amy Young,youn0629
+1235,UMNTC,OLPD,5387,064,Leadership for Tchg & Lrng,5,Tyrone Brookins,broo0072
+1235,UMNTC,OLPD,5388,001,Ldrship-Master(ful) Scheduling,5,Frederick McCollor,mcco0020
+1235,UMNTC,OLPD,5696,001,Internship:  HRD,1,Louis Quast,louquast
+1235,UMNTC,OLPD,5801,001,Survey: HRD & AdEd,5,Stephanie Sisco,pleasant
+1235,UMNTC,OLPD,8011,001,Doctoral Research Seminar I,9,Roozbeh Shirazi,shir0035
+1235,UMNTC,OLPD,8095,002,Problems: OLPD,1,Nathaniel Stewart,stewart1
+1235,UMNTC,OLPD,8666,001,Doct Pre-Thesis Cr*,1,Unknown Instructor,
+1235,UMNTC,OLPD,8777,001,Thesis Credit:Mast*,1,Unknown Instructor,
+1235,UMNTC,OLPD,8796,001,PsTL Internship,1,Karen Miksch,miksc001
+1235,UMNTC,OLPD,8796,002,PsTL Internship,1,Karen Miksch,miksc001
+1235,UMNTC,OLPD,8888,001,Thesis Credit:Doct*,3,Unknown Instructor,
+1235,UMNTC,OPH,5501,001,Orthoptics IV,1,Lori Van Der Merwe,vanderme
+1235,UMNTC,ORSU,7200,031,Surg Subspecialty Orthopaedics,1,Unknown Instructor,
+1235,UMNTC,ORSU,7200,042,Surg Subspecialty Orthopaedics,1,Unknown Instructor,
+1235,UMNTC,OSUR,5257,001,Amb Gen Anes,4,Robert Nadeau,nade0016
+1235,UMNTC,OSUR,5276,001,Medicine Rotn,1,Robert Nadeau,nade0016
+1235,UMNTC,OSUR,8250,001,OMS Rotation,2,Robert Nadeau,nade0016
+1235,UMNTC,OSUR,8254,001,OMS Res Presents,2,Lance Svoboda,
+1235,UMNTC,OSUR,8255,001,Gen Surg Rotn,1,Lance Svoboda,
+1235,UMNTC,OSUR,8258,001,Off- Site Hospital Rotation,2,Unknown Instructor,
+1235,UMNTC,OSUR,8267,001,Anes Rot for OMS,1,Robert Nadeau,nade0016
+1235,UMNTC,OT,7653,001,OT Capstone Preparation III,8,Terrianne Jones,jone1727
+1235,UMNTC,OT,7695,001,Level II Fieldwork in OT,7,Traci Kruse,tlkruse
+1235,UMNTC,OT,7821,001,Systems of OT Practice,8,Scott Miller,millersa
+1235,UMNTC,OT,7831,001,Professional & Grant Writing,8,Leah Johnson,joh14258
+1235,UMNTC,OT,7841,001,Program Development in OT,8,Camille Sterner Sampers,samp0009
+1235,UMNTC,OT,7842,001,Teaching and Learning in OT,8,Diane Anderson,ander230
+1235,UMNTC,OT,7855,001,Seminar in OT Issues,8,Peggy Martin,marti370
+1235,UMNTC,OT,7891,008,Independent Study in OT,3,Corey McGee,mcge0062
+1235,UMNTC,OT,7891,011,Independent Study in OT,1,Leann Shore,shor0177
+1235,UMNTC,OTOL,7200,021,Intro to Otolaryngology,1,Ashok Jethwa,jethw008
+1235,UMNTC,OTOL,7200,022,Intro to Otolaryngology,1,Ashok Jethwa,jethw008
+1235,UMNTC,OTOL,7200,031,Intro to Otolaryngology,1,Ashok Jethwa,jethw008
+1235,UMNTC,OTOL,7200,032,Intro to Otolaryngology,1,Ashok Jethwa,jethw008
+1235,UMNTC,OTOL,7200,042,Intro to Otolaryngology,2,Ashok Jethwa,jethw008
+1235,UMNTC,PA,3976,001,Voter Participation,1,Regina Roberts,robe2358
+1235,UMNTC,PA,3983,001,Intro to Election Security,1,Jennifer Morrell,jmorrell
+1235,UMNTC,PA,5136,001,Group Process Facilitation,5,Angelica Klebsch,bravo047
+1235,UMNTC,PA,5976,001,Voter Participation,6,Regina Roberts,robe2358
+1235,UMNTC,PA,5983,001,Intro to Election Security,5,Jennifer Morrell,jmorrell
+1235,UMNTC,PA,8991,003,Independent Study,1,Fayola Jacobs,fayolaj
+1235,UMNTC,PA,8991,006,Independent Study,1,Fayola Jacobs,fayolaj
+1235,UMNTC,PDEN,7000,001,Directed Research Peds Dent,5,Robert Jones,rsjones
+1235,UMNTC,PDEN,7010,001,Fundamentals of Peds Dent,5,Jeff Karp,jmkarp
+1235,UMNTC,PDEN,7020,001,Intro to Peds Hospital Dent,5,Jeff Karp,jmkarp
+1235,UMNTC,PED,7000,001,New Parent/Caregiver Elective,1,Unknown Instructor,
+1235,UMNTC,PED,7000,002,New Parent/Caregiver Elective,1,Unknown Instructor,
+1235,UMNTC,PED,7000,032,New Parent/Caregiver Elective,1,Unknown Instructor,
+1235,UMNTC,PED,7501,001,Pediatric Clerkship,5,Unknown Instructor,
+1235,UMNTC,PERO,8000,001,Perio Clinic,7,Flavia Lakschevitz,laksc001
+1235,UMNTC,PERO,8200,001,Clinical Seminars,7,Flavia Lakschevitz,laksc001
+1235,UMNTC,PERO,8250,001,Anatomy of the Periodontium,5,Richard Wittenberg,witte133
+1235,UMNTC,PHAR,5201,001,Applied Medical Terminology,8,Kristyn Williamson,leex3232
+1235,UMNTC,PHCL,8777,001,Thesis Credit:Mast*,6,Unknown Instructor,
+1235,UMNTC,PHCL,8888,001,Thesis Credit:Doct*,1,Unknown Instructor,
+1235,UMNTC,PHM,8990,001,Curricular Practical Training,1,Unknown Instructor,
+1235,UMNTC,PHSL,3062W,001,Physiol Majors Paper,4,Vincent Barnett,barne014
+1235,UMNTC,PHSL,3095,001,Physiology Problems,1,Vincent Barnett,barne014
+1235,UMNTC,PHSL,8888,001,Thesis Credit:Doct*,9,Unknown Instructor,
+1235,UMNTC,PHYS,1221,108,Intro Phys for Life Sci I,8,Aaron Wynveen,wynveen
+1235,UMNTC,PHYS,1222,108,Intro Physics Life Science II,8,Aaron Wynveen,wynveen
+1235,UMNTC,PHYS,1301W,104,Phys for Sci and Engr I,9,Pete Border,borde001
+1235,UMNTC,PHYS,1301W,106,Phys for Sci and Engr I,9,Pete Border,borde001
+1235,UMNTC,PHYS,3993,001,Directed Studies,1,Aaron Wynveen,wynveen
+1235,UMNTC,PHYS,8444,001,FTE: Doctoral,1,Unknown Instructor,
+1235,UMNTC,PHYS,8888,001,Thesis Credit:Doct*,6,Unknown Instructor,
+1235,UMNTC,PHYS,8996,100,Curricular Practical Training,2,Shaul Hanany,hanany
+1235,UMNTC,PMB,4994,001,Directed Research,1,Clay Carter,cjcarter
+1235,UMNTC,PMED,7412,002,"Rehab Medicine: Ortho, Neuro",1,Unknown Instructor,
+1235,UMNTC,PMED,7416,031,Pediatric Rehab Medicine,1,Unknown Instructor,
+1235,UMNTC,POUL,5015,001,Rotation,1,Tim Johnson,tjj
+1235,UMNTC,PROS,7171,001,PrinMaxCare,3,Fengyuan Zheng,zhen0110
+1235,UMNTC,PROS,7200,001,Adv Clinical Prosthodontics 1,6,Fengyuan Zheng,zhen0110
+1235,UMNTC,PROS,7210,001,Adv. Tech. Restorative Dent.,3,Fengyuan Zheng,zhen0110
+1235,UMNTC,PSY,4993,001,Directed Research in Psych,7,Unknown Instructor,
+1235,UMNTC,PSY,5993,002,Research Lab in Psychology,1,Eugene Borgida,borgi001
+1235,UMNTC,PT,6403,001,Topics in Aging,8,Sharon Kimble,kimb0048
+1235,UMNTC,PT,7012,001,Topics Course,2,Sharon Kimble,kimb0048
+1235,UMNTC,PT,8193,001,Research Problems,5,Aaron Hellem,hell0255
+1235,UMNTC,PT,8193,002,Research Problems,4,Amanda Sharp,sharp
+1235,UMNTC,PT,8193,003,Research Problems,5,Ann Van de Winckel,avandewi
+1235,UMNTC,PT,8193,004,Research Problems,5,Arin Ellingson,ellin224
+1235,UMNTC,PT,8193,005,Research Problems,5,Brendan Dougherty,bdougher
+1235,UMNTC,PT,8193,006,Research Problems,4,Colum MacKinnon,cmackinn
+1235,UMNTC,PT,8193,007,Research Problems,5,Corri Stuyvenberg,stuyv006
+1235,UMNTC,PT,8193,008,Research Problems,5,Ida-Arlaine Fonkoue,fonko001
+1235,UMNTC,PT,8193,009,Research Problems,5,Jessica Johnson,john4458
+1235,UMNTC,PT,8193,010,Research Problems,5,Justin Staker,stak
+1235,UMNTC,PT,8193,011,Research Problems,5,Linda Koehler,koeh0139
+1235,UMNTC,PT,8193,012,Research Problems,4,Sara North,snorth
+1235,UMNTC,PT,8193,013,Research Problems,5,Shanie Jayasinghe,jayas045
+1235,UMNTC,PUBH,3415,320,Into to Clinical Trials,7,Ann Brearley,brea0022
+1235,UMNTC,PUBH,6262,001,Global Health Exp Learning,1,Unknown Instructor,
+1235,UMNTC,PUBH,6431,101,Hierarchical Bayesian Analysis,5,Timothy Hanson,hans0058
+1235,UMNTC,PUBH,6741,321,Ethics: Practice and Policy,8,Joel Wu,wuxx0179
+1235,UMNTC,PUBH,6772,001,Health Disparities Seminar,1,Carrie Henning-Smith,henn0329
+1235,UMNTC,PUBH,6995,320,Cmnty Nutrition Practicum,4,Amy Pleimling,pleim005
+1235,UMNTC,PUBH,7094,001,Integrative Learning Exp: CHP,1,Traci Toomey,toome001
+1235,UMNTC,PUBH,7094,002,Integrative Learning Exp: CHP,2,Toben Nelson,tfnelson
+1235,UMNTC,PUBH,7094,003,Integrative Learning Exp: CHP,1,Jennifer Linde,linde074
+1235,UMNTC,PUBH,7096,001,Applied Experience CHP,1,Mark Pereira,perei004
+1235,UMNTC,PUBH,7194,007,Integrative Learning Exp: EH,1,Dana Carroll,dcarroll
+1235,UMNTC,PUBH,7194,013,Integrative Learning Exp: EH,1,George Maldonado,gmphd
+1235,UMNTC,PUBH,7196,004,Applied Prac Exp Enviro Health,3,Elizabeth Wattenberg,watte004
+1235,UMNTC,PUBH,7196,008,Applied Prac Exp Enviro Health,1,Bruce Alexander,balex
+1235,UMNTC,PUBH,7196,009,Applied Prac Exp Enviro Health,2,Angela Ulrich,ulric063
+1235,UMNTC,PUBH,7196,011,Applied Prac Exp Enviro Health,1,Carolyn Porta,porta
+1235,UMNTC,PUBH,7196,012,Applied Prac Exp Enviro Health,1,Matt Simcik,msimcik
+1235,UMNTC,PUBH,7196,015,Applied Prac Exp Enviro Health,1,Claudia Munoz-Zanzi,munozzan
+1235,UMNTC,PUBH,7196,021,Applied Prac Exp Enviro Health,1,Dana Carroll,dcarroll
+1235,UMNTC,PUBH,7200,103,Topics: Public Health Practice,7,Sarah Gollust,sgollust
+1235,UMNTC,PUBH,7200,107,Topics: Public Health Practice,9,Isaac Triebold,trieb031
+1235,UMNTC,PUBH,7200,109,Topics: Public Health Practice,6,Fernando Sampedro,fsampedr
+1235,UMNTC,PUBH,7200,110,Topics: Public Health Practice,2,Julian Wolfson,julianw
+1235,UMNTC,PUBH,7200,113,Topics: Public Health Practice,9,Carolyn Porta,porta
+1235,UMNTC,PUBH,7200,116,Topics: Public Health Practice,6,Benjamin Miller,mill1543
+1235,UMNTC,PUBH,7200,117,Topics: Public Health Practice,5,Courtney Sarkin,
+1235,UMNTC,PUBH,7210,101,Topics: Global Food Systems,3,Craig Hedberg,hedbe005
+1235,UMNTC,PUBH,7210,102,Topics: Global Food Systems,5,Craig Hedberg,hedbe005
+1235,UMNTC,PUBH,7230,101,Topics in Infectious Disease,6,John Amuasi,amuas001
+1235,UMNTC,PUBH,7231,101,Foodborne Disease in Humans,5,Kirk Smith,smith053
+1235,UMNTC,PUBH,7257,101,Qualitative Data Analysis,9,Carolyn Porta,porta
+1235,UMNTC,PUBH,7262,101,Globalization and Health,8,William Toscano,tosca001
+1235,UMNTC,PUBH,7294,001,Integrative Learning Exp: PHP,8,Jeff Bender,bende002
+1235,UMNTC,PUBH,7394,001,Integrative Learning Exp: EPI,1,Rachel Widome,widom001
+1235,UMNTC,PUBH,7396,001,Applied Experience EPI,3,Weihong Tang,tang0097
+1235,UMNTC,PUBH,7496,002,Appld Prac Exp Biostatistics,2,Weihua Guan,wguan
+1235,UMNTC,PUBH,7496,003,Appld Prac Exp Biostatistics,1,Mark Fiecas,mfiecas
+1235,UMNTC,PUBH,7694,001,Integrative Exp: MCH,1,Nancy Sherwood,sherw005
+1235,UMNTC,PUBH,7694,002,Integrative Exp: MCH,1,Ellen Demerath,ewd
+1235,UMNTC,PUBH,7696,001,Applied Experience MCH,2,Mark Pereira,perei004
+1235,UMNTC,PUBH,7791,002,Independent Study: PHAP,1,Rachel Hardeman,hard0222
+1235,UMNTC,PUBH,7791,003,Independent Study: PHAP,1,Stuart Grande,sgrande
+1235,UMNTC,PUBH,7791,005,Independent Study: PHAP,1,Rebecca Wurtz,rwurtz
+1235,UMNTC,PUBH,7794,004,Integrative Learning Exp: PHAP,1,Ezra Golberstein,egolber
+1235,UMNTC,PUBH,7794,220,Integrative Learning Exp: PHAP,1,Rebecca Wurtz,rwurtz
+1235,UMNTC,PUBH,7796,002,Applied Experience PHAP,1,Mercedes Taneja,estra021
+1235,UMNTC,PUBH,7796,400,Applied Experience PHAP,1,Rebecca Wurtz,rwurtz
+1235,UMNTC,PUBH,7894,010,MS in HSRP&A Plan B Project,1,Janette Dill,dill0221
+1235,UMNTC,PUBH,7994,001,Intgrtd Lrnng Pblc Hlth Ntrtn,1,Amy Pleimling,pleim005
+1235,UMNTC,PUBH,7994,002,Intgrtd Lrnng Pblc Hlth Ntrtn,1,Lyn Steffen,steff025
+1235,UMNTC,PUBH,8392,001,Readings in Clinical Research,1,Kyriakie Sarafoglou,saraf010
+1235,UMNTC,PUBH,8394,001,Capstone Project: Clinical Res,1,Julia Steinberger,stein055
+1235,UMNTC,RAD,7777,003,3-D Printing,2,David Nascene,nascene
+1235,UMNTC,RELS,3371,001,Buddhism,6,Paul Rouzer,prouzer
+1235,UMNTC,RELS,3715,001,History of the Crusades,1,Alex Magnolia,
+1235,UMNTC,RM,2196,001,Work Experience,1,Hyunjoo Im,hjim
+1235,UMNTC,RM,4196,001,Internship,8,Peggy Lord,lordp
+1235,UMNTC,ROB,5996,001,Curr Practical Training,2,Nikolaos Papanikolopoulos,papan001
+1235,UMNTC,ROB,8777,001,Thesis Credits Master's,1,Nikolaos Papanikolopoulos,papan001
+1235,UMNTC,RSC,8888,001,Thesis Credit:Doct*,1,Unknown Instructor,
+1235,UMNTC,SCMC,3221,001,On Television,8,Nikolina Lazetic,
+1235,UMNTC,SCO,8892,002,Readings in Supply Chain & Ops,2,Karen Donohue,donoh008
+1235,UMNTC,SCO,8892,003,Readings in Supply Chain & Ops,1,Karthik Natarajan,knataraj
+1235,UMNTC,SDNY,3013,500,The Global City: Sydney,6,Unknown Instructor,
+1235,UMNTC,SDNY,3021,500,International Finance,3,Unknown Instructor,
+1235,UMNTC,SDNY,3026,500,"People, Place and Culture",4,Unknown Instructor,
+1235,UMNTC,SDNY,3375,500,Global Internship: Sydney,4,Unknown Instructor,
+1235,UMNTC,SFS,3112,500,SE Asian Elphts Camb and Thai,3,Unknown Instructor,
+1235,UMNTC,SFS,3121,500,Carnivore Ecology Conservation,6,Unknown Instructor,
+1235,UMNTC,SFS,3141,500,Coffee/Chocolate Sustainbl Dev,6,Unknown Instructor,
+1235,UMNTC,SFS,3252,500,Elephant Ecol and Cons,6,Unknown Instructor,
+1235,UMNTC,SFS,3262,500,Rainforests of Australia,3,Unknown Instructor,
+1235,UMNTC,SFS,3500,500,Wildlife Mgmt & Conservation,3,Unknown Instructor,
+1235,UMNTC,SFS,3580,500,"Forests, Watersheds, & Liveli",7,Unknown Instructor,
+1235,UMNTC,SOIL,3993,003,Directed Study,1,Jay Bell,bellx007
+1235,UMNTC,SPAN,1002,501,Beginning Spanish,1,Unknown Instructor,
+1235,UMNTC,SPAN,1003,501,Intermediate Spanish,2,Unknown Instructor,
+1235,UMNTC,SPAN,1004,501,Intermediate Span,2,Unknown Instructor,
+1235,UMNTC,SPAN,3510,001,Issues in Hispanic Cultures,7,Luis Ramos-Garcia,laramosg
+1235,UMNTC,ST,8661,001,Securing Cyberspace Fundamntls,7,Arun Kothanath,akothana
+1235,UMNTC,STAT,3011,884,Intro Statistical Analysis,5,Georgia Huang,huan1108
+1235,UMNTC,STAT,5021,002,Stat Analysis,4,Georgia Huang,huan1108
+1235,UMNTC,STAT,5021,884,Stat Analysis,2,Unknown Instructor,
+1235,UMNTC,STAT,8821,001,Curricular Practical Training,2,Adam Rothman,arothman
+1235,UMNTC,SURG,7562,003,Intro to Vascular Surgery,1,Randi Lassiter,lassi038
+1235,UMNTC,SW,5903,001,Substance Use and SW,8,Julie Rohovit,rohov001
+1235,UMNTC,SW,5913,001,Wrkg Immigrant Populations,6,Katrina Cisneros,cisne059
+1235,UMNTC,SW,5991,001,Independent Study in SW,2,Joan Blakey,blak0014
+1235,UMNTC,SW,8010,001,Field Practicum I,2,Heidi Presslein,pres0051
+1235,UMNTC,SW,8020,001,Field Practicum II,1,Heidi Presslein,pres0051
+1235,UMNTC,SW,8020,002,Field Practicum II,4,Kelley Leaf,dingm003
+1235,UMNTC,SW,8030,002,Adv Stand Practicum,2,Kelley Leaf,dingm003
+1235,UMNTC,SW,8041,001,Specialized Field Placement,1,Kelley Leaf,dingm003
+1235,UMNTC,SW,8901,001,Assess&TreatTrauma,3,William Carlson,
+1235,UMNTC,TH,5183,001,"Crit Lit, Storytelling, Drama",3,Maria Asp,
+1235,UMNTC,TH,5993,001,Directed Study,1,Unknown Instructor,
+1235,UMNTC,TLDO,3104W,500,Art of Reading Lit Texts,5,Unknown Instructor,
+1235,UMNTC,TLDO,3107W,500,Intro: Hispanic Linguistics,2,Unknown Instructor,
+1235,UMNTC,TLDO,3230,500,Advanced Spanish Conversation,5,Unknown Instructor,
+1235,UMNTC,TLDO,3233,500,"Christian, Muslim, Jewish Art",9,Unknown Instructor,
+1235,UMNTC,TLDO,3234,500,Master Painters of Spain,4,Unknown Instructor,
+1235,UMNTC,TLDO,3237,500,Transition Toward Democracy,2,Unknown Instructor,
+1235,UMNTC,TLDO,3302,500,Ethn & Folklore of Iberian Pen,3,Unknown Instructor,
+1235,UMNTC,TLDO,3502,500,Spain Since 1936,6,Unknown Instructor,
+1235,UMNTC,TLDO,3810,500,Seminar: Spanish Language Film,6,Unknown Instructor,
+1235,UMNTC,TLDO,3896,500,Internship in Toledo,6,Unknown Instructor,
+1235,UMNTC,TMDP,8441,001,Seminar TMD & Orofacial Pain,4,Mariona Mulet,mulet001
+1235,UMNTC,TMDP,8442,001,Adv Clin TMD & Orofacial Pain,5,Unknown Instructor,
+1235,UMNTC,UROL,7200,022,Surgical Specialty: Urology,1,Jasmine Jackson,jacks589
+1235,UMNTC,UROL,7200,032,Surgical Specialty: Urology,1,Jasmine Jackson,jacks589
+1235,UMNTC,VBS,2100,002,Comp Animal Anatomy,3,Sarah Brown,amugo001
+1235,UMNTC,VCS,4606,002,Small Animal Management,8,Kristy Lashbaugh,lashb007
+1235,UMNTC,VMED,5896,001,Application of Vet Pub Hlth,4,Jeff Bender,bende002
+1235,UMNTC,VPM,1550,001,Intro to Horsemanship,2,Kelly Vallandingham,valla020
+1235,UMNTC,WRS,8060,001,Directed Study,2,Tracy Fallon,tfallon
+1235,UMNTC,YOST,3291,001,Ind Study YoSt,1,Ross VeLure Roholt,rossvr
