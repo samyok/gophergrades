@@ -110,6 +110,14 @@ test("a visitor not yet engaged is still counted as active", async () => {
   assert.equal(sent[0].body.events[0].params.engagement_time_msec, 1);
 });
 
+test("no visit claims more engagement than a session allows", async () => {
+  const { sent } = await post({ ...visit, engagement: 86_400_000 });
+  assert.equal(
+    sent[0].body.events[0].params.engagement_time_msec,
+    30 * 60 * 1000
+  );
+});
+
 test("a deployment without the secret sends nothing", async () => {
   assert.deepEqual(await post(visit, { apiSecret: undefined }), {
     status: 503,

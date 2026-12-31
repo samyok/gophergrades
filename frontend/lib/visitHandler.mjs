@@ -1,3 +1,5 @@
+import { SESSION_IDLE_SECONDS } from "./analytics.mjs";
+
 const COLLECT_URL = "https://www.google-analytics.com/mp/collect";
 
 const EVENT_NAMES = ["page_view", "search"];
@@ -7,6 +9,9 @@ const MAX_LOCATION = 500;
 const MAX_TITLE = 300;
 const MAX_REFERRER = 420;
 const MAX_SEARCH_TERM = 100;
+
+// A session ends when this long passes between two of its events.
+const MAX_ENGAGEMENT = SESSION_IDLE_SECONDS * 1000;
 
 const text = (value, max) =>
   typeof value === "string" && value ? value.slice(0, max) : undefined;
@@ -81,7 +86,10 @@ export const measurementPayload = (req) => {
           session_id: session,
           // the time since the event before; without any, as on the first page
           // of a session, Google Analytics does not count the visitor as active
-          engagement_time_msec: Math.max(engagement, 1),
+          engagement_time_msec: Math.min(
+            Math.max(engagement, 1),
+            MAX_ENGAGEMENT
+          ),
           page_location: pageLocation,
           ...(pageTitle && { page_title: pageTitle }),
           ...(pageReferrer && { page_referrer: pageReferrer }),

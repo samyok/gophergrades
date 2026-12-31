@@ -23,7 +23,7 @@ const newVisitorId = () =>
 const newSessionId = () => `${seconds()}`;
 
 // Google Analytics ends a session after this long without activity.
-const SESSION_IDLE_SECONDS = 30 * 60;
+export const SESSION_IDLE_SECONDS = 30 * 60;
 
 // What storage refuses to keep is kept with the page instead, so that a
 // browser that blocks storage, or stops taking writes when full, is still
