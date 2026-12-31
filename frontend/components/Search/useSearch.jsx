@@ -6,6 +6,7 @@ import {
   searchInQuery,
   withSearchQuery,
 } from "../../lib/searchHistory.mjs";
+import { takeSearchLinkRequest } from "../../lib/searchLinkRequest.mjs";
 import { getSearchUrl } from "../../lib/searchUrl";
 
 import { isBlankSearch } from "../../lib/blankSearch.mjs";
@@ -28,10 +29,14 @@ export const useSearch = () => {
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
 
   const runSearch = useRef((text) => {
-    fetch(getSearchUrl(text))
-      .then((r) => r.json())
-      .catch(() => null)
-      .then(latestSearch.start());
+    const url = getSearchUrl(text);
+    // a search link's results were asked for before this code loaded
+    const body =
+      takeSearchLinkRequest(url) ??
+      fetch(url)
+        .then((r) => r.json())
+        .catch(() => null);
+    body.then(latestSearch.start());
   }).current;
 
   // typing waits for a pause; a search from the address is already complete

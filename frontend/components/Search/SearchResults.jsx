@@ -137,6 +137,8 @@ export default function SearchResults({
   onRetry,
   titleAs = "h1",
   pageShown: [showPage, setShowPage],
+  // for a page that has nothing on screen for the results to replace
+  openAtOnce = false,
 }) {
   const handleNavigate = () => {
     setShowPage(true);
@@ -171,10 +173,12 @@ export default function SearchResults({
         }}
         transition={{
           exit: { duration: searchDurations.enter },
-          enter: {
-            duration: (3 * searchDurations.exit) / 4,
-            delay: searchDurations.exit / 8,
-          },
+          enter: openAtOnce
+            ? { duration: 0 }
+            : {
+                duration: (3 * searchDurations.exit) / 4,
+                delay: searchDurations.exit / 8,
+              },
         }}
         width={"100%"}
       >
