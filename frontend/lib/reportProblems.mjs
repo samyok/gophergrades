@@ -6,6 +6,6 @@ export const REPORT_PROBLEMS = {
   instructor: "Grades listed under the wrong instructor",
   rating: "Wrong Rate My Professors rating",
   name: "Instructor's name is wrong",
-  course: "Course title or description is wrong",
+  course: "Course details are wrong",
   privacy: "Privacy concern",
 };
