@@ -6,6 +6,7 @@
  * calls `showHero` once it has collapsed the hero itself.
  */
 import { isBlankSearch } from "./blankSearch.mjs";
+import { searchLinkRequestScript } from "./searchLinkRequest.mjs";
 
 const SEARCH_LINK_ATTRIBUTE = "data-search-link";
 
@@ -24,9 +25,10 @@ export const HERO_SIZES =
 // The hero image is lazy so that a search link never downloads it; the plain
 // home page preloads it here, as early as the browser found it in the HTML,
 // with the same candidates as the image so that both pick the same file.
+// A search link asks for its results here too: see searchLinkRequest.
 // A browser whose preload cannot take candidates (Safari before 17.2) would
 // preload nothing, so it asks through an image instead, as `preloadHero` does.
-export const searchLinkScript = `if(location.pathname==="/"){if((new URLSearchParams(location.search).get("q")||"").trim())document.documentElement.setAttribute("${SEARCH_LINK_ATTRIBUTE}","");else{var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";if("imageSrcset" in l){l.imageSrcset="${HERO_SRCSET}";l.imageSizes="${HERO_SIZES}";document.head.appendChild(l)}else{var i=new Image;i.sizes="${HERO_SIZES}";i.srcset="${HERO_SRCSET}";i.src="${HERO_IMAGE}"}}}`;
+export const searchLinkScript = `if(location.pathname==="/"){var q=new URLSearchParams(location.search).get("q")||"";if(q.trim()){document.documentElement.setAttribute("${SEARCH_LINK_ATTRIBUTE}","");${searchLinkRequestScript}}else{var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";if("imageSrcset" in l){l.imageSrcset="${HERO_SRCSET}";l.imageSizes="${HERO_SIZES}";document.head.appendChild(l)}else{var i=new Image;i.sizes="${HERO_SIZES}";i.srcset="${HERO_SRCSET}";i.src="${HERO_IMAGE}"}}}`;
 
 export const HERO_CLASS = "home-hero";
 
@@ -40,6 +42,9 @@ export const searchLinkStyles = {
     main: { minHeight: "100vh" },
   },
 };
+
+export const isHeroHidden = () =>
+  document.documentElement.hasAttribute(SEARCH_LINK_ATTRIBUTE);
 
 export const showHero = () =>
   document.documentElement.removeAttribute(SEARCH_LINK_ATTRIBUTE);

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
+import { takeSearchLinkRequest } from "./searchLinkRequest.mjs";
+import { getSearchUrl } from "./searchUrl.js";
 import {
   HERO_IMAGE,
   HERO_SIZES,
@@ -33,13 +35,26 @@ const load = (url, { preloadTakesCandidates = true } = {}) => {
       },
     });
   }
+  const requested = [];
+  const window = {};
   runInNewContext(searchLinkScript, {
     location: { pathname, search },
     document,
     Image,
     URLSearchParams,
+    window,
+    fetch: (requestUrl) => {
+      requested.push(requestUrl);
+      return Promise.resolve({ json: () => ({ success: true }) });
+    },
   });
-  return { hidesHero: attributes.has("data-search-link"), headLinks, images };
+  return {
+    hidesHero: attributes.has("data-search-link"),
+    headLinks,
+    images,
+    requested,
+    window,
+  };
 };
 
 const hidesHero = (url) => load(url).hidesHero;
@@ -63,6 +78,57 @@ test("a blank search keeps the hero, as useSearch treats it as no search", () =>
 test("other pages are left alone: their search lives in the hash", () => {
   assert.equal(hidesHero("/class/CSCI1133?q=intro"), false);
   assert.equal(hidesHero("/extension?q=intro"), false);
+});
+
+test("only a link to a home page search asks for its results", () => {
+  assert.deepEqual(load("/?q=csci").requested, ["/api/search?q=csci"]);
+  assert.deepEqual(load("/").requested, []);
+  assert.deepEqual(load("/?q=%20").requested, []);
+  assert.deepEqual(load("/?q=&q=intro").requested, []);
+  assert.deepEqual(load("/class/CSCI1133?q=intro").requested, []);
+});
+
+["C++", "R&B", "C#", "100%", "A%2B", " csci 1133 ", "café"].forEach((text) => {
+  test(`a link to the search "${text}" asks what useSearch would ask`, () => {
+    const link = `/?q=${encodeURIComponent(text)}`;
+    assert.deepEqual(load(link).requested, [getSearchUrl(text)]);
+  });
+});
+
+test("the results a search link asked for are given out once, to the same search", async (t) => {
+  t.after(() => {
+    delete globalThis.window;
+  });
+  const arrive = () => {
+    globalThis.window = load("/?q=csci").window;
+  };
+
+  arrive();
+  const body = takeSearchLinkRequest(getSearchUrl("csci"));
+  assert.deepEqual(await body, { success: true });
+  assert.equal(takeSearchLinkRequest(getSearchUrl("csci")), undefined);
+
+  // another search is asked for as before, and so is whatever follows it
+  arrive();
+  assert.equal(takeSearchLinkRequest(getSearchUrl("math")), undefined);
+  assert.equal(takeSearchLinkRequest(getSearchUrl("csci")), undefined);
+
+  // a page that is not a search link has nothing to give
+  globalThis.window = load("/").window;
+  assert.equal(takeSearchLinkRequest(getSearchUrl("csci")), undefined);
+});
+
+test("a request that fails gives the null useSearch shows as a failed search", async () => {
+  const window = {};
+  runInNewContext(searchLinkScript, {
+    location: { pathname: "/", search: "?q=csci" },
+    document: { documentElement: { setAttribute: () => {} } },
+    URLSearchParams,
+    window,
+    fetch: () => Promise.reject(new Error("offline")),
+  });
+  // eslint-disable-next-line no-underscore-dangle
+  assert.equal(await window.__searchLinkRequest.body, null);
 });
 
 test("only a home page that shows its hero preloads the hero image", () => {
