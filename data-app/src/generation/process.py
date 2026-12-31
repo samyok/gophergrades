@@ -187,6 +187,9 @@ class Process:
             session.flush()
             print(f"[DIST Create] Created New Class Distribution {class_dist.dept_abbr} {class_dist.course_num}")
         else:
+            if class_dist.total_students == 0:
+                # A class stored for its small sections alone is titled as its first grades are.
+                class_dist.class_desc = class_descr
             class_dist.total_grades = Counter(class_dist.total_grades) + Counter(grade_hash)
             class_dist.total_students += num_students
             print(f"[DIST Update] Updated Class Distribution {class_dist.dept_abbr} {class_dist.course_num}")

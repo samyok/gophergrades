@@ -580,10 +580,10 @@ class SmallSectionsTest(unittest.TestCase):
         with self.Session() as session:
             self.assertEqual(session.get(DepartmentDistribution, ("UMNTC", "ZZZZ")).dept_name, "Sleep Studies")
 
-    def test_the_first_grades_of_a_class_are_added_to_the_class_its_small_sections_stored(self):
+    def test_the_first_grades_of_a_class_are_added_to_the_class_its_small_sections_stored_and_title_it(self):
         self.load(self.sections((1253, "8994", 1, "Ella Deloria", "delor001")), self.grades())
         grades = pd.DataFrame([{
-            "TERM": 1259, "CAMPUS": "UMNTC", "SUBJECT": "DAKO", "CATALOG_NBR": "8994", "DESCR": "Dakota 8994",
+            "TERM": 1259, "CAMPUS": "UMNTC", "SUBJECT": "DAKO", "CATALOG_NBR": "8994", "DESCR": "Dakota Research",
             "NAME": "Ella Deloria", "CRSE_GRADE_OFF": "A", "GRADE_HDCNT": 11,
         }])
 
@@ -591,7 +591,7 @@ class SmallSectionsTest(unittest.TestCase):
             Process.process_dist(grades, session)
             session.commit()
 
-        self.assertEqual(self.classes()[1:], [(2, "UMNTC", "DAKO", "8994", "Dakota 8994", 11, {"A": 11})])
+        self.assertEqual(self.classes()[1:], [(2, "UMNTC", "DAKO", "8994", "Dakota Research", 11, {"A": 11})])
         self.assertEqual(self.stored(), [(1253, 2, "Ella Deloria", "delor001", None, 1, 1)])
 
 
