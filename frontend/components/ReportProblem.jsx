@@ -1,0 +1,78 @@
+import {
+  Button,
+  Flex,
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuList,
+} from "@chakra-ui/react";
+import { useRouter } from "next/router";
+import React, { useState } from "react";
+import { hideInPrint } from "../lib/printStyles.mjs";
+import { REPORT_PROBLEMS } from "../lib/reportProblems.mjs";
+import { sendReport } from "../lib/sendReport.mjs";
+import { tapTarget } from "../lib/tapTarget.mjs";
+
+// The link is 21px tall; the area around it stays inside the 16px gaps above
+// and below the line.
+const linkTapTarget = tapTarget({ above: 12, below: 11 });
+
+const PROMPTS = {
+  sent: "Thanks, your report was sent.",
+  failed: "We couldn't send your report.",
+};
+
+// A line under a page's cards for telling the maintainers its data is wrong.
+// One report can be sent per visit to the page: the link goes once it is sent.
+export default function ReportProblem() {
+  const router = useRouter();
+  const [status, setStatus] = useState("idle");
+
+  const report = async (problem) => {
+    setStatus("sending");
+    const sent = await sendReport({
+      url: router.asPath,
+      source: "website",
+      problem,
+    });
+    setStatus(sent ? "sent" : "failed");
+  };
+
+  return (
+    <Flex
+      wrap={"wrap"}
+      columnGap={1}
+      fontSize={"sm"}
+      color={"gray.600"}
+      aria-live={"polite"}
+      sx={hideInPrint}
+    >
+      {/* Each changing text has its own element (see the 404 page). */}
+      <span>{PROMPTS[status] ?? "See something wrong on this page?"}</span>
+      {status !== "sent" && (
+        <Menu placement={"top-start"}>
+          <MenuButton
+            as={Button}
+            variant={"link"}
+            fontSize={"sm"}
+            fontWeight={500}
+            color={"gray.700"}
+            isLoading={status === "sending"}
+            sx={linkTapTarget}
+          >
+            <span>
+              {status === "failed" ? "Try again" : "Report a problem"}
+            </span>
+          </MenuButton>
+          <MenuList color={"gray.800"}>
+            {Object.entries(REPORT_PROBLEMS).map(([problem, label]) => (
+              <MenuItem key={problem} onClick={() => report(problem)}>
+                {label}
+              </MenuItem>
+            ))}
+          </MenuList>
+        </Menu>
+      )}
+    </Flex>
+  );
+}

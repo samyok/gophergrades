@@ -29,6 +29,7 @@ import SearchPage from "../../components/Search/SearchPage";
 import SectionDivider from "../../components/SectionDivider";
 import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
+import ReportProblem from "../../components/ReportProblem";
 import { tapTarget } from "../../lib/tapTarget.mjs";
 
 // The link is 17px tall; the area below stays inside the 16px gap under it.
@@ -178,6 +179,7 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
         <ShowMore key={classData.id} itemName={"instructors"}>
           {renderedDistributions}
         </ShowMore>
+        <ReportProblem key={`report-${classData.id}`} />
       </VStack>
     </SearchPage>
   );
