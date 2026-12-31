@@ -1,3 +1,4 @@
+from base64 import b64encode
 from abc import ABC, abstractmethod
 from db.Models import ClassDistribution, Distribution, Professor, Session
 from multiprocessing import Pool
@@ -5,6 +6,20 @@ from sqlalchemy import select
 from aiohttp import encode_basic_auth
 from gql.transport.aiohttp import AIOHTTPTransport
 from gql import Client, gql
+from gql.transport.exceptions import TransportQueryError
+
+TEACHER_FIELDS = """
+    avgDifficulty
+    avgRating
+    numRatings
+    id
+    firstName
+    lastName
+    legacyId
+    school{
+        id
+    }
+"""
 
 class AbstractRMP(ABC):
     """Defines the interface to get reviews from Rate My Professor (RMP)."""
@@ -38,16 +53,7 @@ class AbstractRMP(ABC):
                     teachers(query: {text: $professorName, schoolID: $schoolID}, first: 300){
                         edges{
                             node{
-                                avgDifficulty
-                                avgRating
-                                numRatings
-                                id
-                                firstName
-                                lastName
-                                legacyId
-                                school{
-                                    id
-                                }
+                                """ + TEACHER_FIELDS + """
                             }
                         }
                     }
@@ -64,6 +70,33 @@ class AbstractRMP(ABC):
             return None
         print(f"[RMP GQL] Searched for {professor_name} at {college['name']}")
         return result["newSearch"]["teachers"]["edges"]
+
+    def get_prof_by_id(self, legacy_id: str) -> list[dict] | None:
+        """Returns the profile with this number as a search would, an empty list when RMP has none, or None when the request failed."""
+        query = gql("""
+            query TeacherQuery($id: ID!){
+                node(id: $id){
+                    ... on Teacher{
+                        """ + TEACHER_FIELDS + """
+                    }
+                }
+            }
+        """)
+        try:
+            result = self.gqlClient.execute(query, variable_values={"id": b64encode(f"Teacher-{legacy_id}".encode()).decode()})
+        except TransportQueryError as e:
+            if [error.get("message") for error in e.errors or []] != ["Not Found"]:
+                print(f"[RMP ERROR] Unknown error {e} when fetching profile {legacy_id}")
+                return None
+            result = {"node": None}
+        except TimeoutError:
+            print(f"[RMP ERROR] Timeout when fetching profile {legacy_id}")
+            return None
+        except Exception as e:
+            print(f"[RMP ERROR] Unknown error {e} when fetching profile {legacy_id}")
+            return None
+        print(f"[RMP GQL] Fetched profile {legacy_id}")
+        return [{"node": result["node"]}] if result["node"] else []
 
 
     @abstractmethod

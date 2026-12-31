@@ -2,6 +2,7 @@ import unittest
 from base64 import b64encode
 from unittest.mock import patch
 
+from gql.transport.exceptions import TransportQueryError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -12,8 +13,11 @@ from src.rmp.rmp import RMP
 SHARED_LINK = "https://www.ratemyprofessors.com/professor/1406081"
 
 
-def rmp_result(first_name, last_name, legacy_id=2543210):
-    return {"node": {"firstName": first_name, "lastName": last_name, "avgRating": 4.5, "avgDifficulty": 3.1, "numRatings": 12, "legacyId": legacy_id}}
+TWIN_CITIES = "U2Nob29sLTEyNTc="
+
+
+def rmp_result(first_name, last_name, legacy_id=2543210, school=TWIN_CITIES):
+    return {"node": {"firstName": first_name, "lastName": last_name, "avgRating": 4.5, "avgDifficulty": 3.1, "numRatings": 12, "legacyId": legacy_id, "school": {"id": school}}}
 
 
 def unrated_rmp_result(first_name, last_name, legacy_id=2066361):
@@ -73,6 +77,10 @@ class UpdateProfByNameTest(unittest.TestCase):
         patcher = patch("src.rmp.rmp.Session", self.Session)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # The linked profile is gone, so the names are searched.
+        patcher = patch.object(RMP, "get_prof_by_id", return_value=[])
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
         # A row as an earlier, looser name match left it: another Mackenzie's score and link.
         with self.Session() as session:
@@ -127,6 +135,10 @@ class UpdateProfWithNameVariantTest(unittest.TestCase):
         Base.metadata.create_all(engine)
         self.Session = sessionmaker(bind=engine)
         patcher = patch("src.rmp.rmp.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        # The linked profile is gone, so the names are searched.
+        patcher = patch.object(RMP, "get_prof_by_id", return_value=[])
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -204,6 +216,10 @@ class UpdateProfWithRespelledNameTest(unittest.TestCase):
         patcher = patch("src.rmp.rmp.Session", self.Session)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # The linked profile is gone, so the names are searched.
+        patcher = patch.object(RMP, "get_prof_by_id", return_value=[])
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def update_with_results(self, name, results):
         with self.Session() as session:
@@ -256,6 +272,117 @@ class UpdateProfWithRespelledNameTest(unittest.TestCase):
         ]:
             with self.subTest(name=name):
                 self.assertEqual(self.update_with_results(name, [rmp_result(first_name, last_name)]), (None, None, None))
+
+
+class UpdateLinkedProfTest(unittest.TestCase):
+    """A professor already linked to a profile is refreshed from that profile, not searched for."""
+
+    LINK = "https://www.ratemyprofessors.com/professor/2758337"
+
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine)
+        patcher = patch("src.rmp.rmp.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def update(self, profile, searched=(), link=LINK):
+        """Returns the stored values and the requests made, with `profile` as the answer for the linked profile."""
+        with self.Session() as session:
+            session.add(Professor(id=717, name="Ariel Ibarra Pino", RMP_score=3.6, RMP_diff=2.9, RMP_link=link))
+            session.commit()
+            prof = session.get(Professor, 717)
+        requests = []
+
+        def fetch(legacy_id):
+            requests.append(("profile", legacy_id))
+            return profile
+
+        def search(school, name):
+            requests.append(("search", school["name"], name))
+            return list(searched) if school["id"] == TWIN_CITIES else []
+
+        with patch.object(RMP, "get_prof_by_id", side_effect=fetch), patch.object(RMP, "get_prof_by_school_and_name", side_effect=search):
+            RMP().update_prof_by_name(prof)
+        with self.Session() as session:
+            prof = session.get(Professor, 717)
+            return (prof.RMP_score, prof.RMP_diff, prof.RMP_link), requests
+
+    def test_a_linked_professor_takes_one_request(self):
+        values, requests = self.update([rmp_result("Ariel Ibarra", "Pino", 2758337)])
+
+        self.assertEqual(values, (4.5, 3.1, self.LINK))
+        self.assertEqual(requests, [("profile", "2758337")])
+
+    def test_an_unlinked_professor_is_searched_for_at_every_school(self):
+        values, requests = self.update(None, searched=[rmp_result("Ariel Ibarra", "Pino")], link=None)
+
+        self.assertEqual(values, (4.5, 3.1, "https://www.ratemyprofessors.com/professor/2543210"))
+        self.assertEqual([request[0] for request in requests], ["search"] * 5)
+
+    def test_a_failed_request_keeps_stored_values_without_searching(self):
+        values, requests = self.update(None)
+
+        self.assertEqual(values, (3.6, 2.9, self.LINK))
+        self.assertEqual(requests, [("profile", "2758337")])
+
+    def test_a_linked_profile_that_is_not_theirs_any_more_is_searched_for_again(self):
+        for reason, profile in [
+            ("gone", []),
+            ("renamed", [rmp_result("Ariel", "Hernandez", 2758337)]),
+            ("at another university", [rmp_result("Ariel Ibarra", "Pino", 2758337, school="U2Nob29sLTE=")]),
+        ]:
+            with self.subTest(reason=reason):
+                values, requests = self.update(profile)
+
+                self.assertEqual(values, (None, None, None))
+                self.assertEqual([request[0] for request in requests], ["profile"] + ["search"] * 10)
+                with self.Session() as session:
+                    session.query(Professor).delete()
+                    session.commit()
+
+    def test_a_profile_under_the_stored_name_replaces_a_linked_one_under_another_name(self):
+        for reason, first_name in [("their other name", "Ariel"), ("respelled", "ariel ibarra")]:
+            with self.subTest(reason=reason):
+                values, requests = self.update([rmp_result(first_name, "Pino", 2758337)], searched=[rmp_result(first_name, "Pino", 2758337), rmp_result("Ariel Ibarra", "Pino", 1)])
+
+                self.assertEqual(values, (4.5, 3.1, "https://www.ratemyprofessors.com/professor/1"))
+                self.assertEqual([request[0] for request in requests], ["profile"] + ["search"] * 5)
+                with self.Session() as session:
+                    session.query(Professor).delete()
+                    session.commit()
+
+    def test_a_link_that_is_not_a_profile_address_is_searched_for(self):
+        _, requests = self.update(None, link="")
+
+        self.assertEqual([request[0] for request in requests], ["search"] * 10)
+
+
+class GetProfByIdTest(unittest.TestCase):
+    def fetch(self, **answer):
+        rmp = RMP()
+        with patch.object(rmp.gqlClient, "execute", **answer) as execute:
+            return rmp.get_prof_by_id("1406081"), execute
+
+    def test_the_profile_is_asked_for_by_its_node_id(self):
+        profile = rmp_result("Lydia", "MacKenzie", 1406081)
+
+        matches, execute = self.fetch(return_value=profile)
+
+        self.assertEqual(matches, [profile])
+        self.assertEqual(execute.call_args.kwargs["variable_values"], {"id": b64encode(b"Teacher-1406081").decode()})
+
+    def test_a_profile_rmp_does_not_have_is_an_empty_list(self):
+        not_found = TransportQueryError("Not Found", errors=[{"message": "Not Found", "path": ["node"]}])
+        for answer in [{"return_value": {"node": None}}, {"side_effect": not_found}]:
+            with self.subTest(answer=answer):
+                self.assertEqual(self.fetch(**answer)[0], [])
+
+    def test_a_failed_request_is_none(self):
+        for error in [TimeoutError(), TransportQueryError("Internal", errors=[{"message": "Internal server error"}]), ConnectionError()]:
+            with self.subTest(error=error):
+                self.assertIsNone(self.fetch(side_effect=error)[0])
 
 
 if __name__ == "__main__":
