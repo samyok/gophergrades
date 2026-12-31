@@ -872,7 +872,7 @@ test("the .ics file folds lines longer than 75 octets and keeps their text", () 
     const octets = Buffer.from(line);
     assert.ok(octets.length <= 75, `${octets.length} octets: ${line}`);
     // half of a character on each side of a fold is lost when the file is saved
-    assert.ok(line.isWellFormed(), line);
+    assert.equal(octets.toString(), line);
   });
   // a reader joins a line starting with a space to the one before it
   const unfolded = file.replaceAll("\r\n ", "").split("\r\n");
