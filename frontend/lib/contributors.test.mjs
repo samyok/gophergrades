@@ -9,20 +9,20 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-test("the route's contributors are returned", async () => {
+test("the built file's contributors are returned", async () => {
   let requested;
   globalThis.fetch = async (url) => {
     requested = url;
-    return Response.json({ success: true, data: [goldy] });
+    return Response.json([goldy]);
   };
 
   assert.deepEqual(await getContributors(), [goldy]);
-  assert.equal(requested, "/api/contributors");
+  assert.equal(requested, "/contributors.json");
 });
 
-test("a failed route gives an empty list", async () => {
+test("a missing file gives an empty list", async () => {
   globalThis.fetch = async () =>
-    Response.json({ success: false, data: [] }, { status: 502 });
+    new Response("<!DOCTYPE html>", { status: 404 });
 
   assert.deepEqual(await getContributors(), []);
 });
@@ -33,7 +33,7 @@ test("a successful answer that is not JSON gives an empty list", async () => {
   assert.deepEqual(await getContributors(), []);
 });
 
-test("an unreachable route gives an empty list", async () => {
+test("an unreachable site gives an empty list", async () => {
   globalThis.fetch = async () => {
     throw new TypeError("Failed to fetch");
   };
