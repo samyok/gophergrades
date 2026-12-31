@@ -253,10 +253,14 @@ const SECTIONS_SETTLE_MS = 100;
 const getCourseId = (courseInfo) =>
   courseInfo.querySelector("h2").innerText.split(":")[0];
 
+// the cell of a section's meeting table that names its instructors. A table
+// of reserved seats above it has two columns, so it is never found there
+const instructorCell = (panel) =>
+  panel.querySelector("table tbody tr td:nth-of-type(4)");
+
 // the instructors of a section, as its row names them: one a line
 const sectionInstructors = (panel) =>
-  panel
-    .querySelector("table tbody tr td:nth-of-type(4)")
+  instructorCell(panel)
     .innerText.split("\n")
     .map((name) => name.trim())
     .filter(Boolean);
@@ -274,8 +278,7 @@ const loadSectionFrames = debounce(
     Array.from(document.querySelectorAll(".panel-body")).forEach((panel) => {
       // a co-taught section lists one instructor a line; the page shows the
       // first of them it has grades for
-      const profs = panel
-        ?.querySelector("table tbody tr td:nth-of-type(4)")
+      const profs = instructorCell(panel)
         ?.innerText.split("\n")
         .map((name) => name.trim().split(" ").reverse()[0])
         .filter(Boolean);
@@ -291,7 +294,8 @@ const loadSectionFrames = debounce(
       appendFrame(
         `${BASE_URL}/class/${courseId}?static=${profs.at(-1)}${instructors}`,
         frameTitle(courseId, profs.join(" or ")),
-        panel.querySelector(".table-responsive")
+        // under the meeting table, also when reserved seats are listed first
+        instructorCell(panel).closest(".table-responsive")
       );
     });
   },
