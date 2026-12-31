@@ -290,7 +290,7 @@ dept_mapping = {
         "RAD": "Radiology",
         "REC": "Recreation, Park, and Leisure Studies",
         "RELS": "Religious Studies",
-        "RM": "Retail Merchandising",
+        "RM": "Retail and Consumer Studies",
         "ROB": "Robotics",
         "ROME": "Study Abroad in Rome",
         "RSC": "Rehabilitation Science",

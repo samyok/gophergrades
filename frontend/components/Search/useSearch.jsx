@@ -95,6 +95,8 @@ export const useSearch = () => {
   useEffect(() => {
     if (query === addressSearch.current) return;
     addressSearch.current = query;
+    // the address wins over text adopted from before the page loaded
+    debouncedUpdateAddress.cancel();
 
     if (query) {
       setSearch(query);
@@ -111,7 +113,18 @@ export const useSearch = () => {
     }
   }, [query, router.asPath]);
 
+  // The box is usable as soon as the server's page paints: what was typed in
+  // it before this code loaded is a search like any other, not text to erase.
+  const inputRef = useRef(null);
+  useEffect(() => {
+    const typed = inputRef.current?.value ?? "";
+    if (typed !== search) handleChange(typed);
+    // only on arrival: after that, typing reaches handleChange by itself
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return {
+    inputRef,
     search,
     searchResults,
     pageShown: [showPage, setShowPage],

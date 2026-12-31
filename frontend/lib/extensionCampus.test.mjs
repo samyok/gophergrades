@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import { loadPlotter, twinCities } from "./plotterPage.mjs";
-import { readExtensionScript } from "./extensionScript.mjs";
+import { OffScreenObserver, readExtensionScript } from "./extensionScript.mjs";
 
 const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 
@@ -64,6 +64,7 @@ const framesEmbedded = async (campus) => {
       },
       querySelector: (selector) => elements[selector],
     },
+    IntersectionObserver: OffScreenObserver,
     MutationObserver: function MutationObserver(callback) {
       this.observe = () => observers.push(callback);
     },

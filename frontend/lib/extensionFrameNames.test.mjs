@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
-import { readExtensionScript } from "./extensionScript.mjs";
+import { OffScreenObserver, readExtensionScript } from "./extensionScript.mjs";
 
 const sidebarScript = readExtensionScript("sidebar/sidebar.js");
 
@@ -82,6 +82,7 @@ const openPage = async (elements, loading = "false") => {
       querySelector: (selector) => elements[selector],
       querySelectorAll: (selector) => elements[selector] ?? [],
     },
+    IntersectionObserver: OffScreenObserver,
     MutationObserver: function MutationObserver(callback) {
       this.observe = () => observers.add(callback);
     },

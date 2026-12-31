@@ -2,13 +2,13 @@ import React, { useEffect, useRef } from "react";
 import {
   Box,
   chakra,
-  Collapse,
   Flex,
   Heading,
   Text,
   useSafeLayoutEffect,
   VStack,
 } from "@chakra-ui/react";
+import Collapse from "../components/Collapse";
 import ChromeExtensionBanner from "../components/ChromeExtensionBanner";
 import PageLayout from "../components/Layout/PageLayout";
 import SearchBar from "../components/Search/SearchBar";
@@ -26,6 +26,7 @@ import {
 
 const Home = () => {
   const {
+    inputRef,
     search,
     searchResults,
     pageShown: [rawShowPage, setShowPage],
@@ -76,6 +77,7 @@ const Home = () => {
               width={"650px"}
               transitionDuration={"0.2s"}
               transitionDelay={"0.2s"}
+              _mediaReduceMotion={{ transition: "none" }}
               maxW={["75vw", "50vw", "50vw"]}
               opacity={0.34}
               style={{
@@ -150,7 +152,11 @@ const Home = () => {
             maxW={"calc(100vw - 50px)"}
             width={"100%"}
           >
-            <SearchBar value={search} onChange={handleChange} />
+            <SearchBar
+              inputRef={inputRef}
+              value={search}
+              onChange={handleChange}
+            />
           </Box>
           <Collapse in={showPage} animateOpacity>
             <Box className={HERO_CLASS}>

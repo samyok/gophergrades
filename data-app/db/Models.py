@@ -131,6 +131,7 @@ LOST_WORDS = {
     "DevSecOps? has": "DevSecOps\u2014 has",
     "di?erent": "different",
     "disasters? has": "disasters\u2014 has",
+    "disparities?including": "disparities\u2014including",
     "dr?ben": "dr\u00fcben",
     "dva? in Sanscript": "dva\u00fa in Sanscript",
     "D?rer": "D\u00fcrer",
@@ -142,6 +143,7 @@ LOST_WORDS = {
     "(francit?)": "(francit\u00e9)",
     "fran?ais": "fran\u00e7ais",
     "Fran?ois": "Fran\u00e7ois",
+    "?#MeToo.?": "\u201c#MeToo.\u201d",
     "?Garbage in?Garbage out?": "\u201cGarbage in\u2014Garbage out\u201d",
     "?gender: what did it mean to be espa?ola?": "\u2014gender: what did it mean to be espa\u00f1ola?",
     "Gl?ck": "Gl\u00fcck",
@@ -165,6 +167,7 @@ LOST_WORDS = {
     "l?gende": "l\u00e9gende",
     "l?histoire": "l\u2019histoire",
     "l?impact": "l\u2019impact",
+    "Manoomin/Psi?": "Manoomin/Psi\u014b",  # ESCI 1909; Schedule Builder serves "?" too, the spelling is the one the university's own pages use
     "Mart?n": "Mart\u00edn",
     "media? from": "media\u2014 from",
     "mesti?agem": "mesti\u00e7agem",
@@ -178,6 +181,7 @@ LOST_WORDS = {
     "O?Hara": "O\u2019Hara",
     "O?Hare": "O\u2019Hare",
     "Ph?dre": "Ph\u00e8dre",
+    "physicians? working": "physicians\u2019 working",
     "players of Giday?": "players of Giday\u00fb",
     "Pol?tica": "Pol\u00edtica",
     "Qur?an": "Qur\u2019an",
@@ -199,6 +203,7 @@ LOST_WORDS = {
     "S?bastien": "S\u00e9bastien",
     "S?ren": "S\u00f8ren",
     "Ta?a": "Ta\u00efa",
+    "thinking about sport? how": "thinking about sport: how",  # SOC 4451; the colon is the one the College of Liberal Arts prints when it quotes the description
     "?the institutionalization": "\u2014the institutionalization",
     "?the Spanish colonies": "\u2014the Spanish colonies",
     "?the subversive concept": "\u2014the subversive concept",
@@ -306,6 +311,7 @@ LOST_WORDS = {
     "(cohort program).?5051-5052": "(cohort program). 5051-5052",
     "(cohort program).?5053-5054": "(cohort program). 5053-5054",
     "(cohort program).?5055-5056": "(cohort program). 5055-5056",
+    "2nd-?and 3rd-generation": "2nd- and 3rd-generation",
     "BA 3000.?)": "BA 3000.)",
     "historical research.??": "historical research.",
     "planning course not regularly offered. ?Topics": "planning course not regularly offered. Topics",  # JOUR 4890; JOUR 4790 has "?" at the source
@@ -396,6 +402,12 @@ CATALOG_SLIPS = {
     "prereq: Prereq-HRIR MA student": "prereq: HRIR MA student",  # HRIR 5662
     # a small first letter
     "pre-calculus introduction to the nature of the atmosphere": "Pre-calculus introduction to the nature of the atmosphere",  # ESPM 1425
+    # full stops where the quotation marks belong; MUS 1021 has the same sentence with them
+    ".art. and .popular. music": "\u201cart\u201d and \u201cpopular\u201d music",  # MUS 3021
+    # a colon twice
+    "credit has been received for: : 5110": "credit has been received for: 5110",  # NSCI 6110
+    # a line holding only a full stop
+    "Ration analysis. \n.\nprereq: MHA student": "Ration analysis.\n\nprereq: MHA student",  # PUBH 6535
 }
 # Lines the catalog has twice in a row, each listed by how it starts.
 # A line can be repeated on purpose (the sign-up sentence under each programme in PUBH 8888), so a line that is not listed is left alone.

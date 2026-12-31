@@ -20,6 +20,17 @@ export function proxy(request) {
     });
   }
 
+  if (result.status === 400) {
+    return NextResponse.json(
+      { success: false, error: "Bad request" },
+      { status: 400 }
+    );
+  }
+
+  if (result.status === 404) {
+    return NextResponse.rewrite(new URL("/404", request.url), { status: 404 });
+  }
+
   const url = nextUrl.clone();
   url.pathname = result.pathname;
   url.search = result.search;
@@ -28,21 +39,16 @@ export function proxy(request) {
 
 // Vercel serves a dynamic route under any letter case of its fixed segments
 // (`/Class/csci1133` renders the class page) but matches these patterns
-// case-sensitively, so those segments spell out both cases. The other routes
-// 404 unless spelled exactly. The values must stay literals: Next.js reads
-// them at build time.
+// case-sensitively, so those segments spell out both cases. Every `/api` path
+// is matched, the ones no route file serves too, so that one with broken
+// percent-encoding is refused before the catch-all route. The values must stay
+// literals: Next.js reads them at build time.
 export const config = {
   matcher: [
     "/([cC][lL][aA][sS][sS])/:path*",
     "/([dD][eE][pP][tT])/:path*",
     "/([iI][nN][sS][tT])/:path*",
-    "/([aA][pP][iI])/([cC][lL][aA][sS][sS])/:path*",
-    "/([aA][pP][iI])/([dD][eE][pP][tT])/:path*",
-    "/([aA][pP][iI])/([pP][rR][oO][fF])/:path*",
-    "/([aA][pP][iI])/([iI][mM][aA][gG][eE])/:path*",
-    "/api/search",
-    "/api/contributors",
-    "/api/report",
+    "/([aA][pP][iI])/:path*",
     "/sitemap.xml",
   ],
 };

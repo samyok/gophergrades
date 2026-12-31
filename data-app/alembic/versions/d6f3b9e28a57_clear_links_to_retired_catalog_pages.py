@@ -1,7 +1,7 @@
 """Clear links to retired catalog pages
 
 Revision ID: d6f3b9e28a57
-Revises: c5e2a7f918b4
+Revises: d8f2b6c4a371
 Create Date: 2026-12-30 22:00:00.000000
 
 """
@@ -13,7 +13,7 @@ from mapping.retired_catalog_links import retired_catalog_links
 
 # revision identifiers, used by Alembic.
 revision = 'd6f3b9e28a57'
-down_revision = 'c5e2a7f918b4'
+down_revision = 'd8f2b6c4a371'
 branch_labels = None
 depends_on = None
 

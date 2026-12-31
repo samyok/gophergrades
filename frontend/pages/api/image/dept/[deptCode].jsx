@@ -1,4 +1,4 @@
-import { getClassDistribtionsInDept, getDeptInfo } from "../../../../lib/db";
+import { getClassCardsInDept, getDeptInfo } from "../../../../lib/db";
 import { sumGrades } from "../../../../lib/gpa.mjs";
 import { previewImageHandler } from "../../../../lib/previewImage";
 import { isDeptCode } from "../../../../lib/previewIds.mjs";
@@ -12,7 +12,7 @@ export default previewImageHandler({
 
     return {
       ...info,
-      distributions: await getClassDistribtionsInDept(deptCode),
+      distributions: await getClassCardsInDept(deptCode),
     };
   },
   notFound: "Department not found",
