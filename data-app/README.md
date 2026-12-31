@@ -69,12 +69,12 @@ The registrar withholds the grades of a section with fewer than ten students and
 python src/clean/small_sections.py <raw_csv> <cleaned_csv> <term>
 # e.g. python src/clean/small_sections.py CLASS_DATA/FALL2025_raw_data_excluded.csv CLASS_DATA/FALL2025_cleaned_data_excluded.csv 1259
 python small_sections.py <cleaned_csv> [<cleaned_csv> ...] --grades <cleaned_grades_csv> [<cleaned_grades_csv> ...]
-# e.g. python small_sections.py CLASS_DATA/FALL2025_cleaned_data_excluded.csv --grades CLASS_DATA/FALL2025_cleaned_data.csv
+# e.g. python small_sections.py CLASS_DATA/FALL2025_cleaned_data_excluded.csv --grades $(grep -l INTERNET_ID CLASS_DATA/*_clean*_data.csv)
 ```
 
 - The clean step keeps one row per section with `TERM`, `CAMPUS`, `SUBJECT`, `CATALOG_NBR`, `CLASS_HDCNT`, `NAME` and `INTERNET_ID`. A section listed without an instructor becomes `Unknown Instructor`; Schedule Builder is not asked.
 - The load step stores one row per class, instructor and term (`smallsectionterm`: the number of sections and their students), which the class page lists under its grades. A row that is already stored is left as it is, so a file can be loaded again.
-- Each row keeps the instructor's name and x500 as the registrar lists them, and two spellings under one x500 are one person on the class page. A row points at a professor (`professor_id`, the link to their page) only when the `--grades` files show that professor under that same x500 and no other; two people who share a name, or an instructor without an x500, stay listed without a link. Loading a file again links the stored rows whose instructor has been graded since, and unlinks those whose professor has since been graded under a second x500. Pass every grade file that has an `INTERNET_ID` column (Spring 2023 onwards, `SUM2025_clean_data.csv` among them), not only the term being loaded.
+- Each row keeps the instructor's name and x500 as the registrar lists them, and two spellings under one x500 are one person on the class page. A row points at a professor (`professor_id`, the link to their page) only when the `--grades` files show that professor under that same x500 and no other; two people who share a name, or an instructor without an x500, stay listed without a link. Every run links the stored rows of every term again from the `--grades` files: a row is linked once its instructor has been graded, and unlinked once its professor has been graded under a second x500. So always pass every grade file that has an `INTERNET_ID` column (Spring 2023 onwards, `SUM2025_clean_data.csv` among them), as in the example, not only the term being loaded; a run given fewer unlinks the instructors the missing files prove.
 - Only classes that already have grades are stored, as the site has no page for the others. When a class gets its first grades in a later term, load the earlier files again to add its small sections.
 
 ## Changing data that is already in the database

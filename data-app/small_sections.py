@@ -12,16 +12,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--grades",
         nargs="+",
-        default=[],
-        help="Cleaned grade files with an INTERNET_ID column. An instructor is linked to a professor only when they list that professor under the same x500 and no other.",
+        required=True,
+        help="Every cleaned grade file with an INTERNET_ID column, not only the term being loaded. An instructor is linked to a professor only when they list that professor under the same x500 and no other, and every stored row is linked again from them.",
     )
     args = parser.parse_args()
 
     Base.metadata.create_all(engine)
-    grades = pd.concat(
-        [load_grades(grades_filename)[["NAME", "INTERNET_ID"]] for grades_filename in args.grades]
-        or [pd.DataFrame(columns=["NAME", "INTERNET_ID"])]
-    )
+    grades = pd.concat([load_grades(grades_filename)[["NAME", "INTERNET_ID"]] for grades_filename in args.grades])
     for clean_filename in args.clean_filenames:
         df = pd.read_csv(clean_filename, dtype={"CATALOG_NBR": str})
         Process.process_small_sections(df, grades)

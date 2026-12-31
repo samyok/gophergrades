@@ -88,11 +88,9 @@ class Process:
 
         df = df.assign(CLASS_ID=[class_ids.get(code) for code in zip(df["CAMPUS"], df["SUBJECT"], df["CATALOG_NBR"])])
         df = df.dropna(subset="CLASS_ID")
-        df["PROFESSOR"] = [linked_professor(name, x500) for name, x500 in zip(df["NAME"], df["INTERNET_ID"])]
         # The stored spelling of a professor, so that a name reads the same here as on the cards above it.
         df["INSTRUCTOR"] = [
-            getattr(professor or stored_professor(name), "name", None) or Process.name_case(Process.listed_name(name))
-            for name, professor in zip(df["NAME"], df["PROFESSOR"])
+            getattr(stored_professor(name), "name", None) or Process.name_case(Process.listed_name(name)) for name in df["NAME"]
         ]
         df["PERSON"] = df["INTERNET_ID"].fillna(df["INSTRUCTOR"])
         for term, term_rows in df.groupby("TERM"):
@@ -100,26 +98,29 @@ class Process:
                 # Takes the write lock before looking, as process_new_terms does.
                 session.execute(text("BEGIN IMMEDIATE"))
                 stored = {
-                    (row.class_id, row.x500 or row.instructor): row
+                    (row.class_id, row.x500 or row.instructor)
                     for row in session.query(SmallSectionTerm).filter(SmallSectionTerm.term == int(term))
                 }
                 for (class_id, person), sections in term_rows.groupby(["CLASS_ID", "PERSON"]):
-                    first = sections.iloc[0]
-                    professor_id = None if first["PROFESSOR"] is None else first["PROFESSOR"].id
-                    row = stored.get((int(class_id), person))
-                    if row is not None:
-                        # Grades loaded since may have proved who this is, or shown the professor to be two people.
-                        row.professor_id, row.instructor = professor_id, first["INSTRUCTOR"]
+                    if (int(class_id), person) in stored:
                         continue
+                    first = sections.iloc[0]
                     session.add(SmallSectionTerm(
                         class_id=int(class_id),
-                        professor_id=professor_id,
                         instructor=first["INSTRUCTOR"],
                         x500=None if pd.isna(first["INTERNET_ID"]) else first["INTERNET_ID"],
                         term=int(term),
                         sections=len(sections),
                         students=int(sections["CLASS_HDCNT"].sum()),
                     ))
+        with Session() as session, session.begin():
+            session.execute(text("BEGIN IMMEDIATE"))
+            # Every stored row of every term, as the grades may since have proved who taught it, or shown its
+            # professor to be two people.
+            for row in session.query(SmallSectionTerm):
+                professor = linked_professor(row.instructor, row.x500)
+                row.professor_id = getattr(professor, "id", None)
+                row.instructor = getattr(professor, "name", row.instructor)
 
     @staticmethod
     def process_dist(x: pd.DataFrame, session) -> None:
