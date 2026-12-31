@@ -1120,6 +1120,57 @@ class RestoreTheDakotaWordForWildRiceTest(unittest.TestCase):
         self.assertEqual(left, 0)
 
 
+class RestoreTheColonInTheSoc4451DescriptionTest(unittest.TestCase):
+    MIGRATION = "d8f2b6c4a371_restore_the_colon_in_the_soc_4451_description.py"
+    DESCRIPTION = "This course is intended to stimulate critical, sociological thinking about sport? how it is socially organized, who participates in what and why"
+    REPAIRED = "This course is intended to stimulate critical, sociological thinking about sport: how it is socially organized, who participates in what and why"
+
+    def test_the_colon_comes_back_and_other_question_marks_are_kept(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        classes = {
+            ("SOC", "4451"): ("Sport, Culture & Society", self.DESCRIPTION),
+            ("HSEM", "3247H"): ("Is climbing sport? How?", "Is climbing sport? Play? Both? What does it take to be a sport? How do we define play?"),
+            ("STAT", "3011"): ("Statistics", None),
+        }
+        # Written with SQL so the model's own repair does not run on the way in.
+        with engine.begin() as connection:
+            connection.execute(
+                ClassDistribution.__table__.insert(),
+                [
+                    {"dept_abbr": dept, "course_num": num, "class_desc": title, "onestop_desc": desc, "total_students": 0, "total_grades": {}}
+                    for (dept, num), (title, desc) in classes.items()
+                ],
+            )
+
+        upgrade(engine, self.MIGRATION)
+        upgrade(engine, self.MIGRATION)
+
+        with Session(engine) as session:
+            stored = {(c.dept_abbr, c.course_num): (c.class_desc, c.onestop_desc) for c in session.query(ClassDistribution)}
+        self.assertEqual(stored, {**classes, ("SOC", "4451"): ("Sport, Culture & Society", self.REPAIRED)})
+
+    def test_the_importer_stores_the_catalog_text_the_same_way(self):
+        migration = load_migration(self.MIGRATION)
+        self.assertEqual(LOST_WORDS[migration.LOST_WORD], migration.REPAIRED)
+
+        imported = ClassDistribution(class_desc="Sport, Culture & Society", onestop_desc=self.DESCRIPTION)
+        self.assertEqual(imported.onestop_desc, self.REPAIRED)
+        self.assertEqual(imported.onestop_desc, migration.repair_lost_word(self.DESCRIPTION))
+        kept = "Is climbing sport? How do we define play?"
+        self.assertEqual(ClassDistribution(class_desc="Philosophy on the Rocks", onestop_desc=kept).onestop_desc, kept)
+
+    def test_the_shipped_database_holds_the_repaired_description(self):
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            description = connection.execute(
+                "SELECT onestop_desc FROM classdistribution WHERE campus = 'UMNTC' AND dept_abbr = 'SOC' AND course_num = '4451'"
+            ).fetchone()[0]
+            left = connection.execute("SELECT COUNT(*) FROM classdistribution WHERE onestop_desc LIKE '%thinking about sport? how%'").fetchone()[0]
+
+        self.assertTrue(description.startswith(self.REPAIRED))
+        self.assertEqual(left, 0)
+
+
 class RecaseProfessorNamesTest(unittest.TestCase):
     def test_names_in_one_letter_case_get_name_case_and_others_are_kept(self):
         engine = create_engine("sqlite://")

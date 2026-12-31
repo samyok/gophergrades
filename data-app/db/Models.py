@@ -202,6 +202,7 @@ LOST_WORDS = {
     "S?bastien": "S\u00e9bastien",
     "S?ren": "S\u00f8ren",
     "Ta?a": "Ta\u00efa",
+    "thinking about sport? how": "thinking about sport: how",  # SOC 4451; the colon is the one the College of Liberal Arts prints when it quotes the description
     "?the institutionalization": "\u2014the institutionalization",
     "?the Spanish colonies": "\u2014the Spanish colonies",
     "?the subversive concept": "\u2014the subversive concept",
