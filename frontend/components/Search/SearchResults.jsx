@@ -188,7 +188,7 @@ export default function SearchResults({
           minH={"75vh"}
         >
           {showHeadings && (
-            <Heading as={titleAs} pt={4}>
+            <Heading as={titleAs} pt={4} overflowWrap={"anywhere"}>
               Search Results for &ldquo;{search.trim()}&rdquo;
             </Heading>
           )}
