@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  chakra,
   Heading,
   Spinner,
   Text,
@@ -13,10 +14,22 @@ import dynamic from "next/dynamic";
 import Card from "../Card";
 import Collapse from "../Collapse";
 import { searchDurations } from "../../lib/config";
+import { extensionBannerDismissed } from "../../lib/extensionBannerDismissal.mjs";
 import { searchStatusMessage } from "../../lib/searchStatus.mjs";
 
 const ChromeExtensionBanner = dynamic(import("../ChromeExtensionBanner"), {
   ssr: false,
+});
+
+const NARROW_SCREEN = "(max-width: 550px)";
+
+// A narrow screen never shows the extension banner, but its Collapse starts
+// open in the server's HTML and takes time to close. Left in the layout until
+// then, it would let go of its place in the list under results already shown.
+const BannerCollapse = chakra(Collapse, {
+  baseStyle: {
+    [`@media ${NARROW_SCREEN}`]: { display: "none !important" },
+  },
 });
 
 // Holds the results and the page they replace. Each closes before the other
@@ -137,12 +150,14 @@ export default function SearchResults({
   onRetry,
   titleAs = "h1",
   pageShown: [showPage, setShowPage],
+  // for a page that has nothing on screen for the results to replace
+  openAtOnce = false,
 }) {
   const handleNavigate = () => {
     setShowPage(true);
   };
   const [showAlert, setShowAlert] = useState(true);
-  const [isMobile] = useMediaQuery("(max-width: 550px)");
+  const [isMobile] = useMediaQuery(NARROW_SCREEN);
   // The headings are rendered only while the search is open or fading out:
   // left in a closed search, its empty title would sit hidden in every page's
   // HTML ahead of the page's own h1.
@@ -153,9 +168,7 @@ export default function SearchResults({
   const showHeadings = !showPage || fadingOut;
 
   useEffect(() => {
-    setShowAlert(
-      window.localStorage.getItem("downloadedChromeExtension") !== "true"
-    );
+    setShowAlert(!extensionBannerDismissed(window));
   }, []);
   return (
     <>
@@ -171,10 +184,12 @@ export default function SearchResults({
         }}
         transition={{
           exit: { duration: searchDurations.enter },
-          enter: {
-            duration: (3 * searchDurations.exit) / 4,
-            delay: searchDurations.exit / 8,
-          },
+          enter: openAtOnce
+            ? { duration: 0 }
+            : {
+                duration: (3 * searchDurations.exit) / 4,
+                delay: searchDurations.exit / 8,
+              },
         }}
         width={"100%"}
       >
@@ -189,10 +204,10 @@ export default function SearchResults({
         >
           {showHeadings && (
             <Heading as={titleAs} pt={4} overflowWrap={"anywhere"}>
-              Search Results for &ldquo;{search.trim()}&rdquo;
+              {`Search Results for \u201c${search.trim()}\u201d`}
             </Heading>
           )}
-          <Collapse
+          <BannerCollapse
             className={"hide-if-extension-downloaded"}
             in={!isMobile && showAlert}
             style={{
@@ -200,7 +215,7 @@ export default function SearchResults({
             }}
           >
             <ChromeExtensionBanner setShowAlert={setShowAlert} />
-          </Collapse>
+          </BannerCollapse>
           {searchResults?.success === false && (
             <SearchError onRetry={onRetry} />
           )}

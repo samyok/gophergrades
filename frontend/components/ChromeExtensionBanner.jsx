@@ -6,6 +6,7 @@ import {
   EXTENSION_BROWSERS,
   extensionBannerDisplay,
 } from "../lib/extensionBrowser.mjs";
+import { dismissExtensionBanner } from "../lib/extensionBannerDismissal.mjs";
 import { latestTerm } from "../lib/config";
 import { insetFocusRing } from "../lib/focusRing.mjs";
 
@@ -25,6 +26,9 @@ const BrowserBanner = ({ browser, setShowAlert }) => {
       colorScheme={colorScheme}
       variant={"left-accent"}
       cursor={"pointer"}
+      flexWrap={"wrap"}
+      columnGap={4}
+      rowGap={2}
       _hover={{ opacity: 0.9 }}
       _focusVisible={insetFocusRing}
       as={"a"}
@@ -35,10 +39,10 @@ const BrowserBanner = ({ browser, setShowAlert }) => {
       sx={extensionBannerDisplay(browser, "flex")}
       onClick={() => {
         setShowAlert(false);
-        window.localStorage.setItem("downloadedChromeExtension", "true");
+        dismissExtensionBanner(window);
       }}
     >
-      <Badge mr={2} bg={`${colorScheme}.600`} variant={"solid"}>
+      <Badge bg={`${colorScheme}.600`} variant={"solid"}>
         <HStack py={1.5} px={3}>
           {isChrome && <AiOutlineChrome size={20} />}
           {isMicrosoftEdge && <BsBrowserEdge size={20} />}
@@ -46,7 +50,7 @@ const BrowserBanner = ({ browser, setShowAlert }) => {
           <Text>New</Text>
         </HStack>
       </Badge>
-      <VStack spacing={0} pl={2} align={"start"}>
+      <VStack spacing={0} align={"start"} flex={"1 1 0"}>
         <Text
           color={`${colorScheme}.900`}
           textAlign={"left"}

@@ -174,6 +174,7 @@ function HydrateServerHtmlWhenVisible({ id, path, children }) {
     // A click is lost if its target is replaced between press and release, so
     // a pressed card is only taken over once the press has ended.
     let isPressed = false;
+    let pressEvent;
     let isDue = false;
     let releaseTimer;
     const hydrateOnceReleased = () => {
@@ -185,12 +186,14 @@ function HydrateServerHtmlWhenVisible({ id, path, children }) {
       document.removeEventListener("pointercancel", release);
       releaseTimer = setTimeout(() => {
         isPressed = false;
+        pressEvent = undefined;
         if (isDue) hydrate();
       }, CLICK_DELAY_MS);
     };
-    const press = () => {
+    const press = (event) => {
       clearTimeout(releaseTimer);
       isPressed = true;
+      pressEvent = event;
       document.addEventListener("pointerup", release);
       document.addEventListener("pointercancel", release);
     };
@@ -209,7 +212,12 @@ function HydrateServerHtmlWhenVisible({ id, path, children }) {
       event.stopPropagation();
       const indexPath = indexPathOf(event.target);
       hydrate();
-      nodeAt(indexPath)?.dispatchEvent(new MouseEvent("click", event));
+      const node = nodeAt(indexPath);
+      // Handlers that tell a tap from a mouse click read it from the press.
+      if (pressEvent) {
+        node?.dispatchEvent(new PointerEvent("pointerdown", pressEvent));
+      }
+      node?.dispatchEvent(new MouseEvent("click", event));
     };
 
     const observer = new IntersectionObserver(

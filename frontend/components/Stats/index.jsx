@@ -49,6 +49,7 @@ export default function Stats({
     ),
     averageGPA,
     averageGradeLetter,
+    hasLetterGrades,
     mostStudents,
     mostStudentsPercent,
     mostStudentsShare,

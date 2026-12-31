@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution
+from db.Models import Base, ClassDistribution, DepartmentDistribution, compact
 
 
 class ClassTitleTest(unittest.TestCase):
@@ -457,6 +457,31 @@ class StoredDataTest(unittest.TestCase):
                     stored = [session.scalar(select(func.count()).select_from(model)) for model in (DepartmentDistribution, ClassDistribution)]
                 engine.dispose()
                 self.assertEqual(stored, [1, 1])
+
+
+class CompactTest(unittest.TestCase):
+    def test_emptied_pages_leave_the_file_and_rows_stay(self):
+        with tempfile.TemporaryDirectory() as root:
+            database = Path(root, "ProcessedData.db")
+            engine = create_engine(f"sqlite:///{database}")
+            self.addCleanup(engine.dispose)
+            Base.metadata.create_all(engine)
+            with Session(engine) as session:
+                session.add_all(DepartmentDistribution(campus="UMNTC", dept_abbr=f"D{number}", dept_name="Department " * 100) for number in range(500))
+                session.commit()
+                session.query(DepartmentDistribution).filter(DepartmentDistribution.dept_abbr != "D7").delete()
+                session.commit()
+            size_with_emptied_pages = database.stat().st_size
+
+            with engine.connect() as connection:
+                self.assertGreater(connection.exec_driver_sql("PRAGMA freelist_count").scalar(), 0)
+            compact(engine)
+
+            with engine.connect() as connection:
+                self.assertEqual(connection.exec_driver_sql("PRAGMA freelist_count").scalar(), 0)
+            self.assertLess(database.stat().st_size, size_with_emptied_pages)
+            with Session(engine) as session:
+                self.assertEqual(session.scalars(select(DepartmentDistribution.dept_abbr)).all(), ["D7"])
 
 
 if __name__ == "__main__":

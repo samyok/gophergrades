@@ -1,6 +1,6 @@
-// Whether a distribution has an average to show: S/N courses have none, and
-// an average of 0 is not shown.
-export const hasAverage = ({ averageGPA }) => averageGPA > 0;
+// Whether a distribution has an average to show: only letter grades count
+// toward one, so S/N courses have none. An average of 0 (all F) is one.
+export const hasAverage = ({ hasLetterGrades }) => hasLetterGrades;
 
 // The one-line grade summary of a distribution: its average, or its most
 // common grade when it has no average (S/N courses).
