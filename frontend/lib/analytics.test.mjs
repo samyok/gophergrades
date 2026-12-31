@@ -163,6 +163,20 @@ test("a page hidden with no time in focus to tell sends nothing", (t) => {
   assert.deepEqual(engagements(win), [0]);
 });
 
+test("under a second in focus waits for the next event", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  trackEngagement(win, true);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(400);
+  win.dispatch("pagehide");
+  win.dispatch("pageshow");
+  t.mock.timers.tick(300);
+  sendVisit("page_view", {}, win, true);
+
+  assert.deepEqual(engagements(win), [0, 700]);
+});
+
 test("a page left after its session ended does not start another", (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
   const win = browser();

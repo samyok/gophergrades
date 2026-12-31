@@ -122,12 +122,15 @@ const send = (win, name, params) => {
     .catch(() => {});
 };
 
+// Less time in focus than this is not worth a request of its own: it waits
+// for the next event, as does what is left over right after one is sent.
+const MIN_ENGAGEMENT_MS = 1000;
+
 // Tells the time in focus that no event has told yet, which no later event
-// may come to tell: nothing is sent when there is none, or for a session
-// that has ended.
+// may come to tell. Nothing is sent for a session that has ended.
 const sendEngagement = (win) => {
   const tab = kept(win, () => win.sessionStorage);
-  if (Math.round(Number(tab.getItem("engaged-ms"))) < 1) return;
+  if (Number(tab.getItem("engaged-ms")) < MIN_ENGAGEMENT_MS) return;
   if (currentSession(tab) === null) return;
   send(win, "engagement");
 };

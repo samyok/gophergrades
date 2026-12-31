@@ -77,6 +77,20 @@ test("a search is passed to Google Analytics without the visitor's address", asy
   ]);
 });
 
+test("time left untold when a page is left is passed on as its own event", async () => {
+  const { status, sent } = await post({
+    ...visit,
+    name: "engagement",
+    search_term: undefined,
+  });
+
+  assert.equal(status, 204);
+  const [{ name, params }] = sent[0].body.events;
+  assert.equal(name, "engagement");
+  assert.equal(params.engagement_time_msec, 5500);
+  assert.equal(params.search_term, undefined);
+});
+
 test("a body the site did not write is refused and not passed on", async () => {
   const bodies = [
     undefined,
