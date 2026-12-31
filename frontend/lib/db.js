@@ -34,6 +34,7 @@ import {
   toHyphenFreeClassNames,
   toHyphenFreeNames,
   withHyphenFreeMatches,
+  withHyphenFreeMatchesOf,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
@@ -391,12 +392,11 @@ export const getSearch = async (search) => {
           codeSearch.search,
           codeSearch.code
         );
-  // Which of these searches is used is told by the titles as they are written
+  // Which of these searches is shown is told by the titles as they are written
   // alone, so a title found without its hyphens keeps none of them from being
-  // run. It is looked for in the search that is used.
-  const classes = await withHyphenFreeMatches(
-    classesFound.asWritten,
-    classesFound.findWithoutHyphens,
+  // run.
+  const classes = await withHyphenFreeMatchesOf(
+    [...new Set([classesAsTyped, classesOfWord, classesFound])],
     (row) => row.class_name
   );
   // A search of nothing but punctuation that names are found without would

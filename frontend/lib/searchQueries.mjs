@@ -253,6 +253,25 @@ export const withHyphenFreeMatches = async (
   ].slice(0, SEARCH_LIMIT);
 };
 
+// searches are the ones run for a search, in the order they were run, each
+// with what it found in the names as written and its findWithoutHyphens. The
+// last one is the one whose results are shown. When none found a name as
+// written, the first to find one without its hyphens is shown instead: a title
+// typed in full without its hyphen is found before one of its words is taken
+// for a department.
+export const withHyphenFreeMatchesOf = (searches, toKey) => {
+  const shown = searches.at(-1);
+  return shown.asWritten.length > 0
+    ? withHyphenFreeMatches(shown.asWritten, shown.findWithoutHyphens, toKey)
+    : searches.reduce(
+        async (found, { findWithoutHyphens }) =>
+          (await found).length > 0
+            ? found
+            : withHyphenFreeMatches([], findWithoutHyphens, toKey),
+        Promise.resolve([])
+      );
+};
+
 const PLAIN_NAMES_SQL = `
       WITH plain_names(id, name) AS MATERIALIZED (
         SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]')

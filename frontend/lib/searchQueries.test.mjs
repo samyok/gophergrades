@@ -19,6 +19,7 @@ import {
   toHyphenFreeClassNames,
   toHyphenFreeNames,
   withHyphenFreeMatches,
+  withHyphenFreeMatchesOf,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
@@ -151,26 +152,24 @@ const classRowsOf = async (plainText, typedText, department = null) => {
 
 // Like getSearch, a search that finds nothing as typed is looked up again
 // without the marks around its one word or the periods that end its words.
-const classesOfWord = async (search) => {
+// These are the searches run, in order.
+const classSearchesOfWord = async (search) => {
   const text = withoutRepeatedWord(search);
   const plainText = toPlainText(text);
   const word = toLooserClassSearch(plainText);
   const typedText = toTypedText(text);
   const found = await classRowsOf(plainText, typedText);
   return found.asWritten.length === 0 && word !== plainText
-    ? classRowsOf(word, toLooserClassSearch(typedText))
-    : found;
+    ? [found, await classRowsOf(word, toLooserClassSearch(typedText))]
+    : [found];
 };
 
-// Like getSearch, the titles found without their hyphens come after those of
-// the search that is used.
-const withHyphenFreeClasses = ({ asWritten, findWithoutHyphens }) =>
-  withHyphenFreeMatches(asWritten, findWithoutHyphens, (row) => row.class_name);
+const toClassKey = (row) => row.class_name;
 
 const classRowsAsTyped = async (search) =>
-  withHyphenFreeClasses(await classesOfWord(search));
+  withHyphenFreeMatchesOf(await classSearchesOfWord(search), toClassKey);
 
-const toClassNames = (rows) => rows.map((row) => row.class_name);
+const toClassNames = (rows) => rows.map(toClassKey);
 
 const classNamesAsTyped = async (search) =>
   toClassNames(await classRowsAsTyped(search));
@@ -178,23 +177,27 @@ const classNamesAsTyped = async (search) =>
 // Like getSearch, a search that still finds nothing is looked up with the
 // department name it holds as the code, among the classes of that department.
 const classNames = async (search) => {
-  const found = await classesOfWord(search);
+  const searches = await classSearchesOfWord(search);
   const codeSearch =
-    found.asWritten.length === 0
+    searches.at(-1).asWritten.length === 0
       ? toDepartmentCodeSearch(
           toLooserClassSearch(toPlainText(withoutRepeatedWord(search))),
           toDepartmentNames(await query(EVERY_DEPARTMENT_SQL))
         )
       : null;
   return toClassNames(
-    await withHyphenFreeClasses(
+    await withHyphenFreeMatchesOf(
       codeSearch === null
-        ? found
-        : await classRowsOf(
-            codeSearch.search,
-            codeSearch.search,
-            codeSearch.code
-          )
+        ? searches
+        : [
+            ...searches,
+            await classRowsOf(
+              codeSearch.search,
+              codeSearch.search,
+              codeSearch.code
+            ),
+          ],
+      toClassKey
     )
   );
 };
@@ -1505,6 +1508,7 @@ test("a name written as typed stays ahead of one that has a hyphen there", async
   ["csci8666doctoralprethesiscredits", "CSCI 8666"],
   ["CSCI 8666: Doctoral PreThesis", "CSCI 8666"],
   [".China Trade War", "LAW 6847"],
+  ["Contemporary SubSaharan African Popular Art Forms", "AFRO 3578"],
 ].forEach(([typed, code]) => {
   test(`"${typed}" finds a title with a hyphen it is typed without`, async () => {
     const found = await classNames(typed);
