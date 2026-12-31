@@ -160,7 +160,7 @@ const SingleDistribution = ({
               align={"center"}
             >
               {dist.rating && (
-                <Tooltip label={"RateMyProfessor rating"} hasArrow>
+                <Tooltip label={"Rate My Professors rating"} hasArrow>
                   <Tag
                     size={"sm"}
                     variant={"outline"}
@@ -168,7 +168,7 @@ const SingleDistribution = ({
                     colorScheme={RMPToColor(dist.rating)}
                     color={`${RMPToColor(dist.rating)}.700`}
                     role={"img"}
-                    aria-label={`RateMyProfessor rating ${dist.rating.toFixed(
+                    aria-label={`Rate My Professors rating ${dist.rating.toFixed(
                       1
                     )} out of 5`}
                     py={1}
