@@ -50,7 +50,8 @@ export default function ReportProblem() {
       {/* Each changing text has its own element (see the 404 page). */}
       <span>{PROMPTS[status] ?? "See something wrong?"}</span>
       {status !== "sent" && (
-        <Menu>
+        // Fixed, so the closed list (hidden but laid out) can't widen the page.
+        <Menu strategy={"fixed"}>
           <MenuButton
             as={Button}
             variant={"link"}
@@ -64,7 +65,7 @@ export default function ReportProblem() {
               {status === "failed" ? "Try again" : "Report a problem"}
             </span>
           </MenuButton>
-          <MenuList color={"gray.800"}>
+          <MenuList color={"gray.800"} maxW={"calc(100vw - 32px)"}>
             {Object.entries(REPORT_PROBLEMS).map(([problem, label]) => (
               <MenuItem key={problem} onClick={() => report(problem)}>
                 {label}
