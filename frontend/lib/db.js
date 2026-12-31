@@ -14,6 +14,7 @@ import {
   INSTRUCTOR_CLASS_CARDS_SQL,
   INSTRUCTOR_INFO_SQL,
 } from "./instructorQueries.mjs";
+import { groupSmallSections, SMALL_SECTIONS_SQL } from "./smallSections.mjs";
 import { isBlankSearch } from "./blankSearch.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 import { catalogLink } from "./catalogLink.mjs";
@@ -147,6 +148,11 @@ export const getDistribution = async (classCode) => {
 
   return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "professor_id"));
 };
+
+export const getSmallSections = async (classCode) =>
+  groupSmallSections(
+    await promisedQuery(SMALL_SECTIONS_SQL, toClassCodeParams(classCode))
+  );
 
 export const getClassInfo = async (classCode) => {
   const sql = `

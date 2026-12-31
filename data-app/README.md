@@ -61,6 +61,22 @@ Things to know:
 - A department missing from `dept_mapping` in `mapping/mappings.py` stops the run; add its full name there first.
 - CourseInfo and RateMyProfessor call live services and are slow on the full database. RateMyProfessor often has no match, as many instructors are not listed or are listed under another spelling; those are for RateMyProfessor to correct.
 
+## Sections with fewer than 10 students
+
+The registrar withholds the grades of a section with fewer than ten students and lists those sections apart (an `Excluded` sheet or file), with the instructor and the head count. They are saved in `CLASS_DATA/` as `<term>_raw_data_excluded.csv` and loaded with their own two steps, after the term's grades:
+
+```bash
+python src/clean/small_sections.py <raw_csv> <cleaned_csv> <term>
+# e.g. python src/clean/small_sections.py CLASS_DATA/FALL2025_raw_data_excluded.csv CLASS_DATA/FALL2025_cleaned_data_excluded.csv 1259
+python small_sections.py <cleaned_csv> [<cleaned_csv> ...] --grades <cleaned_grades_csv> [<cleaned_grades_csv> ...]
+# e.g. python small_sections.py CLASS_DATA/FALL2025_cleaned_data_excluded.csv --grades $(grep -l INTERNET_ID CLASS_DATA/*_clean*_data.csv)
+```
+
+- The clean step keeps one row per section with `TERM`, `CAMPUS`, `SUBJECT`, `CATALOG_NBR`, `CLASS_HDCNT`, `NAME` and `INTERNET_ID`. A section listed without an instructor becomes `Unknown Instructor`; Schedule Builder is not asked.
+- The load step stores one row per class, instructor and term (`smallsectionterm`: the number of sections and their students), which the class page lists under its grades. A row that is already stored is left as it is, so a file can be loaded again.
+- Each row keeps the instructor's name and x500 as the registrar lists them, and two spellings under one x500 are one person on the class page. The run ends by deciding again, for the stored rows of every term, which professor each points at (`professor_id`, the link to their page, whose name the class page then shows): one only when the `--grades` files show that professor under the row's x500 and no other. Two people who share a name, or an instructor without an x500, stay listed without a link; a row is linked once its instructor has been graded, and unlinked once its professor has been graded under a second x500. So always pass every grade file that has an `INTERNET_ID` column (Spring 2023 onwards, `SUM2025_clean_data.csv` among them), as in the example, not only the term being loaded; a run given fewer unlinks the instructors the missing files prove.
+- Only classes that already have grades are stored, as the site has no page for the others. When a class gets its first grades in a later term, load the earlier files again to add its small sections.
+
 ## Changing data that is already in the database
 
 `ProcessedData.db` is committed, so a fix to stored data (a renamed department, merged instructors) is an [Alembic](https://alembic.sqlalchemy.org) migration in `alembic/versions`, with the tables defined in `db/Models.py`:

@@ -1,0 +1,850 @@
+TERM,TERM_DESCR,INSTITUTION,CAMPUS,SUBJECT,CATALOG_NBR,CLASS_SECTION,COMPONENT_MAIN,DESCR,CLASS_HDCNT,INSTR_ROLE,NAME,JOBCODE_DESCR,UM_JOBCODE_GROUP,INTERNET_ID
+1235,Sum 2023,UMNTC,UMNTC,ABUS,3051,302,LEC,Career Search for Profl Envt,6,PI,"Maples,Alyssa",Teaching Specialist,AP,mapl0009
+1235,Sum 2023,UMNTC,UMNTC,ABUS,3052,301,LEC,Careers in Remote Gig Economy,6,PI,"Giordana,Uriah John",Teaching Specialist,AP,ugiordan
+1235,Sum 2023,UMNTC,UMNTC,ABUS,4041,301,LEC,Dynamics of Leadership,8,PI,"Kaiser,David",Lecturer,AP,kaise178
+1235,Sum 2023,UMNTC,UMNTC,ABUS,4101,301,LEC,Accounting&Finance for Mgrs,2,PI,"O'Fallon,Stacy Ann Marr",Teaching Specialist,AP,sofallon
+1235,Sum 2023,UMNTC,UMNTC,ABUS,4702,301,LEC,Applied Digital Marketing,7,PI,"Neidt,Jeff",Teaching Specialist,AP,neidt004
+1235,Sum 2023,UMNTC,UMNTC,ACCT,5125W,020,LEC,Auditing,8,PI,"Beil,Frank J",Senior Lecturer,AP,beilx002
+1235,Sum 2023,UMNTC,UMNTC,ADDS,5041,101,LEC,Motivational Counseling,8,PI,"Weigelt,Jennifer E",Lecturer,AP,jweigelt
+1235,Sum 2023,UMNTC,UMNTC,ADDS,5071,301,LEC,Found. Co-occurring Disorders,6,PI,"Ingwalson,Ann",Lecturer,AP,abecheri
+1235,Sum 2023,UMNTC,UMNTC,ADDS,5121,001,LEC,Internship Prep,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,ADDS,5996,101,IND,Intern. Behavioral Health,6,PI,"Hegblom,Tom",Lecturer,AP,hegbl003
+1235,Sum 2023,UMNTC,UMNTC,ADDS,5996,102,IND,Intern. Behavioral Health,4,PI,"Hegblom,Tom",Lecturer,AP,hegbl003
+1235,Sum 2023,UMNTC,UMNTC,ADES,4193,001,IND,Dir Study in Apparel Design,1,PI,"Bye,Missy",Professor,FA,ebye
+1235,Sum 2023,UMNTC,UMNTC,AECM,5995,001,IND,Integrating Paper,1,PI,"Smith,Amy Rae",Associate Professor,FA,arsmith
+1235,Sum 2023,UMNTC,UMNTC,AEM,8444,001,IND,FTE: Doctoral,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,AMST,3993,001,IND,Directed Studies,1,PI,"Karjanen,David J",Associate Professor,FA,karjanen
+1235,Sum 2023,UMNTC,UMNTC,ANES,7181,011,ROT,Introduction to Anesthesiology,4,PI,"Nguyen,Wendy T",Associate Professor,FA,nguye747
+1235,Sum 2023,UMNTC,UMNTC,ANES,7181,021,ROT,Introduction to Anesthesiology,2,PI,"Nguyen,Wendy T",Associate Professor,FA,nguye747
+1235,Sum 2023,UMNTC,UMNTC,ANES,7181,022,ROT,Introduction to Anesthesiology,1,PI,"Nguyen,Wendy T",Associate Professor,FA,nguye747
+1235,Sum 2023,UMNTC,UMNTC,ANES,7188,011,ROT,Pain Medicine Elective,1,PI,"Averbakh,Elena",Assistant Professor,FA,aver0034
+1235,Sum 2023,UMNTC,UMNTC,ANES,7188,022,ROT,Pain Medicine Elective,1,PI,"Averbakh,Elena",Assistant Professor,FA,aver0034
+1235,Sum 2023,UMNTC,UMNTC,ANSC,4096,002,FWK,PEP: Internship,1,PI,"Gomez Zapata,Andres M",Assistant Professor,FA,gomeza
+1235,Sum 2023,UMNTC,UMNTC,ANSC,4096,003,FWK,PEP: Internship,2,PI,"Boukherroub,Kahina Salfer",Assistant Professor,FA,kahina
+1235,Sum 2023,UMNTC,UMNTC,ANSC,8594,001,IND,Res AnSc,1,PI,"Kollanoor Johny,Anup",Associate Professor,FA,anupjohn
+1235,Sum 2023,UMNTC,UMNTC,ANSC,8777,001,IND,Thesis Credit:Mast*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,ANTH,3221,001,FWK,Field School,8,PI,"Fleming,Edward P",Lecturer,AP,flem0033
+1235,Sum 2023,UMNTC,UMNTC,APSC,8777,001,IND,Thesis Credit:Mast*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,APSC,8888,001,IND,Thesis Credit:Doct*,3,,,,,
+1235,Sum 2023,UMNTC,UMNTC,ARAB,3201,001,LEC,Arabic Calligraphy,8,PI,"Skeik,Raghda",Teaching Specialist,AP,skeik003
+1235,Sum 2023,UMNTC,UMNTC,ARAB,3811,001,LEC,Egyptian Colloquial Arabic I,5,PI,"Abdo,Nasr",Teaching Specialist,AP,abdo0022
+1235,Sum 2023,UMNTC,UMNTC,ARCH,3993,004,IND,Directed Study,1,PI,"Fisher,Thomas Ray",Professor,FA,tfisher
+1235,Sum 2023,UMNTC,UMNTC,ARCH,3993,005,IND,Directed Study,1,PI,"Fisher,Thomas Ray",Professor,FA,tfisher
+1235,Sum 2023,UMNTC,UMNTC,ARCH,5001,001,LEC,Architectural Design Studies,5,PI,"Piotrowski,Andrzej",Professor,FA,piotr001
+1235,Sum 2023,UMNTC,UMNTC,ARCH,5250,001,LEC,Advanced Topics in Design,5,PI,"Duval-Arnould,Alexis",Adjunct Assistant Professor,FA,aduval
+1235,Sum 2023,UMNTC,UMNTC,ARCH,5993,010,IND,Directed Study,1,PI,"Fisher,Thomas Ray",Professor,FA,tfisher
+1235,Sum 2023,UMNTC,UMNTC,ARGN,1003,500,LEC,Intermediate Spanish III,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,ARGN,1004,500,LEC,Intermediate Spanish IV,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,ARGN,3001,500,LEC,Colloquial Spanish,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,ARGN,3009,500,LEC,Argnta: Stereotypes & Identity,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,ARGN,3011,500,LEC,City of Arts: Buenos Aires-SP,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,ARGN,3015W,500,LEC,Spanish Comp & Communication,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,ARGN,3104W,500,LEC,Intro to Hispanic Literature,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,ARTH,3896,001,IND,Professional Experience,1,PI,"Greenberg,Daniel Mark",Assistant Professor,FA,gree2948
+1235,Sum 2023,UMNTC,UMNTC,ARTH,3896,003,IND,Professional Experience,2,PI,"Casale,Sinem Arcak",Assistant Professor,FA,sinem
+1235,Sum 2023,UMNTC,UMNTC,ARTS,1101,001,LAB,Introduction to Drawing,7,PI,"Sanders,Kristen Ann",Lecturer,AP,sandersk
+1235,Sum 2023,UMNTC,UMNTC,ARTS,3896,001,FWK,Internship,1,PI,"Dean,Chotsani Elaine",Assistant Professor,FA,chotsani
+1235,Sum 2023,UMNTC,UMNTC,ARTS,3896,002,FWK,Internship,1,PI,"Tamir,Rotem",Assistant Professor,FA,rzintami
+1235,Sum 2023,UMNTC,UMNTC,AST,1001,102,LAB,Explore Universe,4,PI,"Adams,Nico Tedeschi",,,
+1235,Sum 2023,UMNTC,UMNTC,AST,8888,001,IND,Thesis Credit:Doct*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,BA,3993,001,IND,Directed Study,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,BBE,8777,001,IND,Thesis Credit:Mast*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,BBE,8888,001,IND,Thesis Credit:Doct*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,BCLA,1004,500,LEC,Intermediate Spanish II,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,BCLA,3001,500,LEC,Comparative Nationalism,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,BCLA,3002,500,LEC,Global Marketing,7,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,BCLA,3003,500,LEC,Intercultural Management,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,BCLA,3004,500,LEC,Advertising and Society,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,BCLA,3005,500,LEC,Analyze and Explore the City,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,BCLA,3013W,500,LEC,Writing the City,8,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,BCLA,3015,500,LEC,Capturing Barcelona in Photog.,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,BCLA,3017,500,LEC,The Business of Social Media,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,BCLA,4622W,500,LEC,International Finance,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,BIOC,4994,001,IND,Directed Research,1,PI,"Das,Anath",Professor,FA,dasxx002
+1235,Sum 2023,UMNTC,UMNTC,BIOC,6021,090,LEC,Biochemistry,2,PI,"Roon,Robert J",Associate Professor,FA,roonx001
+1235,Sum 2023,UMNTC,UMNTC,BIOL,3004,004,LEC,Foundations of Biology II Lab,9,PI,"Kramer,Maxwell Lyman",Teaching Assistant Professor,FA,kram0247
+1235,Sum 2023,UMNTC,UMNTC,BIOL,3696,001,FWK,Internship: Bio Sciences,5,PI,"Bocock,Mary Shannon",SS Pro 4-Career Development,AP,msbocock
+1235,Sum 2023,UMNTC,UMNTC,BIOL,3800,001,DIS,Special Topics in Biology,2,PI,"Sostek,Brian D",Adjunct Instructor,FA,soste001
+1235,Sum 2023,UMNTC,UMNTC,BIOL,4994,001,IND,Directed Research,9,SI,"Resnick,Tamar D",Teaching Associate Professor,FA,resni030
+1235,Sum 2023,UMNTC,UMNTC,BMEN,4793,001,IND,Directed Study,1,PI,"Alford,Patrick William",Associate Professor,FA,pwalford
+1235,Sum 2023,UMNTC,UMNTC,BMEN,8720,001,FWK,BMEn Intern,3,PI,"Sarkar,Casim",Professor,FA,csarkar
+1235,Sum 2023,UMNTC,UMNTC,BSE,3994,001,IND,Directed Research,1,PI,"Bialostosky,Ivan Julius",SS Pro 4-Academic Advising,AP,bial0026
+1235,Sum 2023,UMNTC,UMNTC,CEGE,3190,001,FWK,Curricular Practical Training,2,PI,"Labuz,Joseph F",Professor,FA,jlabuz
+1235,Sum 2023,UMNTC,UMNTC,CEGE,3202,101,LAB,Surveying & Mapping,9,PI,"Mavis,Chris F",Lecturer,AP,mavi0002
+1235,Sum 2023,UMNTC,UMNTC,CEGE,8888,001,IND,Thesis Credit:Doct*,2,,,,,
+1235,Sum 2023,UMNTC,UMNTC,CFAN,3505,500,LEC,French Language and Culture,2,PI,"Walton,Vanessa Lyn",Education Program Spec 2,AP,vwalton
+1235,Sum 2023,UMNTC,UMNTC,CFAN,3512,500,LEC,"Terroir, Food Sys, Value Chain",2,PI,"Walton,Vanessa Lyn",Education Program Spec 2,AP,vwalton
+1235,Sum 2023,UMNTC,UMNTC,CGSC,8777,001,IND,Thesis Credit: Masters,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,CHEM,2094,001,IND,Dir Research,1,PI,"Stathopoulos,Stephanie M",SS Pro 3-Academic Program Svc,AP,stephs
+1235,Sum 2023,UMNTC,UMNTC,CHEM,3101,001,LEC,Intro Analytical Chemistry,5,PI,"Bantz,Kyle Christine",Associate Professor,FA,bantz008
+1235,Sum 2023,UMNTC,UMNTC,CHEM,3111,002,LAB,Intro Anal Chem Lab,4,PI,"Bantz,Kyle Christine",Associate Professor,FA,bantz008
+1235,Sum 2023,UMNTC,UMNTC,CHEM,4094W,001,IND,Directed Research,1,PI,"Stathopoulos,Stephanie M",SS Pro 3-Academic Program Svc,AP,stephs
+1235,Sum 2023,UMNTC,UMNTC,CHEM,4501,001,LEC,"Intro to Thermo, Kin, Stat Mec",6,PI,"Anderson,Aron Brent",Lecturer,AP,ande5768
+1235,Sum 2023,UMNTC,UMNTC,CHEM,4502,001,LEC,"Intro to Quantum, Spectroscopy",7,PI,"Miller,Steve",Lecturer,AP,mille409
+1235,Sum 2023,UMNTC,UMNTC,CHIC,1102H,001,LEC,Latinos in the United States,3,PI,"Padilla,Kiara Priscilla",,,
+1235,Sum 2023,UMNTC,UMNTC,CHN,1012,001,LEC,Beginning Modern Chinese II,4,PI,"Stone,Jin YaLiang",Senior Lecturer,AP,jinx0017
+1235,Sum 2023,UMNTC,UMNTC,CHN,4002,001,LEC,Beg Mod Chinese II Grad Resrch,1,PI,"Stone,Jin YaLiang",Senior Lecturer,AP,jinx0017
+1235,Sum 2023,UMNTC,UMNTC,CHPH,8888,001,IND,Thesis Credit:Doct*,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,CI,5102,004,DIS,"Culture, Schools, Community I",8,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,CI,5111,101,LEC,Intro: Elem School Teaching,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,CI,5150,002,DIS,Curriculum Topics,7,PI,"Scott,Melissa Whitney",Teaching Specialist,AP,gilb0180
+1235,Sum 2023,UMNTC,UMNTC,CI,5163,001,DIS,CHILD & ADOLESCENT DEVELOP I,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,CI,5163,003,DIS,CHILD & ADOLESCENT DEVELOP I,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,CI,5186,200,IND,School-related projects,9,PI,"Clifden,Jennifer",Education Program Spec 2,AP,jclifden
+1235,Sum 2023,UMNTC,UMNTC,CI,5190,001,IND,Directed Ind Stud: Curric/Inst,1,PI,"Maloney Leaf,Betsy",Senior Lecturer,AP,malo0069
+1235,Sum 2023,UMNTC,UMNTC,CI,5213,200,LEC,El Ed Content and Pedagogy III,6,PI,"Mogelson,Laura Kvols",Education Program Manager 3,AA,mogelson
+1235,Sum 2023,UMNTC,UMNTC,CI,5452,200,LEC,Read Content Area ILP Cand,6,PI,"Kleinsasser,Gretchen Kaye",Teaching Specialist,AP,gkleinsa
+1235,Sum 2023,UMNTC,UMNTC,CI,5463,001,DIS,MWP Writing Institute,9,PI,"Fisher,Lee C",Education Program Spec 4,AP,lcf
+1235,Sum 2023,UMNTC,UMNTC,CI,5465,001,DIS,Writing for Social Justice,8,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,CI,5483,001,LEC,"Crit Lit, Storytelling, Drama",9,PI,"Asp,Maria Ingrid",,,
+1235,Sum 2023,UMNTC,UMNTC,CI,5533,001,LEC,Current Dev in Sci Teaching,9,PI,"Nelson,Eva S",,,
+1235,Sum 2023,UMNTC,UMNTC,CI,5608,001,DIS,CARLA Institute Seminar,2,PI,"Hutton,Sarah Marie Elmore",,,
+1235,Sum 2023,UMNTC,UMNTC,CI,5615,200,LEC,Academic English for ESL,5,PI,"Maguire,Caroline Marie",Admin Consultant/Analyst 1,AA,maguire
+1235,Sum 2023,UMNTC,UMNTC,CI,5621,001,DIS,Culture as Core:SecLangClassrm,4,PI,"Kong,Kaishan",,,
+1235,Sum 2023,UMNTC,UMNTC,CI,5625,001,DIS,Second Language Assessment,1,PI,"Clementi,Donna Louise",Lecturer,AP,dclement
+1235,Sum 2023,UMNTC,UMNTC,CI,5627,001,DIS,Creativity in the Classroom,1,PI,"Young,Amy I",Lecturer,AP,youn0629
+1235,Sum 2023,UMNTC,UMNTC,CI,5638,001,DIS,Heritage Language Education,1,PI,"Cushing-Leubner,Jenna",Teaching Specialist,AP,cushi033
+1235,Sum 2023,UMNTC,UMNTC,CI,5667,001,DIS,TL Texts for Literacies Dev,2,PI,"Menke,Mandy R",Associate Professor,FA,menkem
+1235,Sum 2023,UMNTC,UMNTC,CI,5668,001,DIS,Teaching Language Online,2,PI,"Johnshoy,Marlene",IT Pro 3-Academic Technology,AP,johns484
+1235,Sum 2023,UMNTC,UMNTC,CI,5693,001,LEC,Dir Study: Second Lang/Ed,1,PI,"Tedick PhD,Diane J",Lecturer,AP,djtedick
+1235,Sum 2023,UMNTC,UMNTC,CI,5985,200,LEC,Academic Language,6,PI,"May,Nicki",IT Pro 3-Instructional Design,AP,nicmay
+1235,Sum 2023,UMNTC,UMNTC,CI,8161,001,LEC,Research I: Design & Planning,5,PI,"Hermes,Mary Rose",Professor,FA,mhermes
+1235,Sum 2023,UMNTC,UMNTC,CI,8197,001,IND,Prob: Curr Studies,1,PI,"Vagle,Mark D",Professor,FA,mvagle
+1235,Sum 2023,UMNTC,UMNTC,CI,8198,001,IND,Prob: Teacher Educ,1,PI,"Vasquez,Ramon",Assistant Professor,FA,vasquezr
+1235,Sum 2023,UMNTC,UMNTC,CI,8444,001,IND,FTE: Doctoral,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,CI,8595,001,IND,Prob in Science Ed,1,PI,"Roehrig,Gillian Heather",Professor,FA,roehr013
+1235,Sum 2023,UMNTC,UMNTC,CI,8888,001,IND,Thesis Credit:Doct*,4,,,,,
+1235,Sum 2023,UMNTC,UMNTC,CMGT,4193,401,IND,Directed Study,1,PI,"Hilger,AIA,A Peter",Senior Teaching Specialist,AP,aphilger
+1235,Sum 2023,UMNTC,UMNTC,COMM,3201,001,LAB,Electronic Media Production,9,PI,"Schot Klotzbach,Dawn Marie",Lecturer,AP,scho0062
+1235,Sum 2023,UMNTC,UMNTC,COMM,3422,001,LEC,Interviewing &Comm,9,PI,"Shada,Andrea",Senior Teaching Specialist,AP,slon0010
+1235,Sum 2023,UMNTC,UMNTC,COMM,3993,001,IND,Directed Study,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,COMM,3994,001,FWK,Directed Research,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,CONS,8333,001,IND,FTE: Master's,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,CONS,8777,001,IND,Thesis Credit:Mast*,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,COP,4994,001,IND,Directed Research,1,PI,"Malmquist,Sarah Jeanine",Teaching Assistant Professor,FA,malm0070
+1235,Sum 2023,UMNTC,UMNTC,CPSY,3896,001,FWK,Internship in Child Psychology,7,PI,"Eliason,Meghan",SS Pro 2-Academic Advising NNE,CS,alle0335
+1235,Sum 2023,UMNTC,UMNTC,CPSY,4994,004,LAB,Directed Research in Dvp,4,PI,"Elison,Jed T.",Associate Professor,FA,jtelison
+1235,Sum 2023,UMNTC,UMNTC,CPSY,4994,008,LAB,Directed Research in Dvp,2,PI,"Gunnar PhD,Megan R",Regents Professor,FA,gunnar
+1235,Sum 2023,UMNTC,UMNTC,CPSY,4994,010,LAB,Directed Research in Dvp,2,PI,"Koenig,Melissa",Professor,FA,mkoenig
+1235,Sum 2023,UMNTC,UMNTC,CPSY,4994,020,LAB,Directed Research in Dvp,1,PI,"Ferguson,Gail",Associate Professor,FA,gmfergus
+1235,Sum 2023,UMNTC,UMNTC,CPSY,4994,023,LAB,Directed Research in Dvp,1,PI,"Fair,Damien Andre",Professor,FA,faird
+1235,Sum 2023,UMNTC,UMNTC,CPSY,4994,027,LAB,Directed Research in Dvp,2,PI,"Carlson,Stephanie M",Professor,FA,smc
+1235,Sum 2023,UMNTC,UMNTC,CPSY,4994,028,LAB,Directed Research in Dvp,3,PI,"Pickron,Charisse Burgundy",Assistant Professor,FA,cpickron
+1235,Sum 2023,UMNTC,UMNTC,CPSY,5996,001,FWK,Field Exp Child Adolscnt Dev,9,PI,"Bunkers,Theresa Marie",Teaching Specialist,AP,dendi003
+1235,Sum 2023,UMNTC,UMNTC,CPSY,5996,007,FWK,Field Exp Child Adolscnt Dev,9,PI,"Carlson,Elizabeth Anne",Researcher 7,AP,carls032
+1235,Sum 2023,UMNTC,UMNTC,CSCI,1113,003,LAB,Intro to C/C++,9,PI,"Wrenn,Timothy D",Teaching Specialist,AP,wrenn001
+1235,Sum 2023,UMNTC,UMNTC,CSCI,1133,003,LAB,Intro to Programming Concepts,8,PI,"Exley,Andy",Lecturer,AP,exle0002
+1235,Sum 2023,UMNTC,UMNTC,CSCI,5707,883,LEC,Principles of DB Systems,1,PI,"Srivastava,Jaideep",Professor,FA,srivasta
+1235,Sum 2023,UMNTC,UMNTC,CSCI,5991,001,IND,Independent study,1,PI,"Hopper,Nick",Professor,FA,hoppernj
+1235,Sum 2023,UMNTC,UMNTC,CSCI,5996,001,FWK,Curr Practical Training,2,PI,"Dovolis,Chris John",Teaching Professor,FA,dovol002
+1235,Sum 2023,UMNTC,UMNTC,CSCI,8666,001,IND,Doct Pre-Thesis Cr*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,CSCI,8994,001,IND,Dir Rsrch in CSci,1,PI,"Karypis,George",Professor,FA,karypis
+1235,Sum 2023,UMNTC,UMNTC,CSPH,5313,001,LEC,Acupressure,6,PI,"Voss,Megan Elizabeth",Associate Professor,FA,vossx146
+1235,Sum 2023,UMNTC,UMNTC,CSPH,5318,500,LEC,Tibet Med/Ayurveda/Yoga--India,8,PI,"Schuver,Katie Jo",Researcher 5,AP,schuv007
+1235,Sum 2023,UMNTC,UMNTC,CSPH,5423,001,LEC,Botanicals: Practical Apps,4,PI,"Porta PhD,Carolyn Marie",Associate Vice President,AA,porta
+1235,Sum 2023,UMNTC,UMNTC,CSPH,5431,001,LEC,Functional Nutrition,5,PI,"Denton,Carolyn Ward",Instructor,FA,dent0006
+1235,Sum 2023,UMNTC,UMNTC,CSPH,5535,001,LEC,Reiki Healing,7,PI,"Ringdahl,Deborah Rene",Instructor,FA,ringd001
+1235,Sum 2023,UMNTC,UMNTC,CSPH,5536,001,LEC,Advanced Reiki Healing,6,PI,"Ringdahl,Deborah Rene",Instructor,FA,ringd001
+1235,Sum 2023,UMNTC,UMNTC,CSPH,5631,001,LEC,Healing Imagery I,9,PI,"Thompson,Susan Elizabeth Hiller",Adjunct Instructor,FA,hille183
+1235,Sum 2023,UMNTC,UMNTC,CSPH,5706,001,LEC,Lifestyle Medicine,5,PI,"Litchy,Andrew Paul",Instructor,FA,litc0008
+1235,Sum 2023,UMNTC,UMNTC,CVM,6010,004,ROT,Urgent Care,2,PI,"Dauenhauer,Kendra A",Assistant Professor,FA,dauen006
+1235,Sum 2023,UMNTC,UMNTC,CVM,6010,005,ROT,Urgent Care,2,PI,"Dauenhauer,Kendra A",Assistant Professor,FA,dauen006
+1235,Sum 2023,UMNTC,UMNTC,CVM,6010,006,ROT,Urgent Care,2,PI,"Dauenhauer,Kendra A",Assistant Professor,FA,dauen006
+1235,Sum 2023,UMNTC,UMNTC,CVM,6010,007,ROT,Urgent Care,2,PI,"Dauenhauer,Kendra A",Assistant Professor,FA,dauen006
+1235,Sum 2023,UMNTC,UMNTC,CVM,6010,008,ROT,Urgent Care,3,PI,"Dauenhauer,Kendra A",Assistant Professor,FA,dauen006
+1235,Sum 2023,UMNTC,UMNTC,CVM,6010,009,ROT,Urgent Care,3,PI,"Dauenhauer,Kendra A",Assistant Professor,FA,dauen006
+1235,Sum 2023,UMNTC,UMNTC,CVM,6502,004,ROT,Necropsy,6,PI,"Wuenschmann,Arno",Professor,FA,wunsc001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6502,005,ROT,Necropsy,4,PI,"Wuenschmann,Arno",Professor,FA,wunsc001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6509,004,ROT,Directed Studies - DiSt,2,PI,"Burton,Erin N",Associate Dean,AA,burt0233
+1235,Sum 2023,UMNTC,UMNTC,CVM,6515,008,ROT,Externship,7,,,,,
+1235,Sum 2023,UMNTC,UMNTC,CVM,6531,004,ROT,Biosecurity/contaiment  for FA,5,PI,"Torremorell,Montse",Professor,FA,torr0033
+1235,Sum 2023,UMNTC,UMNTC,CVM,6562,004,ROT,Adv Anesthesiology & Pain Med,2,PI,"Ienello,Lauren Lynn",Assistant Professor,FA,ienel001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6562,005,ROT,Adv Anesthesiology & Pain Med,1,PI,"Ienello,Lauren Lynn",Assistant Professor,FA,ienel001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6562,006,ROT,Adv Anesthesiology & Pain Med,2,PI,"Ienello,Lauren Lynn",Assistant Professor,FA,ienel001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6562,007,ROT,Adv Anesthesiology & Pain Med,1,PI,"Ienello,Lauren Lynn",Assistant Professor,FA,ienel001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6562,008,ROT,Adv Anesthesiology & Pain Med,1,PI,"Ienello,Lauren Lynn",Assistant Professor,FA,ienel001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6562,009,ROT,Adv Anesthesiology & Pain Med,1,PI,"Ienello,Lauren Lynn",Assistant Professor,FA,ienel001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6601,004,ROT,Sm Animal Medicine - SAM-A,9,PI,"Merkel,Lindsay Kate",Associate Professor,FA,makel002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6601,005,ROT,Sm Animal Medicine - SAM-A,9,PI,"Merkel,Lindsay Kate",Associate Professor,FA,makel002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6601,007,ROT,Sm Animal Medicine - SAM-A,8,PI,"Merkel,Lindsay Kate",Associate Professor,FA,makel002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6601,008,ROT,Sm Animal Medicine - SAM-A,5,PI,"Merkel,Lindsay Kate",Associate Professor,FA,makel002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6601,009,ROT,Sm Animal Medicine - SAM-A,6,PI,"Merkel,Lindsay Kate",Associate Professor,FA,makel002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6602,004,ROT,Sm Animal Medicine - SAM-B,1,PI,"Merkel,Lindsay Kate",Associate Professor,FA,makel002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6602,006,ROT,Sm Animal Medicine - SAM-B,1,PI,"Merkel,Lindsay Kate",Associate Professor,FA,makel002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6602,007,ROT,Sm Animal Medicine - SAM-B,1,PI,"Merkel,Lindsay Kate",Associate Professor,FA,makel002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6602,008,ROT,Sm Animal Medicine - SAM-B,3,PI,"Merkel,Lindsay Kate",Associate Professor,FA,makel002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6602,009,ROT,Sm Animal Medicine - SAM-B,2,PI,"Merkel,Lindsay Kate",Associate Professor,FA,makel002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6609,004,ROT,Emergency/Critical Care,6,PI,"Ludwik,Tasia M",Assistant Professor,FA,tnielsen
+1235,Sum 2023,UMNTC,UMNTC,CVM,6609,005,ROT,Emergency/Critical Care,6,PI,"Ludwik,Tasia M",Assistant Professor,FA,tnielsen
+1235,Sum 2023,UMNTC,UMNTC,CVM,6609,006,ROT,Emergency/Critical Care,6,PI,"Ludwik,Tasia M",Assistant Professor,FA,tnielsen
+1235,Sum 2023,UMNTC,UMNTC,CVM,6609,007,ROT,Emergency/Critical Care,6,PI,"Ludwik,Tasia M",Assistant Professor,FA,tnielsen
+1235,Sum 2023,UMNTC,UMNTC,CVM,6609,009,ROT,Emergency/Critical Care,3,PI,"Ludwik,Tasia M",Assistant Professor,FA,tnielsen
+1235,Sum 2023,UMNTC,UMNTC,CVM,6632,004,ROT,Dermatology,4,PI,"Koch DVM,Sandra Nogueira",Professor,FA,nogu0005
+1235,Sum 2023,UMNTC,UMNTC,CVM,6632,005,ROT,Dermatology,4,PI,"Koch DVM,Sandra Nogueira",Professor,FA,nogu0005
+1235,Sum 2023,UMNTC,UMNTC,CVM,6632,007,ROT,Dermatology,4,PI,"Koch DVM,Sandra Nogueira",Professor,FA,nogu0005
+1235,Sum 2023,UMNTC,UMNTC,CVM,6632,008,ROT,Dermatology,4,PI,"Koch DVM,Sandra Nogueira",Professor,FA,nogu0005
+1235,Sum 2023,UMNTC,UMNTC,CVM,6634,004,ROT,Ophthalmology,4,PI,"Roberts,Jordan Kay",Assistant Professor,FA,rober839
+1235,Sum 2023,UMNTC,UMNTC,CVM,6634,006,ROT,Ophthalmology,4,PI,"Roberts,Jordan Kay",Assistant Professor,FA,rober839
+1235,Sum 2023,UMNTC,UMNTC,CVM,6634,007,ROT,Ophthalmology,4,PI,"Roberts,Jordan Kay",Assistant Professor,FA,rober839
+1235,Sum 2023,UMNTC,UMNTC,CVM,6634,008,ROT,Ophthalmology,4,PI,"Roberts,Jordan Kay",Assistant Professor,FA,rober839
+1235,Sum 2023,UMNTC,UMNTC,CVM,6634,009,ROT,Ophthalmology,4,PI,"Roberts,Jordan Kay",Assistant Professor,FA,rober839
+1235,Sum 2023,UMNTC,UMNTC,CVM,6636,004,ROT,Cardiology,5,PI,"Masters,Allison",Assistant Professor,FA,maste289
+1235,Sum 2023,UMNTC,UMNTC,CVM,6636,006,ROT,Cardiology,5,PI,"Masters,Allison",Assistant Professor,FA,maste289
+1235,Sum 2023,UMNTC,UMNTC,CVM,6636,007,ROT,Cardiology,5,PI,"Masters,Allison",Assistant Professor,FA,maste289
+1235,Sum 2023,UMNTC,UMNTC,CVM,6636,008,ROT,Cardiology,4,PI,"Masters,Allison",Assistant Professor,FA,maste289
+1235,Sum 2023,UMNTC,UMNTC,CVM,6636,009,ROT,Cardiology,5,PI,"Masters,Allison",Assistant Professor,FA,maste289
+1235,Sum 2023,UMNTC,UMNTC,CVM,6644,004,ROT,Primary Care A,5,PI,"Carmody,Kara M",Assistant Professor,FA,carmo045
+1235,Sum 2023,UMNTC,UMNTC,CVM,6644,005,ROT,Primary Care A,4,PI,"Carmody,Kara M",Assistant Professor,FA,carmo045
+1235,Sum 2023,UMNTC,UMNTC,CVM,6644,006,ROT,Primary Care A,6,PI,"Carmody,Kara M",Assistant Professor,FA,carmo045
+1235,Sum 2023,UMNTC,UMNTC,CVM,6644,007,ROT,Primary Care A,6,PI,"Carmody,Kara M",Assistant Professor,FA,carmo045
+1235,Sum 2023,UMNTC,UMNTC,CVM,6644,008,ROT,Primary Care A,4,PI,"Carmody,Kara M",Assistant Professor,FA,carmo045
+1235,Sum 2023,UMNTC,UMNTC,CVM,6644,009,ROT,Primary Care A,6,PI,"Carmody,Kara M",Assistant Professor,FA,carmo045
+1235,Sum 2023,UMNTC,UMNTC,CVM,6648,004,ROT,Adv  Clinical Oncology,4,PI,"Borgatti,Antonella Maria Daniela",Professor,FA,borgatti
+1235,Sum 2023,UMNTC,UMNTC,CVM,6648,005,ROT,Adv  Clinical Oncology,2,PI,"Borgatti,Antonella Maria Daniela",Professor,FA,borgatti
+1235,Sum 2023,UMNTC,UMNTC,CVM,6648,006,ROT,Adv  Clinical Oncology,3,PI,"Borgatti,Antonella Maria Daniela",Professor,FA,borgatti
+1235,Sum 2023,UMNTC,UMNTC,CVM,6648,007,ROT,Adv  Clinical Oncology,2,PI,"Borgatti,Antonella Maria Daniela",Professor,FA,borgatti
+1235,Sum 2023,UMNTC,UMNTC,CVM,6648,008,ROT,Adv  Clinical Oncology,2,PI,"Borgatti,Antonella Maria Daniela",Professor,FA,borgatti
+1235,Sum 2023,UMNTC,UMNTC,CVM,6648,009,ROT,Adv  Clinical Oncology,2,PI,"Borgatti,Antonella Maria Daniela",Professor,FA,borgatti
+1235,Sum 2023,UMNTC,UMNTC,CVM,6661,004,ROT,Neurology,4,PI,"Mc Vey,Alistair Stuart",Associate Professor,FA,mcvey005
+1235,Sum 2023,UMNTC,UMNTC,CVM,6661,006,ROT,Neurology,4,PI,"Mc Vey,Alistair Stuart",Associate Professor,FA,mcvey005
+1235,Sum 2023,UMNTC,UMNTC,CVM,6661,007,ROT,Neurology,4,PI,"Mc Vey,Alistair Stuart",Associate Professor,FA,mcvey005
+1235,Sum 2023,UMNTC,UMNTC,CVM,6661,008,ROT,Neurology,3,PI,"Mc Vey,Alistair Stuart",Associate Professor,FA,mcvey005
+1235,Sum 2023,UMNTC,UMNTC,CVM,6661,009,ROT,Neurology,3,PI,"Mc Vey,Alistair Stuart",Associate Professor,FA,mcvey005
+1235,Sum 2023,UMNTC,UMNTC,CVM,6662,004,ROT,Comparative Anesthesiology,6,PI,"Wendt Hornickle,Erin L",Associate Professor,FA,ewendtho
+1235,Sum 2023,UMNTC,UMNTC,CVM,6662,005,ROT,Comparative Anesthesiology,3,PI,"Wendt Hornickle,Erin L",Associate Professor,FA,ewendtho
+1235,Sum 2023,UMNTC,UMNTC,CVM,6662,006,ROT,Comparative Anesthesiology,6,PI,"Wendt Hornickle,Erin L",Associate Professor,FA,ewendtho
+1235,Sum 2023,UMNTC,UMNTC,CVM,6662,007,ROT,Comparative Anesthesiology,4,PI,"Wendt Hornickle,Erin L",Associate Professor,FA,ewendtho
+1235,Sum 2023,UMNTC,UMNTC,CVM,6662,008,ROT,Comparative Anesthesiology,4,PI,"Wendt Hornickle,Erin L",Associate Professor,FA,ewendtho
+1235,Sum 2023,UMNTC,UMNTC,CVM,6662,009,ROT,Comparative Anesthesiology,4,PI,"Wendt Hornickle,Erin L",Associate Professor,FA,ewendtho
+1235,Sum 2023,UMNTC,UMNTC,CVM,6663,004,ROT,SA Surgery,4,PI,"Gordon-Evans,Wanda",Professor,FA,wgordone
+1235,Sum 2023,UMNTC,UMNTC,CVM,6663,006,ROT,SA Surgery,5,PI,"Gordon-Evans,Wanda",Professor,FA,wgordone
+1235,Sum 2023,UMNTC,UMNTC,CVM,6663,007,ROT,SA Surgery,6,PI,"Gordon-Evans,Wanda",Professor,FA,wgordone
+1235,Sum 2023,UMNTC,UMNTC,CVM,6663,008,ROT,SA Surgery,4,PI,"Gordon-Evans,Wanda",Professor,FA,wgordone
+1235,Sum 2023,UMNTC,UMNTC,CVM,6663,009,ROT,SA Surgery,5,PI,"Gordon-Evans,Wanda",Professor,FA,wgordone
+1235,Sum 2023,UMNTC,UMNTC,CVM,6664,005,ROT,UMN Spay and Neuter,4,PI,"Steller DVM,Julie",Assistant Professor,FA,stel0060
+1235,Sum 2023,UMNTC,UMNTC,CVM,6664,007,ROT,UMN Spay and Neuter,6,PI,"Steller DVM,Julie",Assistant Professor,FA,stel0060
+1235,Sum 2023,UMNTC,UMNTC,CVM,6664,008,ROT,UMN Spay and Neuter,4,PI,"Steller DVM,Julie",Assistant Professor,FA,stel0060
+1235,Sum 2023,UMNTC,UMNTC,CVM,6664,009,ROT,UMN Spay and Neuter,4,PI,"Steller DVM,Julie",Assistant Professor,FA,stel0060
+1235,Sum 2023,UMNTC,UMNTC,CVM,6711,004,ROT,Large Animal Medicine,3,PI,"Ward,Christie",Assistant Professor,FA,malaz002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6711,005,ROT,Large Animal Medicine,4,PI,"Ward,Christie",Assistant Professor,FA,malaz002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6711,006,ROT,Large Animal Medicine,4,PI,"Ward,Christie",Assistant Professor,FA,malaz002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6711,007,ROT,Large Animal Medicine,4,PI,"Ward,Christie",Assistant Professor,FA,malaz002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6711,008,ROT,Large Animal Medicine,4,PI,"Ward,Christie",Assistant Professor,FA,malaz002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6711,009,ROT,Large Animal Medicine,4,PI,"Ward,Christie",Assistant Professor,FA,malaz002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6712,004,ROT,Equine  Ambulatory Rotation,2,PI,"Kuhle DVM,Kerry J.",Associate Professor,FA,kuhl0004
+1235,Sum 2023,UMNTC,UMNTC,CVM,6712,005,ROT,Equine  Ambulatory Rotation,2,PI,"Kuhle DVM,Kerry J.",Associate Professor,FA,kuhl0004
+1235,Sum 2023,UMNTC,UMNTC,CVM,6712,006,ROT,Equine  Ambulatory Rotation,2,PI,"Kuhle DVM,Kerry J.",Associate Professor,FA,kuhl0004
+1235,Sum 2023,UMNTC,UMNTC,CVM,6712,007,ROT,Equine  Ambulatory Rotation,2,PI,"Kuhle DVM,Kerry J.",Associate Professor,FA,kuhl0004
+1235,Sum 2023,UMNTC,UMNTC,CVM,6712,008,ROT,Equine  Ambulatory Rotation,2,PI,"Kuhle DVM,Kerry J.",Associate Professor,FA,kuhl0004
+1235,Sum 2023,UMNTC,UMNTC,CVM,6712,009,ROT,Equine  Ambulatory Rotation,2,PI,"Kuhle DVM,Kerry J.",Associate Professor,FA,kuhl0004
+1235,Sum 2023,UMNTC,UMNTC,CVM,6715,004,ROT,LA Surgery & Lameness,3,PI,"Ernst Castro,Nicolas S",Professor,FA,ernst110
+1235,Sum 2023,UMNTC,UMNTC,CVM,6715,005,ROT,LA Surgery & Lameness,2,PI,"Ernst Castro,Nicolas S",Professor,FA,ernst110
+1235,Sum 2023,UMNTC,UMNTC,CVM,6715,006,ROT,LA Surgery & Lameness,1,PI,"Ernst Castro,Nicolas S",Professor,FA,ernst110
+1235,Sum 2023,UMNTC,UMNTC,CVM,6715,007,ROT,LA Surgery & Lameness,2,PI,"Ernst Castro,Nicolas S",Professor,FA,ernst110
+1235,Sum 2023,UMNTC,UMNTC,CVM,6715,008,ROT,LA Surgery & Lameness,1,PI,"Ernst Castro,Nicolas S",Professor,FA,ernst110
+1235,Sum 2023,UMNTC,UMNTC,CVM,6715,009,ROT,LA Surgery & Lameness,1,PI,"Ernst Castro,Nicolas S",Professor,FA,ernst110
+1235,Sum 2023,UMNTC,UMNTC,CVM,6729,004,ROT,Mission Animal Hospital,4,PI,"OBrien,Amy",Assistant Professor,FA,olso5469
+1235,Sum 2023,UMNTC,UMNTC,CVM,6729,005,ROT,Mission Animal Hospital,2,PI,"OBrien,Amy",Assistant Professor,FA,olso5469
+1235,Sum 2023,UMNTC,UMNTC,CVM,6729,006,ROT,Mission Animal Hospital,3,PI,"OBrien,Amy",Assistant Professor,FA,olso5469
+1235,Sum 2023,UMNTC,UMNTC,CVM,6729,007,ROT,Mission Animal Hospital,4,PI,"OBrien,Amy",Assistant Professor,FA,olso5469
+1235,Sum 2023,UMNTC,UMNTC,CVM,6729,008,ROT,Mission Animal Hospital,1,PI,"OBrien,Amy",Assistant Professor,FA,olso5469
+1235,Sum 2023,UMNTC,UMNTC,CVM,6729,009,ROT,Mission Animal Hospital,2,PI,"OBrien,Amy",Assistant Professor,FA,olso5469
+1235,Sum 2023,UMNTC,UMNTC,CVM,6747,004,ROT,Equine Theriogenology,3,PI,"Madill,Scott",Associate Professor,FA,madil001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6747,005,ROT,Equine Theriogenology,2,PI,"Madill,Scott",Associate Professor,FA,madil001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6747,006,ROT,Equine Theriogenology,2,PI,"Madill,Scott",Associate Professor,FA,madil001
+1235,Sum 2023,UMNTC,UMNTC,CVM,6797,005,ROT,BPSM Cow Calf,9,PI,"Goldsmith,Timothy Joseph",Professor,FA,gold0188
+1235,Sum 2023,UMNTC,UMNTC,CVM,6821,005,ROT,Dairy On Farm Clinical,6,PI,"Godden,Sandra Michele",Associate Dean,AA,godde002
+1235,Sum 2023,UMNTC,UMNTC,CVM,6832,004,ROT,Comparative Imaging Rotation,6,PI,"Melin,Drew",AH Supv 3-Clinical Vet Care,CS,melin142
+1235,Sum 2023,UMNTC,UMNTC,CVM,6832,005,ROT,Comparative Imaging Rotation,4,PI,"Melin,Drew",AH Supv 3-Clinical Vet Care,CS,melin142
+1235,Sum 2023,UMNTC,UMNTC,CVM,6832,006,ROT,Comparative Imaging Rotation,7,PI,"Melin,Drew",AH Supv 3-Clinical Vet Care,CS,melin142
+1235,Sum 2023,UMNTC,UMNTC,CVM,6832,007,ROT,Comparative Imaging Rotation,6,PI,"Melin,Drew",AH Supv 3-Clinical Vet Care,CS,melin142
+1235,Sum 2023,UMNTC,UMNTC,CVM,6832,008,ROT,Comparative Imaging Rotation,4,PI,"Melin,Drew",AH Supv 3-Clinical Vet Care,CS,melin142
+1235,Sum 2023,UMNTC,UMNTC,CVM,6832,009,ROT,Comparative Imaging Rotation,5,PI,"Melin,Drew",AH Supv 3-Clinical Vet Care,CS,melin142
+1235,Sum 2023,UMNTC,UMNTC,CVM,6854,006,ROT,Intro Swine Hlth and Prod,6,PI,"Zhitnitskiy,Perle Emilie",Associate Professor,FA,pboyer
+1235,Sum 2023,UMNTC,UMNTC,CVM,6883,004,ROT,Raptor,2,PI,"Ahlmann-Garcia,Annette",Instructor,FA,aahlmann
+1235,Sum 2023,UMNTC,UMNTC,CVM,6883,006,ROT,Raptor,2,PI,"Ahlmann-Garcia,Annette",Instructor,FA,aahlmann
+1235,Sum 2023,UMNTC,UMNTC,CVM,6883,007,ROT,Raptor,2,PI,"Ahlmann-Garcia,Annette",Instructor,FA,aahlmann
+1235,Sum 2023,UMNTC,UMNTC,CVM,6883,008,ROT,Raptor,1,PI,"Ahlmann-Garcia,Annette",Instructor,FA,aahlmann
+1235,Sum 2023,UMNTC,UMNTC,CVM,6884,006,ROT,Poultry Medicine Clerkship,5,PI,"Gharaibeh,Saad",Professor,FA,sgharaib
+1235,Sum 2023,UMNTC,UMNTC,CVM,6955,004,ROT,Community Based Medicine,4,PI,"Knox,Lindsey",Assistant Professor,FA,knoxx139
+1235,Sum 2023,UMNTC,UMNTC,CVM,6955,006,ROT,Community Based Medicine,4,PI,"Knox,Lindsey",Assistant Professor,FA,knoxx139
+1235,Sum 2023,UMNTC,UMNTC,CVM,6955,008,ROT,Community Based Medicine,4,PI,"Knox,Lindsey",Assistant Professor,FA,knoxx139
+1235,Sum 2023,UMNTC,UMNTC,CVM,6977,007,ROT,Adv Dairy Production Med I,8,PI,"Cramer,Gerard",Associate Professor,FA,gcramer
+1235,Sum 2023,UMNTC,UMNTC,CVM,6978,008,ROT,Adv Dairy Production Med II,8,PI,"Cramer,Gerard",Associate Professor,FA,gcramer
+1235,Sum 2023,UMNTC,UMNTC,CVM,6995,007,ROT,Communications in SA practice,3,PI,"Root Kustritz,Margaret Viola",Associate Dean,AA,rootk001
+1235,Sum 2023,UMNTC,UMNTC,DBLN,3015,500,LEC,Irish Literature and Film,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,DBLN,3016,500,LEC,International Marketing,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,DBLN,3017,500,LEC,International Economics,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,DBLN,3018,500,LEC,Analyze and Explore the City,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,DBLN,3375,500,LEC,Global Internship: Dublin,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,DDS,6614,001,LEC,Predoctoral Perio Honors,5,PI,"Lakschevitz,Flavia",Clinical Associate Professor,FA,laksc001
+1235,Sum 2023,UMNTC,UMNTC,DENT,7411,001,LEC,Dental Biomaterials in Pros,3,PI,"Zheng,Fengyuan",Clinical Associate Professor,FA,zhen0110
+1235,Sum 2023,UMNTC,UMNTC,DENT,8114,001,LEC,Topics Adv Perio: Lit Review,7,PI,"Lakschevitz,Flavia",Clinical Associate Professor,FA,laksc001
+1235,Sum 2023,UMNTC,UMNTC,DENT,8121,001,LEC,Literature in TMD & Orofacial,4,PI,"Nixdorf,Donald R",Professor,FA,nixdorf
+1235,Sum 2023,UMNTC,UMNTC,DH,5407,001,LEC,Instructional Strategies,2,PI,"Arnett,Michelle",Assistant Professor,FA,marnett
+1235,Sum 2023,UMNTC,UMNTC,DH,5409,001,LEC,Dental Hygiene Clinic Admin.,2,PI,"Reibel,Yvette Grazyna",Clinical Associate Professor,FA,yreibel
+1235,Sum 2023,UMNTC,UMNTC,DH,5427,001,LEC,Instructional Strategies,6,PI,"Flynn,Priscilla Moen",Associate Professor,FA,flynn125
+1235,Sum 2023,UMNTC,UMNTC,DH,5428,001,LEC,Assessment,6,PI,"Shingler,Kristin L",Teaching Assistant Professor,FA,kshingle
+1235,Sum 2023,UMNTC,UMNTC,DH,8777,005,IND,Thesis Credits: Master's,1,PI,"Flynn,Priscilla Moen",Associate Professor,FA,flynn125
+1235,Sum 2023,UMNTC,UMNTC,DSCI,8760,001,IND,Data Science MS Plan B Project,1,PI,"Boley,Daniel L",Professor,FA,boley
+1235,Sum 2023,UMNTC,UMNTC,DT,3121,002,LAB,Local Anesthesia & Pain Mgmt,7,PI,"Hormann,Jill Catherine",Adjunct Assistant Professor,FA,mudr0012
+1235,Sum 2023,UMNTC,UMNTC,DT,3123,002,LAB,Clinical Application III,5,PI,"VanDeWiele,Mercedes",Clinical Assistant Professor,FA,borde111
+1235,Sum 2023,UMNTC,UMNTC,DT,3133,001,LEC,Pharmacology,7,PI,"Reibel,Yvette Grazyna",Clinical Associate Professor,FA,yreibel
+1235,Sum 2023,UMNTC,UMNTC,DT,4226,002,FWK,Clinical Application VI,7,PI,"Reibel,Yvette Grazyna",Clinical Associate Professor,FA,yreibel
+1235,Sum 2023,UMNTC,UMNTC,DT,4234,001,LEC,Leadership: Prof Development,7,PI,"Stull,Cyndee",Assistant Professor,FA,stul0045
+1235,Sum 2023,UMNTC,UMNTC,DT,4965,001,FWK,Clinical Care Dental Therapist,2,PI,"Christianson,Drew James",Clinical Associate Professor,FA,chri1855
+1235,Sum 2023,UMNTC,UMNTC,DT,5162,001,LEC,Exodontia & Minor Oral Surg,7,PI,"Nadeau,Robert Allan",Clinical Associate Professor,FA,nade0016
+1235,Sum 2023,UMNTC,UMNTC,DT,5471,001,LEC,Pros for Dental Therapy,7,PI,"Christianson,Drew James",Clinical Associate Professor,FA,chri1855
+1235,Sum 2023,UMNTC,UMNTC,ECON,3951,001,IND,Economics Capstone,5,,,,,
+1235,Sum 2023,UMNTC,UMNTC,ECON,4261,002,DIS,Introduction to Econometrics,4,,,,,
+1235,Sum 2023,UMNTC,UMNTC,ECP,8444,001,IND,FTE: Doctoral,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,ECP,8777,001,IND,Thesis Credit:Mast*,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,EE,2015,002,LAB,Signals Circuits Electronics,7,PI,"Batra,Sharat",Lecturer,AP,batra052
+1235,Sum 2023,UMNTC,UMNTC,EE,2301,002,LAB,Intro to Digital System Design,5,PI,"Turkmen,Ahmet",Lecturer,AP,aturkmen
+1235,Sum 2023,UMNTC,UMNTC,EE,2361,004,LAB,Intro to Microcontrollers,7,PI,"Baltaci,Kenan",Lecturer,AP,balta031
+1235,Sum 2023,UMNTC,UMNTC,EE,3005,001,LEC,Fundamentals EE,7,PI,"Min,Cheol-Hong",Lecturer,AP,minxx016
+1235,Sum 2023,UMNTC,UMNTC,EE,3005,883,LEC,Fundamentals EE,1,PI,"Min,Cheol-Hong",Lecturer,AP,minxx016
+1235,Sum 2023,UMNTC,UMNTC,EE,3006,002,LAB,Fund EE Lab,4,PI,"Min,Cheol-Hong",Lecturer,AP,minxx016
+1235,Sum 2023,UMNTC,UMNTC,EE,4301,002,LAB,Dig Des&Prog Logic,8,PI,"Mahmoodi PhD,Abolghassem B",Lecturer,AP,mahmo006
+1235,Sum 2023,UMNTC,UMNTC,EE,4301,003,LAB,Dig Des&Prog Logic,3,PI,"Mahmoodi PhD,Abolghassem B",Lecturer,AP,mahmo006
+1235,Sum 2023,UMNTC,UMNTC,EE,4301,884,LAB,Dig Des&Prog Logic,3,PI,"Mahmoodi PhD,Abolghassem B",Lecturer,AP,mahmo006
+1235,Sum 2023,UMNTC,UMNTC,EE,4541,001,LEC,Dig Sig Proc,4,PI,"Mahmoodi PhD,Abolghassem B",Lecturer,AP,mahmo006
+1235,Sum 2023,UMNTC,UMNTC,EE,5990,001,FWK,Curricular Practical Training,1,PI,"Rausch,Ann Elizabeth",SS Pro 3-SS Multidiscipline,AP,arausch
+1235,Sum 2023,UMNTC,UMNTC,EEB,3811W,001,LAB,Animal Behavior in the Field,9,PI,"Wisenden PhD,Brian D",Adjunct Professor,FA,wisen002
+1235,Sum 2023,UMNTC,UMNTC,EEB,4839,001,LEC,Field Mammalogy,9,PI,"Whittaker PhD,Joe Cameron",Adjunct Associate Professor,FA,whit0243
+1235,Sum 2023,UMNTC,UMNTC,EEB,4994,001,IND,Directed Research,1,PI,"Barker,Keith",Associate Professor,FA,barke042
+1235,Sum 2023,UMNTC,UMNTC,EMMD,7512,002,ROT,Bedside Ultrasound,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,EMMD,7600,001,ROT,Acting Intern Adv Emerg Med,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,EMMD,7600,003,ROT,Acting Intern Adv Emerg Med,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,ENDO,5300,001,LEC,Endo Orientation,4,PI,"Noblett,William Craig",Clinical Associate Professor,FA,noble310
+1235,Sum 2023,UMNTC,UMNTC,ENDO,5304,001,FWK,Adv Clin Endo,4,PI,"Noblett,William Craig",Clinical Associate Professor,FA,noble310
+1235,Sum 2023,UMNTC,UMNTC,ENDO,5307,001,FWK,Adv Clin Endo,4,PI,"Noblett,William Craig",Clinical Associate Professor,FA,noble310
+1235,Sum 2023,UMNTC,UMNTC,ENDO,5310,001,FWK,Adv Clin Endo,3,PI,"Noblett,William Craig",Clinical Associate Professor,FA,noble310
+1235,Sum 2023,UMNTC,UMNTC,ENDO,5314,001,FWK,Adv Endo Emg,4,PI,"Noblett,William Craig",Clinical Associate Professor,FA,noble310
+1235,Sum 2023,UMNTC,UMNTC,ENGL,3993,001,IND,Directed Study,1,PI,"Campion,Peter",Professor,FA,pcampion
+1235,Sum 2023,UMNTC,UMNTC,ENGL,8444,001,IND,FTE Doctoral,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,EPSY,5015,002,LEC,Special Needs/Inclus. Settings,7,PI,"Reilly,Amber Marie",,,
+1235,Sum 2023,UMNTC,UMNTC,EPSY,5482,001,FWK,Prac in Clinical Mental Health,4,PI,"Ohrtman,Marguerite",Teaching Associate Professor,FA,mohrtman
+1235,Sum 2023,UMNTC,UMNTC,EPSY,5482,002,FWK,Prac in Clinical Mental Health,3,PI,"Berger,Carolyn A",Teaching Associate Professor,FA,caberger
+1235,Sum 2023,UMNTC,UMNTC,EPSY,5482,003,FWK,Prac in Clinical Mental Health,3,PI,"Christman,Seth T",Teaching Assistant Professor,FA,chri2031
+1235,Sum 2023,UMNTC,UMNTC,EPSY,5483,101,FWK,Intern I,1,PI,"Ohrtman,Marguerite",Teaching Associate Professor,FA,mohrtman
+1235,Sum 2023,UMNTC,UMNTC,EPSY,5642,001,LEC,Early Intervention: DHH,4,PI,"Kraning,Brynn Marie Roemen",,,
+1235,Sum 2023,UMNTC,UMNTC,EPSY,5647,001,LEC,Spoken Lang & Asst Tech: DHH,4,PI,"Kraning,Brynn Marie Roemen",,,
+1235,Sum 2023,UMNTC,UMNTC,EPSY,5762,001,FWK,ECSE Birth to Three Teaching,2,PI,"Rudolph,Brenna Noland",Lecturer,AP,nolan225
+1235,Sum 2023,UMNTC,UMNTC,EPSY,5991,002,IND,Ind Study-EPsy,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,EPSY,8888,001,IND,Thesis Credit:Doct*,2,,,,,
+1235,Sum 2023,UMNTC,UMNTC,ESCI,1001,101,LAB,Earth and Its Environments,8,PI,"Revenaugh,Justin",Professor,FA,justinr
+1235,Sum 2023,UMNTC,UMNTC,ESCI,1101,001,LEC,Introduction to Geology,4,PI,"Aithala,Sanath Panambur",Lecturer,AP,aitha012
+1235,Sum 2023,UMNTC,UMNTC,ESCI,4093,001,IND,Directed Studies in ESci:Sr,2,,,,,
+1235,Sum 2023,UMNTC,UMNTC,ESCI,5971,001,FWK,Field Hydrogeology,1,PI,"Ng,Gene-Hua Crystal",Associate Professor,FA,gcng
+1235,Sum 2023,UMNTC,UMNTC,FM,5993,001,IND,Directed Study (Fin. Math),3,PI,"Dodson,John A.",Teaching Specialist,AP,dodso013
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7500,001,ROT,Acting Intern Family Medicine,3,PI,"Power,David Victor",Professor,FA,power007
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7500,002,ROT,Acting Intern Family Medicine,5,PI,"Power,David Victor",Professor,FA,power007
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7503,012,ROT,Preceptorship in FM Obstetrics,1,PI,"Miller,Laura May Wellington",Assistant Professor,FA,welli045
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7503,021,ROT,Preceptorship in FM Obstetrics,1,PI,"Miller,Laura May Wellington",Assistant Professor,FA,welli045
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7503,022,ROT,Preceptorship in FM Obstetrics,1,PI,"Miller,Laura May Wellington",Assistant Professor,FA,welli045
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7503,031,ROT,Preceptorship in FM Obstetrics,1,PI,"Miller,Laura May Wellington",Assistant Professor,FA,welli045
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7524,011,ROT,Palliative Medicine & Hospice,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7524,012,ROT,Palliative Medicine & Hospice,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7524,021,ROT,Palliative Medicine & Hospice,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7525,012,ROT,Cardiovascular Medicine,1,PI,"Ronneberg,Timothy Jon",Assistant Professor,FA,ronn0041
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7525,031,ROT,Cardiovascular Medicine,1,PI,"Ronneberg,Timothy Jon",Assistant Professor,FA,ronn0041
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7525,032,ROT,Cardiovascular Medicine,1,PI,"Ronneberg,Timothy Jon",Assistant Professor,FA,ronn0041
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7560,011,ROT,Addic & Subst Abuse Disorder,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7560,021,ROT,Addic & Subst Abuse Disorder,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7560,022,ROT,Addic & Subst Abuse Disorder,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7560,031,ROT,Addic & Subst Abuse Disorder,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7560,032,ROT,Addic & Subst Abuse Disorder,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7585,012,ROT,Sexual Health Concerns in Clin,1,PI,"Mark,Kristen",Professor,FA,kpmark
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7585,022,ROT,Sexual Health Concerns in Clin,1,PI,"Mark,Kristen",Professor,FA,kpmark
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7595,099,IND,Family Medicine Research,1,PI,"Power,David Victor",Professor,FA,power007
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7599,099,IND,Family Med Independent Study,1,PI,"Power,David Victor",Professor,FA,power007
+1235,Sum 2023,UMNTC,UMNTC,FMCH,7600,001,ROT,Family Medicine Clerkship,9,PI,"Fallert,Christopher Jon",Assistant Professor,FA,fall0001
+1235,Sum 2023,UMNTC,UMNTC,FOST,1201,500,LEC,Study Abroad,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3203,500,LEC,Study Abroad,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3214,501,LEC,Study Abroad,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3215,501,LEC,Study Abroad,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3410,500,LEC,Study Abroad,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3420,500,LEC,Study Abroad,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3500,500,LEC,Study Abroad,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3530,500,LEC,Study Abroad,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3540,500,LEC,Study Abroad,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3590,500,LEC,Study Abroad,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3800,500,LEC,Study Abroad,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FOST,3840,500,LEC,Study Abroad,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,FREN,1003,001,DIS,Intermediate French I,9,PI,"Maison-Dessemme,Pauline Eugenie Eliane",,,
+1235,Sum 2023,UMNTC,UMNTC,FSCN,5993,001,IND,Directed Study,2,,,,,
+1235,Sum 2023,UMNTC,UMNTC,FSOS,5193,002,IND,Dir Study in Fam Soc Sci,2,PI,"Axtell,Sara Ann",Lecturer,AP,axtel002
+1235,Sum 2023,UMNTC,UMNTC,FSOS,8193,015,IND,Dir Stud Fam Soc Sc,1,PI,"Rader,Shannon Natasha",Lecturer,AP,rade0081
+1235,Sum 2023,UMNTC,UMNTC,FSOS,8777,019,IND,Thesis Credit:Mast*,1,PI,"Weiler,Lindsey Michelle",Associate Professor,FA,lmweiler
+1235,Sum 2023,UMNTC,UMNTC,FSOS,8794,006,IND,Direct Research Family Soc Sci,1,PI,"Dworkin,Jodi",Professor,FA,jdworkin
+1235,Sum 2023,UMNTC,UMNTC,FW,3293,007,IND,Directed Study Fisheries,1,PI,"Verhoeven,Michael Raymond",Researcher 5,AP,verh0064
+1235,Sum 2023,UMNTC,UMNTC,FW,5494,005,IND,Directed Research Cons Bio,1,PI,"Hansen,Gretchen Anderson",Assistant Professor,FA,ghansen
+1235,Sum 2023,UMNTC,UMNTC,GCD,3485,001,LAB,Bioinformatic Analysis,6,PI,"Matthes,David J",Teaching Professor,FA,dmatthes
+1235,Sum 2023,UMNTC,UMNTC,GCD,5111,001,LAB,Quantitative Microscopy,3,PI,"Sivaramakrishnan,Sivaraj",Professor,FA,sivaraj
+1235,Sum 2023,UMNTC,UMNTC,GCD,8001,001,FWK,Genetic Counseling Intern I,6,PI,"Redlinger-Grosse,Krista A",Teaching Assistant Professor,FA,redli009
+1235,Sum 2023,UMNTC,UMNTC,GDES,4196,003,FWK,Internship,1,PI,"Hokanson,Brad",Professor,FA,brad
+1235,Sum 2023,UMNTC,UMNTC,GDES,4196,004,FWK,Internship,1,PI,"Jasper,Daniel",Associate Professor,FA,djasper
+1235,Sum 2023,UMNTC,UMNTC,GDES,4196,005,FWK,Internship,2,PI,"Moses,Terresa (Terri) Ann",Assistant Professor,FA,moses
+1235,Sum 2023,UMNTC,UMNTC,GDES,4196,006,FWK,Internship,1,PI,"Trice,Frances",Senior Lecturer,AP,tric0001
+1235,Sum 2023,UMNTC,UMNTC,GDES,4196,007,FWK,Internship,2,PI,"Lee,Sungduck",Assistant Professor,FA,sungduck
+1235,Sum 2023,UMNTC,UMNTC,GDES,4196,008,FWK,Internship,1,PI,"Park,Eugene",Associate Professor,FA,ebpark
+1235,Sum 2023,UMNTC,UMNTC,GHSR,6723,500,FWK,Ecuador: Enviro Detrmts Health,4,PI,"Smith,Kumi",Assistant Professor,FA,smi00831
+1235,Sum 2023,UMNTC,UMNTC,GWSS,1001,001,DIS,"Gender, Power, Everyday Life",9,PI,"Khalfani,Samhar",,,
+1235,Sum 2023,UMNTC,UMNTC,HINF,5496,001,FWK,Internship HINF,1,PI,"Pieczkiewicz PhD,David Sean",Associate Professor,FA,piecz001
+1235,Sum 2023,UMNTC,UMNTC,HINF,8888,002,IND,Thesis Credit: Doctoral,1,PI,"Chi,Chih-Lin",Associate Professor,FA,cchi
+1235,Sum 2023,UMNTC,UMNTC,HIST,3705,500,LEC,History of the Premodern Book,9,PI,"Shank,JB",Professor,FA,jbshank
+1235,Sum 2023,UMNTC,UMNTC,HIST,3993,003,IND,Directed Study,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,HSEX,6950,500,FWK,Topics in Sexuality and Sex Ed,7,PI,"Mark,Kristen",Professor,FA,kpmark
+1235,Sum 2023,UMNTC,UMNTC,HSEX,6994,001,IND,Directed Research,1,PI,"Mark,Kristen",Professor,FA,kpmark
+1235,Sum 2023,UMNTC,UMNTC,HSM,4193,401,IND,Directed Study,1,PI,"Fernandez,Frances",Education Program Spec 2,AP,fernandf
+1235,Sum 2023,UMNTC,UMNTC,HSM,4583,301,LEC,Long Term Care Supports & Serv,6,PI,"Moone,Rajean Paul",Education Program Spec 4,AP,moon0060
+1235,Sum 2023,UMNTC,UMNTC,HSM,4584,301,LEC,LTC Health and Medical Needs,4,PI,"Moone,Rajean Paul",Education Program Spec 4,AP,moon0060
+1235,Sum 2023,UMNTC,UMNTC,HSM,4587,301,LEC,Long Term Care Regulatory Mgmt,2,PI,"Moone,Rajean Paul",Education Program Spec 4,AP,moon0060
+1235,Sum 2023,UMNTC,UMNTC,HSM,4588,301,LEC,LTC Qual Mgmt & Perf Improvmt,5,PI,"Moone,Rajean Paul",Education Program Spec 4,AP,moon0060
+1235,Sum 2023,UMNTC,UMNTC,HSM,4593,301,LEC,Gerontology for Hlth Care Mgrs,4,PI,"Moone,Rajean Paul",Education Program Spec 4,AP,moon0060
+1235,Sum 2023,UMNTC,UMNTC,IBH,6032,001,LEC,Adv. Multicultural Practice,7,PI,"Karim,Fiyyaz Allaui Anoor Ibn",Lecturer,AP,kari0057
+1235,Sum 2023,UMNTC,UMNTC,IBH,6061,002,LEC,Applied Adv Diagnostics I,6,PI,"Weigelt,Jennifer E",Lecturer,AP,jweigelt
+1235,Sum 2023,UMNTC,UMNTC,IBH,6111,101,LEC,Research & Evaluation Methods,2,PI,"Hall,Eugene Lloyd",Lecturer,AP,hall0907
+1235,Sum 2023,UMNTC,UMNTC,IBH,6221,101,LEC,Counseling Theories,7,PI,"Jensen,Emily Jordan",Lecturer,AP,jorda675
+1235,Sum 2023,UMNTC,UMNTC,IBH,6234,001,LEC,Counseling Grief and Loss,7,PI,"Karim,Fiyyaz Allaui Anoor Ibn",Lecturer,AP,kari0057
+1235,Sum 2023,UMNTC,UMNTC,IBH,6993,001,IND,Directed Study,1,PI,"Jensen,Emily Jordan",Lecturer,AP,jorda675
+1235,Sum 2023,UMNTC,UMNTC,IBH,6993,002,IND,Directed Study,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,IBH,6993,003,IND,Directed Study,1,PI,"Karim,Fiyyaz Allaui Anoor Ibn",Lecturer,AP,kari0057
+1235,Sum 2023,UMNTC,UMNTC,IBH,6996,302,FWK,Internship for IBH,9,PI,"Ingwalson,Ann",Lecturer,AP,abecheri
+1235,Sum 2023,UMNTC,UMNTC,IBH,6996,303,FWK,Internship for IBH,6,PI,"Ingwalson,Ann",Lecturer,AP,abecheri
+1235,Sum 2023,UMNTC,UMNTC,IBH,6996,304,FWK,Internship for IBH,4,PI,"Ingwalson,Ann",Lecturer,AP,abecheri
+1235,Sum 2023,UMNTC,UMNTC,IBUS,3700,001,LEC,LSE Summer Program,2,,,,,
+1235,Sum 2023,UMNTC,UMNTC,IBUS,3999,001,IND,Self-Designed Int'l Research,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,IBUS,5140,001,LEC,Vienna Summer Program,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,IBUS,5301,001,LEC,Graduate Exchange Int'l Bus,3,,,,,
+1235,Sum 2023,UMNTC,UMNTC,IBUS,5302,001,LEC,Graduate Exchange,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,IBUS,6997,001,FWK,MILI Global Valulation Lab,3,PI,"Parente,Stephen T",Associate Dean,AA,paren010
+1235,Sum 2023,UMNTC,UMNTC,IDES,4196,003,FWK,Internship,4,PI,"Zollinger,Stephanie Watson",Professor,FA,szolling
+1235,Sum 2023,UMNTC,UMNTC,IE,4096,001,FWK,Curricular Practical Training,1,PI,"Miller,Lisa A",Teaching Associate Professor,FA,lisamill
+1235,Sum 2023,UMNTC,UMNTC,IE,8888,001,IND,Thesis Credit:Doct*,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,IE,8991,001,FWK,Curricular Practical Training,1,PI,"Cooper,William L.",Professor,FA,billcoop
+1235,Sum 2023,UMNTC,UMNTC,INET,4596,401,FWK,Internship,2,PI,"Raabe,John J",Lecturer,AP,raabe005
+1235,Sum 2023,UMNTC,UMNTC,INMD,7020,012,IND,USMLE Step 1 Struc. Prep.,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7020,022,IND,USMLE Step 1 Struc. Prep.,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7021,011,IND,USMLE Step 2CK Structured Prep,5,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7021,012,IND,USMLE Step 2CK Structured Prep,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7021,021,IND,USMLE Step 2CK Structured Prep,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7021,022,IND,USMLE Step 2CK Structured Prep,3,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7021,031,IND,USMLE Step 2CK Structured Prep,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7021,032,IND,USMLE Step 2CK Structured Prep,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7564,011,ROT,Pathology for Primary Care,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7718,001,ROT,FLIIC Gen Surg Subspecialty,2,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7719,001,ROT,FLIIC Specialty Plus Elective,2,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7911,001,ROT,Acting Intern - SICU,3,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7911,002,ROT,Acting Intern - SICU,3,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7911,003,ROT,Acting Intern - SICU,4,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7912,002,ROT,Acting Intern - PICU,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7912,003,ROT,Acting Intern - PICU,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7913,002,ROT,Acting Intern - NICU,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,INMD,7913,003,ROT,Acting Intern - NICU,3,,,,,
+1235,Sum 2023,UMNTC,UMNTC,JOUR,3590,500,LEC,Spec Topic Mass Comm: Context,7,PI,"McCombs,Regina Janelle",Lecturer,AP,rmccombs
+1235,Sum 2023,UMNTC,UMNTC,JOUR,4590,001,LEC,Spec Topic Mass Comm: Context,7,PI,"Steinke,Allison Jeanne",Assistant Professor,FA,stei1341
+1235,Sum 2023,UMNTC,UMNTC,JOUR,8206,001,IND,Directed Study-Strat Camp Dev,8,PI,"Sommerfeldt,Erich J",Associate Professor,FA,esommerf
+1235,Sum 2023,UMNTC,UMNTC,JOUR,8206,002,IND,Directed Study-Strat Camp Dev,6,PI,"Meyer,Scott David",Education Program Spec 4,AP,sdm
+1235,Sum 2023,UMNTC,UMNTC,JOUR,8208,001,LEC,"Digital Strat, Plan & Analytic",7,PI,"Sommerfeldt,Erich J",Associate Professor,FA,esommerf
+1235,Sum 2023,UMNTC,UMNTC,JPN,3021,001,LEC,Intermed Japanese I,9,PI,"Mita,Ayumi",Senior Lecturer,AP,amita
+1235,Sum 2023,UMNTC,UMNTC,KIN,3027,003,LAB,Human Anatomy,9,,,,,
+1235,Sum 2023,UMNTC,UMNTC,KIN,3112,103,LAB,Introduction to Biomechanics,8,PI,"Konczak PhD,Juergen",Professor,FA,jkonczak
+1235,Sum 2023,UMNTC,UMNTC,KIN,3254,500,DIS,Empowering Kenyan Youth,7,PI,"Barr-Anderson PhD,Daheia Julina",Associate Professor,FA,barra027
+1235,Sum 2023,UMNTC,UMNTC,KIN,3993,111,IND,Directed Study Kinesiology,1,PI,"Lundstrom PhD,Christopher John",Lecturer,AP,lund0982
+1235,Sum 2023,UMNTC,UMNTC,KIN,4385,002,LAB,Exercise Physiology,6,PI,"Westerberg,Hannah",,,
+1235,Sum 2023,UMNTC,UMNTC,KIN,4385,003,LAB,Exercise Physiology,8,PI,"Westerberg,Hannah",,,
+1235,Sum 2023,UMNTC,UMNTC,KIN,5696,001,FWK,Practicum in Kinesiology,1,PI,"Lundstrom PhD,Christopher John",Lecturer,AP,lund0982
+1235,Sum 2023,UMNTC,UMNTC,KIN,5696,002,FWK,Practicum in Kinesiology,2,PI,"Schull PhD,Vicki",Lecturer,AP,schu1850
+1235,Sum 2023,UMNTC,UMNTC,KIN,5992,011,IND,Readings in Kinesiology,1,PI,"Schull PhD,Vicki",Lecturer,AP,schu1850
+1235,Sum 2023,UMNTC,UMNTC,KIN,5992,014,IND,Readings in Kinesiology,2,PI,"Lundstrom PhD,Christopher John",Lecturer,AP,lund0982
+1235,Sum 2023,UMNTC,UMNTC,KIN,5992,127,IND,Readings in Kinesiology,2,PI,"Schull PhD,Vicki",Lecturer,AP,schu1850
+1235,Sum 2023,UMNTC,UMNTC,KIN,5995,014,IND,Research Problems-Applied Kin,2,PI,"Lundstrom PhD,Christopher John",Lecturer,AP,lund0982
+1235,Sum 2023,UMNTC,UMNTC,KIN,5995,125,IND,Research Problems-Applied Kin,3,PI,"Schull PhD,Vicki",Lecturer,AP,schu1850
+1235,Sum 2023,UMNTC,UMNTC,KOR,1011,001,LEC,Beginning Korean I,8,PI,"Cho,Hangtae",Associate Professor,FA,htcho
+1235,Sum 2023,UMNTC,UMNTC,KOR,1012,001,LEC,Beginning Korean II,7,PI,"Cho,Hangtae",Associate Professor,FA,htcho
+1235,Sum 2023,UMNTC,UMNTC,KOR,3021,001,LEC,Intermediate Korean I,9,PI,"Johnson,Bryce L.",Senior Teaching Specialist,AP,bljohnso
+1235,Sum 2023,UMNTC,UMNTC,KOR,3022,001,LEC,Intermediate Korean II,7,PI,"Johnson,Bryce L.",Senior Teaching Specialist,AP,bljohnso
+1235,Sum 2023,UMNTC,UMNTC,LA,5381,516,LEC,The City in Visual Culture,8,PI,"deBritto,Vincent P",Senior Lecturer,AP,debri001
+1235,Sum 2023,UMNTC,UMNTC,LAAS,8888,001,IND,Thesis Credit:Doct*,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LAMP,7120,002,ROT,Perinatal/Pediatric Pathology,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,LAMP,7500,002,ROT,Acting Intern-Hematopathology,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,LAW,7606,001,IND,Independent Research & Writing,1,PI,"Moriearty,Perry Lane",Associate Professor,FA,pmoriear
+1235,Sum 2023,UMNTC,UMNTC,LAW,7607,001,FWK,Ind Field Plcmt - Experiential,1,PI,"Zamoff,Mitchell Eliot",Assistant Dean,AA,mezamoff
+1235,Sum 2023,UMNTC,UMNTC,LAW,7608,001,IND,Independent Research & Writing,1,PI,"Greenwood,Ryan",Associate Librarian,AP,rgreenwo
+1235,Sum 2023,UMNTC,UMNTC,LAW,7608,002,IND,Independent Research & Writing,1,PI,"Ni Aolain,Fionnuala",Regents Professor,FA,niaol002
+1235,Sum 2023,UMNTC,UMNTC,LAW,7609,001,FWK,Independent Field Placement,1,PI,"Somermeyer,Kiri N",Senior Attorney,AP,ksomer
+1235,Sum 2023,UMNTC,UMNTC,LAW,7623,001,FWK,Public Interest Field Placemnt,1,PI,"Oji,Elizabeth",Adjunct Associate Professor,FA,ojixx012
+1235,Sum 2023,UMNTC,UMNTC,LAW,7629,001,FWK,Patent Field Placement,1,PI,"Turoski,Christopher M",SS Mgr 2-Academic Program Svc,AA,cturoski
+1235,Sum 2023,UMNTC,UMNTC,LEAD,3971,001,FWK,Ldrship Minor Field Experience,2,PI,"Buford,Melanie Vanleer",Teaching Specialist,AP,bufor011
+1235,Sum 2023,UMNTC,UMNTC,LEAD,4961W,001,LEC,Leadership-Global Citizenship,9,PI,"Witt,Evan",SS Pro 7-Academic Program Svc,AP,evanwitt
+1235,Sum 2023,UMNTC,UMNTC,LGTT,5111,001,DIS,The Web for Language Learning,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LING,3001,002,DIS,Introduction to Linguistics,8,PI,"Hicks,Caleb C",Lecturer,AP,caleb
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3217W,500,LEC,Writing the City: London,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3218,500,LEC,Contemporary British Film,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3236,500,LEC,Law of Wrongful Convictions,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3242,500,LEC,Global Perspct on Human Rights,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3245,500,LEC,Comparative Health Systems,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3246,500,LEC,Global Persp Nursing Midwifery,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3343W,500,LEC,Post War Popular Culture,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3536,500,LEC,Child Dev. in British Context,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3613,500,LEC,The Global City: London,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3733,500,LEC,International Finance,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,LNDN,3752,500,LEC,International Marketing,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MADR,1004,500,LEC,Intermediate Spanish IV,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MADR,3012,500,LEC,Internships in Spain,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MADR,3013,500,LEC,Spanish Civilization,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MADR,3017,500,LEC,Spanish Conversation,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MADR,3018,500,LEC,Intro to Biological Psychology,9,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MADR,3206,500,LEC,Health Psychology,7,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MADR,3604,500,LEC,Intro to Abnormal Psychology,8,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MADR,3711,500,LEC,Psychology in the Workplace,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MATH,1031,001,LEC,College Algebra & Probability,5,PI,"Osco Huaricapcha,Carlos Alfredo",,,
+1235,Sum 2023,UMNTC,UMNTC,MATH,1142,001,LEC,Short Calculus,9,PI,"Luo,David Chang",,,
+1235,Sum 2023,UMNTC,UMNTC,MATH,4281,001,LEC,Intro to Modern Algebra,7,PI,"Schlossberg,Eli",,,
+1235,Sum 2023,UMNTC,UMNTC,MATH,4997W,001,IND,Senior project (WI),1,PI,"Wang,Li",Associate Professor,FA,liwang
+1235,Sum 2023,UMNTC,UMNTC,MATH,4997W,002,IND,Senior project (WI),1,PI,"Keel,Markus",Professor,FA,keel
+1235,Sum 2023,UMNTC,UMNTC,MATH,8991,001,IND,Independent Study,1,PI,"Favero,David R",Associate Professor,FA,favero
+1235,Sum 2023,UMNTC,UMNTC,MATS,4594,001,IND,Directed Research,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,MBS,6002,101,LEC,Final Project Plan B MBS Stdnt,2,PI,"Kazlauskas,Romas J",Professor,FA,rjk
+1235,Sum 2023,UMNTC,UMNTC,MBS,6003,101,LEC,Capstone Plan C MBS Students,3,PI,"Jaumann,Sarah Helene",SS Pro 3-Academic Advising,AP,jauma002
+1235,Sum 2023,UMNTC,UMNTC,MBS,6110,101,IND,Graduate Seminar Series,2,PI,"Reinders,Anke",Senior Lecturer,AP,anke
+1235,Sum 2023,UMNTC,UMNTC,MBS,6993,003,IND,Directed Studies,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,MBS,6994,001,IND,Directed Research,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,MBT,6420,200,IND,Current Topics in Taxation,1,PI,"Gutterman,Paul Gerard",Senior Lecturer,AP,pgutterm
+1235,Sum 2023,UMNTC,UMNTC,ME,3990,001,FWK,Curricular Practical Training,5,PI,"Simon,Terrence W",Professor,FA,simon002
+1235,Sum 2023,UMNTC,UMNTC,ME,4031W,002,LAB,Basic Measure Lab,7,PI,"Bies,Jeffrey Jerome",,,
+1235,Sum 2023,UMNTC,UMNTC,ME,4031W,003,LAB,Basic Measure Lab,9,PI,"Bies,Jeffrey Jerome",,,
+1235,Sum 2023,UMNTC,UMNTC,ME,4031W,004,LAB,Basic Measure Lab,7,PI,"Bies,Jeffrey Jerome",,,
+1235,Sum 2023,UMNTC,UMNTC,ME,8794,001,IND,Mech Eng Research,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,ME,8990,001,IND,Curricular Practical Training,5,,,,,
+1235,Sum 2023,UMNTC,UMNTC,MED,7019,032,IND, Global Pediatric Educ Series,3,PI,"Winter,Jameel Justin",Assistant Professor,FA,winte281
+1235,Sum 2023,UMNTC,UMNTC,MED,7521,003,ROT,Infectious Disease,1,PI,"Obeid,Karam Makram",Assistant Professor,FA,kmobeid
+1235,Sum 2023,UMNTC,UMNTC,MED,7540,002,IND,Internal Medicine Research,1,PI,"Nixon,James",Professor,FA,nixon007
+1235,Sum 2023,UMNTC,UMNTC,MED,7800,001,ROT,Acting Intern IM Primary Care,1,PI,"Berryman,Sally H",Assistant Professor,FA,berry022
+1235,Sum 2023,UMNTC,UMNTC,MEDC,8444,001,IND,FTE: Doctoral,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,MGMT,6004,050,LEC,Negotiation Strategies,8,PI,"Hydrie,Yelena",Senior Lecturer,AP,yers0001
+1235,Sum 2023,UMNTC,UMNTC,MICB,3303,001,LEC,Biology of Microorg (w/o lab),9,PI,"Mohr,Christian D",Assistant Professor,FA,mohrx005
+1235,Sum 2023,UMNTC,UMNTC,MICB,4994,001,IND,Directed Research,1,PI,"Schiff,Leslie Ann",Associate Dean,AA,schif002
+1235,Sum 2023,UMNTC,UMNTC,MKTG,6052,070,LEC,MKTG Analytics: Mgrl Decisions,1,PI,"Cui,Haitao (Tony)",Administrative Director 1,AA,tcui
+1235,Sum 2023,UMNTC,UMNTC,MLSP,1010,001,LEC,Introduction to MLS,6,PI,"Ruskin,Lorna Marie",Associate Professor,FA,lmruskin
+1235,Sum 2023,UMNTC,UMNTC,MLSP,7005,001,LEC, Adv Rsrch Methds Lab Sciences,1,PI,"Brown,Jennifer Ann",Assistant Professor,FA,brown200
+1235,Sum 2023,UMNTC,UMNTC,MONT,1001,500,LEC,Beginning French,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MONT,1002,500,LEC,Beginning French,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MONT,1003,500,LEC,Intermediate French,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MONT,1004,500,LEC,Intermediate French,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MONT,3010,500,LEC,French Expression,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MONT,3015,500,LEC,Adv. Fr. Grammar & Commun.,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MONT,3016,500,LEC,Adv. Fr. Comp. & Commun.,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MONT,3311W,500,LEC,La France Mosaïque,7,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MONT,3701,500,LEC,Sports and Culture in France,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,MOT,4001,001,LEC,Ldrshp and Business Basics Eng,2,PI,"Sanders,Mark",Senior Fellow,AP,sandersm
+1235,Sum 2023,UMNTC,UMNTC,MOT,4002,001,DIS,Tech Speak'g Ldrshp Lec Series,2,PI,"Sanders,Mark",Senior Fellow,AP,sandersm
+1235,Sum 2023,UMNTC,UMNTC,MOT,4003,001,DIS,Leading Technology Innovation,2,PI,"Sanders,Mark",Senior Fellow,AP,sandersm
+1235,Sum 2023,UMNTC,UMNTC,MOT,4004,001,DIS,Leading Innovation Teams,2,PI,"Sanders,Mark",Senior Fellow,AP,sandersm
+1235,Sum 2023,UMNTC,UMNTC,MOT,8333,001,IND,FTE: Master's,1,PI,"Kelley,Steve",Lecturer,AP,kelle644
+1235,Sum 2023,UMNTC,UMNTC,MSF,6801,001,LEC,Finance Independent Study,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,MTHE,5011,001,LEC,Arithmetic Structures in Math,6,PI,"Wyberg,Terrence R",Senior Lecturer,AP,wyber001
+1235,Sum 2023,UMNTC,UMNTC,MTHE,5993,001,IND,Directed Studies in Math Educ,1,PI,"Wyberg,Terrence R",Senior Lecturer,AP,wyber001
+1235,Sum 2023,UMNTC,UMNTC,MUED,8880,001,IND,MA Research Project,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,MUS,3993,101,IND,Directed Studies,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,MUS,8888,001,IND,Thesis Credit:Doct*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,MUS,8999,001,DIS,Doctoral Recital,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,MUSA,1104,001,LAB,Voice: Elective,1,PI,"Zawisza,Philip David",Assistant Professor,FA,zawis014
+1235,Sum 2023,UMNTC,UMNTC,MUSA,1123,001,LAB,Guitar: Elective,1,PI,"Radovanlija,Maja",Teaching Specialist,AP,mradovan
+1235,Sum 2023,UMNTC,UMNTC,NR,8888,001,IND,Thesis Credit:Doct*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,NSC,5551,001,LAB,Itasca Neurobio Lab,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,NSC,8666,001,IND,Doct Pre-Thesis Cr,2,,,,,
+1235,Sum 2023,UMNTC,UMNTC,NSC,8888,001,IND,Thesis Credit:Doct*,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,NSCI,4994,001,IND,Directed  Research,1,SI,"Lanier,Lorene M",Associate Professor,FA,lanier
+1235,Sum 2023,UMNTC,UMNTC,NURS,5033,002,FWK,Popultn hlth pub & mental hlth,7,PI,"Brown,Camille",Assistant Professor,FA,brow1552
+1235,Sum 2023,UMNTC,UMNTC,NURS,5033,003,FWK,Popultn hlth pub & mental hlth,8,PI,"Brown,Camille",Assistant Professor,FA,brow1552
+1235,Sum 2023,UMNTC,UMNTC,NURS,5033,004,FWK,Popultn hlth pub & mental hlth,8,PI,"Mark,Jaymie",,,
+1235,Sum 2023,UMNTC,UMNTC,NURS,5033,005,FWK,Popultn hlth pub & mental hlth,8,PI,"Mark,Jaymie",,,
+1235,Sum 2023,UMNTC,UMNTC,NURS,5033,006,FWK,Popultn hlth pub & mental hlth,7,PI,"Buban,Christina Marie",,,
+1235,Sum 2023,UMNTC,UMNTC,NURS,5033,007,FWK,Popultn hlth pub & mental hlth,7,PI,"Buban,Christina Marie",,,
+1235,Sum 2023,UMNTC,UMNTC,NURS,5033,008,FWK,Popultn hlth pub & mental hlth,8,PI,"Ravis-Hart,Bridget Ingrid",,,
+1235,Sum 2023,UMNTC,UMNTC,NURS,5033,009,FWK,Popultn hlth pub & mental hlth,8,PI,"Ravis-Hart,Bridget Ingrid",,,
+1235,Sum 2023,UMNTC,UMNTC,NURS,5604,001,LEC,Adv Adol Ass/Interv,1,PI,"Sieving,Renee Evangeline",Professor,FA,sievi001
+1235,Sum 2023,UMNTC,UMNTC,NURS,6422,001,DIS,Interprofess S&G Healthcare,5,PI,"Ruud,Maria Naomi",Clinical Associate Professor,FA,ruud0024
+1235,Sum 2023,UMNTC,UMNTC,NURS,6927,001,LEC,Adv Concepts Women's Health II,9,PI,"Delkoski DNP,Stephanie Lynn",Clinical Associate Professor,FA,pottx003
+1235,Sum 2023,UMNTC,UMNTC,NURS,6928,001,FWK,AdvConcWomen'sHealth IIPrac,9,PI,"Delkoski DNP,Stephanie Lynn",Clinical Associate Professor,FA,pottx003
+1235,Sum 2023,UMNTC,UMNTC,NURS,7105,001,LEC,KnowledgeRepresenInteroperabil,6,PI,"Austin,Robin R",Assistant Professor,FA,quis0026
+1235,Sum 2023,UMNTC,UMNTC,NURS,7106,001,FWK,KnowledgeRepresInteroperaPrac,5,PI,"Austin,Robin R",Assistant Professor,FA,quis0026
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,002,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Galegher,Erin Leigh",Clinical Assistant Professor,FA,gale0071
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,003,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Harvath,Terri",Clinical Professor,FA,harva152
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,004,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Benbenek,Mary Mescher",Clinical Professor,FA,benbe001
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,006,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Hearst,Mary O'Neill",Professor,FA,hearst
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,007,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Kakela,Megan L",,,
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,008,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Rajamani,Sripriya",Clinical Associate Professor,FA,sripriya
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,009,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Hayden,Ann Marie",Clinical Assistant Professor,FA,ahayden
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,011,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Bhimani,Rozina Hasanali",Associate Professor,FA,bhim0001
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,012,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Indridadottir,Olof S",Clinical Assistant Professor,FA,indri008
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,013,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Martin,Lauren Elizabeth",Associate Professor,FA,mart2114
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,015,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Petersen,Lauren Ann",Clinical Assistant Professor,FA,lpete
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,016,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Friedrich,Cheri L",Clinical Professor,FA,fried020
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,019,FWK,NURS 7110 DNP Prjct Practicum,3,PI,"Bradley,Cynthia D",Assistant Professor,FA,cbradley
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,021,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Horning,Melissa Lynn",Associate Professor,FA,horn0199
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,024,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Neerland,Carrie Elizabeth Chicos",Assistant Professor,FA,neerland
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,027,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Marquard,Jenna Louise",Professor,FA,marquard
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,028,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Hoffman,Sarah James",Associate Professor,FA,hoff0742
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,029,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Salisbury MS,Dereck Lee",Assistant Professor,FA,salis048
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,031,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Looman,Wendy Sue",Associate Dean,AA,looma003
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,034,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Mkandawire-Valhmu,Lucy",Professor,FA,lmkandaw
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,036,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"O'Conner-Von PhD,Susan K.",Professor,FA,ocon0025
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,037,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Mays,Ryan J",Associate Professor,FA,rjmays
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,039,FWK,NURS 7110 DNP Prjct Practicum,4,PI,"Goldsmith,Trevor",,,
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,040,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Gingerich,Stephanie",Clinical Assistant Professor,FA,ginge018
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,041,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Sommerness,Samantha Anne",Clinical Associate Professor,FA,somme259
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,042,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Potter PhD,Teddie Michelle",Clinical Professor,FA,tmpotter
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,043,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Voss,Megan Elizabeth",Associate Professor,FA,vossx146
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,049,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Steffes,Mary Teresa",Clinical Associate Professor,FA,steff005
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,050,FWK,NURS 7110 DNP Prjct Practicum,3,PI,"Talley,Kristine Marie",Associate Professor,FA,carl0106
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,052,FWK,NURS 7110 DNP Prjct Practicum,3,PI,"Smith,Sheila Kathleen",Clinical Professor,FA,smit0171
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,053,FWK,NURS 7110 DNP Prjct Practicum,3,PI,"Geiger-Simpson,Elena Kay",Clinical Assistant Professor,FA,geige048
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,055,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Zaremba,Jen",,,
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,056,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Whipple,Mary Olivia",Assistant Professor,FA,whipp042
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,057,FWK,NURS 7110 DNP Prjct Practicum,5,PI,"Ruud,Maria Naomi",Clinical Associate Professor,FA,ruud0024
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,058,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Eull,Donna Jean",Clinical Associate Professor,FA,eullx016
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,059,FWK,NURS 7110 DNP Prjct Practicum,3,PI,"Pechacek RN,Judith Marie",Assistant Dean,AA,pech0004
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,060,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Peterson,Barbara Lois",Clinical Professor,FA,pete1389
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,061,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Areba,Eunice Moraa",Clinical Associate Professor,FA,areba002
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,062,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Anderson,Jane Kathryne",Clinical Assistant Professor,FA,and01606
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,063,FWK,NURS 7110 DNP Prjct Practicum,3,PI,"Austin,Robin R",Assistant Professor,FA,quis0026
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,065,FWK,NURS 7110 DNP Prjct Practicum,3,PI,"Darst,Elaine",Clinical Associate Professor,FA,darst005
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,067,FWK,NURS 7110 DNP Prjct Practicum,5,PI,"Donnelly,Joanne",Clinical Assistant Professor,FA,donne320
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,071,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Wilkie,Misty Lynn",Clinical Associate Professor,FA,wilk0241
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,073,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Lee,Jiwoo",Assistant Professor,FA,leex5222
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,074,FWK,NURS 7110 DNP Prjct Practicum,3,PI,"Kunkel,Dorcas Elisabeth",Clinical Associate Professor,FA,kunk0041
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,076,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"McMorris,Barbara Jolene",Associate Professor,FA,mcmo0023
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,078,FWK,NURS 7110 DNP Prjct Practicum,2,PI,"Schorr,Erica",Associate Professor,FA,scho0828
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,080,FWK,NURS 7110 DNP Prjct Practicum,3,PI,"Delkoski DNP,Stephanie Lynn",Clinical Associate Professor,FA,pottx003
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,083,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Tracy,Mary Fran",Assistant Dean,AA,tracy005
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,084,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Michalowski,Martin",Associate Professor,FA,martinm
+1235,Sum 2023,UMNTC,UMNTC,NURS,7110,086,FWK,NURS 7110 DNP Prjct Practicum,1,PI,"Benike,Linnea Ann",Clinical Assistant Professor,FA,jorg0227
+1235,Sum 2023,UMNTC,UMNTC,OBST,7500,002,ROT,Ob/Gyn Women's Hlth Clerkship,1,PI,"Hutto,Sarah Lynn",Assistant Professor,FA,hutt0066
+1235,Sum 2023,UMNTC,UMNTC,OBST,7541,002,ROT,ActingIntern MaternalFetal Med,1,PI,"Nyholm,Jessica L",Associate Professor,FA,klarstjl
+1235,Sum 2023,UMNTC,UMNTC,OLPD,4426,001,LEC,Strategic CRM,2,PI,"Shopbell,Nicole Lynn",SS Pro 7-Academic Program Svc,AP,wileb011
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5095,005,IND,Problems: OLPD,2,PI,"Mitchell,Tania D.",Associate Professor,FA,tmitchel
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5095,006,IND,Problems: OLPD,1,PI,"Miksch,Karen L.",Associate Professor,FA,miksc001
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5121,001,LEC,Educ Reform in Intl Context,9,PI,"Schuelka,Matthew John",Lecturer,AP,schu1168
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5122,001,DIS,Indigenous Edu Res Pol & Pract,9,PI,"Sumida Huaman,Elizabeth",Associate Professor,FA,eshuaman
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5296,001,FWK,Field Exper ADED,1,PI,"Park,Rosemarie J.",Associate Professor,FA,parkx002
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5321,063,LEC,The Principal as Leader,8,PI,"Vollmuth,Andrew J",Lecturer,AP,voll0063
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5344,001,LEC,School Law,5,PI,"Forbes,Paula Gail",Lecturer,AP,forbe049
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5348,001,LEC,Leaders of Human Resources Adm,5,PI,"Lovett,Michael James",Lecturer,AP,lovet003
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5348,064,LEC,Leaders of Human Resources Adm,7,PI,"Sailer,Sonya",Lecturer,AP,ssailer
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5356,001,LEC,Disability Policy & Services,7,PI,"Dosch Brown,Rebecca",Education Program Spec 3,AP,dosch018
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5376,001,LEC,Leading School Tax Elections,9,PI,"Lifto,Don E",Lecturer,AP,lift0001
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5384,001,LEC,Special Ed Law for Leaders,5,PI,"Johnson,Bonnie Diedrich",Lecturer,AP,john0657
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5385,001,LEC,Licensure Seminar,1,PI,"Sonenblum,Christine W.",Education Program Spec 2,AP,sone0001
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5387,001,LEC,Leadership for Tchg & Lrng,3,PI,"Duffy,Patrick Abalan",Lecturer,AP,duff0028
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5387,063,LEC,Leadership for Tchg & Lrng,7,PI,"Young,Amy I",Lecturer,AP,youn0629
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5387,064,LEC,Leadership for Tchg & Lrng,5,PI,"Brookins,Tyrone",Lecturer,AP,broo0072
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5388,001,LEC,Ldrship-Master(ful) Scheduling,5,PI,"McCollor,Frederick Mic",Lecturer,AP,mcco0020
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5696,001,FWK,Internship:  HRD,1,PI,"Quast,Louis N.",Senior Lecturer,AP,louquast
+1235,Sum 2023,UMNTC,UMNTC,OLPD,5801,001,LEC,Survey: HRD & AdEd,5,PI,"Sisco,Stephanie",Assistant Professor,FA,pleasant
+1235,Sum 2023,UMNTC,UMNTC,OLPD,8011,001,LEC,Doctoral Research Seminar I,9,PI,"Shirazi,Roozbeh",Associate Professor,FA,shir0035
+1235,Sum 2023,UMNTC,UMNTC,OLPD,8095,002,IND,Problems: OLPD,1,PI,"Stewart,Nathaniel",Assistant Professor,FA,stewart1
+1235,Sum 2023,UMNTC,UMNTC,OLPD,8666,001,IND,Doct Pre-Thesis Cr*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,OLPD,8777,001,IND,Thesis Credit:Mast*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,OLPD,8796,001,FWK,PsTL Internship,1,PI,"Miksch,Karen L.",Associate Professor,FA,miksc001
+1235,Sum 2023,UMNTC,UMNTC,OLPD,8796,002,FWK,PsTL Internship,1,PI,"Miksch,Karen L.",Associate Professor,FA,miksc001
+1235,Sum 2023,UMNTC,UMNTC,OLPD,8888,001,IND,Thesis Credit:Doct*,3,,,,,
+1235,Sum 2023,UMNTC,UMNTC,OPH,5501,001,ROT,Orthoptics IV,1,PI,"Van Der Merwe,Lori",Administrative Associate 2,CS,vanderme
+1235,Sum 2023,UMNTC,UMNTC,ORSU,7200,031,ROT,Surg Subspecialty Orthopaedics,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,ORSU,7200,042,ROT,Surg Subspecialty Orthopaedics,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,OSUR,5257,001,FWK,Amb Gen Anes,4,PI,"Nadeau,Robert Allan",Clinical Associate Professor,FA,nade0016
+1235,Sum 2023,UMNTC,UMNTC,OSUR,5276,001,FWK,Medicine Rotn,1,PI,"Nadeau,Robert Allan",Clinical Associate Professor,FA,nade0016
+1235,Sum 2023,UMNTC,UMNTC,OSUR,8250,001,FWK,OMS Rotation,2,PI,"Nadeau,Robert Allan",Clinical Associate Professor,FA,nade0016
+1235,Sum 2023,UMNTC,UMNTC,OSUR,8254,001,LEC,OMS Res Presents,2,PI,"Svoboda,Lance Wayne",,,
+1235,Sum 2023,UMNTC,UMNTC,OSUR,8255,001,FWK,Gen Surg Rotn,1,PI,"Svoboda,Lance Wayne",,,
+1235,Sum 2023,UMNTC,UMNTC,OSUR,8258,001,FWK,Off- Site Hospital Rotation,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,OSUR,8267,001,FWK,Anes Rot for OMS,1,PI,"Nadeau,Robert Allan",Clinical Associate Professor,FA,nade0016
+1235,Sum 2023,UMNTC,UMNTC,OT,7653,001,LEC,OT Capstone Preparation III,8,PI,"Jones,Terrianne Thielen",Associate Professor,FA,jone1727
+1235,Sum 2023,UMNTC,UMNTC,OT,7695,001,FWK,Level II Fieldwork in OT,7,PI,"Kruse,Traci L",Assistant Professor,FA,tlkruse
+1235,Sum 2023,UMNTC,UMNTC,OT,7821,001,LEC,Systems of OT Practice,8,PI,"Miller,Scott Allen",Assistant Professor,FA,millersa
+1235,Sum 2023,UMNTC,UMNTC,OT,7831,001,LEC,Professional & Grant Writing,8,PI,"Johnson,Leah Danielle",Non-Exempt Temporary or Casual,CS,joh14258
+1235,Sum 2023,UMNTC,UMNTC,OT,7841,001,LEC,Program Development in OT,8,PI,"Sterner Sampers,Camille L.",Assistant Professor,FA,samp0009
+1235,Sum 2023,UMNTC,UMNTC,OT,7842,001,LEC,Teaching and Learning in OT,8,PI,"Anderson,Diane R",Associate Professor,FA,ander230
+1235,Sum 2023,UMNTC,UMNTC,OT,7855,001,DIS,Seminar in OT Issues,8,PI,"Martin PhD,Peggy Mae",Education Program Director 1,AA,marti370
+1235,Sum 2023,UMNTC,UMNTC,OT,7891,008,IND,Independent Study in OT,3,PI,"McGee,Corey Weston",Associate Professor,FA,mcge0062
+1235,Sum 2023,UMNTC,UMNTC,OT,7891,011,IND,Independent Study in OT,1,PI,"Shore,Leann M",Assistant Professor,FA,shor0177
+1235,Sum 2023,UMNTC,UMNTC,OTOL,7200,021,ROT,Intro to Otolaryngology,1,PI,"Jethwa,Ashok R",Assistant Professor,FA,jethw008
+1235,Sum 2023,UMNTC,UMNTC,OTOL,7200,022,ROT,Intro to Otolaryngology,1,PI,"Jethwa,Ashok R",Assistant Professor,FA,jethw008
+1235,Sum 2023,UMNTC,UMNTC,OTOL,7200,031,ROT,Intro to Otolaryngology,1,PI,"Jethwa,Ashok R",Assistant Professor,FA,jethw008
+1235,Sum 2023,UMNTC,UMNTC,OTOL,7200,032,ROT,Intro to Otolaryngology,1,PI,"Jethwa,Ashok R",Assistant Professor,FA,jethw008
+1235,Sum 2023,UMNTC,UMNTC,OTOL,7200,042,ROT,Intro to Otolaryngology,2,PI,"Jethwa,Ashok R",Assistant Professor,FA,jethw008
+1235,Sum 2023,UMNTC,UMNTC,PA,3976,001,LEC,Voter Participation,1,PI,"Roberts,Regina",Lecturer,AP,robe2358
+1235,Sum 2023,UMNTC,UMNTC,PA,3983,001,LEC,Intro to Election Security,1,PI,"Morrell,Jennifer Lynne",Lecturer,AP,jmorrell
+1235,Sum 2023,UMNTC,UMNTC,PA,5136,001,LEC,Group Process Facilitation,5,PI,"Klebsch,Angelica",Lecturer,AP,bravo047
+1235,Sum 2023,UMNTC,UMNTC,PA,5976,001,LEC,Voter Participation,6,PI,"Roberts,Regina",Lecturer,AP,robe2358
+1235,Sum 2023,UMNTC,UMNTC,PA,5983,001,LEC,Intro to Election Security,5,PI,"Morrell,Jennifer Lynne",Lecturer,AP,jmorrell
+1235,Sum 2023,UMNTC,UMNTC,PA,8991,003,IND,Independent Study,1,PI,"Jacobs,Fayola Helen",Assistant Professor,FA,fayolaj
+1235,Sum 2023,UMNTC,UMNTC,PA,8991,006,IND,Independent Study,1,PI,"Jacobs,Fayola Helen",Assistant Professor,FA,fayolaj
+1235,Sum 2023,UMNTC,UMNTC,PDEN,7000,001,IND,Directed Research Peds Dent,5,PI,"Jones,Robert S",Associate Professor,FA,rsjones
+1235,Sum 2023,UMNTC,UMNTC,PDEN,7010,001,LEC,Fundamentals of Peds Dent,5,PI,"Karp,Jeff",Clinical Associate Professor,FA,jmkarp
+1235,Sum 2023,UMNTC,UMNTC,PDEN,7020,001,FWK,Intro to Peds Hospital Dent,5,PI,"Karp,Jeff",Clinical Associate Professor,FA,jmkarp
+1235,Sum 2023,UMNTC,UMNTC,PED,7000,001,IND,New Parent/Caregiver Elective,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,PED,7000,002,IND,New Parent/Caregiver Elective,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,PED,7000,032,IND,New Parent/Caregiver Elective,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,PED,7501,001,ROT,Pediatric Clerkship,5,,,,,
+1235,Sum 2023,UMNTC,UMNTC,PERO,8000,001,FWK,Perio Clinic,7,PI,"Lakschevitz,Flavia",Clinical Associate Professor,FA,laksc001
+1235,Sum 2023,UMNTC,UMNTC,PERO,8200,001,LEC,Clinical Seminars,7,PI,"Lakschevitz,Flavia",Clinical Associate Professor,FA,laksc001
+1235,Sum 2023,UMNTC,UMNTC,PERO,8250,001,LEC,Anatomy of the Periodontium,5,PI,"Wittenberg,Richard Bri",Clinical Assistant Professor,FA,witte133
+1235,Sum 2023,UMNTC,UMNTC,PHAR,5201,001,IND,Applied Medical Terminology,8,PI,"Williamson,Kristyn M",Teaching Specialist,AP,leex3232
+1235,Sum 2023,UMNTC,UMNTC,PHCL,8777,001,IND,Thesis Credit:Mast*,6,,,,,
+1235,Sum 2023,UMNTC,UMNTC,PHCL,8888,001,IND,Thesis Credit:Doct*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,PHM,8990,001,IND,Curricular Practical Training,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,PHSL,3062W,001,IND,Physiol Majors Paper,4,PI,"Barnett,Vincent A",Assistant Professor,FA,barne014
+1235,Sum 2023,UMNTC,UMNTC,PHSL,3095,001,IND,Physiology Problems,1,PI,"Barnett,Vincent A",Assistant Professor,FA,barne014
+1235,Sum 2023,UMNTC,UMNTC,PHSL,8888,001,IND,Thesis Credit:Doct*,9,,,,,
+1235,Sum 2023,UMNTC,UMNTC,PHYS,1221,108,LAB,Intro Phys for Life Sci I,8,PI,"Wynveen,Aaron S",Teaching Professor,FA,wynveen
+1235,Sum 2023,UMNTC,UMNTC,PHYS,1222,108,LAB,Intro Physics Life Science II,8,PI,"Wynveen,Aaron S",Teaching Professor,FA,wynveen
+1235,Sum 2023,UMNTC,UMNTC,PHYS,1301W,104,LAB,Phys for Sci and Engr I,9,PI,"Border,Pete Mac",Lecturer,AP,borde001
+1235,Sum 2023,UMNTC,UMNTC,PHYS,1301W,106,LAB,Phys for Sci and Engr I,9,PI,"Border,Pete Mac",Lecturer,AP,borde001
+1235,Sum 2023,UMNTC,UMNTC,PHYS,3993,001,IND,Directed Studies,1,SI,"Wynveen,Aaron S",Teaching Professor,FA,wynveen
+1235,Sum 2023,UMNTC,UMNTC,PHYS,8444,001,IND,FTE: Doctoral,1,SI,,,,
+1235,Sum 2023,UMNTC,UMNTC,PHYS,8888,001,IND,Thesis Credit:Doct*,6,SI,,,,
+1235,Sum 2023,UMNTC,UMNTC,PHYS,8996,100,FWK,Curricular Practical Training,2,PI,"Hanany,Shaul",Professor,FA,hanany
+1235,Sum 2023,UMNTC,UMNTC,PMB,4994,001,IND,Directed Research,1,SI,"Carter,Clay J",Professor,FA,cjcarter
+1235,Sum 2023,UMNTC,UMNTC,PMED,7412,002,ROT,"Rehab Medicine: Ortho, Neuro",1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,PMED,7416,031,ROT,Pediatric Rehab Medicine,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,POUL,5015,001,DIS,Rotation,1,PI,"Johnson,Tim",Professor,FA,tjj
+1235,Sum 2023,UMNTC,UMNTC,PROS,7171,001,LEC,PrinMaxCare,3,PI,"Zheng,Fengyuan",Clinical Associate Professor,FA,zhen0110
+1235,Sum 2023,UMNTC,UMNTC,PROS,7200,001,FWK,Adv Clinical Prosthodontics 1,6,PI,"Zheng,Fengyuan",Clinical Associate Professor,FA,zhen0110
+1235,Sum 2023,UMNTC,UMNTC,PROS,7210,001,LEC,Adv. Tech. Restorative Dent.,3,PI,"Zheng,Fengyuan",Clinical Associate Professor,FA,zhen0110
+1235,Sum 2023,UMNTC,UMNTC,PSY,4993,001,IND,Directed Research in Psych,7,,,,,
+1235,Sum 2023,UMNTC,UMNTC,PSY,5993,002,LAB,Research Lab in Psychology,1,PI,"Borgida,Eugene",Professor,FA,borgi001
+1235,Sum 2023,UMNTC,UMNTC,PT,6403,001,LEC,Topics in Aging,8,PI,"Kimble,Sharon Lynn",Non-Exempt Temporary or Casual,CS,kimb0048
+1235,Sum 2023,UMNTC,UMNTC,PT,7012,001,LEC,Topics Course,2,PI,"Kimble,Sharon Lynn",Non-Exempt Temporary or Casual,CS,kimb0048
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,001,IND,Research Problems,5,PI,"Hellem,Aaron Robert",Assistant Professor,FA,hell0255
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,002,IND,Research Problems,4,PI,"Sharp,Amanda Nicole",Assistant Professor,FA,sharp
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,003,IND,Research Problems,5,PI,"Van de Winckel,Ann Liesbeth Jeanne",Assistant Professor,FA,avandewi
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,004,IND,Research Problems,5,PI,"Ellingson,Arin M",Assistant Professor,FA,ellin224
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,005,IND,Research Problems,5,PI,"Dougherty,Brendan Joseph",Assistant Professor,FA,bdougher
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,006,IND,Research Problems,4,PI,"MacKinnon,Colum",Professor,FA,cmackinn
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,007,IND,Research Problems,5,PI,"Stuyvenberg,Corri Lynn",Assistant Professor,FA,stuyv006
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,008,IND,Research Problems,5,PI,"Fonkoue,Ida-Arlaine Tchuisseu",Assistant Professor,FA,fonko001
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,009,IND,Research Problems,5,PI,"Johnson,Jessica Lindsey",Assistant Professor,FA,john4458
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,010,IND,Research Problems,5,PI,"Staker,Justin Lorenz",Assistant Professor,FA,stak
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,011,IND,Research Problems,5,PI,"Koehler,Linda Ann",Associate Professor,FA,koeh0139
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,012,IND,Research Problems,4,PI,"North,Sara Elizabeth",Associate Professor,FA,snorth
+1235,Sum 2023,UMNTC,UMNTC,PT,8193,013,IND,Research Problems,5,PI,"Jayasinghe,Shanie Amanda Liyanagamage",Assistant Professor,FA,jayas045
+1235,Sum 2023,UMNTC,UMNTC,PUBH,3415,320,LEC,Into to Clinical Trials,7,PI,"Brearley,Ann M.",Associate Professor,FA,brea0022
+1235,Sum 2023,UMNTC,UMNTC,PUBH,6262,001,FWK,Global Health Exp Learning,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,PUBH,6431,101,LEC,Hierarchical Bayesian Analysis,5,PI,"Hanson,Timothy Edward",Lecturer,AP,hans0058
+1235,Sum 2023,UMNTC,UMNTC,PUBH,6741,321,LEC,Ethics: Practice and Policy,8,PI,"Wu,Joel",Assistant Professor,FA,wuxx0179
+1235,Sum 2023,UMNTC,UMNTC,PUBH,6772,001,LEC,Health Disparities Seminar,1,PI,"Henning-Smith,Carrie Elizabeth",Associate Professor,FA,henn0329
+1235,Sum 2023,UMNTC,UMNTC,PUBH,6995,320,FWK,Cmnty Nutrition Practicum,4,PI,"Pleimling,Amy Lynn",Education Program Spec 2,AP,pleim005
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7094,001,IND,Integrative Learning Exp: CHP,1,PI,"Toomey,Traci Louise",Professor,FA,toome001
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7094,002,IND,Integrative Learning Exp: CHP,2,PI,"Nelson,Toben F",Professor,FA,tfnelson
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7094,003,IND,Integrative Learning Exp: CHP,1,PI,"Linde,Jennifer A",Associate Professor,FA,linde074
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7096,001,FWK,Applied Experience CHP,1,PI,"Pereira PhD,Mark A",Professor,FA,perei004
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7194,007,IND,Integrative Learning Exp: EH,1,PI,"Carroll,Dana Mowls",Assistant Professor,FA,dcarroll
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7194,013,IND,Integrative Learning Exp: EH,1,PI,"Maldonado,George",Associate Professor,FA,gmphd
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7196,004,FWK,Applied Prac Exp Enviro Health,3,PI,"Wattenberg,Elizabeth Vaughn",Associate Dean,AA,watte004
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7196,008,FWK,Applied Prac Exp Enviro Health,1,PI,"Alexander,Bruce H",Professor,FA,balex
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7196,009,FWK,Applied Prac Exp Enviro Health,2,PI,"Ulrich,Angela K",Researcher 6,AP,ulric063
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7196,011,FWK,Applied Prac Exp Enviro Health,1,PI,"Porta PhD,Carolyn Marie",Associate Vice President,AA,porta
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7196,012,FWK,Applied Prac Exp Enviro Health,1,PI,"Simcik,Matt",Professor,FA,msimcik
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7196,015,FWK,Applied Prac Exp Enviro Health,1,PI,"Munoz-Zanzi,Claudia Andrea",Associate Professor,FA,munozzan
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7196,021,FWK,Applied Prac Exp Enviro Health,1,PI,"Carroll,Dana Mowls",Assistant Professor,FA,dcarroll
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7200,103,LEC,Topics: Public Health Practice,7,PI,"Gollust,Sarah Elizabeth",Associate Professor,FA,sgollust
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7200,107,LEC,Topics: Public Health Practice,9,PI,"Triebold,Isaac J",Lecturer,AP,trieb031
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7200,109,LEC,Topics: Public Health Practice,6,PI,"Sampedro,Fernando",Non-Exempt Temporary or Casual,CS,fsampedr
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7200,110,LEC,Topics: Public Health Practice,2,PI,"Wolfson,Julian",Associate Professor,FA,julianw
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7200,113,LEC,Topics: Public Health Practice,9,PI,"Porta PhD,Carolyn Marie",Associate Vice President,AA,porta
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7200,116,LEC,Topics: Public Health Practice,6,PI,"Miller,Benjamin David",Lecturer,AP,mill1543
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7200,117,LEC,Topics: Public Health Practice,5,PI,"Sarkin,Courtney",,,
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7210,101,LEC,Topics: Global Food Systems,3,PI,"Hedberg,Craig W",Professor,FA,hedbe005
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7210,102,LEC,Topics: Global Food Systems,5,PI,"Hedberg,Craig W",Professor,FA,hedbe005
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7230,101,LEC,Topics in Infectious Disease,6,PI,"Amuasi,John Humphrey",Lecturer,AP,amuas001
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7231,101,LEC,Foodborne Disease in Humans,5,PI,"Smith,Kirk E",Lecturer,AP,smith053
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7257,101,LEC,Qualitative Data Analysis,9,PI,"Porta PhD,Carolyn Marie",Associate Vice President,AA,porta
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7262,101,LEC,Globalization and Health,8,PI,"Toscano PhD,William A",Lecturer,AP,tosca001
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7294,001,IND,Integrative Learning Exp: PHP,8,PI,"Bender,Jeff Blaine",Professor,FA,bende002
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7394,001,IND,Integrative Learning Exp: EPI,1,PI,"Widome,Rachel L",Associate Professor,FA,widom001
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7396,001,FWK,Applied Experience EPI,3,PI,"Tang,Weihong",Associate Professor,FA,tang0097
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7496,002,FWK,Appld Prac Exp Biostatistics,2,PI,"Guan,Weihua",Associate Professor,FA,wguan
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7496,003,FWK,Appld Prac Exp Biostatistics,1,PI,"Fiecas,Mark",Associate Professor,FA,mfiecas
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7694,001,IND,Integrative Exp: MCH,1,PI,"Sherwood,Nancy Elizabe",Associate Dean,AA,sherw005
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7694,002,IND,Integrative Exp: MCH,1,PI,"Demerath,Ellen Wrchota",Professor,FA,ewd
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7696,001,FWK,Applied Experience MCH,2,PI,"Pereira PhD,Mark A",Professor,FA,perei004
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7791,002,IND,Independent Study: PHAP,1,PI,"Hardeman PhD,Rachel Renee",Associate Professor,FA,hard0222
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7791,003,IND,Independent Study: PHAP,1,PI,"Grande,Stuart",Senior Lecturer,AP,sgrande
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7791,005,IND,Independent Study: PHAP,1,PI,"Wurtz,Rebecca",Associate Professor,FA,rwurtz
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7794,004,IND,Integrative Learning Exp: PHAP,1,PI,"Golberstein,Ezra",Associate Professor,FA,egolber
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7794,220,IND,Integrative Learning Exp: PHAP,1,PI,"Wurtz,Rebecca",Associate Professor,FA,rwurtz
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7796,002,FWK,Applied Experience PHAP,1,PI,"Taneja MPH,Mercedes Estrada",SS Pro 3,AP,estra021
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7796,400,FWK,Applied Experience PHAP,1,PI,"Wurtz,Rebecca",Associate Professor,FA,rwurtz
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7894,010,IND,MS in HSRP&A Plan B Project,1,PI,"Dill,Janette",Associate Professor,FA,dill0221
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7994,001,IND,Intgrtd Lrnng Pblc Hlth Ntrtn,1,PI,"Pleimling,Amy Lynn",Education Program Spec 2,AP,pleim005
+1235,Sum 2023,UMNTC,UMNTC,PUBH,7994,002,IND,Intgrtd Lrnng Pblc Hlth Ntrtn,1,PI,"Steffen PhD,Lyn M",Professor,FA,steff025
+1235,Sum 2023,UMNTC,UMNTC,PUBH,8392,001,IND,Readings in Clinical Research,1,PI,"Sarafoglou,Kyriakie M",Associate Professor,FA,saraf010
+1235,Sum 2023,UMNTC,UMNTC,PUBH,8394,001,IND,Capstone Project: Clinical Res,1,PI,"Steinberger,Julia",Professor,FA,stein055
+1235,Sum 2023,UMNTC,UMNTC,RAD,7777,003,ROT,3-D Printing,2,PI,"Nascene MD,David Ross",Associate Professor,FA,nascene
+1235,Sum 2023,UMNTC,UMNTC,RELS,3371,001,LEC,Buddhism,6,PI,"Rouzer,Paul F",Professor,FA,prouzer
+1235,Sum 2023,UMNTC,UMNTC,RELS,3715,001,LEC,History of the Crusades,1,PI,"Magnolia,Alex Nicholas",,,
+1235,Sum 2023,UMNTC,UMNTC,RM,2196,001,FWK,Work Experience,1,PI,"Im,Hyunjoo",Professor,FA,hjim
+1235,Sum 2023,UMNTC,UMNTC,RM,4196,001,FWK,Internship,8,PI,"Lord,Peggy",Teaching Specialist,AP,lordp
+1235,Sum 2023,UMNTC,UMNTC,ROB,5996,001,FWK,Curr Practical Training,2,PI,"Papanikolopoulos,Nikolaos P",Professor,FA,papan001
+1235,Sum 2023,UMNTC,UMNTC,ROB,8777,001,IND,Thesis Credits Master's,1,PI,"Papanikolopoulos,Nikolaos P",Professor,FA,papan001
+1235,Sum 2023,UMNTC,UMNTC,RSC,8888,001,IND,Thesis Credit:Doct*,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,SCMC,3221,001,LEC,On Television,8,PI,"Lazetic,Nikolina",,,
+1235,Sum 2023,UMNTC,UMNTC,SCO,8892,002,IND,Readings in Supply Chain & Ops,2,PI,"Donohue,Karen Lisa",Professor,FA,donoh008
+1235,Sum 2023,UMNTC,UMNTC,SCO,8892,003,IND,Readings in Supply Chain & Ops,1,PI,"Natarajan,Karthik V",Associate Professor,FA,knataraj
+1235,Sum 2023,UMNTC,UMNTC,SDNY,3013,500,LEC,The Global City: Sydney,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SDNY,3021,500,LEC,International Finance,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SDNY,3026,500,LEC,"People, Place and Culture",4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SDNY,3375,500,LEC,Global Internship: Sydney,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SFS,3112,500,LEC,SE Asian Elphts Camb and Thai,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SFS,3121,500,LEC,Carnivore Ecology Conservation,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SFS,3141,500,LEC,Coffee/Chocolate Sustainbl Dev,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SFS,3252,500,LEC,Elephant Ecol and Cons,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SFS,3262,500,LEC,Rainforests of Australia,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SFS,3500,500,LEC,Wildlife Mgmt & Conservation,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SFS,3580,500,LEC,"Forests, Watersheds, & Liveli",7,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SOIL,3993,003,IND,Directed Study,1,PI,"Bell,Jay",Professor,FA,bellx007
+1235,Sum 2023,UMNTC,UMNTC,SPAN,1002,501,DIS,Beginning Spanish,1,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SPAN,1003,501,DIS,Intermediate Spanish,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SPAN,1004,501,LEC,Intermediate Span,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,SPAN,3510,001,LEC,Issues in Hispanic Cultures,7,PI,"Ramos-Garcia,Luis A",Associate Professor,FA,laramosg
+1235,Sum 2023,UMNTC,UMNTC,ST,8661,001,DIS,Securing Cyberspace Fundamntls,7,PI,"Kothanath,Arun",Lecturer,AP,akothana
+1235,Sum 2023,UMNTC,UMNTC,STAT,3011,884,DIS,Intro Statistical Analysis,5,PI,"Huang,Georgia(Zhuozhi)",Teaching Specialist,AP,huan1108
+1235,Sum 2023,UMNTC,UMNTC,STAT,5021,002,DIS,Stat Analysis,4,PI,"Huang,Georgia(Zhuozhi)",Teaching Specialist,AP,huan1108
+1235,Sum 2023,UMNTC,UMNTC,STAT,5021,884,DIS,Stat Analysis,2,,,,,
+1235,Sum 2023,UMNTC,UMNTC,STAT,8821,001,FWK,Curricular Practical Training,2,PI,"Rothman,Adam Joseph",Associate Professor,FA,arothman
+1235,Sum 2023,UMNTC,UMNTC,SURG,7562,003,ROT,Intro to Vascular Surgery,1,PI,"Lassiter,Randi",Assistant Professor,FA,lassi038
+1235,Sum 2023,UMNTC,UMNTC,SW,5903,001,LEC,Substance Use and SW,8,PI,"Rohovit,Julie L",Education Program Manager 2,AA,rohov001
+1235,Sum 2023,UMNTC,UMNTC,SW,5913,001,LEC,Wrkg Immigrant Populations,6,PI,"Cisneros,Katrina",Senior Teaching Specialist,AP,cisne059
+1235,Sum 2023,UMNTC,UMNTC,SW,5991,001,IND,Independent Study in SW,2,PI,"Blakey,Joan Marie",Associate Professor,FA,blak0014
+1235,Sum 2023,UMNTC,UMNTC,SW,8010,001,FWK,Field Practicum I,2,PI,"Presslein MSW,LICSW,Heidi Mae",Education Program Manager 2,AA,pres0051
+1235,Sum 2023,UMNTC,UMNTC,SW,8020,001,FWK,Field Practicum II,1,PI,"Presslein MSW,LICSW,Heidi Mae",Education Program Manager 2,AA,pres0051
+1235,Sum 2023,UMNTC,UMNTC,SW,8020,002,FWK,Field Practicum II,4,PI,"Leaf,Kelley Michaele",Teaching Specialist,AP,dingm003
+1235,Sum 2023,UMNTC,UMNTC,SW,8030,002,FWK,Adv Stand Practicum,2,PI,"Leaf,Kelley Michaele",Teaching Specialist,AP,dingm003
+1235,Sum 2023,UMNTC,UMNTC,SW,8041,001,LEC,Specialized Field Placement,1,PI,"Leaf,Kelley Michaele",Teaching Specialist,AP,dingm003
+1235,Sum 2023,UMNTC,UMNTC,SW,8901,001,LEC,Assess&TreatTrauma,3,PI,"Carlson,William Clements",,,
+1235,Sum 2023,UMNTC,UMNTC,TH,5183,001,LEC,"Crit Lit, Storytelling, Drama",3,PI,"Asp,Maria Ingrid",,,
+1235,Sum 2023,UMNTC,UMNTC,TH,5993,001,IND,Directed Study,1,,,,,
+1235,Sum 2023,UMNTC,UMNTC,TLDO,3104W,500,LEC,Art of Reading Lit Texts,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,TLDO,3107W,500,LEC,Intro: Hispanic Linguistics,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,TLDO,3230,500,LEC,Advanced Spanish Conversation,5,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,TLDO,3233,500,LEC,"Christian, Muslim, Jewish Art",9,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,TLDO,3234,500,LEC,Master Painters of Spain,4,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,TLDO,3237,500,LEC,Transition Toward Democracy,2,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,TLDO,3302,500,LEC,Ethn & Folklore of Iberian Pen,3,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,TLDO,3502,500,LEC,Spain Since 1936,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,TLDO,3810,500,LEC,Seminar: Spanish Language Film,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,TLDO,3896,500,LEC,Internship in Toledo,6,PI,,,,
+1235,Sum 2023,UMNTC,UMNTC,TMDP,8441,001,LEC,Seminar TMD & Orofacial Pain,4,PI,"Mulet,Mariona",Education Program Spec 2,AP,mulet001
+1235,Sum 2023,UMNTC,UMNTC,TMDP,8442,001,FWK,Adv Clin TMD & Orofacial Pain,5,,,,,
+1235,Sum 2023,UMNTC,UMNTC,UROL,7200,022,ROT,Surgical Specialty: Urology,1,PI,"Jackson,Jasmine",Administrative Associate 1,CS,jacks589
+1235,Sum 2023,UMNTC,UMNTC,UROL,7200,032,ROT,Surgical Specialty: Urology,1,PI,"Jackson,Jasmine",Administrative Associate 1,CS,jacks589
+1235,Sum 2023,UMNTC,UMNTC,VBS,2100,002,LAB,Comp Animal Anatomy,3,PI,"Brown,Sarah K",Assistant Professor,FA,amugo001
+1235,Sum 2023,UMNTC,UMNTC,VCS,4606,002,DIS,Small Animal Management,8,PI,"Lashbaugh,Kristy Diane",Education Program Spec 3,AP,lashb007
+1235,Sum 2023,UMNTC,UMNTC,VMED,5896,001,FWK,Application of Vet Pub Hlth,4,PI,"Bender,Jeff Blaine",Professor,FA,bende002
+1235,Sum 2023,UMNTC,UMNTC,VPM,1550,001,LEC,Intro to Horsemanship,2,PI,"Vallandingham,Kelly L",Education Program Spec 2,AP,valla020
+1235,Sum 2023,UMNTC,UMNTC,WRS,8060,001,IND,Directed Study,2,PI,"Fallon,Tracy L",SS Pro 2-Academic Program Svc,CS,tfallon
+1235,Sum 2023,UMNTC,UMNTC,YOST,3291,001,IND,Ind Study YoSt,1,PI,"VeLure Roholt,Ross Ronald",Associate Professor,FA,rossvr
