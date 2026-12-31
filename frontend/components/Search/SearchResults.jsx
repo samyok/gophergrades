@@ -188,7 +188,7 @@ export default function SearchResults({
         >
           {showHeadings && (
             <Heading as={titleAs} pt={4} overflowWrap={"anywhere"}>
-              Search Results for &ldquo;{search.trim()}&rdquo;
+              {`Search Results for \u201c${search.trim()}\u201d`}
             </Heading>
           )}
           <Collapse

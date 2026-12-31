@@ -144,7 +144,7 @@ export default function Class({ classData, staticFilter, unknownAmongNamed }) {
     <SearchPage {...pageLayoutProps}>
       {/* One text node for ": " would shift the title's glyphs. */}
       {/* prettier-ignore */}
-      <Heading as={"h1"} mt={4}>
+      <Heading key={className} as={"h1"} mt={4}>
         <DepartmentButton deptAbbr={deptAbbr} /> {classNumber}:{" "}
         {classDesc}
       </Heading>

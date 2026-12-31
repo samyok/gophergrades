@@ -45,3 +45,10 @@ test("an open search is titled and says that it is loading", () => {
     ["h1: Search Results for “csci”", "h2: Loading..."]
   );
 });
+
+// Browser translation replaces text nodes; React can only keep updating a
+// heading that it wrote as one of them.
+test("the search title is a single text node", () => {
+  const html = renderPage({ search: "csci", showPage: false });
+  assert.match(html, /<h1[^>]*>Search Results for “csci”<\/h1>/);
+});

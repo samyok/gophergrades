@@ -77,7 +77,7 @@ export default function NotFound() {
         disabled={status === "sent"}
         onClick={onClick}
       >
-        {BUTTON_LABELS[status] ?? "Report"}
+        <span>{BUTTON_LABELS[status] ?? "Report"}</span>
       </Button>
     </MessagePage>
   );
