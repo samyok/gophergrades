@@ -14,3 +14,14 @@ export const gradeSummary = (dist) => {
       : `Most Common: ${grade} (${dist.mostStudentsShare})`,
   };
 };
+
+// Every grade pill of a distribution, in the order the page shows them: its
+// average when it has one, then its most common grade when it has grades.
+export const gradePills = (dist) => [
+  ...(hasAverage(dist)
+    ? [`${dist.averageGradeLetter} Average (${dist.averageGPA})`]
+    : []),
+  ...(dist.mostStudents
+    ? [`Most Common: ${dist.mostStudents} (${dist.mostStudentsShare})`]
+    : []),
+];
