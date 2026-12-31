@@ -20,8 +20,16 @@ function MyApp({ Component, pageProps }) {
       if (!shallow) sendVisit("page_view", { referrer: previous });
       previous = window.location.href;
     };
+    // a search typed on a class page changes only the hash
+    const onHashChange = () => {
+      previous = window.location.href;
+    };
     events.on("routeChangeComplete", onRouteChange);
-    return () => events.off("routeChangeComplete", onRouteChange);
+    events.on("hashChangeComplete", onHashChange);
+    return () => {
+      events.off("routeChangeComplete", onRouteChange);
+      events.off("hashChangeComplete", onHashChange);
+    };
   }, [events]);
 
   return (
