@@ -537,6 +537,11 @@ class SmallSectionsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.load(titled(1263, "Dir Research").assign(CLASS_HDCNT="few"), self.grades())
         self.assertEqual(self.classes()[1][4], "Directed Research in Dakota")
+        # A later term does not shorten the title the catalog has spelled out.
+        with self.Session() as session, session.begin():
+            session.get(ClassDistribution, self.classes()[1][0]).onestop = "https://catalog.example/courses/8994"
+        self.load(titled(1263, "Dir Research"), self.grades())
+        self.assertEqual(self.classes()[1][4], "Directed Research in Dakota")
         # A class with grades keeps the title of its grades.
         self.load(titled(1263, "Directed Research").assign(CATALOG_NBR="3123"), self.grades())
         self.assertEqual(self.classes()[0][4], "Intermediate Dakota")

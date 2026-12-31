@@ -111,8 +111,10 @@ class Process:
                     elif class_ids[code] in without_grades and int(term) > latest_terms.get(class_ids[code], 0):
                         # A class without grades has no title but that of its sections, so it takes the title of a
                         # later term than the ones it has stored, in the same step as the sections of that term.
-                        # It keeps its title for the terms it has, which the catalog may have spelled out since.
-                        without_grades[class_ids[code]].class_desc = titles[code]
+                        # It keeps its title for the terms it has, and the one the catalog has spelled out, which
+                        # the registrar's abbreviation would shorten.
+                        if not without_grades[class_ids[code]].onestop:
+                            without_grades[class_ids[code]].class_desc = titles[code]
                         latest_terms[class_ids[code]] = int(term)
                     if (class_ids[code], person) in stored:
                         continue
