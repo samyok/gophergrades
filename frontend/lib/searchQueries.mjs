@@ -552,23 +552,29 @@ const CLASS_HAS_EVERY_WORD = `(
 // were added in, whichever index the query reads them through.
 // $department keeps the search to the classes of one department; null is all
 // of them.
-// $has_grades is 1 for the classes with grades and 0 for those without (see
-// CLASS_HAS_GRADES_SQL), which are searched apart so that a class without
-// grades never changes what a search finds among the others.
+// The classes with grades come before those without (see
+// CLASS_HAS_GRADES_SQL), in the order they have among themselves, so a class
+// without grades only takes a place the others leave empty. $has_grades keeps
+// the search to the classes with grades (1) or to those without (0); null is
+// both, read in one pass.
 export const CLASS_SEARCH_LIMIT = 10;
 
 export const CLASS_SEARCH_SQL = `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
-      SELECT dept_abbr || ' ' || course_num AS class_name, class_desc
+      SELECT
+        dept_abbr || ' ' || course_num AS class_name,
+        class_desc,
+        NOT (${CLASS_HAS_GRADES_SQL}) AS no_grades
       FROM classdistribution
       WHERE campus == "UMNTC" AND
         ($department IS NULL OR dept_abbr = $department) AND
-        (${CLASS_HAS_GRADES_SQL}) = $has_grades AND
+        ($has_grades IS NULL OR (${CLASS_HAS_GRADES_SQL}) = $has_grades) AND
         (
           ${CLASS_MATCHES_SEARCH}
           OR ${CLASS_STARTS_WORD_WITHOUT_APOSTROPHES}
           OR ${CLASS_HAS_EVERY_WORD}
         )
       ORDER BY
+        no_grades,
         ${matchesAsTyped("class_desc")} DESC,
         ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
         CASE

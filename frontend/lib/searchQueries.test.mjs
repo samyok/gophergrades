@@ -11,6 +11,7 @@ import {
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
+  CLASS_SEARCH_LIMIT,
   CLASS_SEARCH_SQL,
   RESPELLED_CLASS_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
@@ -98,7 +99,7 @@ const instructorNames = async (text) =>
   (await instructorRows(text)).map((row) => row.name);
 
 // The classes with grades, as every search showed before the classes without
-// were stored; `hasGrades` false is the classes without.
+// were stored; `hasGrades` false is the classes without, and null is both.
 const classRowsOf = async (
   plainText,
   typedText,
@@ -123,7 +124,7 @@ const classRowsOf = async (
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
     $respelled_names: toRespelledNames(await query(RESPELLED_CLASS_NAMES_SQL)),
     $department: department,
-    $has_grades: hasGrades ? 1 : 0,
+    $has_grades: hasGrades === null ? null : Number(hasGrades),
   });
   return rows;
 };
@@ -171,6 +172,7 @@ test("a search returns only the columns its results show", async () => {
   assert.deepEqual(columns(await classRowsAsTyped("csci")), [
     "class_desc",
     "class_name",
+    "no_grades",
   ]);
   assert.deepEqual(columns(await instructorRows("smith")), ["id", "name"]);
 });
@@ -1374,6 +1376,30 @@ test("a class without grades is found by its code and by its title", async () =>
     )
   );
   assert.deepEqual(missed.flat(), []);
+});
+
+test("one search of both kinds finds the classes with grades first, as a search of them alone does", async () => {
+  await Promise.all(
+    ["musa", "arts 84", "directed research", "rad", "csci", "8994"].map(
+      async (search) => {
+        const rowsOf = (hasGrades) =>
+          classRowsOf(search, search, null, hasGrades);
+        const [both, graded, ungraded] = await Promise.all(
+          [null, true, false].map(rowsOf)
+        );
+        const places = CLASS_SEARCH_LIMIT - graded.length;
+        assert.deepEqual(
+          both,
+          [...graded, ...ungraded].slice(0, CLASS_SEARCH_LIMIT),
+          search
+        );
+        assert.deepEqual(
+          both.map((row) => row.no_grades),
+          [...graded.map(() => 0), ...ungraded.slice(0, places).map(() => 1)]
+        );
+      }
+    )
+  );
 });
 
 test("class search reads its classes from the index alone", async () => {

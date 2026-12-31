@@ -279,6 +279,12 @@ const getPlainNames = () => {
   return plainNames;
 };
 
+// What a search shows of a class: only one without grades says so.
+const toClassResult = (row) => ({
+  class_name: row.class_name,
+  class_desc: row.class_desc,
+});
+
 export const getSearch = async (search) => {
   const [
     plainClassNames,
@@ -339,7 +345,7 @@ export const getSearch = async (search) => {
       $plain_names: plainClassNames,
       $respelled_names: respelledClassNames,
       $department: department,
-      $has_grades: hasGrades ? 1 : 0,
+      $has_grades: hasGrades === null ? null : Number(hasGrades),
     });
   };
   // A search that finds nothing as typed is looked up again without the marks
@@ -348,20 +354,17 @@ export const getSearch = async (search) => {
   // a title with its accents still comes first.
   const classPlainSearch = toPlainText(classSearch);
   const looserClassSearch = toLooserClassSearch(classPlainSearch);
-  const findClasses = async (hasGrades) => {
-    const classesAsTyped = await searchClasses(
-      hasGrades,
-      classPlainSearch,
-      classTypedSearch
-    );
+  // The classes with grades (true) or without (false) of a search that found
+  // none of them as typed.
+  const findClassesNotAsTyped = async (hasGrades) => {
     const classesOfWord =
-      classesAsTyped.length === 0 && looserClassSearch !== classPlainSearch
+      looserClassSearch !== classPlainSearch
         ? await searchClasses(
             hasGrades,
             looserClassSearch,
             toLooserClassSearch(classTypedSearch)
           )
-        : classesAsTyped;
+        : [];
     // A search that still finds nothing is looked up with the department name it
     // holds as the code, among the classes of that department: "physics 1301" is
     // "PHYS 1301". A class with grades is in a department with a page, and one
@@ -382,17 +385,26 @@ export const getSearch = async (search) => {
           codeSearch.code
         );
   };
-  // The classes without grades are looked up the same way, apart, and take
-  // only the places the classes with grades leave empty: a search shows the
-  // classes with grades it showed without them.
-  const gradedClasses = await findClasses(true);
+  // One pass finds the classes with grades and, in the places they leave
+  // empty, those without. Each kind found as typed is the result for that
+  // kind, and one that is not is looked up again on its own, so a search shows
+  // the classes with grades it showed before there were classes without.
+  const classesAsTyped = await searchClasses(
+    null,
+    classPlainSearch,
+    classTypedSearch
+  );
+  const gradedAsTyped = classesAsTyped.filter((row) => !row.no_grades);
+  const ungradedAsTyped = classesAsTyped.filter((row) => row.no_grades);
+  const gradedClasses =
+    gradedAsTyped.length > 0
+      ? gradedAsTyped
+      : await findClassesNotAsTyped(true);
+  const emptyPlaces = CLASS_SEARCH_LIMIT - gradedClasses.length;
   const ungradedClasses =
-    gradedClasses.length < CLASS_SEARCH_LIMIT
-      ? (await findClasses(false)).slice(
-          0,
-          CLASS_SEARCH_LIMIT - gradedClasses.length
-        )
-      : [];
+    ungradedAsTyped.length > 0 || emptyPlaces === 0
+      ? ungradedAsTyped
+      : await findClassesNotAsTyped(false);
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const professors = isBlankSearch(instructorText)
@@ -419,8 +431,10 @@ export const getSearch = async (search) => {
   return {
     departments: departments.map(parseJSONFromRow),
     classes: [
-      ...gradedClasses,
-      ...ungradedClasses.map((row) => ({ ...row, no_grades: true })),
+      ...gradedClasses.map(toClassResult),
+      ...ungradedClasses
+        .slice(0, emptyPlaces)
+        .map((row) => ({ ...toClassResult(row), no_grades: true })),
     ],
     professors: professors.map(parseJSONFromRow),
   };
