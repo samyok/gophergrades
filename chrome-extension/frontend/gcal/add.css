@@ -154,8 +154,14 @@
 .action-row {
   margin-top: 20px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-start;
-  align-items: center;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.action-row .btn {
+  margin: 0;
 }
 
 /* Without Google sign-in only the .ics download works, and it carries no colors */
