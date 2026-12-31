@@ -9,10 +9,16 @@ import {
 import { takeSearchLinkRequest } from "../../lib/searchLinkRequest.mjs";
 import { getSearchUrl } from "../../lib/searchUrl";
 import { sendVisit } from "../../lib/analytics.mjs";
+import { createSearchVisit } from "../../lib/searchVisit.mjs";
 
 import { isBlankSearch } from "../../lib/blankSearch.mjs";
 import { createLatestSearch } from "../../lib/latestSearch";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
+
+// kept with the page rather than the hook, which is mounted again on Back
+const searchVisit = createSearchVisit((text) =>
+  sendVisit("search", { search_term: text })
+);
 
 export const useSearch = () => {
   const router = useRouter();
@@ -30,7 +36,7 @@ export const useSearch = () => {
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
 
   const runSearch = useRef((text) => {
-    sendVisit("search", { search_term: text });
+    searchVisit.shown(text);
     const url = getSearchUrl(text);
     // a search link's results were asked for before this code loaded
     const body =
@@ -71,15 +77,19 @@ export const useSearch = () => {
   useEffect(() => {
     const cancelOnLeave = () => {
       if (writingAddress.current) return;
+      searchVisit.settle();
       debouncedUpdateAddress.cancel();
       // what is typed may not be in the address yet: read it again on arrival
       addressSearch.current = null;
     };
     router.events.on("routeChangeStart", cancelOnLeave);
     router.events.on("hashChangeStart", cancelOnLeave);
+    // closing the tab or following a link out of the site
+    window.addEventListener("pagehide", searchVisit.settle);
     return () => {
       router.events.off("routeChangeStart", cancelOnLeave);
       router.events.off("hashChangeStart", cancelOnLeave);
+      window.removeEventListener("pagehide", searchVisit.settle);
       debouncedUpdateAddress.cancel();
     };
   }, [debouncedUpdateAddress, router.events]);
@@ -91,6 +101,7 @@ export const useSearch = () => {
       setSearch("");
       setShowPage(true);
       debouncedSearch.cancel();
+      searchVisit.cleared();
       return;
     }
     setSearch(value);
