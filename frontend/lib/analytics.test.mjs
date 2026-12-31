@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sendVisit } from "./analytics.mjs";
+import { sendVisit, trackEngagement } from "./analytics.mjs";
 
 const memoryStorage = () => {
   const items = new Map();
@@ -11,15 +11,32 @@ const memoryStorage = () => {
   };
 };
 
+const eventTarget = () => {
+  const listeners = new Map();
+  return {
+    addEventListener: (type, listener) => listeners.set(type, listener),
+    removeEventListener: (type) => listeners.delete(type),
+    dispatch: (type) => listeners.get(type)?.({ type }),
+  };
+};
+
 const browser = (navigator = {}) => {
   const requests = [];
   return {
+    ...eventTarget(),
     requests,
+    performance: { now: () => Date.now() },
     navigator: { userAgent: "Mozilla/5.0 Chrome/156.0", ...navigator },
     localStorage: memoryStorage(),
     sessionStorage: memoryStorage(),
     location: { href: "https://umn.lol/?q=csci+1133" },
-    document: { referrer: "https://www.google.com/" },
+    document: {
+      ...eventTarget(),
+      title: "csci 1133 - Search | Gopher Grades",
+      referrer: "https://www.google.com/",
+      visibilityState: "visible",
+      hasFocus: () => true,
+    },
     fetch: (url, init) => {
       requests.push({ url, body: JSON.parse(init.body) });
       return Promise.resolve();
@@ -41,9 +58,89 @@ test("a search is sent to this site with the same visitor and session", () => {
     visitor: view.body.visitor,
     session: view.body.session,
     location: "https://umn.lol/?q=csci+1133",
+    title: "csci 1133 - Search | Gopher Grades",
     referrer: "https://www.google.com/",
+    engagement: 0,
     search_term: "csci 1133",
   });
+});
+
+const engagements = (win) => win.requests.map(({ body }) => body.engagement);
+
+test("a visit tells the time in focus since the visit before", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  const { document } = win;
+  trackEngagement(win, true);
+  sendVisit("page_view", {}, win, true);
+
+  t.mock.timers.tick(4000);
+  document.visibilityState = "hidden";
+  document.dispatch("visibilitychange");
+  t.mock.timers.tick(60_000);
+  document.visibilityState = "visible";
+  document.dispatch("visibilitychange");
+  t.mock.timers.tick(1000);
+  win.dispatch("blur");
+  t.mock.timers.tick(60_000);
+  win.dispatch("focus");
+  t.mock.timers.tick(500);
+  sendVisit("search", { search_term: "csci 1133" }, win, true);
+  t.mock.timers.tick(2000);
+  sendVisit("page_view", {}, win, true);
+
+  assert.deepEqual(engagements(win), [0, 5500, 2000]);
+});
+
+test("a page opened out of focus is timed once it is focused", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  win.document.hasFocus = () => false;
+  trackEngagement(win, true);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(5000);
+  win.document.hasFocus = () => true;
+  win.dispatch("focus");
+  t.mock.timers.tick(700);
+  sendVisit("page_view", {}, win, true);
+
+  assert.deepEqual(engagements(win), [0, 700]);
+});
+
+test("time on a page left by a load is told by the page after", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const before = browser();
+  trackEngagement(before, true);
+  sendVisit("page_view", {}, before, true);
+  t.mock.timers.tick(3000);
+  before.dispatch("pagehide");
+
+  const after = { ...browser(), sessionStorage: before.sessionStorage };
+  t.mock.timers.tick(800);
+  trackEngagement(after, true);
+  sendVisit("page_view", {}, after, true);
+
+  assert.deepEqual(engagements(after), [3000]);
+});
+
+test("a new session starts without the time engaged in the last", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  trackEngagement(win, true);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(5000);
+  win.dispatch("blur");
+  t.mock.timers.tick(31 * 60 * 1000);
+  win.dispatch("focus");
+  sendVisit("page_view", {}, win, true);
+
+  assert.deepEqual(engagements(win), [0, 0]);
+});
+
+test("nothing is timed in a browser whose visits are not counted", () => {
+  const win = browser({ webdriver: true });
+  win.addEventListener = () => assert.fail("listened");
+  trackEngagement(win, true)();
 });
 
 test("nothing is sent where no property is set, or by automated browsers", () => {

@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, TermDistribution
+from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, SmallSectionTerm, TermDistribution
 from mapping.mappings import libed_mapping
 from src.generation.process import Process
 
@@ -314,6 +314,191 @@ class DepartmentTest(unittest.TestCase):
         with Session() as session:
             names = {dept.dept_abbr: dept.dept_name for dept in session.query(DepartmentDistribution)}
         self.assertEqual(names, {"DNCE": "Dance", "GER": "German"})
+
+
+class SmallSectionsTest(unittest.TestCase):
+    def setUp(self):
+        engine = create_engine("sqlite://", poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        self.Session = sessionmaker(bind=engine, autoflush=False)
+        patcher = patch("src.generation.process.Session", self.Session)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        with self.Session() as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="DAKO", dept_name="Dakota"))
+            session.add(ClassDistribution(id=1, campus="UMNTC", dept_abbr="DAKO", course_num="3123", class_desc="Intermediate Dakota", total_students=12, total_grades={"A": 12}))
+            session.add(Professor(id=1, name="Ella Deloria"))
+            session.commit()
+
+    @staticmethod
+    def sections(*rows):
+        columns = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "CLASS_HDCNT", "NAME", "INTERNET_ID"]
+        return pd.DataFrame([dict(zip(columns, (term, "UMNTC", "DAKO", number, students, name, x500))) for term, number, students, name, x500 in rows])
+
+    @staticmethod
+    def grades(*rows):
+        return pd.DataFrame(rows, columns=["NAME", "INTERNET_ID"])
+
+    @staticmethod
+    def load(sections, grades):
+        Process.process_small_sections(sections)
+        Process.link_small_sections(grades)
+
+    def stored(self):
+        with self.Session() as session:
+            return [
+                (row.term, row.class_id, row.instructor, row.x500, row.professor_id, row.sections, row.students)
+                for row in session.query(SmallSectionTerm).order_by(SmallSectionTerm.term, SmallSectionTerm.id)
+            ]
+
+    def test_the_sections_of_one_instructor_in_one_term_are_one_row(self):
+        self.load(
+            self.sections(
+                (1259, "3123", 6, "Ella Deloria", "delor001"),
+                (1259, "3123", 7, "ELLA DELORIA", "delor001"),
+                (1259, "3123", 2, "Unknown Instructor", None),
+                (1253, "3123", 9, "Ella Deloria", "delor001"),
+            ),
+            self.grades(("Ella Deloria", "delor001")),
+        )
+
+        self.assertEqual(self.stored(), [
+            (1253, 1, "Ella Deloria", "delor001", 1, 1, 9),
+            (1259, 1, "Unknown Instructor", None, None, 1, 2),
+            (1259, 1, "Ella Deloria", "delor001", 1, 2, 13),
+        ])
+
+    def test_a_professor_is_linked_only_when_graded_under_the_same_x500(self):
+        cases = {
+            "graded under the same x500": ([("Ella Deloria", "delor001")], 1),
+            "graded under another x500": ([("Ella Deloria", "delor999")], None),
+            "graded under two x500s": ([("Ella Deloria", "delor001"), ("Ella Deloria", "delor999")], None),
+            "graded without an x500": ([("Ella Deloria", None)], None),
+            "not graded": ([], None),
+        }
+        for term, (case, (graded, professor_id)) in enumerate(cases.items(), start=1):
+            with self.subTest(case):
+                self.load(self.sections((term, "3123", 6, "Ella Deloria", "delor001")), self.grades(*graded))
+
+                self.assertEqual(self.stored()[-1], (term, 1, "Ella Deloria", "delor001", professor_id, 1, 6))
+
+    def test_a_changed_name_is_linked_by_x500_and_keeps_the_name_the_registrar_lists(self):
+        self.load(self.sections((1259, "3123", 6, "Ella Cara Deloria", "delor001")), self.grades(("Ella Deloria", "delor001")))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Cara Deloria", "delor001", 1, 1, 6)])
+
+    def test_a_changed_name_goes_to_the_professor_of_that_name_once_graded(self):
+        sections = self.sections((1259, "3123", 6, "Ella Cara Deloria", "delor001"))
+        self.load(sections, self.grades(("Ella Deloria", "delor001")))
+        with self.Session() as session:
+            session.add(Professor(id=2, name="Ella Cara Deloria"))
+            session.commit()
+
+        self.load(sections, self.grades(("Ella Deloria", "delor001"), ("Ella Cara Deloria", "delor001")))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Cara Deloria", "delor001", 2, 1, 6)])
+
+    def test_a_changed_name_is_unlinked_once_two_other_professors_are_graded_under_its_x500(self):
+        sections = self.sections((1259, "3123", 6, "Ella Cara Deloria", "delor001"))
+        self.load(sections, self.grades(("Ella Deloria", "delor001")))
+        with self.Session() as session:
+            session.add(Professor(id=2, name="Ellie Deloria"))
+            session.commit()
+
+        self.load(sections, self.grades(("Ella Deloria", "delor001"), ("Ellie Deloria", "delor001")))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Cara Deloria", "delor001", None, 1, 6)])
+
+    def test_one_person_stored_under_two_spellings_is_linked_by_the_spelling_used(self):
+        with self.Session() as session:
+            session.add(Professor(id=2, name="Ellie Deloria"))
+            session.commit()
+        grades = self.grades(("Ella Deloria", "delor001"), ("Ellie Deloria", "delor001"))
+
+        self.load(
+            self.sections((1253, "3123", 6, "Ellie Deloria", "delor001"), (1259, "3123", 6, "E Deloria", "delor001")), grades
+        )
+
+        self.assertEqual(self.stored(), [
+            (1253, 1, "Ellie Deloria", "delor001", 2, 1, 6),
+            (1259, 1, "E Deloria", "delor001", None, 1, 6),
+        ])
+
+    def test_a_stored_row_is_linked_once_its_instructor_is_graded(self):
+        sections = self.sections((1259, "3123", 6, "Ella Deloria", "delor001"))
+        self.load(sections, self.grades())
+
+        self.load(sections, self.grades(("Ella Deloria", "delor001")))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", "delor001", 1, 1, 6)])
+
+    def test_a_stored_row_is_unlinked_once_its_professor_is_graded_under_a_second_x500(self):
+        sections = self.sections((1259, "3123", 6, "Ella Deloria", "delor001"))
+        self.load(sections, self.grades(("Ella Deloria", "delor001")))
+
+        self.load(sections, self.grades(("Ella Deloria", "delor001"), ("Ella Deloria", "delor002")))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", "delor001", None, 1, 6)])
+
+    def test_the_stored_rows_of_other_terms_are_unlinked_too(self):
+        earlier = self.sections((1253, "3123", 6, "Ella Deloria", "delor001"))
+        self.load(earlier, self.grades(("Ella Deloria", "delor001")))
+
+        self.load(
+            self.sections((1259, "3123", 4, "Ella Deloria", "delor002")),
+            self.grades(("Ella Deloria", "delor001"), ("Ella Deloria", "delor002")),
+        )
+
+        self.assertEqual(self.stored(), [
+            (1253, 1, "Ella Deloria", "delor001", None, 1, 6),
+            (1259, 1, "Ella Deloria", "delor002", None, 1, 4),
+        ])
+
+    def test_an_instructor_without_an_x500_is_not_linked(self):
+        self.load(self.sections((1259, "3123", 6, "Ella Deloria", None)), self.grades(("Ella Deloria", "delor001")))
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", None, None, 1, 6)])
+
+    def test_two_people_with_one_name_are_two_rows(self):
+        self.load(
+            self.sections((1259, "3123", 6, "Ella Deloria", "delor001"), (1259, "3123", 3, "Ella Deloria", "delor999")),
+            self.grades(("Ella Deloria", "delor001")),
+        )
+
+        self.assertEqual(self.stored(), [
+            (1259, 1, "Ella Deloria", "delor001", 1, 1, 6),
+            (1259, 1, "Ella Deloria", "delor999", None, 1, 3),
+        ])
+
+    def test_no_professor_is_added(self):
+        self.load(self.sections((1259, "3123", 6, "CHARLES EASTMAN", "eastm001")), self.grades())
+
+        self.assertEqual(self.stored(), [(1259, 1, "Charles Eastman", "eastm001", None, 1, 6)])
+        with self.Session() as session:
+            self.assertEqual([prof.name for prof in session.query(Professor)], ["Ella Deloria"])
+
+    def test_a_class_without_grades_is_left_out(self):
+        self.load(
+            self.sections((1259, "3123", 6, "Ella Deloria", "delor001"), (1259, "8994", 1, "Charles Eastman", "eastm001")),
+            self.grades(),
+        )
+
+        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", "delor001", None, 1, 6)])
+
+    def test_a_class_graded_later_gets_its_earlier_sections_when_the_file_is_loaded_again(self):
+        sections = self.sections((1259, "3123", 6, "Ella Deloria", "delor001"), (1259, "8994", 1, "Charles Eastman", None))
+        self.load(sections, self.grades())
+        with self.Session() as session:
+            session.add(ClassDistribution(id=2, campus="UMNTC", dept_abbr="DAKO", course_num="8994", class_desc="Directed Research", total_students=10, total_grades={"A": 10}))
+            session.commit()
+
+        self.load(sections, self.grades())
+
+        self.assertEqual(self.stored(), [
+            (1259, 1, "Ella Deloria", "delor001", None, 1, 6),
+            (1259, 2, "Charles Eastman", None, None, 1, 1),
+        ])
 
 
 class LibedNamesTest(unittest.TestCase):

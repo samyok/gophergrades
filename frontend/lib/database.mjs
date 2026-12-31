@@ -24,7 +24,7 @@ export const createQuery = (dbPath) => {
     return opening;
   };
 
-  return async (sql, params) => {
+  const query = async (sql, params) => {
     const db = await open();
     return new Promise((resolve, reject) => {
       db.all(sql, params, (err, rows) => {
@@ -36,4 +36,41 @@ export const createQuery = (dbPath) => {
       });
     });
   };
+
+  // A query run on every search is compiled once: query.prepared(sql) returns
+  // a function that runs it with the parameters it is given. Each run must
+  // give every parameter, as a statement keeps those of its last run.
+  query.prepared = (sql) => {
+    let preparing;
+
+    const prepare = async () => {
+      const db = await open();
+      preparing ??= new Promise((resolve, reject) => {
+        const statement = db.prepare(sql, (err) => {
+          if (err) {
+            preparing = undefined;
+            reject(err);
+          } else {
+            resolve(statement);
+          }
+        });
+      });
+      return preparing;
+    };
+
+    return async (params) => {
+      const statement = await prepare();
+      return new Promise((resolve, reject) => {
+        statement.all(params, (err, rows) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(rows);
+          }
+        });
+      });
+    };
+  };
+
+  return query;
 };

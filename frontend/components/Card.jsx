@@ -1,4 +1,4 @@
-import { Box, Spinner } from "@chakra-ui/react";
+import { Box, Center, Spinner } from "@chakra-ui/react";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/router";
@@ -102,7 +102,26 @@ export default function Card({
     >
       {children}
       {clicked && (
-        <Spinner size={"sm"} ml={2} position={"absolute"} left={-1.5} top={4} />
+        // The 20px padding has no room for a spinner beside the title, so it
+        // sits on a badge in the middle of the card, over a veil. The height
+        // cap keeps it near the title of a card taller than the screen.
+        <Box
+          position={"absolute"}
+          inset={0}
+          borderRadius={"inherit"}
+          background={"rgba(255,255,255,0.6)"}
+        >
+          <Center height={"100%"} maxHeight={"200px"}>
+            <Center
+              boxSize={8}
+              borderRadius={"full"}
+              bg={"white"}
+              boxShadow={"md"}
+            >
+              <Spinner size={"sm"} />
+            </Center>
+          </Center>
+        </Box>
       )}
     </Box>
   );

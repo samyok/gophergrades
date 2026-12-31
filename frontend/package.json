@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/writeContributors.mjs && next build",
     "start": "next start",
     "lint": "eslint --ignore-path .gitignore --ext .js,.jsx,.mjs,.ts,.tsx .",
     "test": "node --test"
@@ -20,6 +20,7 @@
     "@emotion/styled": "^11",
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
+    "@next/env": "^16.5.3",
     "@next/mdx": "^16.5.3",
     "discord-webhook-node": "^1.1.8",
     "framer-motion": "^6",

@@ -7,10 +7,19 @@ import { EVERY_DEPARTMENT_SQL } from "./departmentQueries.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
+  CLASS_HYPHEN_FREE_SEARCH_SQL,
   CLASS_SEARCH_SQL,
+  HYPHENATED_CLASS_NAMES_SQL,
+  HYPHENATED_INSTRUCTOR_NAMES_SQL,
   RESPELLED_CLASS_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
+  INSTRUCTOR_HYPHEN_FREE_SEARCH_SQL,
   INSTRUCTOR_SEARCH_SQL,
+  isTypedWithoutHyphen,
+  toHyphenFreeClassNames,
+  toHyphenFreeNames,
+  withHyphenFreeMatches,
+  withHyphenFreeMatchesOf,
   toClassSearchText,
   toClassTitleStart,
   toJoinedClassTitleStart,
@@ -73,7 +82,7 @@ const instructorRows = async (text) => {
   const instructorText = toInstructorSearchText(toPlainText(text));
   if (isBlankSearch(instructorText)) return [];
   const typed = withoutSpaces(instructorText);
-  return query(INSTRUCTOR_SEARCH_SQL, {
+  const params = {
     $search: `%${typed}%`,
     $typed_search: `%${withoutSpaces(
       withoutInstructorMarks(withStraightApostrophes(toTypedText(text)))
@@ -87,7 +96,22 @@ const instructorRows = async (text) => {
       )
     ),
     $plain_names: await plainNames(ACCENTED_INSTRUCTOR_NAMES_SQL),
-  });
+  };
+  return withHyphenFreeMatches(
+    await query(INSTRUCTOR_SEARCH_SQL, params),
+    async () => {
+      const names = toHyphenFreeNames(
+        await query(HYPHENATED_INSTRUCTOR_NAMES_SQL)
+      );
+      return isTypedWithoutHyphen(instructorText, names.joined)
+        ? query(INSTRUCTOR_HYPHEN_FREE_SEARCH_SQL, {
+            ...params,
+            ...names.params,
+          })
+        : [];
+    },
+    (row) => row.id
+  );
 };
 
 const instructorNames = async (text) =>
@@ -96,7 +120,7 @@ const instructorNames = async (text) =>
 const classRowsOf = async (plainText, typedText, department = null) => {
   const typed = withoutSpaces(plainText);
   const joined = toJoinedClassTitleStart(plainText);
-  const rows = await query(CLASS_SEARCH_SQL, {
+  const params = {
     $search: `%${typed}%`,
     $class_typed: toClassSearchText(typed),
     $class_search: `%${toClassSearchText(typed)}%`,
@@ -112,24 +136,40 @@ const classRowsOf = async (plainText, typedText, department = null) => {
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
     $respelled_names: toRespelledNames(await query(RESPELLED_CLASS_NAMES_SQL)),
     $department: department,
-  });
-  return rows;
+  };
+  return {
+    asWritten: await query(CLASS_SEARCH_SQL, params),
+    findWithoutHyphens: async () => {
+      const names = toHyphenFreeClassNames(
+        await query(HYPHENATED_CLASS_NAMES_SQL)
+      );
+      return isTypedWithoutHyphen(plainText, names.joined)
+        ? query(CLASS_HYPHEN_FREE_SEARCH_SQL, { ...params, ...names.params })
+        : [];
+    },
+  };
 };
 
 // Like getSearch, a search that finds nothing as typed is looked up again
 // without the marks around its one word or the periods that end its words.
-const classRowsAsTyped = async (search) => {
+// These are the searches run, in order.
+const classSearchesOfWord = async (search) => {
   const text = withoutRepeatedWord(search);
   const plainText = toPlainText(text);
   const word = toLooserClassSearch(plainText);
   const typedText = toTypedText(text);
-  const rows = await classRowsOf(plainText, typedText);
-  return rows.length === 0 && word !== plainText
-    ? classRowsOf(word, toLooserClassSearch(typedText))
-    : rows;
+  const found = await classRowsOf(plainText, typedText);
+  return found.asWritten.length === 0 && word !== plainText
+    ? [found, await classRowsOf(word, toLooserClassSearch(typedText))]
+    : [found];
 };
 
-const toClassNames = (rows) => rows.map((row) => row.class_name);
+const toClassKey = (row) => row.class_name;
+
+const classRowsAsTyped = async (search) =>
+  withHyphenFreeMatchesOf(await classSearchesOfWord(search), toClassKey);
+
+const toClassNames = (rows) => rows.map(toClassKey);
 
 const classNamesAsTyped = async (search) =>
   toClassNames(await classRowsAsTyped(search));
@@ -137,17 +177,29 @@ const classNamesAsTyped = async (search) =>
 // Like getSearch, a search that still finds nothing is looked up with the
 // department name it holds as the code, among the classes of that department.
 const classNames = async (search) => {
-  const rows = await classRowsAsTyped(search);
-  if (rows.length > 0) return toClassNames(rows);
-  const codeSearch = toDepartmentCodeSearch(
-    toLooserClassSearch(toPlainText(withoutRepeatedWord(search))),
-    toDepartmentNames(await query(EVERY_DEPARTMENT_SQL))
+  const searches = await classSearchesOfWord(search);
+  const codeSearch =
+    searches.at(-1).asWritten.length === 0
+      ? toDepartmentCodeSearch(
+          toLooserClassSearch(toPlainText(withoutRepeatedWord(search))),
+          toDepartmentNames(await query(EVERY_DEPARTMENT_SQL))
+        )
+      : null;
+  return toClassNames(
+    await withHyphenFreeMatchesOf(
+      codeSearch === null
+        ? searches
+        : [
+            ...searches,
+            await classRowsOf(
+              codeSearch.search,
+              codeSearch.search,
+              codeSearch.code
+            ),
+          ],
+      toClassKey
+    )
   );
-  return codeSearch === null
-    ? []
-    : toClassNames(
-        await classRowsOf(codeSearch.search, codeSearch.search, codeSearch.code)
-      );
 };
 
 test("a search returns only the columns its results show", async () => {
@@ -495,7 +547,8 @@ test("a curly apostrophe finds the same instructors as a straight one", async ()
 });
 
 test("a curly apostrophe finds the same classes as a straight one", async () => {
-  const classes = ["CI 3401W", "ENGL 3023", "SCAN 3613"];
+  // ENGL 3023 is "Children's Literature", the whole search.
+  const classes = ["ENGL 3023", "CI 3401W", "SCAN 3613"];
   assert.deepEqual(await classNames("Children's Literature"), classes);
   assert.deepEqual(await classNames("Children’s Literature"), classes);
 });
@@ -830,6 +883,17 @@ test("classes holding the search as typed stay ahead of those with its words", a
   assert.deepEqual(names.slice(0, 3), ["HIST 1011W", "HIST 3413", "AFRO 3103"]);
   // "Global History of World War II" holds the words apart.
   assert.ok(names.indexOf("HIST 1362") > 2);
+});
+
+test("a class whose title is the whole search comes first", async () => {
+  // INMD 6814 is "Physiology"; ten larger classes hold the word in a title.
+  assert.equal((await classNames("physiology"))[0], "INMD 6814");
+  // SCO 6190 and SCO 6185 are both "Statistics", the larger one first.
+  assert.deepEqual((await classNames("Statistics")).slice(0, 3), [
+    "SCO 6190",
+    "SCO 6185",
+    "STAT 3021",
+  ]);
 });
 
 test("a department code shows the classes of that department first", async () => {
@@ -1229,9 +1293,10 @@ test("a class is found by a possessive typed without its apostrophe", async () =
 test("a possessive is still found with its apostrophe", async () => {
   assert.deepEqual(await classNames("us women's legal"), ["HIST 3349"]);
   assert.deepEqual(await classNames("US Women’s legal"), ["HIST 3349"]);
+  // LAW 6034 is "Women's Legal History", the whole search.
   assert.deepEqual(await classNames("women's legal history"), [
-    "HIST 3349",
     "LAW 6034",
+    "HIST 3349",
   ]);
   assert.deepEqual(await classNames("'green'"), ["HSEM 2231H"]);
 });
@@ -1422,4 +1487,102 @@ test("several words that end in an ellipsis find what they do without it", async
   assert.equal(toLooserClassSearch("... .."), "... ..");
   const periods = ".".repeat(100000);
   assert.equal(toLooserClassSearch(`a${periods} b${periods}`), "a b");
+});
+
+[
+  ["aldawood", "Adel Al-Dawood"],
+  ["elkhattabi", "Ahmed El-Khattabi"],
+  ["leeyang", "May Lee-Yang"],
+  ["adel aldawood", "Adel Al-Dawood"],
+  ["aldawood, adel", "Adel Al-Dawood"],
+  ["pachecofores", "Sofía Pacheco-Fores"],
+].forEach(([typed, name]) => {
+  test(`"${typed}" finds ${name}, typed without the hyphen`, async () => {
+    assert.ok((await instructorNames(typed)).includes(name));
+  });
+});
+
+test("a name written as typed stays ahead of one that has a hyphen there", async () => {
+  assert.deepEqual(await instructorNames("benner"), [
+    "Mary Benner",
+    "Avner Ben-Ner",
+  ]);
+});
+
+[
+  ["prethesis", "CSCI 8666"],
+  ["cooccurring", "ADDS 5071"],
+  ["cooccurring", "ADDS 6001"],
+  ["doctoral prethesis", "CSCI 8666"],
+  ["cooccurring foundations", "ADDS 5071"],
+  ["labor workingclass hist", "HIST 3852"],
+  ["adds 5071 cooccurring", "ADDS 5071"],
+  ["us china tradewar", "LAW 6847"],
+  ["csci8666doctoralprethesiscredits", "CSCI 8666"],
+  ["CSCI 8666: Doctoral PreThesis", "CSCI 8666"],
+  [".China Trade War", "LAW 6847"],
+  ["Contemporary SubSaharan African Popular Art Forms", "AFRO 3578"],
+].forEach(([typed, code]) => {
+  test(`"${typed}" finds a title with a hyphen it is typed without`, async () => {
+    const found = await classNames(typed);
+    assert.ok(found.includes(code), `${code} is not in ${found}`);
+  });
+});
+
+test("a title written as typed stays ahead of one that has a hyphen there", async () => {
+  const titles = (await classRowsAsTyped("multiphase")).map(
+    (row) => row.class_desc
+  );
+  const firstHyphenated = titles.findIndex((title) =>
+    /multi-phase/i.test(title)
+  );
+  assert.ok(firstHyphenated > 0);
+  assert.ok(
+    titles.slice(firstHyphenated).every((title) => /multi-phase/i.test(title))
+  );
+});
+
+const JOINED_NAMES = toHyphenFreeNames([
+  { id: 1, name: "Adel Al-Dawood" },
+  { id: 2, name: "Doctoral Pre-Thesis Credits" },
+  { id: 3, name: "U.S.-China Trade War" },
+]).joined;
+
+[
+  "aldawood",
+  "adel aldawood",
+  "aldawood, adel",
+  "ld",
+  "al-dawood",
+  "prethesis",
+  "doctoral prethes",
+  "csci8666doctoralprethesiscredits",
+  "CSCI 8666: Doctoral PreThesis",
+  "uschina",
+  ".China Trade War",
+  "s.china",
+  ".C",
+].forEach((typed) => {
+  test(`"${typed}" is looked for in the names without their hyphens`, () => {
+    assert.equal(isTypedWithoutHyphen(typed, JOINED_NAMES), true);
+  });
+});
+
+[
+  "dawood",
+  "adel al",
+  "doctoral",
+  "xaldawood",
+  "thesis credits",
+  "trade war",
+].forEach((typed) => {
+  test(`"${typed}" is not looked for in the names without their hyphens`, () => {
+    assert.equal(isTypedWithoutHyphen(typed, JOINED_NAMES), false);
+  });
+});
+
+test("a title found without its hyphens does not keep a search from being looked up without its marks", async () => {
+  const found = await classNames(".China");
+  assert.equal(found.length, 10);
+  assert.deepEqual(found, await classNames("China"));
 });

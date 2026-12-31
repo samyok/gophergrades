@@ -7,6 +7,7 @@ import { count, formatNumber } from "../lib/count.mjs";
 import { COVID_NOTE, hasCovidNote } from "../lib/covidNote.mjs";
 import { focusRing } from "../lib/focusRing.mjs";
 import { gradeSummary } from "../lib/gradeSummary.mjs";
+import { historyEntryStore } from "../lib/historyEntryStore.mjs";
 import { letterToColor } from "../lib/letterTo";
 import { useTappedNote } from "../lib/useTappedNote";
 import { hideInPrint } from "../lib/printStyles.mjs";
@@ -29,24 +30,7 @@ const wrappingButton = {
   whiteSpace: "normal",
 };
 
-// How many items are showing is kept per browser history entry, so going back
-// to a page restores its list (and scroll position), while a fresh visit
-// starts at the first page.
-const shownByHistoryEntry = new Map();
-const listeners = new Set();
-const historyKey = () => window.history.state?.key;
-const shownStore = {
-  subscribe: (listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  },
-  get: () => shownByHistoryEntry.get(historyKey()) ?? PAGE_SIZE,
-  getOnServer: () => PAGE_SIZE,
-  set: (shown) => {
-    shownByHistoryEntry.set(historyKey(), shown);
-    listeners.forEach((listener) => listener());
-  },
-};
+const shownStore = historyEntryStore(PAGE_SIZE);
 
 // A card without its charts, on one line. Hundreds of these can be on a page,
 // so they are plain elements styled once from their list instead of a Chakra

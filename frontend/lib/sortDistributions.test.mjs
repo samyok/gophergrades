@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byAverageGPA } from "./sortDistributions.mjs";
+import { byAverageGPA, byHighestGPA } from "./sortDistributions.mjs";
 
 const order = (distributions) =>
   [...distributions].sort(byAverageGPA).map((dist) => dist.title);
@@ -53,5 +53,42 @@ test("full ties keep their original order", () => {
   assert.deepEqual(
     order([dist("first", "3.000", "50"), dist("second", "3.000", "50")]),
     ["first", "second"]
+  );
+});
+
+const highestFirst = (distributions) =>
+  [...distributions].sort(byHighestGPA).map(({ title }) => title);
+
+test("a department's classes are listed from the highest GPA down", () => {
+  assert.deepEqual(
+    highestFirst([
+      dist("1001", "2.721"),
+      dist("1103", "3.495"),
+      dist("1113", "3.116"),
+    ]),
+    ["1103", "1113", "1001"]
+  );
+});
+
+test("pass/fail-only classes follow the graded ones in their own order", () => {
+  assert.deepEqual(
+    highestFirst([
+      dist("1115 pass/fail", "NaN", "81"),
+      dist("1133", "3.495"),
+      dist("2980 pass/fail", "NaN", "100"),
+      dist("4041", "0.000"),
+    ]),
+    ["1133", "4041", "1115 pass/fail", "2980 pass/fail"]
+  );
+});
+
+test("classes with the same GPA stay in course number order", () => {
+  assert.deepEqual(
+    highestFirst([
+      dist("5980", "4.000", "100"),
+      dist("8001", "4.000", "100"),
+      dist("1001", "4.000", "60"),
+    ]),
+    ["5980", "8001", "1001"]
   );
 });
