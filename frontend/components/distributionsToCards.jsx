@@ -68,7 +68,9 @@ const SingleDistribution = ({
   const { isOpen, onToggle } = useDisclosure();
   const covidNote = useDisclosure();
   const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
-  const tappedNote = useTappedNote();
+  // A hovering pen has already opened the note, so its tap takes the note over
+  // from the hover and a second tap can close it.
+  const tappedNote = useTappedNote({ onTap: covidNote.onClose });
   // `dist.terms` belongs to the page props, so it is sorted as a copy.
   const terms = useMemo(
     () => (dist.terms ? [...dist.terms].sort(newestFirst) : []),

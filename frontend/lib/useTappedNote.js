@@ -5,7 +5,8 @@ import { isTouchPointer, toggleNoteOnTap } from "./covidNote.mjs";
 // Opens the note of an info icon that takes no focus, so a tap would otherwise
 // show nothing and follow any link around it. Tapping the icon again or
 // anywhere else closes it; a mouse click still follows the link.
-export const useTappedNote = () => {
+// `onTap` runs on every tap the hook handles.
+export const useTappedNote = ({ onTap } = {}) => {
   const { isOpen, onClose, onToggle } = useDisclosure();
   const ref = useRef(null);
   const isTouchPress = useRef(false);
@@ -19,7 +20,10 @@ export const useTappedNote = () => {
         isTouchPress.current = isTouchPointer(event);
       },
       onClick: (event) =>
-        toggleNoteOnTap(event, isTouchPress.current, onToggle),
+        toggleNoteOnTap(event, isTouchPress.current, () => {
+          onTap?.();
+          onToggle();
+        }),
     },
   };
 };
