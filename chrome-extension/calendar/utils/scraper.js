@@ -20,6 +20,9 @@ const scrapeMeetingType = (classDetails) => {
   return typeLine ? typeLine.trim() : "";
 };
 
+// The week the export starts from has no classes, so there is no term to export
+class EmptyWeekError extends Error {}
+
 /**
  * Scrapes a list of json objects containing all the meetings in a given week
  * Json includes course name, number, date (a single date!), time, room, etc.
@@ -120,9 +123,11 @@ const generalClassInfo = async (term, courseNum, institution = "UMNTC") => {
   }
   // set up element to parse
   var el = document.createElement("html");
-  await fetch(url)
-    .then((r) => r.text())
-    .then((r) => (el.innerHTML = r));
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`[GG] class page failed to load (${response.status}) for url ${url}`);
+  }
+  el.innerHTML = await response.text();
 
   let table = el.querySelector("table.myu_panel-table.table.responsive").querySelector("tbody").querySelectorAll("tr");
   const courses = [];
@@ -413,6 +418,9 @@ const termDateRange = (term) => {
  */
 const scrapeASemester = async (sampleDateString = "today") => {
   const sampleWeek = await weekToJSON(sampleDateString);
+  if (sampleWeek.meetingObjects.length === 0) {
+    throw new EmptyWeekError(`[GG] no classes in the week of ${sampleDateString}`);
+  }
   const { term } = sampleWeek.meetingObjects[0];
   const termMeetingsOnly = (week) => ({
     ...week,
