@@ -4,11 +4,13 @@
  * `CSCI1133`, `01000` for `1000`) is a separate, freshly rendered cache entry.
  * `canonicalRequest` decides, before anything renders or queries, whether a
  * request is refused (anything but GET or HEAD) or sent to the one canonical
- * URL for what it asks for. The one write route, `/api/report`, is refused
- * here too unless it is a POST, before its body is parsed.
+ * URL for what it asks for. The write routes, `/api/report` and `/api/visit`,
+ * are refused here too unless the request is a POST, before its body is
+ * parsed.
  */
 
 const READ_METHODS = ["GET", "HEAD"];
+const WRITE_ROUTES = ["/api/report", "/api/visit"];
 
 // Class and department codes are stored in upper case with no spaces.
 const toCode = (text) => text.replace(/\s/g, "").toUpperCase();
@@ -96,7 +98,7 @@ export const canonicalRequest = (
   searchParams,
   isDataRequest = false
 ) => {
-  if (pathname === "/api/report") {
+  if (WRITE_ROUTES.includes(pathname)) {
     return method === "POST" ? null : { status: 405, allow: ["POST"] };
   }
 
