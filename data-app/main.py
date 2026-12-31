@@ -1,6 +1,6 @@
 import argparse
 import pandas as pd
-from db.Models import Base, Session, Professor, DepartmentDistribution, engine
+from db.Models import Base, Session, Professor, DepartmentDistribution, compact, engine
 
 from src.generation.process import Process
 from src.enhance.courseInfo import CourseInfoEnhance
@@ -98,3 +98,7 @@ if __name__ == "__main__":
         SRT.initialize("SRT_DATA/main.csv")
         SRT.insertReviews()
         print("[MAIN] Finished SRT Updating")
+
+    print("[MAIN] Compacting the Database")
+    compact(engine)
+    print("[MAIN] Database Compacted")

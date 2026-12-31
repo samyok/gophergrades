@@ -59,7 +59,7 @@ export default function Dept({ deptData }) {
       url={deptUrl(deptData)}
       imageURL={shareImageUrl(`/api/image/dept/${deptAbbr}`)}
     >
-      <Heading as={"h1"} my={4}>
+      <Heading key={deptAbbr} as={"h1"} my={4}>
         {deptAbbr}: {deptName}
       </Heading>
       <VStack spacing={4} align={"start"} pb={4} minH={"60vh"}>

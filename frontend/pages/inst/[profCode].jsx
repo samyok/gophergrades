@@ -80,7 +80,7 @@ export default function Prof({ profData }) {
           <Wrap spacing={"8px"} width={"100%"} overflow={"visible"} mb={2}>
             <BigNumberCard
               href={RMPLink}
-              source={"Rate My Professor"}
+              source={"Rate My Professors"}
               val={RMPScore.toFixed(1)}
               outOf={5}
             />

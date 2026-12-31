@@ -672,3 +672,9 @@ class DepartmentDistribution(Base):
 # An import waits up to ten minutes for another to finish storing a term, which takes about half a minute.
 engine = create_engine("sqlite:///../ProcessedData.db",echo=False,future=True,connect_args={"timeout": 600})
 Session = sessionmaker(bind=engine, autoflush=False)
+
+
+def compact(engine):
+    """Rewrites the database file without the pages emptied by replaced or deleted rows, which SQLite otherwise keeps."""
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        connection.exec_driver_sql("VACUUM")

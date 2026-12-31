@@ -2996,5 +2996,39 @@ class DropRatingsRowsOfOtherClassesTest(unittest.TestCase):
                 self.assertEqual(json.loads(stored), srt_vals)
 
 
+class CompactTheDatabaseFileTest(unittest.TestCase):
+    MIGRATION = "a7d3c9e1f528_compact_the_database_file.py"
+
+    def test_emptied_pages_leave_the_file_and_rows_stay(self):
+        with tempfile.TemporaryDirectory() as root:
+            database = Path(root, "ProcessedData.db")
+            engine = create_engine(f"sqlite:///{database}")
+            self.addCleanup(engine.dispose)
+            Base.metadata.create_all(engine)
+            with Session(engine) as session:
+                session.add_all(Professor(name=f"Professor {number}", RMP_link="https://www.ratemyprofessors.com/professor/" * 50) for number in range(500))
+                session.commit()
+                session.query(Professor).filter(Professor.name != "Professor 7").delete()
+                session.commit()
+            size_with_emptied_pages = database.stat().st_size
+
+            # Alembic's own run opens no transaction around a SQLite migration, and VACUUM cannot run inside one.
+            with engine.connect() as connection, Operations.context(MigrationContext.configure(connection)):
+                load_migration(self.MIGRATION).upgrade()
+
+            with engine.connect() as connection:
+                self.assertEqual(connection.exec_driver_sql("PRAGMA freelist_count").scalar(), 0)
+            self.assertLess(database.stat().st_size, size_with_emptied_pages)
+            with Session(engine) as session:
+                self.assertEqual([professor.name for professor in session.query(Professor)], ["Professor 7"])
+
+    def test_the_shipped_database_is_not_mostly_emptied_pages(self):
+        # A migration that rebuilds or empties a table leaves its old pages in the file: end it with VACUUM as this one does.
+        with sqlite3.connect(f"file:{SHIPPED_DATABASE}?mode=ro", uri=True) as connection:
+            (pages,) = connection.execute("PRAGMA page_count").fetchone()
+            (emptied_pages,) = connection.execute("PRAGMA freelist_count").fetchone()
+        self.assertLess(emptied_pages * 20, pages)
+
+
 if __name__ == "__main__":
     unittest.main()

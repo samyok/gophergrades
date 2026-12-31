@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Box,
   chakra,
@@ -20,6 +20,7 @@ import {
   HERO_IMAGE,
   HERO_SIZES,
   HERO_SRCSET,
+  isHeroHidden,
   preloadHero,
   showHero,
 } from "../lib/searchLinkHero.mjs";
@@ -40,11 +41,19 @@ const Home = () => {
   // A search link keeps its hero out of the first paint (see searchLinkHero)
   // until the page has collapsed it. A hero that reopens before that must be
   // back in the layout before its height is measured for the animation.
+  // Such a load has painted no page for its results to replace, so they open
+  // at once instead of sliding in over what would be a blank screen.
+  const [heroHidden, setHeroHidden] = useState(false);
+  useSafeLayoutEffect(() => setHeroHidden(isHeroHidden()), []);
+  const revealHero = useCallback(() => {
+    showHero();
+    setHeroHidden(false);
+  }, []);
   const collapsing = useRef(false);
   useSafeLayoutEffect(() => {
     if (!showPage) collapsing.current = true;
-    else if (collapsing.current) showHero();
-  }, [showPage]);
+    else if (collapsing.current) revealHero();
+  }, [showPage, revealHero]);
   // also when leaving for another page before the hero has collapsed
   useEffect(() => showHero, []);
 
@@ -114,7 +123,7 @@ const Home = () => {
             in={showPage}
             startingHeight={0.01}
             animateOpacity
-            onAnimationComplete={showHero}
+            onAnimationComplete={revealHero}
             transition={{
               exit: { duration: searchDurations.exit },
               enter: { duration: searchDurations.enter },
@@ -171,6 +180,7 @@ const Home = () => {
         onRetry={() => handleChange(search)}
         titleAs={"h2"}
         pageShown={[showPage, setShowPage]}
+        openAtOnce={heroHidden}
       />
       <Box pb={[200, 250, 100]} />
     </PageLayout>
