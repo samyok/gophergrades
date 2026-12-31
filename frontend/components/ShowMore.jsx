@@ -1,5 +1,5 @@
 import { InfoOutlineIcon } from "@chakra-ui/icons";
-import { Box, Button, Flex, HStack, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, HStack, Text, Tooltip } from "@chakra-ui/react";
 import Link from "next/link";
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { disabledPages } from "../lib/config";
@@ -8,6 +8,7 @@ import { COVID_NOTE, hasCovidNote } from "../lib/covidNote.mjs";
 import { focusRing } from "../lib/focusRing.mjs";
 import { gradeSummary } from "../lib/gradeSummary.mjs";
 import { letterToColor } from "../lib/letterTo";
+import { useTappedNote } from "../lib/useTappedNote";
 import { hideInPrint } from "../lib/printStyles.mjs";
 import { tapTarget } from "../lib/tapTarget.mjs";
 
@@ -82,9 +83,28 @@ const compactListStyles = {
   },
 };
 
+// Hover shows the icon's title. Touch has no hover, so a tap opens a tooltip,
+// which is drawn only while it is open.
+const CompactCovidNote = () => {
+  const { isOpen, iconProps } = useTappedNote();
+  const icon = (
+    <i role={"img"} aria-label={COVID_NOTE} title={COVID_NOTE} {...iconProps}>
+      <InfoOutlineIcon />
+    </i>
+  );
+  return isOpen ? (
+    <Tooltip label={COVID_NOTE} hasArrow isOpen>
+      {icon}
+    </Tooltip>
+  ) : (
+    icon
+  );
+};
+
 const CompactCard = ({ dist }) => {
   const { grade, label } = gradeSummary(dist);
   const color = letterToColor(grade);
+  const isLink = Boolean(dist.href) && !disabledPages.includes(dist.href);
   const content = (
     <>
       <h2>{dist.title}</h2>
@@ -96,17 +116,13 @@ const CompactCard = ({ dist }) => {
       >
         {label}
       </span>
-      {hasCovidNote(dist) && (
-        <i role={"img"} aria-label={COVID_NOTE} title={COVID_NOTE}>
-          <InfoOutlineIcon />
-        </i>
-      )}
+      {hasCovidNote(dist) && <CompactCovidNote />}
       <small>{count(dist.students, "student")}</small>
     </>
   );
   return (
     <li>
-      {dist.href && !disabledPages.includes(dist.href) ? (
+      {isLink ? (
         <Link href={dist.href} prefetch={false}>
           {content}
         </Link>

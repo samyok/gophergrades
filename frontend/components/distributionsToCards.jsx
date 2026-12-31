@@ -32,6 +32,7 @@ import {
   hasCovidNote,
   isKeyboardFocus,
 } from "../lib/covidNote.mjs";
+import { useTappedNote } from "../lib/useTappedNote";
 import { disabledPages } from "../lib/config";
 import { hasTermRows } from "../lib/termRows.mjs";
 import { gradeSummary, hasAverage } from "../lib/gradeSummary.mjs";
@@ -67,6 +68,9 @@ const SingleDistribution = ({
   const { isOpen, onToggle } = useDisclosure();
   const covidNote = useDisclosure();
   const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
+  // A hovering pen has already opened the note, so its tap takes the note over
+  // from the hover and a second tap can close it.
+  const tappedNote = useTappedNote({ onTap: covidNote.onClose });
   // `dist.terms` belongs to the page props, so it is sorted as a copy.
   const terms = useMemo(
     () => (dist.terms ? [...dist.terms].sort(newestFirst) : []),
@@ -91,6 +95,9 @@ const SingleDistribution = ({
   const href = isStatic ? "#" : dist.href;
   const isFocusableCard = Boolean(href) && !disabledPages.includes(href);
   const isIconFocusable = !isFocusableCard && !isInsideFocusableCard;
+  // A tap focuses an icon that takes focus, which opens its note. An icon
+  // inside a card that takes focus opens its note on the tap itself.
+  const iconTapProps = isIconFocusable ? {} : tappedNote.iconProps;
 
   // A card link would otherwise be named by everything in it, both charts'
   // text alternatives included. The title and the grade summary name it; the
@@ -223,6 +230,7 @@ const SingleDistribution = ({
                     hasArrow
                     isOpen={
                       covidNote.isOpen ||
+                      tappedNote.isOpen ||
                       hasKeyboardFocus ||
                       isParentCardFocused
                     }
@@ -230,6 +238,7 @@ const SingleDistribution = ({
                     onClose={covidNote.onClose}
                   >
                     <Tag
+                      {...iconTapProps}
                       size={"sm"}
                       textAlign={"center"}
                       py={1.5}
