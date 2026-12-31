@@ -101,6 +101,24 @@ test("a change keeps what another open settings page saved meanwhile", async () 
   );
 });
 
+test("settings changed on two open settings pages at once are both saved", async () => {
+  const storage = createStorage(allOn);
+  const { inputs, toggle } = await openPopup(storage);
+  const { inputs: inputsInOtherPage, toggle: toggleInOtherPage } =
+    await openPopup(storage);
+  toggleInOtherPage(MAP, false);
+  toggle(GRAPHS, false);
+  await nextTurn();
+  const bothOff = { ...allOn, [GRAPHS]: false, [MAP]: false };
+  assert.deepEqual({ ...storage.settings }, bothOff);
+  [inputs, inputsInOtherPage].forEach((page) =>
+    assert.deepEqual(
+      Object.fromEntries(page.map(({ id, checked }) => [id, checked])),
+      bothOff
+    )
+  );
+});
+
 test("a change shows on the checkboxes of another open settings page", async () => {
   const storage = createStorage(allOn);
   const { toggle } = await openPopup(storage);

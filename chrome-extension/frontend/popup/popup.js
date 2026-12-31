@@ -45,6 +45,13 @@ chrome.storage.sync.get("settings", (data) => {
   // still waiting on is skipped, so that it does not undo a change made here
   // since, except that the last one also settles what the checkboxes show.
   const beingSaved = [];
+  const save = () => {
+    const key = settingsKey(stored);
+    beingSaved.push(key);
+    chrome.storage.sync.set({ settings: { ...stored } }).finally(() => {
+      beingSaved.splice(beingSaved.indexOf(key), 1);
+    });
+  };
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "sync" || !changes.settings) return;
     const { oldValue = {}, newValue = {} } = changes.settings;
@@ -58,15 +65,14 @@ chrome.storage.sync.get("settings", (data) => {
     );
     Object.assign(stored, changed);
     show(changed);
+    // A write still on its way from here was made without that change and
+    // lands after it, overwriting it, so the settings are saved again with it.
+    if (beingSaved.length) save();
   });
   document.querySelectorAll("input").forEach((input) => {
     input.addEventListener("change", (event) => {
       stored[event.target.id] = event.target.checked;
-      const key = settingsKey(stored);
-      beingSaved.push(key);
-      chrome.storage.sync.set({ settings: { ...stored } }).finally(() => {
-        beingSaved.splice(beingSaved.indexOf(key), 1);
-      });
+      save();
     });
   });
 });
