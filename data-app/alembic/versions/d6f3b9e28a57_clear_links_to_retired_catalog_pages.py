@@ -23,8 +23,18 @@ classdistribution = sa.table(
 )
 
 
+# Older SQLite builds bind at most 999 values in one statement.
+LINKS_PER_STATEMENT = 500
+
+
 def upgrade() -> None:
-    op.execute(classdistribution.update().where(classdistribution.c.onestop.in_(sorted(retired_catalog_links))).values(onestop=None))
+    links = sorted(retired_catalog_links)
+    for start in range(0, len(links), LINKS_PER_STATEMENT):
+        op.execute(
+            classdistribution.update()
+            .where(classdistribution.c.onestop.in_(links[start:start + LINKS_PER_STATEMENT]))
+            .values(onestop=None)
+        )
 
 
 def downgrade() -> None:
