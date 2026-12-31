@@ -1489,6 +1489,7 @@ test("a name written as typed stays ahead of one that has a hyphen there", async
   ["us china tradewar", "LAW 6847"],
   ["csci8666doctoralprethesiscredits", "CSCI 8666"],
   ["CSCI 8666: Doctoral PreThesis", "CSCI 8666"],
+  [".China Trade War", "LAW 6847"],
 ].forEach(([typed, code]) => {
   test(`"${typed}" finds a title with a hyphen it is typed without`, async () => {
     const found = await classNames(typed);
@@ -1512,6 +1513,7 @@ test("a title written as typed stays ahead of one that has a hyphen there", asyn
 const JOINED_NAMES = toHyphenFreeNames([
   { id: 1, name: "Adel Al-Dawood" },
   { id: 2, name: "Doctoral Pre-Thesis Credits" },
+  { id: 3, name: "U.S.-China Trade War" },
 ]).joined;
 
 [
@@ -1524,16 +1526,24 @@ const JOINED_NAMES = toHyphenFreeNames([
   "doctoral prethes",
   "csci8666doctoralprethesiscredits",
   "CSCI 8666: Doctoral PreThesis",
+  "uschina",
+  ".China Trade War",
+  "s.china",
 ].forEach((typed) => {
   test(`"${typed}" is looked for in the names without their hyphens`, () => {
     assert.equal(isTypedWithoutHyphen(typed, JOINED_NAMES), true);
   });
 });
 
-["dawood", "adel al", "doctoral", "xaldawood", "thesis credits"].forEach(
-  (typed) => {
-    test(`"${typed}" is not looked for in the names without their hyphens`, () => {
-      assert.equal(isTypedWithoutHyphen(typed, JOINED_NAMES), false);
-    });
-  }
-);
+[
+  "dawood",
+  "adel al",
+  "doctoral",
+  "xaldawood",
+  "thesis credits",
+  "trade war",
+].forEach((typed) => {
+  test(`"${typed}" is not looked for in the names without their hyphens`, () => {
+    assert.equal(isTypedWithoutHyphen(typed, JOINED_NAMES), false);
+  });
+});

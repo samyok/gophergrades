@@ -112,15 +112,24 @@ const toLettersAndDigits = (text) =>
     .toUpperCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
 
+const MARK_BEFORE_HYPHEN = /[^\p{L}\p{N}\s]\s*$/u;
+const MARK_AFTER_HYPHEN = /^\s*[^\p{L}\p{N}\s]/u;
+
 // A name without its hyphens as letters and digits, and where in it each
-// hyphen was.
+// hyphen was. A hyphen with a mark next to it, as in "U.S.-China", is typed
+// over with that mark, which is not among the letters.
 const toJoinedName = (name) => {
-  const parts = name.split("-").map(toLettersAndDigits);
-  const text = parts.join("");
+  const parts = name.split("-");
+  const letters = parts.map(toLettersAndDigits);
+  const text = letters.join("");
   const hyphens = parts
     .slice(0, -1)
-    .map((_, index) => parts.slice(0, index + 1).join("").length)
-    .filter((hyphen) => hyphen > 0 && hyphen < text.length);
+    .map((part, index) => ({
+      at: letters.slice(0, index + 1).join("").length,
+      hasMarkBefore: MARK_BEFORE_HYPHEN.test(part),
+      hasMarkAfter: MARK_AFTER_HYPHEN.test(parts[index + 1]),
+    }))
+    .filter(({ at }) => at > 0 && at < text.length);
   return { text, hyphens };
 };
 
@@ -161,24 +170,33 @@ export const toHyphenFreeClassNames = (rows) => {
   };
 };
 
+// The typed letters are the ones of the name from where they start, as far as
+// both go: "start" is where in the name their first letter is, and is before
+// the name when a class code is typed before a title.
+const lettersAgree = (typed, text, start) => {
+  const from = Math.max(0, -start);
+  const to = Math.min(typed.length, text.length - start);
+  return (
+    from < to && typed.slice(from, to) === text.slice(start + from, start + to)
+  );
+};
+
 // The typed letters lie over a hyphen of the name: they hold the letter before
 // it and the one after it side by side, and the letters around those are the
-// ones of the name as far as it goes. The name can end before they do, as a
-// class code is typed before a title.
+// ones of the name. Next to a mark, they start or end at the hyphen.
 const liesOverHyphen = (typed, { text, hyphens }) =>
-  hyphens.some((hyphen) => {
+  hyphens.some(({ at: hyphen, hasMarkBefore, hasMarkAfter }) => {
+    if (hasMarkBefore && lettersAgree(typed, text, hyphen)) return true;
+    if (hasMarkAfter && lettersAgree(typed, text, hyphen - typed.length)) {
+      return true;
+    }
     const pair = text.slice(hyphen - 1, hyphen + 1);
     for (
       let at = typed.indexOf(pair);
       at !== -1;
       at = typed.indexOf(pair, at + 1)
     ) {
-      const start = hyphen - 1 - at;
-      const from = Math.max(0, -start);
-      const to = Math.min(typed.length, text.length - start);
-      if (typed.slice(from, to) === text.slice(start + from, start + to)) {
-        return true;
-      }
+      if (lettersAgree(typed, text, hyphen - 1 - at)) return true;
     }
     return false;
   });
