@@ -6,6 +6,7 @@ import {
   EXTENSION_BROWSERS,
   extensionBannerDisplay,
 } from "../lib/extensionBrowser.mjs";
+import { dismissExtensionBanner } from "../lib/extensionBannerDismissal.mjs";
 import { latestTerm } from "../lib/config";
 import { insetFocusRing } from "../lib/focusRing.mjs";
 
@@ -35,7 +36,7 @@ const BrowserBanner = ({ browser, setShowAlert }) => {
       sx={extensionBannerDisplay(browser, "flex")}
       onClick={() => {
         setShowAlert(false);
-        window.localStorage.setItem("downloadedChromeExtension", "true");
+        dismissExtensionBanner(window);
       }}
     >
       <Badge mr={2} bg={`${colorScheme}.600`} variant={"solid"}>
