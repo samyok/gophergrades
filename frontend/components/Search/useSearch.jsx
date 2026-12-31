@@ -111,7 +111,14 @@ export const useSearch = () => {
       latestSearch.cancel();
       debouncedSearch.cancel();
     }
-  }, [query, router.asPath]);
+  }, [
+    query,
+    router.asPath,
+    debouncedSearch,
+    debouncedUpdateAddress,
+    latestSearch,
+    runSearch,
+  ]);
 
   // The box is usable as soon as the server's page paints: what was typed in
   // it before this code loaded is a search like any other, not text to erase.

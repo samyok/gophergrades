@@ -13,11 +13,11 @@ from src.enhance.courseInfo import CourseInfoEnhance
 from src.generation.process import Process
 
 
-def catalog_course(catalog_number, attributes):
+def catalog_course(catalog_number, attributes, course_id="000000"):
     """A course as courses.umn.edu lists it, with each attribute as (family, attribute_id)."""
     return {
         "catalog_number": catalog_number,
-        "course_id": "000000",
+        "course_id": course_id,
         "title": "History",
         "description": "",
         "credits_minimum": 3,
@@ -96,12 +96,13 @@ class CourseAttributeTagsTest(unittest.TestCase):
                 ClassDistribution(campus="UMNTC", dept_abbr="HIST", course_num=course_num, class_desc="History", total_students=0, total_grades={})
                 for course_num in ("3211W", "3212H", "3213V", "3214W")
             )
-            # listed without the writing intensive attribute by an earlier import
-            session.add(
+            # listed without the writing intensive attribute by an earlier import; the catalog page of the second has since been retired
+            session.add_all(
                 ClassDistribution(
-                    campus="UMNTC", dept_abbr="HIST", course_num="3215W", class_desc="History", total_students=0, total_grades={},
-                    onestop="https://umtc.catalog.prod.coursedog.com/courses/0000001",
+                    campus="UMNTC", dept_abbr="HIST", course_num=course_num, class_desc="History", total_students=0, total_grades={},
+                    cred_min=3, cred_max=3, onestop=onestop,
                 )
+                for course_num, onestop in (("3215W", "https://umtc.catalog.prod.coursedog.com/courses/0000001"), ("3216W", None))
             )
             session.commit()
 
@@ -121,8 +122,25 @@ class CourseAttributeTagsTest(unittest.TestCase):
                 "3213V": ["Honors", "Writing Intensive"],
                 "3214W": ["Historical Perspectives"],  # listed, so it has what the catalog says
                 "3215W": [],
+                "3216W": [],
             },
         )
+
+    def test_a_listed_class_whose_catalog_page_is_retired_gets_no_link(self):
+        # The registrar lists both for the current term; the catalog answers 404 for HRIR 6301 (course 010485).
+        with self.Session() as session:
+            session.add(DepartmentDistribution(campus="UMNTC", dept_abbr="HRIR", dept_name="Human Resources and Industrial Relations"))
+            session.add_all(
+                ClassDistribution(campus="UMNTC", dept_abbr="HRIR", course_num=course_num, class_desc="", total_students=0, total_grades={})
+                for course_num in ("3021", "6301")
+            )
+            session.commit()
+
+        self.import_catalog([catalog_course("3021", [], course_id="013134"), catalog_course("6301", [], course_id="010485")], "HRIR")
+
+        with self.Session() as session:
+            stored = {c.course_num: (c.onestop, c.cred_min) for c in session.query(ClassDistribution).filter_by(dept_abbr="HRIR")}
+        self.assertEqual(stored, {"3021": ("https://umtc.catalog.prod.coursedog.com/courses/0131341", 3), "6301": (None, 3)})
 
     def test_tagging_a_class_does_not_load_the_other_classes_with_that_tag(self):
         with self.Session() as session:
