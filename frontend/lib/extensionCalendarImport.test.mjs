@@ -852,8 +852,9 @@ test("the .ics file folds lines longer than 75 octets and keeps their text", () 
     ...COURSE,
     courseName: "SPAN 1022",
     prettyName:
-      "Español para principiantes: conversación, composición y cultura del mundo hispanohablante 🌎",
-    room: "Folwell Hall 104",
+      "Español para principiantes: conversación, composición y cultura del mundo hispanohablante",
+    // 4 octets a character after the 9 of "LOCATION:", so octet 75 is inside one
+    room: "🌎".repeat(20),
     calendarStrings: {
       ...COURSE.calendarStrings,
       rRule: "FREQ=WEEKLY;WKST=SU;UNTIL=20270507T235900;BYDAY=MO,TU,WE,TH,FR",
@@ -866,13 +867,12 @@ test("the .ics file folds lines longer than 75 octets and keeps their text", () 
     context
   );
   const physicalLines = file.split("\r\n");
-  const decoder = new TextDecoder("utf-8", { fatal: true });
 
   physicalLines.forEach((line) => {
     const octets = Buffer.from(line);
     assert.ok(octets.length <= 75, `${octets.length} octets: ${line}`);
-    // a fold in the middle of a character would not decode
-    assert.doesNotThrow(() => decoder.decode(octets));
+    // half of a character on each side of a fold is lost when the file is saved
+    assert.ok(line.isWellFormed(), line);
   });
   // a reader joins a line starting with a space to the one before it
   const unfolded = file.replaceAll("\r\n ", "").split("\r\n");
@@ -881,8 +881,8 @@ test("the .ics file folds lines longer than 75 octets and keeps their text", () 
   );
   assert.ok(
     unfolded.includes(
-      "SUMMARY:SPAN 1022: Español para principiantes: conversación\\, composición y cultura del mundo hispanohablante 🌎"
+      "SUMMARY:SPAN 1022: Español para principiantes: conversación\\, composición y cultura del mundo hispanohablante"
     )
   );
-  assert.ok(physicalLines.includes("LOCATION:Folwell Hall 104"));
+  assert.ok(unfolded.includes(`LOCATION:${"🌎".repeat(20)}`));
 });
