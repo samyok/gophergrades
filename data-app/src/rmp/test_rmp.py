@@ -310,7 +310,7 @@ class UpdateLinkedProfTest(unittest.TestCase):
             return (prof.RMP_score, prof.RMP_diff, prof.RMP_link), requests
 
     def test_a_linked_professor_takes_one_request(self):
-        values, requests = self.update([rmp_result("Ariel", "Pino", 2758337)])
+        values, requests = self.update([rmp_result("Ariel Ibarra", "Pino", 2758337)])
 
         self.assertEqual(values, (4.5, 3.1, self.LINK))
         self.assertEqual(requests, [("profile", "2758337")])
@@ -331,13 +331,24 @@ class UpdateLinkedProfTest(unittest.TestCase):
         for reason, profile in [
             ("gone", []),
             ("renamed", [rmp_result("Ariel", "Hernandez", 2758337)]),
-            ("at another university", [rmp_result("Ariel", "Pino", 2758337, school="U2Nob29sLTE=")]),
+            ("at another university", [rmp_result("Ariel Ibarra", "Pino", 2758337, school="U2Nob29sLTE=")]),
         ]:
             with self.subTest(reason=reason):
                 values, requests = self.update(profile)
 
                 self.assertEqual(values, (None, None, None))
                 self.assertEqual([request[0] for request in requests], ["profile"] + ["search"] * 10)
+                with self.Session() as session:
+                    session.query(Professor).delete()
+                    session.commit()
+
+    def test_a_profile_under_the_stored_name_replaces_a_linked_one_under_another_name(self):
+        for reason, first_name in [("their other name", "Ariel"), ("respelled", "ariel ibarra")]:
+            with self.subTest(reason=reason):
+                values, requests = self.update([rmp_result(first_name, "Pino", 2758337)], searched=[rmp_result(first_name, "Pino", 2758337), rmp_result("Ariel Ibarra", "Pino", 1)])
+
+                self.assertEqual(values, (4.5, 3.1, "https://www.ratemyprofessors.com/professor/1"))
+                self.assertEqual([request[0] for request in requests], ["profile"] + ["search"] * 5)
                 with self.Session() as session:
                     session.query(Professor).delete()
                     session.commit()

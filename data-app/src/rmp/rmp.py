@@ -33,11 +33,12 @@ class RMP(AbstractRMP):
             match for rmpName, match in named if self.spelling(rmpName) == self.spelling(name)
         ]
 
-    def linked_matches(self, prof: Professor, names: list[str]) -> list[dict] | None:
+    def linked_matches(self, prof: Professor) -> list[dict] | None:
         """
         Returns the profile the professor is linked to, fetched by its number instead of searched for,
-        or None when the request failed. A profile that is gone, has left the university's schools or
-        no longer carries one of the professor's names is not returned, so the names are searched again.
+        or None when the request failed. Only a profile still at one of the schools and spelled as the
+        stored name is returned: a search puts such a profile before every other, so any other linked
+        profile (gone, moved, renamed, respelled or under another of their names) is searched for again.
         """
         legacy_id = (prof.RMP_link or "").removeprefix(self.PROFILE_URL)
         if not legacy_id.isdigit():
@@ -46,18 +47,17 @@ class RMP(AbstractRMP):
         if matches is None:
             return None
         school_ids = {school["id"] for school in self.SCHOOLS}
-        spellings = {self.spelling(name) for name in names}
         return [
             match for match in matches
             if match["node"]["school"]["id"] in school_ids
-            and self.spelling(match["node"]["firstName"] + " " + match["node"]["lastName"]) in spellings
+            and (match["node"]["firstName"] + " " + match["node"]["lastName"]).strip() == prof.name
         ]
 
     def update_prof_by_name(self, prof: Professor) -> None:
         # RMP may have the professor under a name the source files also use for them, so those are
         # searched when the stored name finds nobody. Names are compared as the import compares them.
         names = [prof.name, *(variant for variant, kept_name in professor_name_variants.items() if kept_name.casefold() == prof.name.casefold())]
-        profMatches = self.linked_matches(prof, names)
+        profMatches = self.linked_matches(prof)
         for name in names:
             if profMatches is None or profMatches:
                 break
