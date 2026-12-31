@@ -46,6 +46,7 @@
     "eslint-plugin-prettier": "^3.4.0",
     "eslint-plugin-react": "^7.28.0",
     "eslint-plugin-react-hooks": "^4.3.0",
+    "happy-dom": "^15.11.7",
     "prettier": "^2.5.1",
     "typescript": "^5.9.3"
   }

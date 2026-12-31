@@ -144,18 +144,6 @@ const SearchError = ({ onRetry }) => (
   </VStack>
 );
 
-// A new heading for each search: a browser translating the page answers for
-// the text it read, and writes that over whatever the same heading says by
-// then, so a heading updated in place could end up showing an earlier search.
-export const SearchTitle = ({ search, as }) => {
-  const title = `Search Results for \u201c${search.trim()}\u201d`;
-  return (
-    <Heading key={title} as={as} pt={4} overflowWrap={"anywhere"}>
-      {title}
-    </Heading>
-  );
-};
-
 export default function SearchResults({
   search,
   searchResults,
@@ -178,6 +166,10 @@ export default function SearchResults({
     if (!showPage) setFadingOut(true);
   }, [showPage]);
   const showHeadings = !showPage || fadingOut;
+  // Also the heading's key, so that each search has a heading of its own: a
+  // browser translating the page writes its answer into the heading it read,
+  // which by then could be showing a later search.
+  const searchTitle = `Search Results for \u201c${search.trim()}\u201d`;
 
   useEffect(() => {
     setShowAlert(!extensionBannerDismissed(window));
@@ -214,7 +206,16 @@ export default function SearchResults({
           pb={16}
           minH={"75vh"}
         >
-          {showHeadings && <SearchTitle as={titleAs} search={search} />}
+          {showHeadings && (
+            <Heading
+              key={searchTitle}
+              as={titleAs}
+              pt={4}
+              overflowWrap={"anywhere"}
+            >
+              {searchTitle}
+            </Heading>
+          )}
           <BannerCollapse
             className={"hide-if-extension-downloaded"}
             in={!isMobile && showAlert}
