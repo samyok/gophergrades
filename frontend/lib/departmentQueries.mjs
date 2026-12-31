@@ -18,6 +18,18 @@ export const EVERY_DEPARTMENT_SQL = `
       WHERE campus == "UMNTC"
         AND ${DEPARTMENT_HAS_CLASSES_SQL}`;
 
+// A department is also named in a search for its classes without grades, so
+// one whose classes all ran without grades is found by name there.
+export const EVERY_DEPARTMENT_OF_A_CLASS_SQL = `
+      SELECT dept_abbr, dept_name
+      FROM departmentdistribution
+      WHERE campus == "UMNTC"
+        AND dept_abbr IN (
+          SELECT dept_abbr
+          FROM classdistribution
+          WHERE campus == "UMNTC"
+        )`;
+
 export const DEPARTMENT_INFO_SQL = `
       SELECT *
       FROM departmentdistribution

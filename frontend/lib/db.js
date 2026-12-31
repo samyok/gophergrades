@@ -8,6 +8,7 @@ import {
 import {
   DEPARTMENT_CLASS_CARDS_SQL,
   DEPARTMENT_INFO_SQL,
+  EVERY_DEPARTMENT_OF_A_CLASS_SQL,
   EVERY_DEPARTMENT_SQL,
 } from "./departmentQueries.mjs";
 import {
@@ -269,6 +270,7 @@ const getPlainNames = () => {
       [ACCENTED_INSTRUCTOR_NAMES_SQL, toPlainNames],
       [RESPELLED_CLASS_NAMES_SQL, toRespelledNames],
       [EVERY_DEPARTMENT_SQL, toDepartmentNames],
+      [EVERY_DEPARTMENT_OF_A_CLASS_SQL, toDepartmentNames],
     ].map(async ([sql, toNames]) => toNames(await promisedQuery(sql)))
   ).catch((error) => {
     plainNames = undefined;
@@ -283,6 +285,7 @@ export const getSearch = async (search) => {
     plainInstructorNames,
     respelledClassNames,
     departmentNames,
+    departmentOfAClassNames,
   ] = await getPlainNames();
 
   const plainSearch = toPlainText(search);
@@ -361,10 +364,14 @@ export const getSearch = async (search) => {
         : classesAsTyped;
     // A search that still finds nothing is looked up with the department name it
     // holds as the code, among the classes of that department: "physics 1301" is
-    // "PHYS 1301".
+    // "PHYS 1301". A class with grades is in a department with a page, and one
+    // without may be in a department without: "radiology 7101" is "RAD 7101".
     const codeSearch =
       classesOfWord.length === 0
-        ? toDepartmentCodeSearch(looserClassSearch, departmentNames)
+        ? toDepartmentCodeSearch(
+            looserClassSearch,
+            hasGrades ? departmentNames : departmentOfAClassNames
+          )
         : null;
     return codeSearch === null
       ? classesOfWord

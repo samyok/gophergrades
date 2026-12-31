@@ -4,7 +4,10 @@ import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
 import { isBlankSearch } from "./blankSearch.mjs";
 import { CLASS_HAS_GRADES_SQL } from "./classQueries.mjs";
-import { EVERY_DEPARTMENT_SQL } from "./departmentQueries.mjs";
+import {
+  EVERY_DEPARTMENT_OF_A_CLASS_SQL,
+  EVERY_DEPARTMENT_SQL,
+} from "./departmentQueries.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
@@ -1456,6 +1459,22 @@ test("toDepartmentCodeSearch puts the code where the whole name is typed", async
   assert.equal(coded("astrophysics 1301"), null);
   assert.equal(coded("physics"), null);
   assert.equal(coded("urdu 1101"), null);
+});
+
+test("a department without graded classes is named in a search for its classes without grades", async () => {
+  const coded = async (sql) =>
+    toDepartmentCodeSearch(
+      "radiology 7101",
+      toDepartmentNames(await query(sql))
+    );
+  assert.equal(await coded(EVERY_DEPARTMENT_SQL), null);
+
+  const { code, search } = await coded(EVERY_DEPARTMENT_OF_A_CLASS_SQL);
+  assert.equal(code, "RAD");
+  assert.deepEqual(
+    toClassNames(await classRowsOf(search, search, code, false)),
+    ["RAD 7101"]
+  );
 });
 
 test("several words that end in an ellipsis find what they do without it", async () => {
