@@ -36,6 +36,7 @@ test("a search typed with pauses and seen again on Back counts once", async (t) 
   assert.deepEqual(searchesCounted, ["csci 4041"]);
 
   // Back to the results, then away again
+  emit("routeChangeStart");
   router.query = { q: "csci 4041" };
   router.asPath = "/?q=csci+4041";
   Page();
@@ -43,4 +44,11 @@ test("a search typed with pauses and seen again on Back counts once", async (t) 
   await pause();
   emit("pagehide");
   assert.deepEqual(searchesCounted, ["csci 4041"]);
+
+  // the same text searched afresh is another search
+  Page().handleChange("");
+  Page().handleChange("csci 4041");
+  await pause();
+  emit("pagehide");
+  assert.deepEqual(searchesCounted, ["csci 4041", "csci 4041"]);
 });

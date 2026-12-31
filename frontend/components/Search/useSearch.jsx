@@ -15,11 +15,6 @@ import { isBlankSearch } from "../../lib/blankSearch.mjs";
 import { createLatestSearch } from "../../lib/latestSearch";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 
-// kept with the page rather than the hook, which is mounted again on Back
-const searchVisit = createSearchVisit((text) =>
-  sendVisit("search", { search_term: text })
-);
-
 export const useSearch = () => {
   const router = useRouter();
   // the server never sees the hash, so it is read only once hydrated
@@ -34,6 +29,10 @@ export const useSearch = () => {
   const [searchResults, setSearchResults] = useState(null);
   const [showPage, setShowPage] = useState(!query);
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
+
+  const searchVisit = useRef(
+    createSearchVisit((text) => sendVisit("search", { search_term: text }))
+  ).current;
 
   const runSearch = useRef((text) => {
     searchVisit.shown(text);
@@ -92,7 +91,7 @@ export const useSearch = () => {
       window.removeEventListener("pagehide", searchVisit.settle);
       debouncedUpdateAddress.cancel();
     };
-  }, [debouncedUpdateAddress, router.events]);
+  }, [debouncedUpdateAddress, router.events, searchVisit]);
 
   const handleChange = (value) => {
     latestSearch.cancel();

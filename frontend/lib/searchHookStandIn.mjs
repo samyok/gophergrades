@@ -37,6 +37,8 @@ export const emit = (event) => listeners.get(event)?.();
 const listen = (event, listener) => listeners.set(event, listener);
 const ignore = (event) => listeners.delete(event);
 
+const stored = new Map();
+
 export const router = {
   pathname: "/",
   query: {},
@@ -46,6 +48,12 @@ export const router = {
 };
 globalThis.window = {
   location: { href: "https://umn.lol/" },
+  history: { state: { key: "entry" } },
+  sessionStorage: {
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, value),
+    removeItem: (key) => stored.delete(key),
+  },
   addEventListener: listen,
   removeEventListener: ignore,
 };
