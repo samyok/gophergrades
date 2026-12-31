@@ -13,13 +13,14 @@ const {
   distributionsToCards,
 } = require("../components/distributionsToCards.jsx");
 
-const renderList = (length, terms = []) => {
+const renderList = (length, terms = [], sort = "NONE") => {
   const distributions = Array.from({ length }, (_, i) => ({
     id: i + 1,
     title: `TEST ${i + 1}`,
     href: `/class/TEST${i + 1}`,
     students: 10,
-    grades: { A: 6, B: 4 },
+    // every class has a higher average than the one before it
+    grades: { A: 6 + i, B: 4 },
     terms,
   }));
   return renderToString(
@@ -32,7 +33,7 @@ const renderList = (length, terms = []) => {
         createElement(
           ShowMore,
           null,
-          distributionsToCards(distributions, false, "NONE")
+          distributionsToCards(distributions, false, sort)
         )
       )
     )
@@ -52,6 +53,14 @@ test("every card title in a long list is a level 2 heading", () => {
     headings.map(([, title]) => title),
     Array.from({ length: 60 }, (_, i) => `TEST ${i + 1}`)
   );
+});
+
+test("a list sorted by GPA still links every entry, highest GPA first", () => {
+  const html = renderList(60, [], "HIGHEST_GPA");
+  const links = html.match(/href="\/class\/TEST\d+"/g);
+  assert.equal(new Set(links).size, 60);
+  assert.equal(links[0], 'href="/class/TEST60"');
+  assert.equal(links.at(-1), 'href="/class/TEST1"');
 });
 
 test("a short list has no Show more control", () => {

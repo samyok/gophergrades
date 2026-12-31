@@ -26,7 +26,7 @@ import Card, { CARD_PADDING_X } from "./Card";
 import HydrateWhenVisible from "./HydrateWhenVisible";
 import { letterToColor, RMPToColor, termToName } from "../lib/letterTo";
 import { count } from "../lib/count.mjs";
-import { byAverageGPA } from "../lib/sortDistributions.mjs";
+import { byAverageGPA, byHighestGPA } from "../lib/sortDistributions.mjs";
 import {
   COVID_NOTE,
   hasCovidNote,
@@ -40,6 +40,7 @@ import { gradeSummary, hasAverage } from "../lib/gradeSummary.mjs";
 const sortingFunctions = {
   NONE: (array) => array,
   AVERAGE_GPA: (array) => array.sort(byAverageGPA),
+  HIGHEST_GPA: (array) => array.sort(byHighestGPA),
 };
 
 const newestFirst = (a, b) => (a.term < b.term ? 1 : -1);
