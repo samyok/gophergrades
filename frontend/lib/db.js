@@ -18,10 +18,13 @@ import {
 } from "./instructorQueries.mjs";
 import { groupSmallSections, SMALL_SECTIONS_SQL } from "./smallSections.mjs";
 import { isBlankSearch } from "./blankSearch.mjs";
+import { TWIN_CITIES } from "./campus.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
 import { catalogLink } from "./catalogLink.mjs";
 import { tryJSONParse } from "./tryJSONParse.mjs";
 import { createQuery } from "./database.mjs";
+import { CARDS } from "./srtCards.mjs";
+import { rankScores, srtPercentiles } from "./srtPercentiles.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
@@ -143,7 +146,7 @@ export const getDistribution = async (classCode) => {
                LEFT JOIN termdistribution t on d.id = t.dist_id
                LEFT JOIN professor p on d.professor_id = p.id
       WHERE 
-        classdistribution.campus == "UMNTC" AND
+        classdistribution.campus == "${TWIN_CITIES}" AND
         ${CLASS_CODE_MATCHES_SQL}
       ${TERM_ROW_ORDER}`;
 
@@ -162,7 +165,7 @@ export const getClassInfo = async (classCode) => {
       SELECT *, (${CLASS_LIBEDS_SQL}) as libEds
       FROM classdistribution
                LEFT JOIN departmentdistribution d on classdistribution.dept_abbr = d.dept_abbr AND classdistribution.campus = d.campus
-      WHERE classdistribution.campus == "UMNTC" AND
+      WHERE classdistribution.campus == "${TWIN_CITIES}" AND
       ${CLASS_CODE_MATCHES_SQL}`;
 
   const rows = await promisedQuery(sql, toClassCodeParams(classCode));
@@ -175,11 +178,38 @@ export const getClassInfo = async (classCode) => {
 export const getGradedClassInfo = async (classCode) =>
   (await getClassInfo(classCode)).filter((info) => info.total_students > 0);
 
+let rankedSrtScores;
+
+// Every class's ratings are read and sorted once per server process; a
+// failed read is tried again on the next request.
+const getRankedSrtScores = () => {
+  rankedSrtScores ??= promisedQuery(
+    `SELECT srt_vals
+     FROM classdistribution
+     WHERE campus == "UMNTC" AND srt_vals IS NOT NULL`
+  )
+    .then((rows) =>
+      rankScores(
+        rows.map((row) => tryJSONParse(row.srt_vals, {})),
+        CARDS.map(({ key }) => key)
+      )
+    )
+    .catch((error) => {
+      rankedSrtScores = undefined;
+      throw error;
+    });
+  return rankedSrtScores;
+};
+
+/** Where a class's student ratings stand among all classes' ratings. */
+export const getSrtPercentiles = async (srtVals) =>
+  srtPercentiles(tryJSONParse(srtVals, {}), await getRankedSrtScores());
+
 export const getEveryClassCode = async () => {
   const sql = `
       SELECT dept_abbr, course_num, class_desc
       FROM classdistribution
-      WHERE campus == "UMNTC"`;
+      WHERE campus == "${TWIN_CITIES}"`;
 
   const rows = await promisedQuery(sql);
 
@@ -216,7 +246,7 @@ export const getClassDistribtionsInDept = async (deptCode) => {
         classdistribution.campus = departmentdistribution.campus
       WHERE 
         classdistribution.dept_abbr = $dept_code AND
-        classdistribution.campus == "UMNTC" AND
+        classdistribution.campus == "${TWIN_CITIES}" AND
         classdistribution.${CLASS_HAS_GRADES_SQL}
       ORDER BY course_num ASC
   `;
@@ -258,7 +288,7 @@ export const getInstructorClasses = async (instructorId) => {
                LEFT JOIN termdistribution t on d.id = t.dist_id
                LEFT JOIN classdistribution c on d.class_id = c.id
       WHERE professor.id = $instructor_id
-      AND c.campus == "UMNTC"
+      AND c.campus == "${TWIN_CITIES}"
       ${TERM_ROW_ORDER}`;
 
   const params = {

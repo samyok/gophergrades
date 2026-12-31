@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  percentileNotes,
+  rankScores,
+  srtPercentiles,
+} from "./srtPercentiles.mjs";
+
+const rated = (RECC, RESP = 10) => ({ RECC, RESP });
+const classes = [rated(3), rated(4), rated(4), rated(5), rated(6)];
+const ranked = rankScores(classes, ["RECC"]);
+
+test("a percentile is the share of the other classes that score lower", () => {
+  assert.deepEqual(
+    classes.map((ratings) => srtPercentiles(ratings, ranked).RECC),
+    [0, 25, 25, 75, 100]
+  );
+});
+
+test("a percentile is rounded down", () => {
+  const thirds = rankScores([rated(1), rated(2), rated(3), rated(4)], ["RECC"]);
+  assert.deepEqual(srtPercentiles(rated(3), thirds), { RECC: 66 });
+});
+
+test("a rating from fewer than 5 responses is not ranked or ranked against", () => {
+  const thin = rated(1, 4);
+  const withThin = rankScores([...classes, thin], ["RECC"]);
+  assert.deepEqual(withThin, ranked);
+  assert.deepEqual(srtPercentiles(thin, withThin), {});
+  assert.deepEqual(srtPercentiles(rated(1, 5), ranked), { RECC: 0 });
+});
+
+test("a rating's own response count decides when a class has one", () => {
+  const ratings = { RECC: 5, EFFORT: 5, RESP: 9 };
+  const scores = rankScores(
+    [ratings, { ...ratings, RECC: 4, EFFORT: 4 }],
+    ["RECC", "EFFORT"]
+  );
+  assert.deepEqual(
+    srtPercentiles({ ...ratings, RESPONSES: { RECC: 4, EFFORT: 5 } }, scores),
+    { EFFORT: 100 }
+  );
+});
+
+test("a rating that was never collected is not ranked", () => {
+  assert.deepEqual(srtPercentiles(rated(0), ranked), {});
+  assert.deepEqual(srtPercentiles({ RESP: 10 }, ranked), {});
+});
+
+test("a note is keyed by its card and only ranked ratings get one", () => {
+  assert.deepEqual(percentileNotes({ RECC: 88, ACC_SUP: 0 }), {
+    Recommend: "Above 88% of classes",
+    Activities: "Above 0% of classes",
+  });
+});

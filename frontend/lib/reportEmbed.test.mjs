@@ -50,3 +50,20 @@ test("a body that is not a report is rejected", () => {
     (body) => assert.equal(reportEmbed(body), null)
   );
 });
+
+test("a problem with a page is named in the title and description", () => {
+  assert.deepEqual(
+    reportEmbed({ url: "/inst/1822", source: "website", problem: "rating" }),
+    {
+      title: "Problem reported: https://umn.lol/inst/1822",
+      description:
+        "Wrong Rate My Professors rating\nReported by unknown on the website",
+    }
+  );
+});
+
+test("a problem that is not on the list is rejected", () => {
+  ["", "toString", "@everyone", 42, null, ["rating"]].forEach((problem) =>
+    assert.equal(reportEmbed({ url: "/inst/1822", problem }), null)
+  );
+});

@@ -13,6 +13,7 @@ import SearchPage from "../../components/Search/SearchPage";
 import BigNumberCard from "../../components/BigNumberCard";
 import SectionDivider from "../../components/SectionDivider";
 import ShowMore from "../../components/ShowMore";
+import ReportProblem from "../../components/ReportProblem";
 
 export default function Prof({ profData }) {
   const {
@@ -96,6 +97,7 @@ export default function Prof({ profData }) {
         <ShowMore key={id} itemName={"courses"}>
           {renderedDistributions}
         </ShowMore>
+        <ReportProblem key={`report-${id}`} />
       </VStack>
     </SearchPage>
   );

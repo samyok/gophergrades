@@ -21,6 +21,7 @@ import {
   getDeptInfo,
   getDistribution,
   getSmallSections,
+  getSrtPercentiles,
 } from "../../lib/db";
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
@@ -34,6 +35,7 @@ import SearchPage from "../../components/Search/SearchPage";
 import SectionDivider from "../../components/SectionDivider";
 import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
+import ReportProblem from "../../components/ReportProblem";
 import SmallSections from "../../components/SmallSections";
 import { tapTarget } from "../../lib/tapTarget.mjs";
 
@@ -71,6 +73,7 @@ const hasGrades = (classData) => classData.total_students > 0;
 export default function Class({
   classData,
   smallSections,
+  srtPercentiles,
   staticFilter,
   unknownAmongNamed,
   departmentHasPage,
@@ -202,7 +205,7 @@ export default function Class({
         {hasGrades(classData) ? (
           <>
             {totalDistributions}
-            <SRTValues srtValues={srtVals} />
+            <SRTValues srtValues={srtVals} percentiles={srtPercentiles} />
             <SectionDivider />
             <ShowMore key={classData.id} itemName={"instructors"}>
               {renderedDistributions}
@@ -217,6 +220,7 @@ export default function Class({
         ) : (
           <SmallSections instructors={smallSections} onlySections />
         )}
+        <ReportProblem key={`report-${classData.id}`} />
       </VStack>
     </SearchPage>
   );
@@ -273,6 +277,11 @@ export async function getServerSideProps({ res, params, query }) {
       classData,
       // An embedded card shows grades, which these sections do not have.
       smallSections: staticFilter ? [] : await getSmallSections(classCode),
+      // An embedded frame and a class without grades show no rating cards.
+      srtPercentiles:
+        staticFilter || !hasGrades(info[0])
+          ? {}
+          : await getSrtPercentiles(info[0].srt_vals),
       staticFilter: staticFilter ?? null,
       unknownAmongNamed: hasUnknownAmongNamed(distributions),
       // Every class with grades is in a department that has a page.

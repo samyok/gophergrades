@@ -2,6 +2,7 @@ import { Wrap } from "@chakra-ui/react";
 import React from "react";
 import BigNumberCard, { PHONE_BASIS } from "./BigNumberCard";
 import { srtCards } from "../lib/srtCards.mjs";
+import { percentileNotes } from "../lib/srtPercentiles.mjs";
 
 const parseJSON = (str) => {
   let result = {};
@@ -19,7 +20,8 @@ const parseJSON = (str) => {
 // that hold fewer than four keep their widths. From lg up all five fit.
 const FIVE_CARD_BASIS = { base: PHONE_BASIS, sm: "25%", lg: "auto" };
 
-const SRTValues = ({ srtValues }) => {
+const SRTValues = ({ srtValues, percentiles = {} }) => {
+  const notes = percentileNotes(percentiles);
   const parsedJson = parseJSON(srtValues);
   if (!parsedJson) return null;
   const cards = srtCards(parsedJson);
@@ -33,6 +35,7 @@ const SRTValues = ({ srtValues }) => {
           source={source}
           tooltip={tooltip}
           val={val}
+          note={notes[source]}
           outOf={6}
           flexBasis={cards.length === 5 ? FIVE_CARD_BASIS : undefined}
         />

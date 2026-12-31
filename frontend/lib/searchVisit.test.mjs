@@ -23,6 +23,8 @@ globalThis.window = {
   localStorage: storage,
   sessionStorage: storage,
   location: { href: "https://umn.lol/" },
+  addEventListener: () => {},
+  removeEventListener: () => {},
   document: { title: "", referrer: "" },
   fetch: async (url, { body }) => {
     visits.push(JSON.parse(body));
@@ -51,12 +53,14 @@ const at = (q) =>
     createElement(Page)
   );
 
-test("going Back to a search counts it under its own title", async () => {
+test("a search left for another is counted under its own title", async () => {
   let page;
   await act(() => {
     page = create(at("math"));
   });
+  events.emit("routeChangeStart", "/?q=csci");
   await act(() => page.update(at("csci")));
+  events.emit("routeChangeStart", "/class/CSCI4041");
 
   assert.deepEqual(
     visits.map(({ name, title, search_term: term }) => [name, term, title]),

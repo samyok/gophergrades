@@ -2,6 +2,7 @@ import {
   Badge,
   Heading,
   HStack,
+  Text,
   Tooltip,
   useDisclosure,
   useOutsideClick,
@@ -27,6 +28,7 @@ const BigNumberCard = ({
   val,
   outOf,
   source,
+  note,
   href,
   style,
   flexBasis = { base: PHONE_BASIS, sm: "auto" },
@@ -85,6 +87,11 @@ const BigNumberCard = ({
               {source} {tooltip && <InfoOutlineIcon ml={1} sx={hideInPrint} />}
             </Badge>
           </Tooltip>
+          {note && (
+            <Text fontSize={"xs"} color={"gray.600"} mt={1}>
+              {note}
+            </Text>
+          )}
         </VStack>
       </Card>
     </WrapItem>

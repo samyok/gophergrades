@@ -9,6 +9,7 @@ import {
 import { takeSearchLinkRequest } from "../../lib/searchLinkRequest.mjs";
 import { getSearchUrl } from "../../lib/searchUrl";
 import { sendVisit } from "../../lib/analytics.mjs";
+import { createSearchVisit } from "../../lib/searchVisit.mjs";
 
 import { isBlankSearch } from "../../lib/blankSearch.mjs";
 import { createLatestSearch } from "../../lib/latestSearch";
@@ -29,14 +30,11 @@ export const useSearch = () => {
   const [showPage, setShowPage] = useState(!query);
   const latestSearch = useRef(createLatestSearch(setSearchResults)).current;
 
-  // counted once shown, when the tab has been given this search's title
-  const [searchRun, setSearchRun] = useState(null);
-  useEffect(() => {
-    if (searchRun) sendVisit("search", { search_term: searchRun.text });
-  }, [searchRun]);
+  const searchVisit = useRef(
+    createSearchVisit((text) => sendVisit("search", { search_term: text }))
+  ).current;
 
   const runSearch = useRef((text) => {
-    setSearchRun({ text });
     const url = getSearchUrl(text);
     // a search link's results were asked for before this code loaded
     const body =
@@ -48,26 +46,32 @@ export const useSearch = () => {
   }).current;
 
   // typing waits for a pause; a search from the address is already complete
-  const debouncedSearch = useRef(debounce(runSearch, 500)).current;
+  const debouncedSearch = useRef(
+    debounce((text) => {
+      searchVisit.typed(text);
+      runSearch(text);
+    }, 500)
+  ).current;
 
   // the search this hook last put in the address, so that only a search
   // arriving from the address (a link, Back or Forward) is run from there
   const addressSearch = useRef(null);
 
-  const writingAddress = useRef(false);
+  // the address this hook is writing, which is not the visitor leaving
+  const writingAddress = useRef(null);
 
   const debouncedUpdateAddress = useRef(
     debounce((text) => {
       addressSearch.current = isBlankSearch(text) ? "" : text;
-      writingAddress.current = true;
+      const address = withSearchQuery(
+        window.location.href,
+        addressSearch.current
+      );
+      writingAddress.current = address;
       router
-        .replace(
-          withSearchQuery(window.location.href, addressSearch.current),
-          undefined,
-          { shallow: true, scroll: false }
-        )
+        .replace(address, undefined, { shallow: true, scroll: false })
         .finally(() => {
-          writingAddress.current = false;
+          if (writingAddress.current === address) writingAddress.current = null;
         });
     }, 500)
   ).current;
@@ -75,20 +79,24 @@ export const useSearch = () => {
   // a search still waiting to be written belongs to the address being left,
   // also when this hook stays mounted (same route, or Back to another search)
   useEffect(() => {
-    const cancelOnLeave = () => {
-      if (writingAddress.current) return;
+    const cancelOnLeave = (address) => {
+      if (address === writingAddress.current) return;
+      searchVisit.settle();
       debouncedUpdateAddress.cancel();
       // what is typed may not be in the address yet: read it again on arrival
       addressSearch.current = null;
     };
     router.events.on("routeChangeStart", cancelOnLeave);
     router.events.on("hashChangeStart", cancelOnLeave);
+    // closing the tab or following a link out of the site
+    window.addEventListener("pagehide", searchVisit.settle);
     return () => {
       router.events.off("routeChangeStart", cancelOnLeave);
       router.events.off("hashChangeStart", cancelOnLeave);
+      window.removeEventListener("pagehide", searchVisit.settle);
       debouncedUpdateAddress.cancel();
     };
-  }, [debouncedUpdateAddress, router.events]);
+  }, [debouncedUpdateAddress, router.events, searchVisit]);
 
   const handleChange = (value) => {
     latestSearch.cancel();
@@ -97,6 +105,7 @@ export const useSearch = () => {
       setSearch("");
       setShowPage(true);
       debouncedSearch.cancel();
+      searchVisit.settle();
       return;
     }
     setSearch(value);
@@ -117,6 +126,7 @@ export const useSearch = () => {
       setShowPage(false);
       latestSearch.cancel();
       debouncedSearch.cancel();
+      searchVisit.restored(query);
       runSearch(query);
     } else {
       setSearch("");
@@ -131,6 +141,7 @@ export const useSearch = () => {
     debouncedUpdateAddress,
     latestSearch,
     runSearch,
+    searchVisit,
   ]);
 
   // The box is usable as soon as the server's page paints: what was typed in
