@@ -144,6 +144,18 @@ const SearchError = ({ onRetry }) => (
   </VStack>
 );
 
+// A new heading for each search: a browser translating the page answers for
+// the text it read, and writes that over whatever the same heading says by
+// then, so a heading updated in place could end up showing an earlier search.
+export const SearchTitle = ({ search, as }) => {
+  const title = `Search Results for \u201c${search.trim()}\u201d`;
+  return (
+    <Heading key={title} as={as} pt={4} overflowWrap={"anywhere"}>
+      {title}
+    </Heading>
+  );
+};
+
 export default function SearchResults({
   search,
   searchResults,
@@ -202,11 +214,7 @@ export default function SearchResults({
           pb={16}
           minH={"75vh"}
         >
-          {showHeadings && (
-            <Heading as={titleAs} pt={4} overflowWrap={"anywhere"}>
-              {`Search Results for \u201c${search.trim()}\u201d`}
-            </Heading>
-          )}
+          {showHeadings && <SearchTitle as={titleAs} search={search} />}
           <BannerCollapse
             className={"hide-if-extension-downloaded"}
             in={!isMobile && showAlert}

@@ -7,6 +7,7 @@ const { renderToString } = require("react-dom/server");
 const { ChakraProvider, Heading } = require("@chakra-ui/react");
 const {
   default: SearchResults,
+  SearchTitle,
 } = require("../components/Search/SearchResults.jsx");
 
 // A page as the class, department and instructor pages build it: the search
@@ -51,4 +52,13 @@ test("an open search is titled and says that it is loading", () => {
 test("the search title is a single text node", () => {
   const html = renderPage({ search: "csci", showPage: false });
   assert.match(html, /<h1[^>]*>Search Results for “csci”<\/h1>/);
+});
+
+// A translation that arrives late is written over the heading it was read
+// from: only a heading that is not reused can keep showing the latest search.
+test("each search gets a search title of its own", () => {
+  const titleKey = (search) => SearchTitle({ search, as: "h1" }).key;
+  assert.ok(titleKey("csci 404"));
+  assert.notEqual(titleKey("csci 404"), titleKey("csci 4041"));
+  assert.equal(titleKey("csci 4041"), titleKey("csci 4041 "));
 });
