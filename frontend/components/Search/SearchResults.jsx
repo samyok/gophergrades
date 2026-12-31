@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 import Card from "../Card";
 import Collapse from "../Collapse";
 import { searchDurations } from "../../lib/config";
+import { extensionBannerDismissed } from "../../lib/extensionBannerDismissal.mjs";
 import { searchStatusMessage } from "../../lib/searchStatus.mjs";
 
 const ChromeExtensionBanner = dynamic(import("../ChromeExtensionBanner"), {
@@ -153,9 +154,7 @@ export default function SearchResults({
   const showHeadings = !showPage || fadingOut;
 
   useEffect(() => {
-    setShowAlert(
-      window.localStorage.getItem("downloadedChromeExtension") !== "true"
-    );
+    setShowAlert(!extensionBannerDismissed(window));
   }, []);
   return (
     <>
