@@ -1,18 +1,18 @@
-const HOUR = 60 * 60;
-const DAY = 24 * HOUR;
+const DAY = 60 * 60 * 24;
 
 /**
- * How long a browser reuses a cached response without asking the CDN. Short
- * next to the CDN lifetimes because a deployment clears the CDN's copies but
- * not a visitor's: a returning visitor may see the previous deployment's
- * answer for up to this long.
+ * How long a browser reuses a response without asking the CDN. The CDN
+ * answers with the age of its own copy and the browser counts from that, so
+ * this only saves requests while the CDN's copy is younger than it; a
+ * deployment starts those copies over. It is also how long after a
+ * deployment a returning visitor can still see the previous one's answer.
  */
-export const BROWSER_MAX_AGE = HOUR;
+export const BROWSER_MAX_AGE = DAY;
 
 /**
  * Cache-Control for responses built from the grade database, which only
- * changes when a new deployment ships it: the browser reuses them for an
- * hour, the CDN serves them for a week, then keeps serving the stale copy
+ * changes when a new deployment ships it: the browser reuses them for up to
+ * a day, the CDN serves them for a week, then keeps serving the stale copy
  * for up to a month while it refreshes in the background. Set it on
  * successful responses only, so errors and 404s are never cached.
  */
