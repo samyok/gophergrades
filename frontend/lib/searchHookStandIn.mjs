@@ -48,7 +48,6 @@ export const router = {
 };
 globalThis.window = {
   location: { href: "https://umn.lol/" },
-  history: { state: { key: "entry" } },
   sessionStorage: {
     getItem: (key) => stored.get(key) ?? null,
     setItem: (key, value) => stored.set(key, value),

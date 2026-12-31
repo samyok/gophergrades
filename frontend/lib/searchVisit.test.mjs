@@ -23,7 +23,6 @@ globalThis.window = {
   localStorage: storage,
   sessionStorage: storage,
   location: { href: "https://umn.lol/" },
-  history: { state: { key: "entry" } },
   addEventListener: () => {},
   removeEventListener: () => {},
   document: { title: "", referrer: "" },

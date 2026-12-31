@@ -105,7 +105,7 @@ export const useSearch = () => {
       setSearch("");
       setShowPage(true);
       debouncedSearch.cancel();
-      searchVisit.cleared();
+      searchVisit.settle();
       return;
     }
     setSearch(value);
