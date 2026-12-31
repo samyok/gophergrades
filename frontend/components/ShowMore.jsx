@@ -190,7 +190,9 @@ export default function ShowMore({ children, itemName = "results" }) {
           <Flex
             wrap={"wrap"}
             align={"center"}
-            gap={2}
+            columnGap={2}
+            // stacked buttons each reach 7px into the gap between them
+            rowGap={4}
             maxWidth={"100%"}
             sx={hideInPrint}
           >
