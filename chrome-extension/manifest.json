@@ -1,6 +1,6 @@
 {
   "name": "Gopher Grades - Past grades for UMN classes!",
-  "description": "Now you can view directly from the course catalog!",
+  "description": "See past grade distributions and a map of your classes in Schedule Builder, and add your MyU classes to your calendar.",
   "version": "2.1.1",
   "manifest_version": 3,
   "minimum_chrome_version": "111",
