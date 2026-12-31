@@ -24,7 +24,14 @@ const PageViews = () => {
   }, [hydrated, isReady]);
 
   useEffect(() => {
-    if (view) sendVisit("page_view", view);
+    if (view) {
+      sendVisit("page_view", view);
+      return undefined;
+    }
+    // someone who leaves before that render has still seen the page
+    const onLeave = () => sendVisit("page_view");
+    window.addEventListener("pagehide", onLeave);
+    return () => window.removeEventListener("pagehide", onLeave);
   }, [view]);
 
   useEffect(() => {

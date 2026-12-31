@@ -17,6 +17,7 @@ const { useSearch } = require("../components/Search/useSearch.jsx");
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const requests = [];
+const pageEvents = mitt();
 const storage = { getItem: () => null, setItem: () => {} };
 globalThis.window = {
   navigator: { userAgent: "Mozilla/5.0 Chrome/156.0" },
@@ -32,8 +33,8 @@ globalThis.window = {
     addEventListener: () => {},
     removeEventListener: () => {},
   },
-  addEventListener: () => {},
-  removeEventListener: () => {},
+  addEventListener: pageEvents.on,
+  removeEventListener: pageEvents.off,
   fetch: async (url, { body }) => {
     requests.push(JSON.parse(body));
   },
@@ -156,5 +157,27 @@ test("so is a search kept in the hash of a class page", async () => {
       referrer: "",
     },
   ]);
+  await act(() => page.unmount());
+});
+
+test("leaving before the search shows still counts the page, once", async () => {
+  window.location.href = "https://umn.lol/?q=csci";
+  let page;
+  await act(() => {
+    page = create(app("Gopher Grades", { address: { isReady: false } }));
+  });
+  pageEvents.emit("pagehide", { type: "pagehide" });
+  assert.deepEqual(views(), [
+    {
+      location: "https://umn.lol/?q=csci",
+      title: "Gopher Grades",
+      referrer: "",
+    },
+  ]);
+
+  await act(() => page.update(app("Gopher Grades")));
+  views();
+  pageEvents.emit("pagehide", { type: "pagehide" });
+  assert.deepEqual(views(), []);
   await act(() => page.unmount());
 });
