@@ -167,7 +167,8 @@ const sendEngagement = (win) => {
   // little time is still told when it is what makes the session engaged
   const engages =
     !tab.getItem("session-engaged") &&
-    isEngaged(sessionProgress(tab, "engagement", untold));
+    Number(tab.getItem("session-focused-ms")) + Math.round(untold) >=
+      ENGAGED_SESSION_MS;
   if (untold < MIN_ENGAGEMENT_MS && !engages) return;
   if (currentSession(tab) === null) return;
   send(win, "engagement");
