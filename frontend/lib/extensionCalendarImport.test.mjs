@@ -838,3 +838,51 @@ test("the .ics file escapes punctuation in class names, types and rooms", () => 
   assert.ok(lines.includes("SUMMARY:ARTS 1001: Drawing\\, Painting\\; Print"));
   assert.ok(lines.includes("DESCRIPTION:Lecture\\, Studio"));
 });
+
+test("the .ics file folds lines longer than 75 octets and keeps their text", () => {
+  const context = vm.createContext({ console: { log: () => {} } });
+  ["calendar/utils/date.js", "calendar/utils/icsFile.js"].forEach((path) =>
+    vm.runInContext(extensionScript(path), context)
+  );
+  // a class meeting every weekday skips all five days of spring break
+  const springBreak = [8, 9, 10, 11, 12].map(
+    (day) => `202703${String(day).padStart(2, "0")}T091500`
+  );
+  context.course = {
+    ...COURSE,
+    courseName: "SPAN 1022",
+    prettyName:
+      "Español para principiantes: conversación, composición y cultura del mundo hispanohablante",
+    // 4 octets a character after the 9 of "LOCATION:", so octet 75 is inside one
+    room: "🌎".repeat(20),
+    calendarStrings: {
+      ...COURSE.calendarStrings,
+      rRule: "FREQ=WEEKLY;WKST=SU;UNTIL=20270507T235900;BYDAY=MO,TU,WE,TH,FR",
+      exDates: springBreak,
+      uID: "1273-54321@umn.lol",
+    },
+  };
+  const file = vm.runInContext(
+    "portableToIcsBlob({ courses: [course], additionalMeetings: [] })",
+    context
+  );
+  const physicalLines = file.split("\r\n");
+
+  physicalLines.forEach((line) => {
+    const octets = Buffer.from(line);
+    assert.ok(octets.length <= 75, `${octets.length} octets: ${line}`);
+    // half of a character on each side of a fold is lost when the file is saved
+    assert.equal(octets.toString(), line);
+  });
+  // a reader joins a line starting with a space to the one before it
+  const unfolded = file.replaceAll("\r\n ", "").split("\r\n");
+  assert.ok(
+    unfolded.includes(`EXDATE;TZID=America/Chicago:${springBreak.join(",")}`)
+  );
+  assert.ok(
+    unfolded.includes(
+      "SUMMARY:SPAN 1022: Español para principiantes: conversación\\, composición y cultura del mundo hispanohablante"
+    )
+  );
+  assert.ok(unfolded.includes(`LOCATION:${"🌎".repeat(20)}`));
+});

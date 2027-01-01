@@ -323,6 +323,40 @@ const dataToExportJSON = (scrapedData) => {
   return result;
 };
 
+/**
+ * @param {string} character a single code point
+ * @returns {number} how many octets it takes in UTF-8
+ */
+const utf8Length = (character) => {
+  const codePoint = character.codePointAt(0);
+  if (codePoint < 0x80) return 1;
+  if (codePoint < 0x800) return 2;
+  return codePoint < 0x10000 ? 3 : 4;
+};
+
+const ICS_LINE_OCTETS = 75;
+
+/**
+ * Folds an .ics line longer than 75 octets, as RFC 5545 requires:
+ * the rest goes on following lines that each start with a space, never splitting a character
+ * @param {string} line
+ * @returns {string}
+ */
+const foldIcsLine = (line) => {
+  let folded = "";
+  let octets = 0;
+  for (const character of line) {
+    const size = utf8Length(character);
+    if (octets + size > ICS_LINE_OCTETS) {
+      folded += "\r\n ";
+      octets = 1; // the leading space counts
+    }
+    folded += character;
+    octets += size;
+  }
+  return folded;
+};
+
 // /**
 //  * Given a JSON object from `dataToExportJSON()`, format it into an .ics file (as a string)
 //  * @param {Object} portable
@@ -335,5 +369,7 @@ function portableToIcsBlob(portable) {
     ...portable.additionalMeetings.flatMap(meetingToIcsLines),
     "END:VCALENDAR",
     "",
-  ].join("\r\n");
+  ]
+    .map(foldIcsLine)
+    .join("\r\n");
 }
