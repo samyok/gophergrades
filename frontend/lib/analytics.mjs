@@ -84,7 +84,12 @@ const sessionId = (storage) => {
   const current = currentSession(storage);
   const id = current ?? newSessionId();
   // time engaged is told since the event before in the same session
-  if (!current) storage.setItem("engaged-ms", "0");
+  if (!current) {
+    storage.setItem("engaged-ms", "0");
+    storage.setItem("session-views", "0");
+    storage.setItem("session-focused-ms", "0");
+    storage.setItem("session-engaged", "");
+  }
   storage.setItem("session-id", id);
   storage.setItem("session-seen", `${seconds()}`);
   return id;
@@ -109,12 +114,34 @@ const addEngagement = (win, inFocus) => {
   else focusedSince.delete(win);
 };
 
+// What Google Analytics calls an engaged session: one with a second page view
+// or this long in focus. It only finds them itself where its own script runs.
+const ENGAGED_SESSION_VIEWS = 2;
+const ENGAGED_SESSION_MS = 10_000;
+
+// Whether this event is the one to tell that its session is engaged: the
+// first to find it so. It is told with the event, not in a request of its own.
+const tellsEngagedSession = (tab, name, engagement) => {
+  if (tab.getItem("session-engaged")) return false;
+  const views =
+    Number(tab.getItem("session-views")) + (name === "page_view" ? 1 : 0);
+  const focused = Number(tab.getItem("session-focused-ms")) + engagement;
+  tab.setItem("session-views", `${views}`);
+  tab.setItem("session-focused-ms", `${focused}`);
+  const engaged =
+    views >= ENGAGED_SESSION_VIEWS || focused >= ENGAGED_SESSION_MS;
+  if (!engaged) return false;
+  tab.setItem("session-engaged", "1");
+  return true;
+};
+
 const send = (win, name, params) => {
   const tab = kept(win, () => win.sessionStorage);
   addEngagement(win, focusedSince.has(win));
   const session = sessionId(tab);
   const engagement = Math.round(Number(tab.getItem("engaged-ms")));
   tab.setItem("engaged-ms", "0");
+  const engaged = tellsEngagedSession(tab, name, engagement);
 
   const body = {
     name,
@@ -124,6 +151,7 @@ const send = (win, name, params) => {
     title: win.document.title,
     referrer: win.document.referrer,
     engagement,
+    ...(engaged && { engaged }),
     ...params,
   };
   win
@@ -145,7 +173,13 @@ const MIN_ENGAGEMENT_MS = 1000;
 // may come to tell. Nothing is sent for a session that has ended.
 const sendEngagement = (win) => {
   const tab = kept(win, () => win.sessionStorage);
-  if (Number(tab.getItem("engaged-ms")) < MIN_ENGAGEMENT_MS) return;
+  const untold = Number(tab.getItem("engaged-ms"));
+  // little time is still told when it is what makes the session engaged
+  const engages =
+    !tab.getItem("session-engaged") &&
+    Number(tab.getItem("session-focused-ms")) + Math.round(untold) >=
+      ENGAGED_SESSION_MS;
+  if (untold < MIN_ENGAGEMENT_MS && !engages) return;
   if (currentSession(tab) === null) return;
   send(win, "engagement");
 };

@@ -301,3 +301,72 @@ test("two tabs of one browser settle on one visitor", () => {
 
   assert.equal(second.requests[0].body.visitor, first.requests[1].body.visitor);
 });
+
+const engagedSessions = (win) =>
+  win.requests.map(({ body }) => [body.name, body.engaged]);
+
+test("a session's second page view tells it engaged, once", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  trackEngagement(win, true);
+  sendVisit("page_view", {}, win, true);
+  sendVisit("search", { search_term: "csci 1133" }, win, true);
+  sendVisit("page_view", {}, win, true);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(20_000);
+  win.dispatch("pagehide");
+
+  assert.deepEqual(engagedSessions(win), [
+    ["page_view", undefined],
+    ["search", undefined],
+    ["page_view", true],
+    ["page_view", undefined],
+    ["engagement", undefined],
+  ]);
+
+  t.mock.timers.tick(31 * 60 * 1000);
+  sendVisit("page_view", {}, win, true);
+  sendVisit("page_view", {}, win, true);
+  assert.deepEqual(engagedSessions(win).slice(5), [
+    ["page_view", undefined],
+    ["page_view", true],
+  ]);
+});
+
+test("ten seconds in focus tell a session engaged with the event after", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  trackEngagement(win, true);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(9500);
+  sendVisit("search", { search_term: "csci 1133" }, win, true);
+  // too little to tell by itself, were it not what makes ten seconds
+  t.mock.timers.tick(600);
+  win.dispatch("pagehide");
+  win.dispatch("pageshow");
+  t.mock.timers.tick(600);
+  win.dispatch("pagehide");
+
+  assert.deepEqual(
+    win.requests.map(({ body }) => [body.name, body.engagement, body.engaged]),
+    [
+      ["page_view", 0, undefined],
+      ["search", 9500, undefined],
+      ["engagement", 600, true],
+    ]
+  );
+});
+
+test("one page left within ten seconds is not an engaged session", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const win = browser();
+  trackEngagement(win, true);
+  sendVisit("page_view", {}, win, true);
+  t.mock.timers.tick(9000);
+  win.dispatch("pagehide");
+
+  assert.deepEqual(engagedSessions(win), [
+    ["page_view", undefined],
+    ["engagement", undefined],
+  ]);
+});
