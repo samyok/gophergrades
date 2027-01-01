@@ -27,6 +27,7 @@ import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import {
   hasUnknownAmongNamed,
+  smallSectionsNotice,
   staticEmbedData,
 } from "../../lib/staticEmbed.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
@@ -37,6 +38,7 @@ import SRTValues from "../../components/SRTValues";
 import ShowMore from "../../components/ShowMore";
 import ReportProblem from "../../components/ReportProblem";
 import SmallSections from "../../components/SmallSections";
+import SmallSectionsNotice from "../../components/SmallSectionsNotice";
 import { tapTarget } from "../../lib/tapTarget.mjs";
 
 // The link is 17px tall; the area below stays inside the 16px gap under it.
@@ -77,6 +79,7 @@ export default function Class({
   staticFilter,
   unknownAmongNamed,
   departmentHasPage,
+  embedNotice,
 }) {
   const {
     class_desc: classDesc,
@@ -132,6 +135,8 @@ export default function Class({
     rating: dist.professor_RMP_score,
   }));
 
+  if (embedNotice)
+    return <SmallSectionsNotice {...pageLayoutProps} {...embedNotice} />;
   if (staticFilter === "all")
     return (
       <PageLayout {...pageLayoutProps} scriptOnly>
@@ -243,8 +248,7 @@ export async function getServerSideProps({ res, params, query }) {
       },
     };
   }
-  // An embedded card shows grades, which a class without any cannot.
-  if (staticFilter && (info.length === 0 || !hasGrades(info[0]))) {
+  if (staticFilter && info.length === 0) {
     return {
       notFound: true,
     };
@@ -257,16 +261,26 @@ export async function getServerSideProps({ res, params, query }) {
     ? staticEmbedData(info[0], distributions, staticFilter)
     : { ...info[0], distributions };
 
-  // The class exists, so both answers below come from the grade database.
+  // The class exists, so every answer below comes from the grade database.
   // The embed's "no grades for this instructor" 404 is cached with the page:
   // every view of that instructor's sections asks for it.
   res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
 
-  if (
-    staticFilter &&
-    staticFilter !== "all" &&
-    classData.distributions.length === 0
-  ) {
+  // An embedded card shows grades. Where the class or the section's
+  // instructor has none, the frame says why if the site knows, and is the
+  // 404 page, which asks for a report, if it does not.
+  const hasCard =
+    hasGrades(info[0]) &&
+    (staticFilter === "all" || classData.distributions.length > 0);
+  const embedNotice =
+    staticFilter && !hasCard
+      ? smallSectionsNotice(
+          info[0],
+          await getSmallSections(classCode),
+          staticFilter
+        )
+      : null;
+  if (staticFilter && !hasCard && !embedNotice) {
     return {
       notFound: true,
     };
@@ -287,6 +301,7 @@ export async function getServerSideProps({ res, params, query }) {
       // Every class with grades is in a department that has a page.
       departmentHasPage:
         hasGrades(info[0]) || (await getDeptInfo(info[0].dept_abbr)).length > 0,
+      embedNotice,
     },
   };
 }

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hasUnknownAmongNamed, staticEmbedData } from "./staticEmbed.mjs";
+import {
+  hasUnknownAmongNamed,
+  smallSectionsNotice,
+  staticEmbedData,
+} from "./staticEmbed.mjs";
 
 const INFO = {
   id: 7,
@@ -105,4 +109,43 @@ test("a section's embed leaves out another instructor with its instructor's last
   assert.deepEqual(embed("Newcomer Stranger,Anna Smith"), ["Anna Smith"]);
   // an extension from before full names asks by last name alone
   assert.deepEqual(embed("Smith"), ["Gregory Smith", "Anna Smith"]);
+});
+
+const SMALL_ONLY_INFO = { ...INFO, total_students: 0, total_grades: {} };
+const SMALL_SECTIONS = [
+  { id: "tufai001", name: "Fatima Tufail" },
+  { id: "Unknown Instructor", name: "Unknown Instructor" },
+];
+
+test("a class that only ran in small sections has a notice for any filter", () => {
+  ["all", "Tufail", "Nobody"].forEach((filter) =>
+    assert.deepEqual(
+      smallSectionsNotice(SMALL_ONLY_INFO, SMALL_SECTIONS, filter),
+      { instructor: null }
+    )
+  );
+});
+
+test("an instructor with only small sections of a class has a notice by name", () => {
+  ["Tufail", "Fatima Tufail", "Nobody,Fatima Tufail"].forEach((filter) =>
+    assert.deepEqual(smallSectionsNotice(INFO, SMALL_SECTIONS, filter), {
+      instructor: "Fatima Tufail",
+    })
+  );
+});
+
+test("two instructors found by one last name are not named in the notice", () => {
+  const sections = [...SMALL_SECTIONS, { id: "tufai002", name: "Omar Tufail" }];
+  assert.deepEqual(smallSectionsNotice(INFO, sections, "Tufail"), {
+    instructor: null,
+  });
+  assert.deepEqual(smallSectionsNotice(INFO, sections, "Omar Tufail"), {
+    instructor: "Omar Tufail",
+  });
+});
+
+test("an instructor the class does not know has no notice", () => {
+  assert.equal(smallSectionsNotice(INFO, SMALL_SECTIONS, "Nobody"), null);
+  assert.equal(smallSectionsNotice(INFO, SMALL_SECTIONS, "Instructor"), null);
+  assert.equal(smallSectionsNotice(INFO, SMALL_SECTIONS, "all"), null);
 });

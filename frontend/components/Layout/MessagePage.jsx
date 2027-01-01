@@ -77,6 +77,8 @@ const MessagePage = ({ heading, message, children, ...props }) => {
             width={["100%", "auto"]}
             flexShrink={0}
             gap={3}
+            // The search button is all this row has, and an embed hides it.
+            sx={children ? undefined : embedStyles({ display: "none" })}
           >
             <Button
               as={NextLink}
