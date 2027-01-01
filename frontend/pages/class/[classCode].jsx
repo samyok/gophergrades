@@ -27,7 +27,8 @@ import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import {
   hasUnknownAmongNamed,
-  smallSectionsNotice,
+  SMALL_CLASS_NOTICE,
+  smallInstructorNotice,
   staticEmbedData,
 } from "../../lib/staticEmbed.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
@@ -71,6 +72,8 @@ const DepartmentButton = ({ deptAbbr, hasPage }) =>
 // A class that only ran in sections with fewer than ten students has no
 // grades, so its page is the list of those sections.
 const hasGrades = (classData) => classData.total_students > 0;
+
+const NOT_FOUND = { notFound: true };
 
 export default function Class({
   classData,
@@ -248,11 +251,7 @@ export async function getServerSideProps({ res, params, query }) {
       },
     };
   }
-  if (staticFilter && info.length === 0) {
-    return {
-      notFound: true,
-    };
-  }
+  if (staticFilter && info.length === 0) return NOT_FOUND;
 
   const distributions = hasGrades(info[0])
     ? await getDistribution(classCode)
@@ -272,18 +271,11 @@ export async function getServerSideProps({ res, params, query }) {
   const hasCard =
     hasGrades(info[0]) &&
     (staticFilter === "all" || classData.distributions.length > 0);
-  const embedNotice =
-    staticFilter && !hasCard
-      ? smallSectionsNotice(
-          info[0],
-          await getSmallSections(classCode),
-          staticFilter
-        )
-      : null;
-  if (staticFilter && !hasCard && !embedNotice) {
-    return {
-      notFound: true,
-    };
+  if (staticFilter && !hasCard) {
+    const embedNotice = hasGrades(info[0])
+      ? smallInstructorNotice(await getSmallSections(classCode), staticFilter)
+      : SMALL_CLASS_NOTICE;
+    return embedNotice ? { props: { classData, embedNotice } } : NOT_FOUND;
   }
 
   return {
@@ -301,7 +293,6 @@ export async function getServerSideProps({ res, params, query }) {
       // Every class with grades is in a department that has a page.
       departmentHasPage:
         hasGrades(info[0]) || (await getDeptInfo(info[0].dept_abbr)).length > 0,
-      embedNotice,
     },
   };
 }

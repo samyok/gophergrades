@@ -38,14 +38,18 @@ const firstInstructorFound = (items, getName, filter) => {
 };
 
 /**
- * Why `/class/<code>?static=<filter>` has no card to draw for a class the
- * site knows: the class, or the section's instructor in it, only ran in
- * sections too small to have grades. `instructor` is who that is, when the
- * filter finds one person. Null when the site does not know the instructor
- * in this class at all.
+ * Why `/class/<code>?static=<filter>` has no card to draw for a class that
+ * only ran in sections too small to have grades.
  */
-export const smallSectionsNotice = (info, smallSections, filter) => {
-  if (info.total_students === 0) return { instructor: null };
+export const SMALL_CLASS_NOTICE = { instructor: null };
+
+/**
+ * The same for a class with grades, when the section's instructor only
+ * taught it in such sections. `instructor` is who the notice is about: by
+ * name when the filter finds one person. Null when the filter is not for an
+ * instructor, or for one the site does not know in this class at all.
+ */
+export const smallInstructorNotice = (smallSections, filter) => {
   if (filter === "all") return null;
   const found = firstInstructorFound(
     smallSections.filter(({ name }) => name !== UNKNOWN_INSTRUCTOR),
@@ -53,7 +57,7 @@ export const smallSectionsNotice = (info, smallSections, filter) => {
     filter
   );
   if (found.length === 0) return null;
-  return { instructor: found.length === 1 ? found[0].name : null };
+  return { instructor: found.length === 1 ? found[0].name : "this instructor" };
 };
 
 /**
