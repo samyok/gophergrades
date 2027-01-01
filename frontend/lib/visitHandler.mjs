@@ -1,4 +1,4 @@
-import { SESSION_IDLE_SECONDS } from "./analytics.mjs";
+import { AUTOMATED_BROWSER, SESSION_IDLE_SECONDS } from "./analytics.mjs";
 
 const COLLECT_URL = "https://www.google-analytics.com/mp/collect";
 
@@ -110,6 +110,12 @@ export const createVisitHandler =
 
     if (!payload) {
       res.status(400).end();
+      return;
+    }
+
+    if (AUTOMATED_BROWSER.test(header(req, "user-agent") ?? "")) {
+      // a crawler that ran the page's JavaScript is not a visitor
+      res.status(204).end();
       return;
     }
 
