@@ -4,7 +4,22 @@ const MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
 export const VISIT_URL = "/api/visit";
 
-const AUTOMATED_BROWSER = /bot|crawl|spider|headless|lighthouse/i;
+// A user agent that says it is not a person's browser: crawlers, link
+// previews, page testers and HTTP libraries. Some crawlers run the page's
+// JavaScript, so /api/visit tests the header of what reaches it as well.
+export const AUTOMATED_BROWSER = new RegExp(
+  [
+    "bot|crawl|spider|slurp|archiver|headless|lighthouse|phantomjs",
+    // Google's fetchers without "bot" in their name, as in GoogleOther,
+    // Google-Read-Aloud, Google-InspectionTool and Mediapartners-Google
+    "googleother|google-|-google",
+    "facebookexternalhit|meta-external|bingpreview",
+    // pages fetched for an AI assistant's answer
+    "chatgpt-user|claude-user|perplexity-user",
+    "curl|wget|python|go-http-client|node-fetch|axios|scrapy|httrack",
+  ].join("|"),
+  "i"
+);
 
 // Whether visits in this window are counted. A page inside a frame is a card
 // the extension embeds, many to a page, and is not.

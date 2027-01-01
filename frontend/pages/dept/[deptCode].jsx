@@ -4,11 +4,16 @@ import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { deptUrl } from "../../lib/sitemapUrls.mjs";
 import { sumGrades } from "../../lib/gpa.mjs";
 import { departmentDescription } from "../../lib/pageDescriptions.mjs";
-import { getClassCardsInDept, getDeptInfo } from "../../lib/db";
+import {
+  getClassCardsInDept,
+  getClassesWithoutGradesInDept,
+  getDeptInfo,
+} from "../../lib/db";
 import { count } from "../../lib/count.mjs";
 import { historyEntryStore } from "../../lib/historyEntryStore.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
+import ClassesWithoutGrades from "../../components/ClassesWithoutGrades";
 import { distributionsToCards } from "../../components/distributionsToCards";
 import SearchPage from "../../components/Search/SearchPage";
 import SectionDivider from "../../components/SectionDivider";
@@ -23,7 +28,12 @@ const SORT_OPTIONS = [
 const sortStore = historyEntryStore("NONE");
 
 export default function Dept({ deptData }) {
-  const { dept_abbr: deptAbbr, dept_name: deptName, distributions } = deptData;
+  const {
+    dept_abbr: deptAbbr,
+    dept_name: deptName,
+    distributions,
+    classesWithoutGrades,
+  } = deptData;
   const [isMobile] = useMediaQuery("(max-width: 550px)");
   const sort = useSyncExternalStore(
     sortStore.subscribe,
@@ -88,9 +98,18 @@ export default function Dept({ deptData }) {
             onChange={sortStore.set}
           />
         )}
-        <ShowMore key={deptAbbr} itemName={"courses"}>
+        <ShowMore key={deptAbbr} itemName={"classes"}>
           {renderedDistributions}
         </ShowMore>
+        {classesWithoutGrades.length > 0 && (
+          <>
+            <SectionDivider />
+            <ClassesWithoutGrades
+              deptAbbr={deptAbbr}
+              classes={classesWithoutGrades}
+            />
+          </>
+        )}
       </VStack>
     </SearchPage>
   );
@@ -110,7 +129,10 @@ export async function getServerSideProps({ res, params }) {
     };
   }
 
-  const distributions = await getClassCardsInDept(deptCode);
+  const [distributions, classesWithoutGrades] = await Promise.all([
+    getClassCardsInDept(deptCode),
+    getClassesWithoutGradesInDept(deptCode),
+  ]);
 
   res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
@@ -118,6 +140,7 @@ export async function getServerSideProps({ res, params }) {
       deptData: {
         ...info[0],
         distributions,
+        classesWithoutGrades,
       },
     },
   };

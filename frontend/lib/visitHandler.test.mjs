@@ -21,7 +21,7 @@ const headers = {
   "x-forwarded-for": "203.0.113.7",
 };
 
-const post = async (body, options = {}) => {
+const post = async (body, { headers: sentHeaders, ...options } = {}) => {
   const sent = [];
   const handler = createVisitHandler({
     measurementId: "G-ABC123",
@@ -40,7 +40,7 @@ const post = async (body, options = {}) => {
     },
     end: () => {},
   };
-  await handler({ body, headers }, res);
+  await handler({ body, headers: { ...headers, ...sentHeaders } }, res);
   return { status, sent };
 };
 
@@ -120,6 +120,47 @@ test("a body the site did not write is refused and not passed on", async () => {
   for (const body of bodies) {
     // eslint-disable-next-line no-await-in-loop
     assert.deepEqual(await post(body), { status: 400, sent: [] });
+  }
+});
+
+test("a crawler that ran the page's JavaScript is not counted", async () => {
+  const crawlers = [
+    "Mozilla/5.0 (compatible; ExaSearchBot/1.0; +https://crawler.exa.ai/)",
+    "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36 (compatible; GoogleOther)",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 (compatible; Google-Read-Aloud; +https://support.google.com/webmasters/answer/1061943)",
+    "Mozilla/5.0 (compatible; Yahoo! Slurp; http://help.yahoo.com/help/us/ysearch/slurp)",
+    "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot",
+    "python-requests/2.32.3",
+    "curl/8.5.0",
+  ];
+  // eslint-disable-next-line no-restricted-syntax
+  for (const crawler of crawlers) {
+    assert.deepEqual(
+      // eslint-disable-next-line no-await-in-loop
+      await post(visit, { headers: { "user-agent": crawler } }),
+      { status: 204, sent: [] },
+      crawler
+    );
+  }
+});
+
+test("people's browsers are counted", async () => {
+  const browsers = [
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.2 Safari/605.1.15",
+    "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 19_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/398.0.1 Mobile/15E148 Safari/604.1",
+    "Mozilla/5.0 (Linux; Android 16; Pixel 10 Build/BP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/156.0.0.0 Mobile Safari/537.36 Instagram 410.0.0.0",
+  ];
+  // eslint-disable-next-line no-restricted-syntax
+  for (const browser of browsers) {
+    // eslint-disable-next-line no-await-in-loop
+    const { status, sent } = await post(visit, {
+      headers: { "user-agent": browser },
+    });
+    assert.equal(status, 204, browser);
+    assert.equal(sent[0].body.user_agent, browser);
   }
 });
 
