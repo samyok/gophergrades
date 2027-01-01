@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hasUnknownAmongNamed, staticEmbedData } from "./staticEmbed.mjs";
+import {
+  hasUnknownAmongNamed,
+  smallInstructorNotice,
+  staticEmbedData,
+} from "./staticEmbed.mjs";
 
 const INFO = {
   id: 7,
@@ -105,4 +109,33 @@ test("a section's embed leaves out another instructor with its instructor's last
   assert.deepEqual(embed("Newcomer Stranger,Anna Smith"), ["Anna Smith"]);
   // an extension from before full names asks by last name alone
   assert.deepEqual(embed("Smith"), ["Gregory Smith", "Anna Smith"]);
+});
+
+const SMALL_SECTIONS = [
+  { id: "tufai001", name: "Fatima Tufail" },
+  { id: "Unknown Instructor", name: "Unknown Instructor" },
+];
+
+test("an instructor with only small sections of a class has a notice by name", () => {
+  ["Tufail", "Fatima Tufail", "Nobody,Fatima Tufail"].forEach((filter) =>
+    assert.deepEqual(smallInstructorNotice(SMALL_SECTIONS, filter), {
+      instructor: "Fatima Tufail",
+    })
+  );
+});
+
+test("two instructors found by one last name are not named in the notice", () => {
+  const sections = [...SMALL_SECTIONS, { id: "tufai002", name: "Omar Tufail" }];
+  assert.deepEqual(smallInstructorNotice(sections, "Tufail"), {
+    instructor: "this instructor",
+  });
+  assert.deepEqual(smallInstructorNotice(sections, "Omar Tufail"), {
+    instructor: "Omar Tufail",
+  });
+});
+
+test("an instructor the class does not know has no notice", () => {
+  assert.equal(smallInstructorNotice(SMALL_SECTIONS, "Nobody"), null);
+  assert.equal(smallInstructorNotice(SMALL_SECTIONS, "Instructor"), null);
+  assert.equal(smallInstructorNotice(SMALL_SECTIONS, "all"), null);
 });

@@ -790,6 +790,26 @@ const classSearchSql = (
 
 export const CLASS_SEARCH_SQL = classSearchSql();
 
+// The classes of a department by its code alone, only when none has grades: one
+// with a page is found as a department instead.
+export const CLASSES_OF_DEPARTMENT_WITHOUT_PAGE_SQL = `
+      SELECT
+        dept_abbr || ' ' || course_num AS class_name,
+        class_desc,
+        1 AS no_grades
+      FROM classdistribution
+      WHERE campus == "${TWIN_CITIES}"
+        AND dept_abbr = $dept_code
+        AND NOT EXISTS (
+          SELECT 1
+          FROM classdistribution
+          WHERE campus == "${TWIN_CITIES}"
+            AND dept_abbr = $dept_code
+            AND ${CLASS_HAS_GRADES_SQL}
+        )
+      ORDER BY id
+      LIMIT ${CLASS_SEARCH_LIMIT}`;
+
 // The same search among the titles with a hyphen. The classes found as written
 // are found again, so there are enough of the others to fill the results.
 export const CLASS_HYPHEN_FREE_SEARCH_SQL = classSearchSql(

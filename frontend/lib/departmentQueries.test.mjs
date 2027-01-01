@@ -5,6 +5,7 @@ import sqlite3 from "sqlite3";
 import { CLASS_HAS_GRADES_SQL } from "./classQueries.mjs";
 import {
   DEPARTMENT_CLASS_CARDS_SQL,
+  DEPARTMENT_CLASSES_WITHOUT_GRADES_SQL,
   DEPARTMENT_INFO_SQL,
   EVERY_DEPARTMENT_SQL,
 } from "./departmentQueries.mjs";
@@ -118,6 +119,29 @@ test("class cards list every Twin Cities class with grades of each department in
       assert.deepEqual(
         await query(DEPARTMENT_CLASS_CARDS_SQL, { $dept_code: code }),
         everyClass.filter((row) => row.dept_abbr === code)
+      )
+    )
+  );
+});
+
+test("classes without grades are the rest of each department's Twin Cities classes, in course order", async () => {
+  const everyClass = await query(
+    `SELECT dept_abbr, course_num, class_desc
+     FROM classdistribution
+     WHERE campus = 'UMNTC' AND NOT (${CLASS_HAS_GRADES_SQL})
+     ORDER BY course_num ASC`
+  );
+  assert.notEqual(everyClass.length, 0);
+
+  await Promise.all(
+    withClasses.map(async (code) =>
+      assert.deepEqual(
+        await query(DEPARTMENT_CLASSES_WITHOUT_GRADES_SQL, {
+          $dept_code: code,
+        }),
+        everyClass
+          .filter((row) => row.dept_abbr === code)
+          .map(({ course_num, class_desc }) => ({ course_num, class_desc }))
       )
     )
   );

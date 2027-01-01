@@ -18,11 +18,11 @@ const PAGE_SIZE = 25;
 // The buttons are 32px tall and the outlined one's border takes 1px of the
 // extension; the extra area stays inside the 8px above them and the 16px gap
 // to the list below.
-const buttonTapTarget = tapTarget({ above: 7, below: 7 });
+export const buttonTapTarget = tapTarget({ above: 7, below: 7 });
 
 // With large browser text a label can be wider than a phone, so the button
 // grows taller and wraps its label instead of running off the screen.
-const wrappingButton = {
+export const wrappingButton = {
   height: "auto",
   minHeight: 8,
   maxWidth: "100%",
