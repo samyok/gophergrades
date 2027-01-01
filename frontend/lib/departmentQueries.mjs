@@ -53,3 +53,13 @@ export const DEPARTMENT_CLASS_CARDS_SQL = `
         AND campus == "${TWIN_CITIES}"
         AND ${CLASS_HAS_GRADES_SQL}
       ORDER BY course_num ASC`;
+
+// The department page names these under its classes with grades, each a link
+// to the class's page, so they carry no more than the link and its name.
+export const DEPARTMENT_CLASSES_WITHOUT_GRADES_SQL = `
+      SELECT course_num, class_desc
+      FROM classdistribution
+      WHERE dept_abbr = $dept_code
+        AND campus == "${TWIN_CITIES}"
+        AND NOT (${CLASS_HAS_GRADES_SQL})
+      ORDER BY course_num ASC`;

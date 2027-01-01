@@ -7,6 +7,7 @@ import {
 } from "./classQueries.mjs";
 import {
   DEPARTMENT_CLASS_CARDS_SQL,
+  DEPARTMENT_CLASSES_WITHOUT_GRADES_SQL,
   DEPARTMENT_INFO_SQL,
   EVERY_DEPARTMENT_OF_A_CLASS_SQL,
   EVERY_DEPARTMENT_SQL,
@@ -29,6 +30,7 @@ import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
   RESPELLED_CLASS_NAMES_SQL,
+  CLASSES_OF_DEPARTMENT_WITHOUT_PAGE_SQL,
   CLASS_HYPHEN_FREE_SEARCH_SQL,
   CLASS_SEARCH_LIMIT,
   CLASS_SEARCH_SQL,
@@ -73,6 +75,9 @@ const searchDepartments = promisedQuery.prepared(DEPARTMENT_SEARCH_SQL);
 const searchClassesAsWritten = promisedQuery.prepared(CLASS_SEARCH_SQL);
 const searchHyphenFreeClasses = promisedQuery.prepared(
   CLASS_HYPHEN_FREE_SEARCH_SQL
+);
+const findClassesOfDepartmentWithoutPage = promisedQuery.prepared(
+  CLASSES_OF_DEPARTMENT_WITHOUT_PAGE_SQL
 );
 const searchInstructorsAsWritten = promisedQuery.prepared(
   INSTRUCTOR_SEARCH_SQL
@@ -270,6 +275,11 @@ export const getClassCardsInDept = async (deptCode) => {
   return rows.map(parseJSONFromRow);
 };
 
+export const getClassesWithoutGradesInDept = (deptCode) =>
+  promisedQuery(DEPARTMENT_CLASSES_WITHOUT_GRADES_SQL, {
+    $dept_code: deptCode.toUpperCase(),
+  });
+
 export const getInstructorInfo = async (instructorId) => {
   const params = {
     $instructor_id: instructorId,
@@ -337,6 +347,7 @@ const getPlainNames = () => {
 const toClassResult = (row) => ({
   class_name: row.class_name,
   class_desc: row.class_desc,
+  ...(row.no_grades && { no_grades: true }),
 });
 
 export const getSearch = async (search) => {
@@ -497,8 +508,17 @@ export const getSearch = async (search) => {
     );
   };
   const gradedClasses = await findClasses(true);
-  const emptyPlaces = CLASS_SEARCH_LIMIT - gradedClasses.length;
-  const ungradedClasses = emptyPlaces === 0 ? [] : await findClasses(false);
+  const ungradedClasses =
+    gradedClasses.length === CLASS_SEARCH_LIMIT ? [] : await findClasses(false);
+  // The code of a department without a page shows that department's classes
+  // first: "ENDO" is the classes of ENDO before other titles with "endo".
+  const classes = await withHyphenFreeMatches(
+    await findClassesOfDepartmentWithoutPage({
+      $dept_code: typedName.toUpperCase(),
+    }),
+    () => [...gradedClasses, ...ungradedClasses],
+    (row) => row.class_name
+  );
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const instructorParams = {
@@ -535,12 +555,7 @@ export const getSearch = async (search) => {
 
   return {
     departments: departments.map(parseJSONFromRow),
-    classes: [
-      ...gradedClasses.map(toClassResult),
-      ...ungradedClasses
-        .slice(0, emptyPlaces)
-        .map((row) => ({ ...toClassResult(row), no_grades: true })),
-    ],
+    classes: classes.map(toClassResult),
     professors: professors.map(parseJSONFromRow),
   };
 };

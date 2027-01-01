@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   hasSingleNamedInstructor,
   hasUnknownAmongNamed,
+  smallInstructorNotice,
   staticEmbedData,
 } from "./staticEmbed.mjs";
 
@@ -117,4 +118,33 @@ test("a class has a single named instructor only when one person taught it all",
   assert.equal(hasSingleNamedInstructor([SMITH, UNKNOWN]), false);
   assert.equal(hasSingleNamedInstructor([UNKNOWN]), false);
   assert.equal(hasSingleNamedInstructor([]), false);
+});
+
+const SMALL_SECTIONS = [
+  { id: "tufai001", name: "Fatima Tufail" },
+  { id: "Unknown Instructor", name: "Unknown Instructor" },
+];
+
+test("an instructor with only small sections of a class has a notice by name", () => {
+  ["Tufail", "Fatima Tufail", "Nobody,Fatima Tufail"].forEach((filter) =>
+    assert.deepEqual(smallInstructorNotice(SMALL_SECTIONS, filter), {
+      instructor: "Fatima Tufail",
+    })
+  );
+});
+
+test("two instructors found by one last name are not named in the notice", () => {
+  const sections = [...SMALL_SECTIONS, { id: "tufai002", name: "Omar Tufail" }];
+  assert.deepEqual(smallInstructorNotice(sections, "Tufail"), {
+    instructor: "this instructor",
+  });
+  assert.deepEqual(smallInstructorNotice(sections, "Omar Tufail"), {
+    instructor: "Omar Tufail",
+  });
+});
+
+test("an instructor the class does not know has no notice", () => {
+  assert.equal(smallInstructorNotice(SMALL_SECTIONS, "Nobody"), null);
+  assert.equal(smallInstructorNotice(SMALL_SECTIONS, "Instructor"), null);
+  assert.equal(smallInstructorNotice(SMALL_SECTIONS, "all"), null);
 });
