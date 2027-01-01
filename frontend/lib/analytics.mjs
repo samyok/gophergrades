@@ -119,23 +119,18 @@ const addEngagement = (win, inFocus) => {
 const ENGAGED_SESSION_VIEWS = 2;
 const ENGAGED_SESSION_MS = 10_000;
 
-// The tab's session's page views and time in focus, with an event's added.
-const sessionProgress = (tab, name, engagement) => ({
-  views: Number(tab.getItem("session-views")) + (name === "page_view" ? 1 : 0),
-  focused: Number(tab.getItem("session-focused-ms")) + engagement,
-});
-
-const isEngaged = ({ views, focused }) =>
-  views >= ENGAGED_SESSION_VIEWS || focused >= ENGAGED_SESSION_MS;
-
 // Whether this event is the one to tell that its session is engaged: the
 // first to find it so. It is told with the event, not in a request of its own.
 const tellsEngagedSession = (tab, name, engagement) => {
   if (tab.getItem("session-engaged")) return false;
-  const progress = sessionProgress(tab, name, engagement);
-  tab.setItem("session-views", `${progress.views}`);
-  tab.setItem("session-focused-ms", `${progress.focused}`);
-  if (!isEngaged(progress)) return false;
+  const views =
+    Number(tab.getItem("session-views")) + (name === "page_view" ? 1 : 0);
+  const focused = Number(tab.getItem("session-focused-ms")) + engagement;
+  tab.setItem("session-views", `${views}`);
+  tab.setItem("session-focused-ms", `${focused}`);
+  if (views < ENGAGED_SESSION_VIEWS && focused < ENGAGED_SESSION_MS) {
+    return false;
+  }
   tab.setItem("session-engaged", "1");
   return true;
 };
