@@ -993,6 +993,17 @@ test("a class is found by its code with words of its title", async () => {
   assert.deepEqual((await classNames("csci 4041")).slice(0, 1), ["CSCI 4041"]);
 });
 
+test("the class whose code is typed comes before the ones with a letter after it", async () => {
+  // PHYS 1301W has more students than PHYS 1301.
+  assert.deepEqual((await classNames("phys 1301")).slice(0, 2), [
+    "PHYS 1301",
+    "PHYS 1301W",
+  ]);
+  assert.equal((await classNames("csci-3901"))[0], "CSCI 3901");
+  // A code typed in part still shows the class with the most students first.
+  assert.equal((await classNames("phys 130"))[0], "PHYS 1301W");
+});
+
 test("a code is found among the words of a search wherever it is typed", async () => {
   // LAW 3050 is "Law of Business Organizations".
   assert.deepEqual(await classNames("law business LAW 3050"), ["LAW 3050"]);
