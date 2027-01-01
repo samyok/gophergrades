@@ -508,7 +508,7 @@ export const getSearch = async (search) => {
   // first: "ENDO" is the classes of ENDO before other titles with "endo".
   const classes = await withHyphenFreeMatches(
     await findClassesOfDepartmentWithoutPage({
-      $dept_code: withSingleSpaces(looserClassSearch).toUpperCase(),
+      $dept_code: typedName.toUpperCase(),
     }),
     () => [...gradedClasses, ...ungradedClasses],
     (row) => row.class_name

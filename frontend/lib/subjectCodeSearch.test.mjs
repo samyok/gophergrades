@@ -33,6 +33,11 @@ test("a subject whose name is its code lists its classes", async () => {
   assert.ok(classes.slice(0, 2).every(isOf("POP")));
 });
 
+test("a code typed with a hyphen after it keeps the title it is part of first", async () => {
+  const [first] = await classesFor("EMS-");
+  assert.equal(first.name, "SENG 5130");
+});
+
 test("a longer search keeps the classes with grades first", async () => {
   const [first] = await classesFor("endodontic");
   assert.equal(first.noGrades, false);
