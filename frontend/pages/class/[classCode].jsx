@@ -220,7 +220,14 @@ export default function Class({
         ) : (
           <SmallSections instructors={smallSections} onlySections />
         )}
-        <ReportProblem key={`report-${classData.id}`} />
+        <ReportProblem
+          key={`report-${classData.id}`}
+          shows={{
+            grades: hasGrades(classData),
+            ratings: formattedDistributions.some((dist) => dist.rating),
+            course: true,
+          }}
+        />
       </VStack>
     </SearchPage>
   );
