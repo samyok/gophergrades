@@ -30,6 +30,14 @@ test("a list collapsed on phones still links every instructor", () => {
   assert.match(html, /<button[^>]*>Show all/);
 });
 
+test("a collapsed list shows every instructor without JavaScript", () => {
+  assert.match(
+    renderList(84),
+    /<noscript><style>\.small-sections-row\{display:grid!important\}\.small-sections-control\{display:none!important\}<\/style><\/noscript>/
+  );
+  assert.doesNotMatch(renderList(10), /<noscript>/);
+});
+
 test("a short list has no Show all control", () => {
   const html = renderList(10);
   assert.equal(new Set(html.match(/href="\/inst\/\d+"/g)).size, 10);

@@ -11,6 +11,7 @@ import {
 } from "@chakra-ui/react";
 import NextLink from "next/link";
 import { count, formatNumber } from "../lib/count.mjs";
+import { focusRing } from "../lib/focusRing.mjs";
 import { historyEntryStore } from "../lib/historyEntryStore.mjs";
 import { termToName } from "../lib/letterTo";
 import { hideInPrint } from "../lib/printStyles.mjs";
@@ -18,6 +19,9 @@ import { buttonTapTarget, wrappingButton } from "./ShowMore";
 
 // A phone shows this many instructors of a longer list until asked for all.
 const SHOWN_ON_PHONE = 10;
+
+const ROW_CLASS = "small-sections-row";
+const CONTROL_CLASS = "small-sections-control";
 
 const expandedStore = historyEntryStore(false);
 
@@ -42,12 +46,12 @@ const SmallSections = ({ instructors, onlySections = false }) => {
   const wasPressedRef = useRef(false);
 
   // keep keyboard focus in reading order: move it from the button that was
-  // just pressed to the first instructor page it revealed
+  // just pressed to the name of the first instructor it revealed
   useEffect(() => {
     if (!wasPressedRef.current) return;
     wasPressedRef.current = false;
     listRef.current
-      .querySelector(`li:nth-child(n + ${SHOWN_ON_PHONE + 1}) a`)
+      .querySelector(`li:nth-child(${SHOWN_ON_PHONE + 1}) > :first-child`)
       ?.focus({ preventScroll: true });
   }, [expanded]);
 
@@ -86,6 +90,7 @@ const SmallSections = ({ instructors, onlySections = false }) => {
           <Grid
             as={"li"}
             key={id}
+            className={ROW_CLASS}
             display={{
               base: hidden > 0 && index >= SHOWN_ON_PHONE ? "none" : "grid",
               md: "grid",
@@ -115,7 +120,15 @@ const SmallSections = ({ instructors, onlySections = false }) => {
                 {name}
               </ChakraLink>
             ) : (
-              <Text fontWeight={"bold"}>{name}</Text>
+              <Text
+                fontWeight={"bold"}
+                justifySelf={"start"}
+                borderRadius={"sm"}
+                _focusVisible={focusRing}
+                tabIndex={index === SHOWN_ON_PHONE ? -1 : undefined}
+              >
+                {name}
+              </Text>
             )}
             {/* On a phone the terms sit side by side wherever two fit. */}
             <Grid
@@ -142,6 +155,12 @@ const SmallSections = ({ instructors, onlySections = false }) => {
         ))}
       </Box>
       {hidden > 0 && (
+        // Show all needs JavaScript, so without it the whole list shows.
+        <noscript>
+          <style>{`.${ROW_CLASS}{display:grid!important}.${CONTROL_CLASS}{display:none!important}`}</style>
+        </noscript>
+      )}
+      {hidden > 0 && (
         <Flex
           display={{ base: "flex", md: "none" }}
           wrap={"wrap"}
@@ -149,6 +168,7 @@ const SmallSections = ({ instructors, onlySections = false }) => {
           justify={"space-between"}
           gap={2}
           pt={4}
+          className={CONTROL_CLASS}
           sx={hideInPrint}
         >
           <Text fontSize={"sm"} color={"gray.600"}>
