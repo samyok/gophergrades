@@ -91,6 +91,20 @@ test("time left untold when a page is left is passed on as its own event", async
   assert.equal(params.search_term, undefined);
 });
 
+test("an engaged session is told in the request of the event that found it", async () => {
+  const { sent } = await post({ ...visit, engaged: true });
+
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].body.events[1], {
+    name: "engaged_session",
+    params: {
+      session_id: "1798700000",
+      page_location: "https://umn.lol/?q=csci+1133",
+    },
+  });
+  assert.equal(sent[0].body.events.length, 2);
+});
+
 test("a body the site did not write is refused and not passed on", async () => {
   const bodies = [
     undefined,

@@ -58,6 +58,7 @@ export const measurementPayload = (req) => {
     title,
     referrer,
     engagement = 0,
+    engaged,
     search_term: term,
   } = req.body ?? {};
 
@@ -98,6 +99,16 @@ export const measurementPayload = (req) => {
           ...(name === "search" && { search_term: searchTerm }),
         },
       },
+      // the session's second page view or tenth second in focus, told once:
+      // Google Analytics finds no engaged sessions itself without its script
+      ...(engaged === true
+        ? [
+            {
+              name: "engaged_session",
+              params: { session_id: session, page_location: pageLocation },
+            },
+          ]
+        : []),
     ],
   };
 };
