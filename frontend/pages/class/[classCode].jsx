@@ -27,7 +27,6 @@ import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import {
   hasUnknownAmongNamed,
-  SMALL_CLASS_NOTICE,
   smallInstructorNotice,
   staticEmbedData,
 } from "../../lib/staticEmbed.mjs";
@@ -274,7 +273,7 @@ export async function getServerSideProps({ res, params, query }) {
   if (staticFilter && !hasCard) {
     const embedNotice = hasGrades(info[0])
       ? smallInstructorNotice(await getSmallSections(classCode), staticFilter)
-      : SMALL_CLASS_NOTICE;
+      : { instructor: null };
     return embedNotice ? { props: { classData, embedNotice } } : NOT_FOUND;
   }
 
