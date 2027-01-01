@@ -42,14 +42,14 @@ export default function Prof({ profData }) {
       (acc, curr) => acc + (curr.students || 0),
       0
     ),
-    title: "All Courses",
+    title: "All Classes",
     isSummary: true,
     info: "This total also includes classes that they may not teach anymore.",
     distribution_id: id,
   };
 
-  // The total of a single course is that course's own card over again, and
-  // its note about other classes would not be true.
+  // The total of a single class is that class's own card over again, and its
+  // note about other classes would not be true.
   const hasTotal = formattedDistributions.length !== 1;
   const totalDistributions =
     hasTotal && distributionsToCards([totalDistribution], isMobile);
@@ -94,7 +94,7 @@ export default function Prof({ profData }) {
           </Wrap>
         )}
         {(hasTotal || RMPScore) && <SectionDivider />}
-        <ShowMore key={id} itemName={"courses"}>
+        <ShowMore key={id} itemName={"classes"}>
           {renderedDistributions}
         </ShowMore>
         <ReportProblem

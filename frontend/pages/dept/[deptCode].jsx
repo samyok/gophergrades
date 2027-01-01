@@ -98,7 +98,7 @@ export default function Dept({ deptData }) {
             onChange={sortStore.set}
           />
         )}
-        <ShowMore key={deptAbbr} itemName={"courses"}>
+        <ShowMore key={deptAbbr} itemName={"classes"}>
           {renderedDistributions}
         </ShowMore>
         {classesWithoutGrades.length > 0 && (
