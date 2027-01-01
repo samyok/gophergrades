@@ -24,13 +24,13 @@ const withX500Spans = (sections) => `
                  WHERE x500 IN (
                    SELECT a.x500
                    FROM section a
-                            JOIN section b ON b.instructor = a.instructor AND b.x500 <> a.x500
+                            JOIN section b ON b.class_id = a.class_id AND b.instructor = a.instructor AND b.x500 <> a.x500
                  )
                  GROUP BY x500
                ) span ON span.x500 = section.x500`;
 
 export const SMALL_SECTIONS_SQL = withX500Spans(`
-        SELECT s.term, s.sections, s.students,
+        SELECT s.class_id, s.term, s.sections, s.students,
                COALESCE(professor.name, s.instructor) AS instructor, s.x500,
                s.professor_id,
                EXISTS (
@@ -139,7 +139,7 @@ export const groupSmallSections = (rows) =>
 // rows of the others who taught the class come along so that the instructor's
 // terms can be told apart as they are on the class's page.
 export const INSTRUCTOR_SMALL_CLASSES_SQL = withX500Spans(`
-        SELECT c.id, c.dept_abbr, c.course_num, c.class_desc,
+        SELECT s.class_id, c.id, c.dept_abbr, c.course_num, c.class_desc,
                s.term, s.sections, s.students,
                COALESCE(professor.name, s.instructor) AS instructor, s.x500,
                s.professor_id
