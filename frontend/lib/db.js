@@ -13,8 +13,10 @@ import {
 } from "./departmentQueries.mjs";
 import {
   EVERY_INSTRUCTOR_SQL,
+  groupSmallClasses,
   INSTRUCTOR_CLASS_CARDS_SQL,
   INSTRUCTOR_INFO_SQL,
+  INSTRUCTOR_SMALL_CLASSES_SQL,
 } from "./instructorQueries.mjs";
 import { groupSmallSections, SMALL_SECTIONS_SQL } from "./smallSections.mjs";
 import { isBlankSearch } from "./blankSearch.mjs";
@@ -309,6 +311,13 @@ export const getInstructorClassCards = async (instructorId) => {
 
   return summarizeTerms(groupBy(rows.map(parseJSONFromRow), "id"));
 };
+
+export const getInstructorSmallClasses = async (instructorId) =>
+  groupSmallClasses(
+    await promisedQuery(INSTRUCTOR_SMALL_CLASSES_SQL, {
+      $instructor_id: instructorId,
+    })
+  );
 
 let plainNames;
 

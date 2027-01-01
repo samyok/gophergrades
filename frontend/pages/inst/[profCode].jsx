@@ -4,7 +4,11 @@ import { shareImageUrl } from "../../lib/canonicalUrl.mjs";
 import { profUrl } from "../../lib/sitemapUrls.mjs";
 import { sumGrades } from "../../lib/gpa.mjs";
 import { instructorDescription } from "../../lib/pageDescriptions.mjs";
-import { getInstructorClassCards, getInstructorInfo } from "../../lib/db";
+import {
+  getInstructorClassCards,
+  getInstructorInfo,
+  getInstructorSmallClasses,
+} from "../../lib/db";
 import { isInstructorId } from "../../lib/instructorId.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import { DATA_CACHE_CONTROL } from "../../lib/cacheControl.mjs";
@@ -13,6 +17,7 @@ import SearchPage from "../../components/Search/SearchPage";
 import BigNumberCard from "../../components/BigNumberCard";
 import SectionDivider from "../../components/SectionDivider";
 import ShowMore from "../../components/ShowMore";
+import SmallSections from "../../components/SmallSections";
 import ReportProblem from "../../components/ReportProblem";
 
 export default function Prof({ profData }) {
@@ -20,6 +25,7 @@ export default function Prof({ profData }) {
     id,
     name,
     distributions,
+    smallClasses,
     RMP_link: RMPLink,
     RMP_score: RMPScore,
     RMP_diff: RMPDiff,
@@ -97,6 +103,12 @@ export default function Prof({ profData }) {
         <ShowMore key={id} itemName={"courses"}>
           {renderedDistributions}
         </ShowMore>
+        {smallClasses.length > 0 && (
+          <>
+            <SectionDivider />
+            <SmallSections instructors={smallClasses} variant={"classes"} />
+          </>
+        )}
         <ReportProblem key={`report-${id}`} />
       </VStack>
     </SearchPage>
@@ -119,7 +131,10 @@ export async function getServerSideProps({ res, params }) {
     };
   }
 
-  const distributions = await getInstructorClassCards(profCode);
+  const [distributions, smallClasses] = await Promise.all([
+    getInstructorClassCards(profCode),
+    getInstructorSmallClasses(profCode),
+  ]);
 
   res.setHeader("Cache-Control", DATA_CACHE_CONTROL);
   return {
@@ -127,6 +142,7 @@ export async function getServerSideProps({ res, params }) {
       profData: {
         ...info[0],
         distributions,
+        smallClasses,
       },
     },
   };

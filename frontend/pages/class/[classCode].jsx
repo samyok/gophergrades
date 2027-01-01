@@ -218,7 +218,7 @@ export default function Class({
             )}
           </>
         ) : (
-          <SmallSections instructors={smallSections} onlySections />
+          <SmallSections instructors={smallSections} variant={"onlySections"} />
         )}
         <ReportProblem key={`report-${classData.id}`} />
       </VStack>

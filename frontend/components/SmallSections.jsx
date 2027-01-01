@@ -17,19 +17,39 @@ const termLabel = ({ term, sections, students }) =>
     sections > 1 ? ` in ${sections} sections` : ""
   }`;
 
-// `onlySections` is for a class that never ran in a larger section: the list
-// is then all its page has, and says why.
-const SmallSections = ({ instructors, onlySections = false }) => (
+const HEADINGS = {
+  sections: "Sections with fewer than 10 students",
+  onlySections: "No grades for this class",
+  classes: "Classes with no released grades",
+};
+
+const NOTES = {
+  sections:
+    "The University does not release grades for sections this small, so there is no grade breakdown, only who taught them and when.",
+  onlySections:
+    "This class has only run in sections with fewer than 10 students. The University does not release grades for sections this small, so there is no grade breakdown, only who taught it and when.",
+  classes:
+    "Taught only in sections with fewer than 10 students. The University does not release grades for sections this small, so there is no grade breakdown, only when each class ran.",
+};
+
+// Class titles are longer than names, so they take half the row.
+const NAME_COLUMN = {
+  sections: "14rem",
+  onlySections: "14rem",
+  classes: "minmax(0, 1fr)",
+};
+
+// `instructors` are the people who taught a class, or on an instructor's page
+// the classes they taught. `variant` says which: "onlySections" is for a class
+// that never ran in a larger section, where the list is all its page has, and
+// "classes" for an instructor's classes.
+const SmallSections = ({ instructors, variant = "sections" }) => (
   <Box as={"section"} width={"full"}>
     <Heading as={"h2"} fontSize={"lg"}>
-      {onlySections
-        ? "No grades for this class"
-        : "Sections with fewer than 10 students"}
+      {HEADINGS[variant]}
     </Heading>
     <Text fontSize={"sm"} color={"gray.600"} mt={1} mb={3}>
-      {onlySections
-        ? "This class has only run in sections with fewer than 10 students. The University does not release grades for sections this small, so there is no grade breakdown, only who taught it and when."
-        : "The University does not release grades for sections this small, so there is no grade breakdown, only who taught them and when."}
+      {NOTES[variant]}
     </Text>
     <Box
       as={"ul"}
@@ -52,14 +72,14 @@ const SmallSections = ({ instructors, onlySections = false }) => (
           rowGap={1.5}
           templateColumns={{
             base: "minmax(0, 1fr)",
-            md: "14rem minmax(0, 1fr)",
+            md: `${NAME_COLUMN[variant]} minmax(0, 1fr)`,
           }}
           alignItems={"start"}
           borderTop={"1px solid rgba(73, 8, 15, 0.1)"}
           _first={{ borderTop: "none" }}
         >
           {href ? (
-            // Underlined, to tell it from an instructor without a page.
+            // Underlined, to tell it from a name without a page.
             <ChakraLink
               as={NextLink}
               href={href}
