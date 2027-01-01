@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hasUnknownAmongNamed, staticEmbedData } from "./staticEmbed.mjs";
+import {
+  hasSingleNamedInstructor,
+  hasUnknownAmongNamed,
+  staticEmbedData,
+} from "./staticEmbed.mjs";
 
 const INFO = {
   id: 7,
@@ -105,4 +109,12 @@ test("a section's embed leaves out another instructor with its instructor's last
   assert.deepEqual(embed("Newcomer Stranger,Anna Smith"), ["Anna Smith"]);
   // an extension from before full names asks by last name alone
   assert.deepEqual(embed("Smith"), ["Gregory Smith", "Anna Smith"]);
+});
+
+test("a class has a single named instructor only when one person taught it all", () => {
+  assert.equal(hasSingleNamedInstructor([SMITH]), true);
+  assert.equal(hasSingleNamedInstructor([SMITH, THORNTON]), false);
+  assert.equal(hasSingleNamedInstructor([SMITH, UNKNOWN]), false);
+  assert.equal(hasSingleNamedInstructor([UNKNOWN]), false);
+  assert.equal(hasSingleNamedInstructor([]), false);
 });

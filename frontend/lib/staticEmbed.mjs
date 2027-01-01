@@ -9,6 +9,13 @@ export const hasUnknownAmongNamed = (distributions) =>
   distributions.some(isUnknownInstructor) &&
   !distributions.every(isUnknownInstructor);
 
+/**
+ * Whether one named instructor taught every graded section of a class, so
+ * the class totals are that instructor's card over again.
+ */
+export const hasSingleNamedInstructor = (distributions) =>
+  distributions.length === 1 && !isUnknownInstructor(distributions[0]);
+
 const embedClassInfo = (info) => ({
   id: info.id,
   dept_abbr: info.dept_abbr,
