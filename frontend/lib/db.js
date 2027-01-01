@@ -7,6 +7,7 @@ import {
 } from "./classQueries.mjs";
 import {
   DEPARTMENT_CLASS_CARDS_SQL,
+  DEPARTMENT_CLASSES_WITHOUT_GRADES_SQL,
   DEPARTMENT_INFO_SQL,
   EVERY_DEPARTMENT_OF_A_CLASS_SQL,
   EVERY_DEPARTMENT_SQL,
@@ -269,6 +270,11 @@ export const getClassCardsInDept = async (deptCode) => {
 
   return rows.map(parseJSONFromRow);
 };
+
+export const getClassesWithoutGradesInDept = (deptCode) =>
+  promisedQuery(DEPARTMENT_CLASSES_WITHOUT_GRADES_SQL, {
+    $dept_code: deptCode.toUpperCase(),
+  });
 
 export const getInstructorInfo = async (instructorId) => {
   const params = {
