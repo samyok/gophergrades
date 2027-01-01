@@ -75,7 +75,7 @@ export default function ReportProblem() {
         as={"span"}
         ref={promptRef}
         id={promptId}
-        tabIndex={-1}
+        tabIndex={status === "sent" ? -1 : undefined}
         borderRadius={"sm"}
         _focusVisible={focusRing}
       >
