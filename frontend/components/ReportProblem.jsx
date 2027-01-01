@@ -9,7 +9,7 @@ import {
 import { useRouter } from "next/router";
 import React, { useState } from "react";
 import { hideInPrint } from "../lib/printStyles.mjs";
-import { REPORT_PROBLEMS } from "../lib/reportProblems.mjs";
+import { REPORT_PROBLEMS, problemsOn } from "../lib/reportProblems.mjs";
 import { sendReport } from "../lib/sendReport.mjs";
 import { tapTarget } from "../lib/tapTarget.mjs";
 
@@ -27,7 +27,9 @@ const PROMPTS = {
 
 // A line under a page's cards for telling the maintainers its data is wrong.
 // One report can be sent per visit to the page: the link goes once it is sent.
-export default function ReportProblem() {
+// `shows` is what the page has (see `problemsOn`), so the list offers only
+// the problems it can have.
+export default function ReportProblem({ shows }) {
   const router = useRouter();
   const [status, setStatus] = useState("idle");
 
@@ -73,9 +75,9 @@ export default function ReportProblem() {
             minW={`min(var(--chakra-sizes-3xs), ${MENU_MAX_WIDTH})`}
             maxW={MENU_MAX_WIDTH}
           >
-            {Object.entries(REPORT_PROBLEMS).map(([problem, label]) => (
+            {problemsOn(shows).map((problem) => (
               <MenuItem key={problem} onClick={() => report(problem)}>
-                {label}
+                {REPORT_PROBLEMS[problem]}
               </MenuItem>
             ))}
           </MenuList>

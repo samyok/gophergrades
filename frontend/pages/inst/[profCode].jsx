@@ -97,7 +97,10 @@ export default function Prof({ profData }) {
         <ShowMore key={id} itemName={"courses"}>
           {renderedDistributions}
         </ShowMore>
-        <ReportProblem key={`report-${id}`} />
+        <ReportProblem
+          key={`report-${id}`}
+          shows={{ grades: true, ratings: !!RMPScore }}
+        />
       </VStack>
     </SearchPage>
   );

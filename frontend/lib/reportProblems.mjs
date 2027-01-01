@@ -9,3 +9,22 @@ export const REPORT_PROBLEMS = {
   course: "Course details are wrong",
   privacy: "Privacy concern",
 };
+
+// What a page has to show for a problem to be possible there. A problem
+// without an entry can be reported from any page.
+const NEEDS = {
+  grades: "grades",
+  instructor: "grades",
+  rating: "ratings",
+  course: "course",
+};
+
+/**
+ * The problems a visitor can report from a page, given what it shows:
+ * `grades` (a grade breakdown), `ratings` (a Rate My Professors rating) and
+ * `course` (a class's title, credits and description).
+ */
+export const problemsOn = (shows) =>
+  Object.keys(REPORT_PROBLEMS).filter(
+    (problem) => !NEEDS[problem] || shows[NEEDS[problem]]
+  );
