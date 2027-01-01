@@ -89,6 +89,16 @@ test("an x500 the registrar replaced is the same person as the new one", () => {
   );
 });
 
+test("a replaced x500 that also had another spelling is still one person", () => {
+  const rows = [
+    row("Kate Hendel", 1249, { x500: "khendel", listed: [1249, 1253] }),
+    row("Kate Hendel", 1243, { x500: "karlingh", listed: [1233, 1243] }),
+    row("Kate Arlinghaus", 1233, { x500: "karlingh", listed: [1233, 1243] }),
+  ];
+  assert.deepEqual(names(rows), ["Kate Hendel"]);
+  assert.deepEqual(names([...rows].reverse()), ["Kate Hendel"]);
+});
+
 test("two x500s listed in the same terms are two people with one name", () => {
   const people = groupSmallSections([
     row("Li Wang", 1259, { x500: "liwang", listed: [1233, 1259] }),

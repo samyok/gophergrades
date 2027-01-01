@@ -65,14 +65,17 @@ const peopleByX500 = (rows) => {
   const people = new Map();
   spansByName.forEach((spansByX500) => {
     const spans = [...spansByX500.values()].sort((a, b) => a.first - b.first);
-    const renamed = spans.every(
-      ({ first }, i) =>
-        i === 0 ||
-        (first > spans[i - 1].last && first - spans[i - 1].last <= YEAR)
-    );
-    spans.forEach(({ x500 }) =>
-      people.set(x500, renamed ? spans[spans.length - 1].x500 : x500)
-    );
+    const renamed =
+      spans.length > 1 &&
+      spans.every(
+        ({ first }, i) =>
+          i === 0 ||
+          (first > spans[i - 1].last && first - spans[i - 1].last <= YEAR)
+      );
+    spans.forEach(({ x500 }) => {
+      if (renamed) people.set(x500, spans[spans.length - 1].x500);
+      else if (!people.has(x500)) people.set(x500, x500);
+    });
   });
   return people;
 };
