@@ -17,6 +17,9 @@ import { tapTarget } from "../lib/tapTarget.mjs";
 // and below the line.
 const linkTapTarget = tapTarget({ above: 12, below: 11 });
 
+// The widest the open list may be: the screen, less a 16px gap on each side.
+const MENU_MAX_WIDTH = "calc(100vw - 32px)";
+
 const PROMPTS = {
   sent: "Thanks, your report was sent.",
   failed: "We couldn't send your report.",
@@ -50,7 +53,8 @@ export default function ReportProblem() {
       {/* Each changing text has its own element (see the 404 page). */}
       <span>{PROMPTS[status] ?? "See something wrong?"}</span>
       {status !== "sent" && (
-        <Menu>
+        // Fixed, so the closed list (hidden but laid out) can't widen the page.
+        <Menu strategy={"fixed"}>
           <MenuButton
             as={Button}
             variant={"link"}
@@ -64,7 +68,11 @@ export default function ReportProblem() {
               {status === "failed" ? "Try again" : "Report a problem"}
             </span>
           </MenuButton>
-          <MenuList color={"gray.800"}>
+          <MenuList
+            color={"gray.800"}
+            minW={`min(var(--chakra-sizes-3xs), ${MENU_MAX_WIDTH})`}
+            maxW={MENU_MAX_WIDTH}
+          >
             {Object.entries(REPORT_PROBLEMS).map(([problem, label]) => (
               <MenuItem key={problem} onClick={() => report(problem)}>
                 {label}
