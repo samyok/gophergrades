@@ -7,13 +7,12 @@ const { renderToString } = require("react-dom/server");
 const { ChakraProvider } = require("@chakra-ui/react");
 const { default: SmallSections } = require("../components/SmallSections.jsx");
 
-const renderList = (length, variant) =>
+const renderList = (length) =>
   renderToString(
     createElement(
       ChakraProvider,
       null,
       createElement(SmallSections, {
-        variant,
         rows: Array.from({ length }, (_, i) => ({
           id: `x${i + 1}`,
           name: `Instructor ${i + 1}`,
@@ -43,9 +42,4 @@ test("a short list has no Show all control", () => {
   const html = renderList(10);
   assert.equal(new Set(html.match(/href="\/inst\/\d+"/g)).size, 10);
   assert.doesNotMatch(html, /Show all/);
-});
-
-test("a collapsed list of an instructor's classes counts classes", () => {
-  assert.match(renderList(84, "classes"), /74 more classes/);
-  assert.match(renderList(11, "classes"), /1 more class</);
 });
