@@ -128,9 +128,9 @@ const tellsEngagedSession = (tab, name, engagement) => {
   const focused = Number(tab.getItem("session-focused-ms")) + engagement;
   tab.setItem("session-views", `${views}`);
   tab.setItem("session-focused-ms", `${focused}`);
-  if (views < ENGAGED_SESSION_VIEWS && focused < ENGAGED_SESSION_MS) {
-    return false;
-  }
+  const engaged =
+    views >= ENGAGED_SESSION_VIEWS || focused >= ENGAGED_SESSION_MS;
+  if (!engaged) return false;
   tab.setItem("session-engaged", "1");
   return true;
 };
