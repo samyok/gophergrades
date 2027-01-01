@@ -20,7 +20,24 @@ SUFFIX_LIBEDS = {"W": ["Writing Intensive"], "H": ["Honors"], "V": ["Writing Int
 
 
 class CourseInfoEnhance(EnhanceBase):
-    
+
+    def __init__(self, without_grades_only: bool = False):
+        """
+        `without_grades_only` leaves every class with grades as it is stored: the small-section load sets it, as
+        it adds only classes without grades and `main.py` updates the rest with each term's grades.
+        """
+        super().__init__()
+        self.without_grades_only = without_grades_only
+
+    def _updated_classes(self, session, dept_dist: DepartmentDistribution):
+        """The stored classes of the department that this run updates."""
+        classes = session.query(ClassDistribution).filter(
+            and_(ClassDistribution.dept_abbr == dept_dist.dept_abbr, ClassDistribution.campus == dept_dist.campus)
+        )
+        if self.without_grades_only:
+            classes = classes.filter(ClassDistribution.total_students == 0)
+        return classes
+
     def _calculate_current_term(self) -> str:
         """
         Calculates the current UMN term code (STERM) based on the current date.
@@ -64,7 +81,7 @@ class CourseInfoEnhance(EnhanceBase):
         libeds = self._libeds_by_name(session)
         for course in courses:
             course_nbr = course["catalog_number"]
-            class_dist = session.query(ClassDistribution).filter(and_(ClassDistribution.dept_abbr == dept, ClassDistribution.course_num == course_nbr, ClassDistribution.campus == campus)).first()
+            class_dist = self._updated_classes(session, dept_dist).filter(ClassDistribution.course_num == course_nbr).first()
             if class_dist:
 
                 class_dist.cred_min = course["credits_minimum"]
@@ -109,9 +126,7 @@ class CourseInfoEnhance(EnhanceBase):
         Such a class is told by its credits: its link is dropped once its catalog page is retired.
         """
         with Session() as session:
-            never_listed = session.query(ClassDistribution).filter(
-                and_(ClassDistribution.dept_abbr == dept_dist.dept_abbr, ClassDistribution.campus == dept_dist.campus, ClassDistribution.cred_min.is_(None))
-            )
+            never_listed = self._updated_classes(session, dept_dist).filter(ClassDistribution.cred_min.is_(None))
             libeds = {}
             for class_dist in never_listed:
                 for libed_name in SUFFIX_LIBEDS.get(class_dist.course_num[-1], []):

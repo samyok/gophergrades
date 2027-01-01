@@ -2,8 +2,9 @@ import argparse
 
 import pandas as pd
 
-from db.Models import Base, engine
+from db.Models import Base, DepartmentDistribution, Session, compact, engine
 from main import load_grades
+from src.enhance.courseInfo import CourseInfoEnhance
 from src.generation.process import Process
 
 if __name__ == "__main__":
@@ -15,6 +16,7 @@ if __name__ == "__main__":
         required=True,
         help="Every cleaned grade file with an INTERNET_ID column, not only the term being loaded. An instructor is linked to a professor only when they list that professor under the same x500 and no other, and every stored row is linked again from them.",
     )
+    parser.add_argument('-dc', '--disableCI', dest='DisableCI', action='store_true', help='Disables CourseInfo Updating for the classes without grades.')
     args = parser.parse_args()
 
     Base.metadata.create_all(engine)
@@ -27,3 +29,14 @@ if __name__ == "__main__":
         print(f"[MAIN] Loaded the small sections in {', '.join(args.clean_filenames)}")
     finally:
         Process.link_small_sections(grades)
+
+    if not args.DisableCI:
+        print("[MAIN] Beginning CourseInfo Updating")
+        with Session() as session:
+            dept_dists = session.query(DepartmentDistribution).all()
+        # Only the classes without grades, which no run of `main.py` is sure to follow; it updates the others.
+        CourseInfoEnhance(without_grades_only=True).enhance(dept_dists)
+        print("[MAIN] Finished CourseInfo Updating")
+
+        # The rewritten rows leave empty pages in the file.
+        compact(engine)
