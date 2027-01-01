@@ -18,9 +18,17 @@ const smallSectionsOf = (classCode) =>
     );
   });
 
-const row = (name, term, { x500 = null, professorId = null } = {}) => ({
+// `listed` is the first and last term the x500 has a small section in, in
+// any class; left out, they are the row's own term.
+const row = (
+  name,
+  term,
+  { x500 = null, professorId = null, listed = [term, term] } = {}
+) => ({
   instructor: name,
   x500,
+  first_term: x500 ? listed[0] : null,
+  last_term: x500 ? listed[1] : null,
   professor_id: professorId,
   has_page: professorId === null ? 0 : 1,
   term,
@@ -65,17 +73,51 @@ test("two spellings under one x500 are one person, named as in the newest term",
   );
 });
 
-test("two people with one name are two entries", () => {
+test("an x500 the registrar replaced is the same person as the new one", () => {
   const people = groupSmallSections([
-    row("Li Wang", 1243, { x500: "liwang", professorId: 4770 }),
-    row("Li Wang", 1233, { x500: "wang8818" }),
+    row("Betsy Maloney Leaf", 1233, { x500: "malo0069", listed: [1233, 1239] }),
+    row("Betsy Maloney Leaf", 1253, {
+      x500: "maloney",
+      professorId: 9,
+      listed: [1243, 1259],
+    }),
+    row("Betsy Maloney Leaf", 1243, { x500: "maloney", listed: [1243, 1259] }),
   ]);
   assert.deepEqual(
-    people.map(({ id, href }) => [id, href]),
-    [
-      ["liwang", "/inst/4770"],
-      ["wang8818", null],
-    ]
+    people.map(({ id, href, terms }) => [id, href, terms.map((t) => t.term)]),
+    [["maloney", "/inst/9", [1253, 1243, 1233]]]
+  );
+});
+
+test("a replaced x500 that also had another spelling is still one person", () => {
+  const rows = [
+    row("Kate Hendel", 1249, { x500: "khendel", listed: [1249, 1253] }),
+    row("Kate Hendel", 1243, { x500: "karlingh", listed: [1233, 1243] }),
+    row("Kate Arlinghaus", 1233, { x500: "karlingh", listed: [1233, 1243] }),
+  ];
+  assert.deepEqual(names(rows), ["Kate Hendel"]);
+  assert.deepEqual(names([...rows].reverse()), ["Kate Hendel"]);
+});
+
+test("two x500s listed in the same terms are two people with one name", () => {
+  const people = groupSmallSections([
+    row("Li Wang", 1259, { x500: "liwang", listed: [1233, 1259] }),
+    row("Li Wang", 1233, { x500: "wang8818", listed: [1233, 1243] }),
+  ]);
+  assert.deepEqual(
+    people.map(({ id }) => id),
+    ["liwang", "wang8818"]
+  );
+});
+
+test("an x500 first listed over a year after its namesake's last term is another person", () => {
+  const people = groupSmallSections([
+    row("Li Wang", 1259, { x500: "liwang", listed: [1259, 1259] }),
+    row("Li Wang", 1233, { x500: "wang8818", listed: [1233, 1243] }),
+  ]);
+  assert.deepEqual(
+    people.map(({ id }) => id),
+    ["liwang", "wang8818"]
   );
 });
 
@@ -94,8 +136,8 @@ test("a term without an x500 joins the one x500 the class has under that name", 
 
 test("a term without an x500 stays apart when two x500s share its name", () => {
   const people = groupSmallSections([
-    row("Michael Wilson", 1259, { x500: "wilso198" }),
-    row("Michael Wilson", 1253, { x500: "wils0888" }),
+    row("Michael Wilson", 1259, { x500: "wilso198", listed: [1249, 1259] }),
+    row("Michael Wilson", 1253, { x500: "wils0888", listed: [1233, 1253] }),
     row("Michael Wilson", 1249),
   ]);
   assert.deepEqual(
@@ -181,6 +223,22 @@ test("CSCI 5994 names a renamed instructor as their page does", async () => {
   );
   assert.equal(favonia.name, "F. Favonia");
   assert.equal(favonia.href, "/inst/2564");
+});
+
+test("the classes a person taught under two x500s list them once", async () => {
+  const listed = async (classCode, name) =>
+    (await smallSectionsOf(classCode))
+      .filter((instructor) => instructor.name === name)
+      .map(({ id, href, terms }) => [id, href, terms.map((t) => t.term)]);
+  assert.deepEqual(await listed("ci8075", "Betsy Maloney Leaf"), [
+    ["maloney", null, [1253, 1243, 1233]],
+  ]);
+  assert.deepEqual(await listed("nurs7110", "Stephanie Delkoski"), [
+    ["delko003", "/inst/8495", [1253, 1249, 1245, 1243, 1239, 1235, 1233]],
+  ]);
+  assert.deepEqual(await listed("pubh7994", "Katherine Hendel"), [
+    ["khendel", "/inst/10273", [1253, 1249, 1243, 1233]],
+  ]);
 });
 
 test("a class without small sections lists none", async () => {
