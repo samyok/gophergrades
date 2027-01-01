@@ -6,7 +6,10 @@ import {
   srtPercentiles,
 } from "./srtPercentiles.mjs";
 
-const rated = (RECC, RESP = 10) => ({ RECC, RESP });
+const rated = (RECC, responses = 10) => ({
+  RECC,
+  RESPONSES: { RECC: responses },
+});
 const classes = [rated(3), rated(4), rated(4), rated(5), rated(6)];
 const ranked = rankScores(classes, ["RECC"]);
 
@@ -30,8 +33,13 @@ test("a rating from fewer than 5 responses is not ranked or ranked against", () 
   assert.deepEqual(srtPercentiles(rated(1, 5), ranked), { RECC: 0 });
 });
 
-test("a rating's own response count decides when a class has one", () => {
-  const ratings = { RECC: 5, EFFORT: 5, RESP: 9 };
+test("a rating's own response count decides, not the class's total", () => {
+  const ratings = {
+    RECC: 5,
+    EFFORT: 5,
+    RESP: 9,
+    RESPONSES: { RECC: 5, EFFORT: 5 },
+  };
   const scores = rankScores(
     [ratings, { ...ratings, RECC: 4, EFFORT: 4 }],
     ["RECC", "EFFORT"]
@@ -43,7 +51,7 @@ test("a rating's own response count decides when a class has one", () => {
 });
 
 test("a rating that was never collected is not ranked", () => {
-  assert.deepEqual(srtPercentiles(rated(0), ranked), {});
+  assert.deepEqual(srtPercentiles(rated(0, 0), ranked), {});
   assert.deepEqual(srtPercentiles({ RESP: 10 }, ranked), {});
 });
 

@@ -1,22 +1,15 @@
-import { CARDS } from "./srtCards.mjs";
+import { CARDS, hasEnoughResponses } from "./srtCards.mjs";
 
-// A rating averaged from fewer responses than this is neither ranked nor
-// counted among the classes others are ranked against.
-const MIN_RESPONSES = 5;
-
-// RESPONSES, where a class has it, counts the responses behind each rating;
-// RESP counts the class's responses to the whole survey.
-const isRanked = (ratings, key) =>
-  ratings[key] > 0 &&
-  (ratings.RESPONSES?.[key] ?? ratings.RESP) >= MIN_RESPONSES;
-
-/** Each rating's scores across `classes`, ascending. */
+/**
+ * Each rating's scores across `classes`, ascending. A rating with too few
+ * responses for a card is neither ranked nor ranked against.
+ */
 export const rankScores = (classes, keys) =>
   Object.fromEntries(
     keys.map((key) => [
       key,
       Float64Array.from(
-        classes.filter((ratings) => isRanked(ratings, key)),
+        classes.filter((ratings) => hasEnoughResponses(ratings, key)),
         (ratings) => ratings[key]
       ).sort(),
     ])
@@ -34,14 +27,16 @@ const countBelow = (sorted, score) => {
 };
 
 /**
- * For each rating of a class that is ranked, the whole percentage of the
+ * For each rating of a class that has a card, the whole percentage of the
  * other ranked classes that score lower. `ranked` comes from `rankScores`
  * and includes the class itself.
  */
 export const srtPercentiles = (ratings, ranked) =>
   Object.fromEntries(
     Object.entries(ranked)
-      .filter(([key, scores]) => isRanked(ratings, key) && scores.length > 1)
+      .filter(
+        ([key, scores]) => hasEnoughResponses(ratings, key) && scores.length > 1
+      )
       .map(([key, scores]) => [
         key,
         Math.floor(
