@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   Flex,
   Menu,
@@ -7,7 +8,8 @@ import {
   MenuList,
 } from "@chakra-ui/react";
 import { useRouter } from "next/router";
-import React, { useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { focusRing } from "../lib/focusRing.mjs";
 import { hideInPrint } from "../lib/printStyles.mjs";
 import { REPORT_PROBLEMS } from "../lib/reportProblems.mjs";
 import { sendReport } from "../lib/sendReport.mjs";
@@ -30,6 +32,23 @@ const PROMPTS = {
 export default function ReportProblem() {
   const router = useRouter();
   const [status, setStatus] = useState("idle");
+  const promptId = useId();
+  const lineRef = useRef(null);
+  const promptRef = useRef(null);
+  const linkRef = useRef(null);
+
+  // The link is disabled while a report sends and goes once it is sent, and
+  // either way the browser drops focus to the page. Put it back on what the
+  // result left, unless the visitor has moved to something else meanwhile.
+  useEffect(() => {
+    if (status !== "sent" && status !== "failed") return;
+    const focused = document.activeElement;
+    const isElsewhere =
+      focused !== document.body && !lineRef.current.contains(focused);
+    if (isElsewhere) return;
+    const target = status === "sent" ? promptRef.current : linkRef.current;
+    target.focus({ preventScroll: true });
+  }, [status]);
 
   const report = async (problem) => {
     setStatus("sending");
@@ -43,6 +62,7 @@ export default function ReportProblem() {
 
   return (
     <Flex
+      ref={lineRef}
       wrap={"wrap"}
       columnGap={1}
       fontSize={"sm"}
@@ -51,12 +71,23 @@ export default function ReportProblem() {
       sx={hideInPrint}
     >
       {/* Each changing text has its own element (see the 404 page). */}
-      <span>{PROMPTS[status] ?? "See something wrong?"}</span>
+      <Box
+        as={"span"}
+        ref={promptRef}
+        id={promptId}
+        tabIndex={-1}
+        borderRadius={"sm"}
+        _focusVisible={focusRing}
+      >
+        {PROMPTS[status] ?? "See something wrong?"}
+      </Box>
       {status !== "sent" && (
         // Fixed, so the closed list (hidden but laid out) can't widen the page.
         <Menu strategy={"fixed"}>
           <MenuButton
             as={Button}
+            ref={linkRef}
+            aria-describedby={status === "failed" ? promptId : undefined}
             variant={"link"}
             fontSize={"sm"}
             fontWeight={500}
