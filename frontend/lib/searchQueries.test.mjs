@@ -3,11 +3,16 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
 import { isBlankSearch } from "./blankSearch.mjs";
-import { EVERY_DEPARTMENT_SQL } from "./departmentQueries.mjs";
+import { CLASS_HAS_GRADES_SQL } from "./classQueries.mjs";
+import {
+  EVERY_DEPARTMENT_OF_A_CLASS_SQL,
+  EVERY_DEPARTMENT_SQL,
+} from "./departmentQueries.mjs";
 import {
   ACCENTED_CLASS_NAMES_SQL,
   ACCENTED_INSTRUCTOR_NAMES_SQL,
   CLASS_HYPHEN_FREE_SEARCH_SQL,
+  CLASS_SEARCH_LIMIT,
   CLASS_SEARCH_SQL,
   HYPHENATED_CLASS_NAMES_SQL,
   HYPHENATED_INSTRUCTOR_NAMES_SQL,
@@ -117,7 +122,14 @@ const instructorRows = async (text) => {
 const instructorNames = async (text) =>
   (await instructorRows(text)).map((row) => row.name);
 
-const classRowsOf = async (plainText, typedText, department = null) => {
+// The classes with grades, as every search showed before the classes without
+// were stored; `hasGrades` false is the classes without, and null is both.
+const classRowsOf = async (
+  plainText,
+  typedText,
+  department = null,
+  hasGrades = true
+) => {
   const typed = withoutSpaces(plainText);
   const joined = toJoinedClassTitleStart(plainText);
   const params = {
@@ -136,6 +148,7 @@ const classRowsOf = async (plainText, typedText, department = null) => {
     $plain_names: await plainNames(ACCENTED_CLASS_NAMES_SQL),
     $respelled_names: toRespelledNames(await query(RESPELLED_CLASS_NAMES_SQL)),
     $department: department,
+    $has_grades: hasGrades === null ? null : Number(hasGrades),
   };
   return {
     asWritten: await query(CLASS_SEARCH_SQL, params),
@@ -211,6 +224,7 @@ test("a search returns only the columns its results show", async () => {
   assert.deepEqual(columns(await classRowsAsTyped("csci")), [
     "class_desc",
     "class_name",
+    "no_grades",
   ]);
   assert.deepEqual(columns(await instructorRows("smith")), ["id", "name"]);
 });
@@ -911,7 +925,8 @@ test("a department code shows the classes of that department first", async () =>
     "FINA 3001",
   ]);
   const departments = await query(
-    `SELECT DISTINCT dept_abbr FROM classdistribution WHERE campus == "UMNTC"`
+    `SELECT DISTINCT dept_abbr FROM classdistribution
+     WHERE campus == "UMNTC" AND ${CLASS_HAS_GRADES_SQL}`
   );
   const shown = await Promise.all(
     departments.map(async ({ dept_abbr: code }) => [
@@ -1389,6 +1404,80 @@ test("one word typed with marks around it finds what it finds without them", asy
   assert.equal(withoutMarksAroundOneWord("calculus i."), "calculus i.");
 });
 
+test("a search of the classes with grades finds none without", async () => {
+  const graded = new Set(
+    (
+      await query(
+        `SELECT dept_abbr || ' ' || course_num AS class_name
+         FROM classdistribution
+         WHERE campus = 'UMNTC' AND ${CLASS_HAS_GRADES_SQL}`
+      )
+    ).map((row) => row.class_name)
+  );
+  const found = (
+    await Promise.all(
+      ["arts 8420", "mfa studio", "research", "8994", "a", "nurs 7"].map(
+        classNames
+      )
+    )
+  ).flat();
+
+  assert.notEqual(found.length, 0);
+  assert.deepEqual(
+    found.filter((name) => !graded.has(name)),
+    []
+  );
+});
+
+test("a class without grades is found by its code and by its title", async () => {
+  const ungradedNames = async (search) =>
+    toClassNames((await classRowsOf(search, search, null, false)).asWritten);
+
+  // ARTS 8420, "MFA Studio", only ran in sections with fewer than ten students.
+  assert.deepEqual(await ungradedNames("arts 8420"), ["ARTS 8420"]);
+  assert.deepEqual(await ungradedNames("arts8420"), ["ARTS 8420"]);
+  assert.deepEqual(await ungradedNames("mfa studio"), ["ARTS 8420"]);
+  // CSCI 2041 has grades.
+  assert.deepEqual(await ungradedNames("csci 2041"), []);
+
+  const ungraded = await query(
+    `SELECT dept_abbr || ' ' || course_num AS class_name
+     FROM classdistribution
+     WHERE campus = 'UMNTC' AND NOT ${CLASS_HAS_GRADES_SQL}`
+  );
+  assert.notEqual(ungraded.length, 0);
+  const missed = await Promise.all(
+    ungraded.map(async ({ class_name: name }) =>
+      (await ungradedNames(name.toLowerCase())).includes(name) ? [] : [name]
+    )
+  );
+  assert.deepEqual(missed.flat(), []);
+});
+
+test("one search of both kinds finds the classes with grades first, as a search of them alone does", async () => {
+  await Promise.all(
+    ["musa", "arts 84", "directed research", "rad", "csci", "8994"].map(
+      async (search) => {
+        const rowsOf = async (hasGrades) =>
+          (await classRowsOf(search, search, null, hasGrades)).asWritten;
+        const [both, graded, ungraded] = await Promise.all(
+          [null, true, false].map(rowsOf)
+        );
+        const places = CLASS_SEARCH_LIMIT - graded.length;
+        assert.deepEqual(
+          both,
+          [...graded, ...ungraded].slice(0, CLASS_SEARCH_LIMIT),
+          search
+        );
+        assert.deepEqual(
+          both.map((row) => row.no_grades),
+          [...graded.map(() => 0), ...ungraded.slice(0, places).map(() => 1)]
+        );
+      }
+    )
+  );
+});
+
 test("class search reads its classes from the index alone", async () => {
   const plan = await query(`EXPLAIN QUERY PLAN ${CLASS_SEARCH_SQL}`);
   const classRead = plan.find(({ detail }) =>
@@ -1472,6 +1561,31 @@ test("toDepartmentCodeSearch puts the code where the whole name is typed", async
   assert.equal(coded("astrophysics 1301"), null);
   assert.equal(coded("physics"), null);
   assert.equal(coded("urdu 1101"), null);
+});
+
+test("a department without graded classes is named in a search for its classes without grades", async () => {
+  const coded = async (sql) =>
+    toDepartmentCodeSearch(
+      "radiology 7101",
+      toDepartmentNames(await query(sql))
+    );
+  assert.equal(await coded(EVERY_DEPARTMENT_SQL), null);
+
+  const { code, search } = await coded(EVERY_DEPARTMENT_OF_A_CLASS_SQL);
+  assert.equal(code, "RAD");
+  assert.deepEqual(
+    toClassNames((await classRowsOf(search, search, code, false)).asWritten),
+    ["RAD 7101"]
+  );
+});
+
+test("the name alone of a department without a page is a search for its classes", async () => {
+  const names = toDepartmentNames(await query(EVERY_DEPARTMENT_OF_A_CLASS_SQL));
+  const coded = (text) => toDepartmentCodeSearch(text, names, new Set(["RAD"]));
+
+  assert.deepEqual(coded("Radiology"), { code: "RAD", search: "RAD" });
+  // A department with a page is found by its name.
+  assert.equal(coded("physics"), null);
 });
 
 test("several words that end in an ellipsis find what they do without it", async () => {

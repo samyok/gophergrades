@@ -6,11 +6,12 @@ import pandas as pd
 from scheduleBuilder import ScheduleBuilderCleaner
 
 # One row per section, with what the load step reads; the raw file keeps the rest.
-KEPT_COLUMNS = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "CLASS_HDCNT", "NAME", "INTERNET_ID"]
+KEPT_COLUMNS = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "DESCR", "CLASS_HDCNT", "NAME", "INTERNET_ID"]
 
 
 def clean(raw: pd.DataFrame, term: int) -> pd.DataFrame:
-    cleaned = raw.assign(TERM=term)
+    # The registrar pads a few three-digit numbers, which would make a second class of the same code.
+    cleaned = raw.assign(TERM=term, CATALOG_NBR=raw["CATALOG_NBR"].str.strip())
     # Schedule Builder no longer serves these terms, so a section listed without an instructor stays without one.
     cleaned["NAME"] = cleaned["NAME"].fillna("Unknown Instructor").apply(ScheduleBuilderCleaner().format_name)
     return cleaned[KEPT_COLUMNS]

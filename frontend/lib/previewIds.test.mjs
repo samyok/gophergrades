@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
+import { CLASS_HAS_GRADES_SQL } from "./classQueries.mjs";
 import { isClassCode, isDeptCode } from "./previewIds.mjs";
 import { EVERY_DEPARTMENT_SQL } from "./departmentQueries.mjs";
 
@@ -26,9 +27,11 @@ const TRAVERSALS = [
   undefined,
 ];
 
+// A class without grades has no preview image, so its page links none.
 test("every class code the class pages link is accepted", async () => {
   const rows = await query(
-    `SELECT dept_abbr || course_num AS code FROM classdistribution WHERE campus = 'UMNTC'`
+    `SELECT dept_abbr || course_num AS code FROM classdistribution
+     WHERE campus = 'UMNTC' AND ${CLASS_HAS_GRADES_SQL}`
   );
   assert.ok(rows.length > 0);
   rows.forEach(({ code }) => assert.equal(isClassCode(code), true, code));

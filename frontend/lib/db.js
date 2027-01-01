@@ -1,12 +1,14 @@
 import path from "path";
 import {
   CLASS_CODE_MATCHES_SQL,
+  CLASS_HAS_GRADES_SQL,
   CLASS_LIBEDS_SQL,
   toClassCodeParams,
 } from "./classQueries.mjs";
 import {
   DEPARTMENT_CLASS_CARDS_SQL,
   DEPARTMENT_INFO_SQL,
+  EVERY_DEPARTMENT_OF_A_CLASS_SQL,
   EVERY_DEPARTMENT_SQL,
 } from "./departmentQueries.mjs";
 import {
@@ -28,6 +30,7 @@ import {
   ACCENTED_INSTRUCTOR_NAMES_SQL,
   RESPELLED_CLASS_NAMES_SQL,
   CLASS_HYPHEN_FREE_SEARCH_SQL,
+  CLASS_SEARCH_LIMIT,
   CLASS_SEARCH_SQL,
   HYPHENATED_CLASS_NAMES_SQL,
   HYPHENATED_INSTRUCTOR_NAMES_SQL,
@@ -170,6 +173,11 @@ export const getClassInfo = async (classCode) => {
   return rows.map(parseJSONFromRow);
 };
 
+// The class as the data API and the share image show it: by its grades, which
+// a class that only ran in small sections does not have.
+export const getGradedClassInfo = async (classCode) =>
+  (await getClassInfo(classCode)).filter((info) => info.total_students > 0);
+
 let rankedSrtScores;
 
 // Every class's ratings are read and sorted once per server process; a
@@ -238,7 +246,8 @@ export const getClassDistribtionsInDept = async (deptCode) => {
         classdistribution.campus = departmentdistribution.campus
       WHERE 
         classdistribution.dept_abbr = $dept_code AND
-        classdistribution.campus == "${TWIN_CITIES}"
+        classdistribution.campus == "${TWIN_CITIES}" AND
+        classdistribution.${CLASS_HAS_GRADES_SQL}
       ORDER BY course_num ASC
   `;
 
@@ -313,6 +322,7 @@ const getPlainNames = () => {
       [ACCENTED_INSTRUCTOR_NAMES_SQL, toPlainNames],
       [RESPELLED_CLASS_NAMES_SQL, toRespelledNames],
       [EVERY_DEPARTMENT_SQL, toDepartmentNames],
+      [EVERY_DEPARTMENT_OF_A_CLASS_SQL, toDepartmentNames],
       [HYPHENATED_CLASS_NAMES_SQL, toHyphenFreeClassNames],
       [HYPHENATED_INSTRUCTOR_NAMES_SQL, toHyphenFreeNames],
     ].map(async ([sql, toNames]) => toNames(await promisedQuery(sql)))
@@ -323,15 +333,31 @@ const getPlainNames = () => {
   return plainNames;
 };
 
+// What a search shows of a class: only one without grades says so.
+const toClassResult = (row) => ({
+  class_name: row.class_name,
+  class_desc: row.class_desc,
+});
+
 export const getSearch = async (search) => {
   const [
     plainClassNames,
     plainInstructorNames,
     respelledClassNames,
     departmentNames,
+    departmentOfAClassNames,
     hyphenFreeClassNames,
     hyphenFreeInstructorNames,
   ] = await getPlainNames();
+
+  const departmentCodesWithPage = new Set(
+    departmentNames.map(([, code]) => code)
+  );
+  const departmentCodesWithoutPage = new Set(
+    departmentOfAClassNames
+      .map(([, code]) => code)
+      .filter((code) => !departmentCodesWithPage.has(code))
+  );
 
   const plainSearch = toPlainText(search);
   const typed = withoutSpaces(plainSearch);
@@ -357,6 +383,7 @@ export const getSearch = async (search) => {
   const classSearch = withoutRepeatedWord(search);
   const classTypedSearch = toTypedText(classSearch);
   const searchClasses = async (
+    hasGrades,
     classPlainSearch,
     typedSearch,
     department = null
@@ -383,14 +410,17 @@ export const getSearch = async (search) => {
       $plain_names: plainClassNames,
       $respelled_names: respelledClassNames,
       $department: department,
+      $has_grades: hasGrades === null ? null : Number(hasGrades),
     };
     return {
       asWritten: await searchClassesAsWritten(classParams),
-      findWithoutHyphens: () =>
+      // The classes of one kind, of a search that read both.
+      findWithoutHyphens: (kind = hasGrades) =>
         isTypedWithoutHyphen(classPlainSearch, hyphenFreeClassNames.joined)
           ? searchHyphenFreeClasses({
               ...classParams,
               ...hyphenFreeClassNames.params,
+              $has_grades: kind === null ? null : Number(kind),
             })
           : [],
     };
@@ -401,40 +431,74 @@ export const getSearch = async (search) => {
   // a title with its accents still comes first.
   const classPlainSearch = toPlainText(classSearch);
   const looserClassSearch = toLooserClassSearch(classPlainSearch);
+  // The searches run for the classes with grades (true) or without (false)
+  // after the search as typed found none of them as written, in order.
+  const searchClassesNotAsTyped = async (hasGrades) => {
+    const classesOfWord =
+      looserClassSearch !== classPlainSearch
+        ? [
+            await searchClasses(
+              hasGrades,
+              looserClassSearch,
+              toLooserClassSearch(classTypedSearch)
+            ),
+          ]
+        : [];
+    // A search that still finds nothing is looked up with the department name it
+    // holds as the code, among the classes of that department: "physics 1301" is
+    // "PHYS 1301". A class with grades is in a department with a page, and one
+    // without may be in a department without: "radiology 7101" is "RAD 7101",
+    // and "radiology" alone is the classes of RAD.
+    const codeSearch = classesOfWord.some(
+      ({ asWritten }) => asWritten.length > 0
+    )
+      ? null
+      : toDepartmentCodeSearch(
+          looserClassSearch,
+          hasGrades ? departmentNames : departmentOfAClassNames,
+          hasGrades ? undefined : departmentCodesWithoutPage
+        );
+    return codeSearch === null
+      ? classesOfWord
+      : [
+          ...classesOfWord,
+          await searchClasses(
+            hasGrades,
+            codeSearch.search,
+            codeSearch.search,
+            codeSearch.code
+          ),
+        ];
+  };
+  // One pass finds the classes with grades and, in the places they leave
+  // empty, those without. Each kind found as typed is the result for that
+  // kind, and one that is not is looked up again on its own, so a search shows
+  // the classes with grades it showed before there were classes without.
   const classesAsTyped = await searchClasses(
+    null,
     classPlainSearch,
     classTypedSearch
   );
-  const classesOfWord =
-    classesAsTyped.asWritten.length === 0 &&
-    looserClassSearch !== classPlainSearch
-      ? await searchClasses(
-          looserClassSearch,
-          toLooserClassSearch(classTypedSearch)
-        )
-      : classesAsTyped;
-  // A search that still finds nothing is looked up with the department name it
-  // holds as the code, among the classes of that department: "physics 1301" is
-  // "PHYS 1301".
-  const codeSearch =
-    classesOfWord.asWritten.length === 0
-      ? toDepartmentCodeSearch(looserClassSearch, departmentNames)
-      : null;
-  const classesFound =
-    codeSearch === null
-      ? classesOfWord
-      : await searchClasses(
-          codeSearch.search,
-          codeSearch.search,
-          codeSearch.code
-        );
-  // Which of these searches is shown is told by the titles as they are written
-  // alone, so a title found without its hyphens keeps none of them from being
-  // run.
-  const classes = await withHyphenFreeMatchesOf(
-    [...new Set([classesAsTyped, classesOfWord, classesFound])],
-    (row) => row.class_name
-  );
+  // Which of the searches of a kind is shown is told by the titles as they are
+  // written alone, so a title found without its hyphens keeps none of them
+  // from being run.
+  const findClasses = async (hasGrades) => {
+    const asTyped = {
+      asWritten: classesAsTyped.asWritten.filter(
+        (row) => !row.no_grades === hasGrades
+      ),
+      findWithoutHyphens: () => classesAsTyped.findWithoutHyphens(hasGrades),
+    };
+    return withHyphenFreeMatchesOf(
+      asTyped.asWritten.length > 0
+        ? [asTyped]
+        : [asTyped, ...(await searchClassesNotAsTyped(hasGrades))],
+      (row) => row.class_name
+    );
+  };
+  const gradedClasses = await findClasses(true);
+  const emptyPlaces = CLASS_SEARCH_LIMIT - gradedClasses.length;
+  const ungradedClasses = emptyPlaces === 0 ? [] : await findClasses(false);
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const instructorParams = {
@@ -471,7 +535,12 @@ export const getSearch = async (search) => {
 
   return {
     departments: departments.map(parseJSONFromRow),
-    classes: classes.map(parseJSONFromRow),
+    classes: [
+      ...gradedClasses.map(toClassResult),
+      ...ungradedClasses
+        .slice(0, emptyPlaces)
+        .map((row) => ({ ...toClassResult(row), no_grades: true })),
+    ],
     professors: professors.map(parseJSONFromRow),
   };
 };

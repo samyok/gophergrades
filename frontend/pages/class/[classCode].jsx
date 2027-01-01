@@ -18,6 +18,7 @@ import { creditLabel } from "../../lib/creditLabel.mjs";
 import { catalogDescription } from "../../lib/catalogDescription.mjs";
 import {
   getClassInfo,
+  getDeptInfo,
   getDistribution,
   getSmallSections,
   getSrtPercentiles,
@@ -47,17 +48,27 @@ const SPECIAL_TAGS = ["Honors", "Freshman Seminar", "Topics Course"];
 const LIB_ED_TAG_COLORS = { bg: "blue.600", color: "white" };
 const SPECIAL_TAG_COLORS = { bg: "yellow.400", color: "rgb(91, 0, 19)" };
 
-const DepartmentButton = ({ deptAbbr }) => (
-  <ChakraLink
-    as={NextLink}
-    href={`/dept/${deptAbbr}`}
-    style={{
-      fontWeight: "900",
-    }}
-  >
-    {deptAbbr}
-  </ChakraLink>
-);
+// A department whose classes all ran without grades has no page to link to.
+const DepartmentButton = ({ deptAbbr, hasPage }) =>
+  hasPage ? (
+    <ChakraLink
+      as={NextLink}
+      href={`/dept/${deptAbbr}`}
+      style={{
+        fontWeight: "900",
+      }}
+    >
+      {deptAbbr}
+    </ChakraLink>
+  ) : (
+    <Text as={"span"} fontWeight={"900"}>
+      {deptAbbr}
+    </Text>
+  );
+
+// A class that only ran in sections with fewer than ten students has no
+// grades, so its page is the list of those sections.
+const hasGrades = (classData) => classData.total_students > 0;
 
 export default function Class({
   classData,
@@ -65,6 +76,7 @@ export default function Class({
   srtPercentiles,
   staticFilter,
   unknownAmongNamed,
+  departmentHasPage,
 }) {
   const {
     class_desc: classDesc,
@@ -83,29 +95,34 @@ export default function Class({
 
   const [isMobile] = useMediaQuery("(max-width: 550px)");
 
-  const totalDistributions = distributionsToCards(
-    [
-      {
-        grades: classData.total_grades,
-        students: classData.total_students,
-        title: "All Instructors",
-        distribution_id: classData.id,
-        isSummary: true,
-        info: unknownAmongNamed
-          ? "This total also includes data from semesters with unknown instructors."
-          : undefined,
-      },
-    ],
-    isMobile,
-    "NONE",
-    !!staticFilter
-  );
+  const totalDistributions =
+    hasGrades(classData) &&
+    distributionsToCards(
+      [
+        {
+          grades: classData.total_grades,
+          students: classData.total_students,
+          title: "All Instructors",
+          distribution_id: classData.id,
+          isSummary: true,
+          info: unknownAmongNamed
+            ? "This total also includes data from semesters with unknown instructors."
+            : undefined,
+        },
+      ],
+      isMobile,
+      "NONE",
+      !!staticFilter
+    );
 
   const pageLayoutProps = {
     title: `${classDesc} (${className}) | Gopher Grades`,
     description: classDescription(classData),
     url: classUrl(classData),
-    imageURL: shareImageUrl(`/api/image/class/${deptAbbr}${classNumber}`),
+    // The share image is the class's grades.
+    ...(hasGrades(classData) && {
+      imageURL: shareImageUrl(`/api/image/class/${deptAbbr}${classNumber}`),
+    }),
   };
 
   const formattedDistributions = distributions.map((dist) => ({
@@ -158,7 +175,7 @@ export default function Class({
       {/* One text node for ": " would shift the title's glyphs. */}
       {/* prettier-ignore */}
       <Heading key={className} as={"h1"} mt={4}>
-        <DepartmentButton deptAbbr={deptAbbr} /> {classNumber}:{" "}
+        <DepartmentButton deptAbbr={deptAbbr} hasPage={departmentHasPage} /> {classNumber}:{" "}
         {classDesc}
       </Heading>
       <Flex mt={1} gap={2} wrap={"wrap"}>
@@ -185,17 +202,23 @@ export default function Class({
         )}
       </Text>
       <VStack spacing={4} align={"start"} pb={4} minH={"50vh"}>
-        {totalDistributions}
-        <SRTValues srtValues={srtVals} percentiles={srtPercentiles} />
-        <SectionDivider />
-        <ShowMore key={classData.id} itemName={"instructors"}>
-          {renderedDistributions}
-        </ShowMore>
-        {smallSections.length > 0 && (
+        {hasGrades(classData) ? (
           <>
+            {totalDistributions}
+            <SRTValues srtValues={srtVals} percentiles={srtPercentiles} />
             <SectionDivider />
-            <SmallSections instructors={smallSections} />
+            <ShowMore key={classData.id} itemName={"instructors"}>
+              {renderedDistributions}
+            </ShowMore>
+            {smallSections.length > 0 && (
+              <>
+                <SectionDivider />
+                <SmallSections instructors={smallSections} />
+              </>
+            )}
           </>
+        ) : (
+          <SmallSections instructors={smallSections} onlySections />
         )}
         <ReportProblem key={`report-${classData.id}`} />
       </VStack>
@@ -220,13 +243,16 @@ export async function getServerSideProps({ res, params, query }) {
       },
     };
   }
-  if (info.length === 0 && staticFilter) {
+  // An embedded card shows grades, which a class without any cannot.
+  if (staticFilter && (info.length === 0 || !hasGrades(info[0]))) {
     return {
       notFound: true,
     };
   }
 
-  const distributions = await getDistribution(classCode);
+  const distributions = hasGrades(info[0])
+    ? await getDistribution(classCode)
+    : [];
   const classData = staticFilter
     ? staticEmbedData(info[0], distributions, staticFilter)
     : { ...info[0], distributions };
@@ -251,12 +277,16 @@ export async function getServerSideProps({ res, params, query }) {
       classData,
       // An embedded card shows grades, which these sections do not have.
       smallSections: staticFilter ? [] : await getSmallSections(classCode),
-      // An embedded frame shows no rating cards.
-      srtPercentiles: staticFilter
-        ? {}
-        : await getSrtPercentiles(info[0].srt_vals),
+      // An embedded frame and a class without grades show no rating cards.
+      srtPercentiles:
+        staticFilter || !hasGrades(info[0])
+          ? {}
+          : await getSrtPercentiles(info[0].srt_vals),
       staticFilter: staticFilter ?? null,
       unknownAmongNamed: hasUnknownAmongNamed(distributions),
+      // Every class with grades is in a department that has a page.
+      departmentHasPage:
+        hasGrades(info[0]) || (await getDeptInfo(info[0].dept_abbr)).length > 0,
     },
   };
 }

@@ -1,6 +1,8 @@
 import { TWIN_CITIES } from "./campus.mjs";
+import { CLASS_HAS_GRADES_SQL } from "./classQueries.mjs";
 
-// A department's page is its classes, so one without any has no page.
+// A department's page is its classes with grades, so one without any has no
+// page.
 // Listing every department reads the classes once per query, from the index
 // that starts with campus, instead of once per department. One department's
 // page only looks up that department's first class in the same index.
@@ -8,6 +10,7 @@ export const DEPARTMENT_HAS_CLASSES_SQL = `dept_abbr IN (
           SELECT dept_abbr
           FROM classdistribution
           WHERE campus == "${TWIN_CITIES}"
+            AND ${CLASS_HAS_GRADES_SQL}
         )`;
 
 export const EVERY_DEPARTMENT_SQL = `
@@ -15,6 +18,18 @@ export const EVERY_DEPARTMENT_SQL = `
       FROM departmentdistribution
       WHERE campus == "${TWIN_CITIES}"
         AND ${DEPARTMENT_HAS_CLASSES_SQL}`;
+
+// A department is also named in a search for its classes without grades, so
+// one whose classes all ran without grades is found by name there.
+export const EVERY_DEPARTMENT_OF_A_CLASS_SQL = `
+      SELECT dept_abbr, dept_name
+      FROM departmentdistribution
+      WHERE campus == "${TWIN_CITIES}"
+        AND dept_abbr IN (
+          SELECT dept_abbr
+          FROM classdistribution
+          WHERE campus == "${TWIN_CITIES}"
+        )`;
 
 export const DEPARTMENT_INFO_SQL = `
       SELECT *
@@ -26,6 +41,7 @@ export const DEPARTMENT_INFO_SQL = `
           FROM classdistribution
           WHERE campus == "${TWIN_CITIES}"
             AND dept_abbr = $dept_code
+            AND ${CLASS_HAS_GRADES_SQL}
         )`;
 
 // The department page draws one card per class from these columns alone, so
@@ -35,4 +51,5 @@ export const DEPARTMENT_CLASS_CARDS_SQL = `
       FROM classdistribution
       WHERE dept_abbr = $dept_code
         AND campus == "${TWIN_CITIES}"
+        AND ${CLASS_HAS_GRADES_SQL}
       ORDER BY course_num ASC`;

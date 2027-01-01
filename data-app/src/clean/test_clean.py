@@ -31,13 +31,13 @@ class AllDigitCourseNumbersTest(unittest.TestCase):
 
 
 EXCLUDED = """TERM_DESCR,INSTITUTION,CAMPUS,SUBJECT,CATALOG_NBR,CLASS_SECTION,COMPONENT_MAIN,DESCR,CLASS_HDCNT,INSTR_ROLE,NAME,JOBCODE_DESCR,INTERNET_ID
-Fall 2025,UMNTC,UMNTC,CSCI,4041,2,LEC,Algorithms,8,PI,"Doe,Jane Q",Professor,jdoe
+Fall 2025,UMNTC,UMNTC,CSCI, 4041,2,LEC,Algorithms,8,PI,"Doe,Jane Q",Professor,jdoe
 Fall 2025,UMNTC,UMNTC,MATH,4997W,001,IND,Senior project,1,,,,
 """
 
 
 class SmallSectionsTest(unittest.TestCase):
-    def test_sections_keep_their_head_count_and_a_missing_instructor_is_unknown(self):
+    def test_sections_keep_their_title_and_head_count_without_padding_and_a_missing_instructor_is_unknown(self):
         with TemporaryDirectory() as folder:
             raw, cleaned = Path(folder, "raw.csv"), Path(folder, "cleaned.csv")
             raw.write_text(EXCLUDED)
@@ -48,8 +48,8 @@ class SmallSectionsTest(unittest.TestCase):
             self.assertEqual(
                 pd.read_csv(cleaned, dtype=str, keep_default_na=False).values.tolist(),
                 [
-                    ["1259", "UMNTC", "CSCI", "4041", "8", "Jane Doe", "jdoe"],
-                    ["1259", "UMNTC", "MATH", "4997W", "1", "Unknown Instructor", ""],
+                    ["1259", "UMNTC", "CSCI", "4041", "Algorithms", "8", "Jane Doe", "jdoe"],
+                    ["1259", "UMNTC", "MATH", "4997W", "Senior project", "1", "Unknown Instructor", ""],
                 ],
             )
 

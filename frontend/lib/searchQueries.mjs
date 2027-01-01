@@ -1,4 +1,5 @@
 import { TWIN_CITIES } from "./campus.mjs";
+import { CLASS_HAS_GRADES_SQL } from "./classQueries.mjs";
 import { DEPARTMENT_HAS_CLASSES_SQL } from "./departmentQueries.mjs";
 
 const COMBINING_MARKS = /\p{M}/gu;
@@ -745,21 +746,33 @@ const CLASS_HAS_EVERY_WORD = `(
 // were added in, whichever index the query reads them through.
 // $department keeps the search to the classes of one department; null is all
 // of them.
+// The classes with grades come before those without (see
+// CLASS_HAS_GRADES_SQL), in the order they have among themselves, so a class
+// without grades only takes a place the others leave empty. $has_grades keeps
+// the search to the classes with grades (1) or to those without (0); null is
+// both, read in one pass.
+export const CLASS_SEARCH_LIMIT = SEARCH_LIMIT;
+
 const classSearchSql = (
   classes = "classdistribution",
   title = "class_desc",
-  limit = SEARCH_LIMIT
+  limit = CLASS_SEARCH_LIMIT
 ) => `${PLAIN_NAMES_SQL}${RESPELLED_NAMES_SQL},${CLASS_TYPED_WORDS_SQL}${TYPED_CODE_WORDS_SQL}
-      SELECT dept_abbr || ' ' || course_num AS class_name, ${title} AS class_desc
+      SELECT
+        dept_abbr || ' ' || course_num AS class_name,
+        ${title} AS class_desc,
+        NOT (${CLASS_HAS_GRADES_SQL}) AS no_grades
       FROM ${classes}
       WHERE campus == "${TWIN_CITIES}" AND
         ($department IS NULL OR dept_abbr = $department) AND
+        ($has_grades IS NULL OR (${CLASS_HAS_GRADES_SQL}) = $has_grades) AND
         (
           ${CLASS_MATCHES_SEARCH}
           OR ${CLASS_STARTS_WORD_WITHOUT_APOSTROPHES}
           OR ${CLASS_HAS_EVERY_WORD}
         )
       ORDER BY
+        no_grades,
         ${matchesAsTyped("class_desc")} DESC,
         ${CLASS_MATCHES_CODE_OR_TITLE} DESC,
         CASE
@@ -788,7 +801,7 @@ export const CLASS_HYPHEN_FREE_SEARCH_SQL = classSearchSql(
     "total_students",
   ]),
   "written",
-  2 * SEARCH_LIMIT
+  2 * CLASS_SEARCH_LIMIT
 );
 
 // Exact matches come first here too, then names with any word that starts with
@@ -992,12 +1005,19 @@ export const toDepartmentNames = (rows) => {
 // The search with the department name it holds as the code, and that code, for
 // a search that finds no class as typed; null when it holds no name. The name
 // is whole words of the search and not all of it: a name alone already finds
-// its department.
-export const toDepartmentCodeSearch = (text, departmentNames) => {
+// its department, unless its code is in codesWithoutPage: a department with
+// no page is not found, so its name alone is a search for its classes.
+export const toDepartmentCodeSearch = (
+  text,
+  departmentNames,
+  codesWithoutPage = new Set()
+) => {
   const typed = ` ${toTypedClassWords(text.toLowerCase()).join(" ")} `;
   const [name, code] =
     departmentNames.find(
-      ([words]) => typed.includes(` ${words} `) && typed !== ` ${words} `
+      ([words, codeOfWords]) =>
+        typed.includes(` ${words} `) &&
+        (typed !== ` ${words} ` || codesWithoutPage.has(codeOfWords))
     ) ?? [];
   return name === undefined
     ? null

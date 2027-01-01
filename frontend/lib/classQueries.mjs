@@ -8,6 +8,11 @@ export const toClassCodeParams = (classCode) => {
   return { $class_dept: dept, $class_number: number };
 };
 
+// A class that only ran in sections with fewer than ten students is stored
+// with no students: it has a page and is found by search, and nothing else
+// that shows grades lists it.
+export const CLASS_HAS_GRADES_SQL = "total_students > 0";
+
 export const CLASS_CODE_MATCHES_SQL = `classdistribution.dept_abbr = $class_dept AND classdistribution.course_num = $class_number`;
 
 // Correlated on the class row, so only that class's tags are read; a class

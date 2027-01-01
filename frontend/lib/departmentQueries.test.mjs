@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
+import { CLASS_HAS_GRADES_SQL } from "./classQueries.mjs";
 import {
   DEPARTMENT_CLASS_CARDS_SQL,
   DEPARTMENT_INFO_SQL,
@@ -22,8 +23,10 @@ const query = (sql, params = {}) =>
 const departmentCodes = async (sql, params) =>
   (await query(sql, params)).map((row) => row.dept_abbr);
 
+// A class without grades (see CLASS_HAS_GRADES_SQL) is on no department page.
 const TWIN_CITIES_CLASS_DEPARTMENTS = `
-  SELECT dept_abbr FROM classdistribution WHERE campus = 'UMNTC'`;
+  SELECT dept_abbr FROM classdistribution
+  WHERE campus = 'UMNTC' AND ${CLASS_HAS_GRADES_SQL}`;
 
 let withClasses;
 let withoutClasses;
@@ -47,6 +50,28 @@ test("a department with classes is found", async () => {
   assert.deepEqual(
     await departmentCodes(DEPARTMENT_INFO_SQL, { $dept_code: code }),
     [code]
+  );
+});
+
+test("a department whose classes all ran without grades is not found", async () => {
+  const [department] = await query(
+    `SELECT dept_abbr FROM classdistribution
+     WHERE campus = 'UMNTC'
+     GROUP BY dept_abbr
+     HAVING MAX(total_students) = 0`
+  );
+
+  assert.deepEqual(
+    await departmentCodes(DEPARTMENT_INFO_SQL, {
+      $dept_code: department.dept_abbr,
+    }),
+    []
+  );
+  assert.deepEqual(
+    await query(DEPARTMENT_CLASS_CARDS_SQL, {
+      $dept_code: department.dept_abbr,
+    }),
+    []
   );
 });
 
@@ -80,11 +105,11 @@ test("class cards carry only the columns the department page reads", async () =>
   ]);
 });
 
-test("class cards list every Twin Cities class of each department in course order", async () => {
+test("class cards list every Twin Cities class with grades of each department in course order", async () => {
   const everyClass = await query(
     `SELECT id, dept_abbr, course_num, class_desc, total_students, total_grades
      FROM classdistribution
-     WHERE campus = 'UMNTC'
+     WHERE campus = 'UMNTC' AND ${CLASS_HAS_GRADES_SQL}
      ORDER BY course_num ASC`
   );
 

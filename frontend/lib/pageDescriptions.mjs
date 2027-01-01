@@ -6,10 +6,12 @@ export const classDescription = ({
   class_desc: classDesc,
   total_students: students,
 }) =>
-  `Grade distributions for ${deptAbbr} ${courseNum}: ${classDesc} at the University of Minnesota, by instructor, from ${count(
-    students,
-    "student"
-  )}.`;
+  students === 0
+    ? `${deptAbbr} ${courseNum}: ${classDesc} at the University of Minnesota has only run in sections with fewer than 10 students, so the University releases no grades for it. See who taught it and when.`
+    : `Grade distributions for ${deptAbbr} ${courseNum}: ${classDesc} at the University of Minnesota, by instructor, from ${count(
+        students,
+        "student"
+      )}.`;
 
 export const instructorDescription = ({ name, classes, students }) =>
   `Grade distributions for ${name} at the University of Minnesota: ${count(

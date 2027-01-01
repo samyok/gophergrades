@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from db.Models import Base, ClassDistribution, DepartmentDistribution, Distribution, Libed, Professor, SmallSectionTerm, TermDistribution
-from mapping.mappings import libed_mapping
+from mapping.mappings import dept_mapping, libed_mapping
 from src.generation.process import Process
 
 
@@ -333,8 +333,8 @@ class SmallSectionsTest(unittest.TestCase):
 
     @staticmethod
     def sections(*rows):
-        columns = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "CLASS_HDCNT", "NAME", "INTERNET_ID"]
-        return pd.DataFrame([dict(zip(columns, (term, "UMNTC", "DAKO", number, students, name, x500))) for term, number, students, name, x500 in rows])
+        columns = ["TERM", "CAMPUS", "SUBJECT", "CATALOG_NBR", "DESCR", "CLASS_HDCNT", "NAME", "INTERNET_ID"]
+        return pd.DataFrame([dict(zip(columns, (term, "UMNTC", "DAKO", number, f"Dakota {number}", students, name, x500))) for term, number, students, name, x500 in rows])
 
     @staticmethod
     def grades(*rows):
@@ -478,27 +478,126 @@ class SmallSectionsTest(unittest.TestCase):
         with self.Session() as session:
             self.assertEqual([prof.name for prof in session.query(Professor)], ["Ella Deloria"])
 
-    def test_a_class_without_grades_is_left_out(self):
+    def classes(self):
+        with self.Session() as session:
+            return [
+                (row.id, row.campus, row.dept_abbr, row.course_num, row.class_desc, row.total_students, row.total_grades)
+                for row in session.query(ClassDistribution).order_by(ClassDistribution.id)
+            ]
+
+    def test_a_class_without_grades_is_stored_with_no_students(self):
         self.load(
             self.sections((1259, "3123", 6, "Ella Deloria", "delor001"), (1259, "8994", 1, "Charles Eastman", "eastm001")),
             self.grades(),
         )
 
-        self.assertEqual(self.stored(), [(1259, 1, "Ella Deloria", "delor001", None, 1, 6)])
-
-    def test_a_class_graded_later_gets_its_earlier_sections_when_the_file_is_loaded_again(self):
-        sections = self.sections((1259, "3123", 6, "Ella Deloria", "delor001"), (1259, "8994", 1, "Charles Eastman", None))
-        self.load(sections, self.grades())
-        with self.Session() as session:
-            session.add(ClassDistribution(id=2, campus="UMNTC", dept_abbr="DAKO", course_num="8994", class_desc="Directed Research", total_students=10, total_grades={"A": 10}))
-            session.commit()
-
-        self.load(sections, self.grades())
-
+        self.assertEqual(self.classes(), [
+            (1, "UMNTC", "DAKO", "3123", "Intermediate Dakota", 12, {"A": 12}),
+            (2, "UMNTC", "DAKO", "8994", "Dakota 8994", 0, {}),
+        ])
         self.assertEqual(self.stored(), [
             (1259, 1, "Ella Deloria", "delor001", None, 1, 6),
-            (1259, 2, "Charles Eastman", None, None, 1, 1),
+            (1259, 2, "Charles Eastman", "eastm001", None, 1, 1),
         ])
+
+    def test_a_class_without_grades_is_stored_once_and_titled_as_in_its_latest_term(self):
+        sections = self.sections(
+            (1259, "8994", 1, "Charles Eastman", "eastm001"),
+            (1253, "8994", 2, "Charles Eastman", "eastm001"),
+        )
+        sections["DESCR"] = ["Directed Research", "Directed Rsrch"]
+
+        self.load(sections, self.grades())
+        self.load(sections, self.grades())
+
+        self.assertEqual(self.classes()[1:], [(2, "UMNTC", "DAKO", "8994", "Directed Research", 0, {})])
+        self.assertEqual(self.stored(), [
+            (1253, 2, "Charles Eastman", "eastm001", None, 1, 2),
+            (1259, 2, "Charles Eastman", "eastm001", None, 1, 1),
+        ])
+
+    def test_a_class_without_grades_takes_the_title_of_a_later_term_and_keeps_it_from_an_earlier_one(self):
+        def titled(term, title):
+            sections = self.sections((term, "8994", 1, "Charles Eastman", "eastm001"))
+            sections["DESCR"] = title
+            return sections
+
+        self.load(titled(1253, "Directed Rsrch"), self.grades())
+        self.load(titled(1259, "Directed Research"), self.grades())
+        self.assertEqual(self.classes()[1][4], "Directed Research")
+
+        self.load(titled(1249, "Dir Rsrch"), self.grades())
+        self.assertEqual(self.classes()[1][4], "Directed Research")
+        # The catalog may have spelled the title out since: the terms the class has stored do not title it again.
+        with self.Session() as session, session.begin():
+            session.get(ClassDistribution, self.classes()[1][0]).class_desc = "Directed Research in Dakota"
+        self.load(titled(1259, "Directed Research"), self.grades())
+        self.assertEqual(self.classes()[1][4], "Directed Research in Dakota")
+        # A later term that is not stored does not title it either.
+        with self.assertRaises(ValueError):
+            self.load(titled(1263, "Dir Research").assign(CLASS_HDCNT="few"), self.grades())
+        self.assertEqual(self.classes()[1][4], "Directed Research in Dakota")
+        # A later term does not shorten the title the catalog has spelled out.
+        with self.Session() as session, session.begin():
+            session.get(ClassDistribution, self.classes()[1][0]).onestop = "https://catalog.example/courses/8994"
+        self.load(titled(1263, "Dir Research"), self.grades())
+        self.assertEqual(self.classes()[1][4], "Directed Research in Dakota")
+        # A class with grades keeps the title of its grades.
+        self.load(titled(1263, "Directed Research").assign(CATALOG_NBR="3123"), self.grades())
+        self.assertEqual(self.classes()[0][4], "Intermediate Dakota")
+
+    def test_a_class_of_a_department_that_is_not_stored_is_stored_with_its_department(self):
+        sections = self.sections((1259, "8994", 1, "Charles Eastman", "eastm001"))
+        named = sections.assign(SUBJECT="OJIB")
+        # No department of this code is in `dept_mapping`.
+        unnamed = sections.assign(SUBJECT="ZZZZ")
+
+        self.load(pd.concat([named, unnamed]), self.grades())
+        self.load(pd.concat([named, unnamed]), self.grades())
+
+        with self.Session() as session:
+            names = {
+                dept.dept_abbr: dept.dept_name
+                for dept in session.query(DepartmentDistribution).filter(DepartmentDistribution.dept_abbr != "DAKO")
+            }
+        self.assertEqual(names, {"OJIB": dept_mapping["UMNTC"]["OJIB"], "ZZZZ": "ZZZZ"})
+        self.assertEqual(sorted(row[2:4] for row in self.classes()[1:]), [("OJIB", "8994"), ("ZZZZ", "8994")])
+        self.assertEqual(len(self.stored()), 2)
+
+    def test_a_department_stored_under_its_code_takes_its_name_when_the_import_has_one(self):
+        self.load(self.sections((1259, "8994", 1, "Charles Eastman", "eastm001")).assign(SUBJECT="ZZZZ"), self.grades())
+
+        with patch("src.generation.process.Session", self.Session):
+            with self.assertRaises(ValueError):
+                Process.process_dept(("UMNTC", "ZZZZ"))
+            with patch.dict(dept_mapping["UMNTC"], {"ZZZZ": "Sleep Studies"}):
+                Process.process_dept(("UMNTC", "ZZZZ"))
+
+        with self.Session() as session:
+            self.assertEqual(session.get(DepartmentDistribution, ("UMNTC", "ZZZZ")).dept_name, "Sleep Studies")
+
+    def test_a_department_stored_under_its_code_takes_its_name_when_its_small_sections_are_loaded_again(self):
+        sections = self.sections((1259, "8994", 1, "Charles Eastman", "eastm001")).assign(SUBJECT="ZZZZ")
+        self.load(sections, self.grades())
+        with patch.dict(dept_mapping["UMNTC"], {"ZZZZ": "Sleep Studies"}):
+            self.load(sections, self.grades())
+
+        with self.Session() as session:
+            self.assertEqual(session.get(DepartmentDistribution, ("UMNTC", "ZZZZ")).dept_name, "Sleep Studies")
+
+    def test_the_first_grades_of_a_class_are_added_to_the_class_its_small_sections_stored_and_title_it(self):
+        self.load(self.sections((1253, "8994", 1, "Ella Deloria", "delor001")), self.grades())
+        grades = pd.DataFrame([{
+            "TERM": 1259, "CAMPUS": "UMNTC", "SUBJECT": "DAKO", "CATALOG_NBR": "8994", "DESCR": "Dakota Research",
+            "NAME": "Ella Deloria", "CRSE_GRADE_OFF": "A", "GRADE_HDCNT": 11,
+        }])
+
+        with self.Session() as session:
+            Process.process_dist(grades, session)
+            session.commit()
+
+        self.assertEqual(self.classes()[1:], [(2, "UMNTC", "DAKO", "8994", "Dakota Research", 11, {"A": 11})])
+        self.assertEqual(self.stored(), [(1253, 2, "Ella Deloria", "delor001", None, 1, 1)])
 
 
 class LibedNamesTest(unittest.TestCase):

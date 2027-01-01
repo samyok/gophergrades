@@ -17,14 +17,19 @@ const termLabel = ({ term, sections, students }) =>
     sections > 1 ? ` in ${sections} sections` : ""
   }`;
 
-const SmallSections = ({ instructors }) => (
+// `onlySections` is for a class that never ran in a larger section: the list
+// is then all its page has, and says why.
+const SmallSections = ({ instructors, onlySections = false }) => (
   <Box as={"section"} width={"full"}>
     <Heading as={"h2"} fontSize={"lg"}>
-      Sections with fewer than 10 students
+      {onlySections
+        ? "No grades for this class"
+        : "Sections with fewer than 10 students"}
     </Heading>
     <Text fontSize={"sm"} color={"gray.600"} mt={1} mb={3}>
-      The University does not release grades for sections this small, so there
-      is no grade breakdown, only who taught them and when.
+      {onlySections
+        ? "This class has only run in sections with fewer than 10 students. The University does not release grades for sections this small, so there is no grade breakdown, only who taught it and when."
+        : "The University does not release grades for sections this small, so there is no grade breakdown, only who taught them and when."}
     </Text>
     <Box
       as={"ul"}
