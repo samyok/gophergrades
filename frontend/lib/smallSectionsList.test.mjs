@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import require from "./requireComponent.mjs";
+
+const { createElement } = require("react");
+const { renderToString } = require("react-dom/server");
+const { ChakraProvider } = require("@chakra-ui/react");
+const { default: SmallSections } = require("../components/SmallSections.jsx");
+
+const renderList = (length) =>
+  renderToString(
+    createElement(
+      ChakraProvider,
+      null,
+      createElement(SmallSections, {
+        instructors: Array.from({ length }, (_, i) => ({
+          id: `x${i + 1}`,
+          name: `Instructor ${i + 1}`,
+          href: `/inst/${i + 1}`,
+          terms: [{ term: 1259, sections: 1, students: 3 }],
+        })),
+      })
+    )
+  );
+
+test("a list collapsed on phones still links every instructor", () => {
+  const html = renderList(84);
+  assert.equal(new Set(html.match(/href="\/inst\/\d+"/g)).size, 84);
+  assert.match(html, /74 more instructors/);
+  assert.match(html, /<button[^>]*>Show all/);
+});
+
+test("a short list has no Show all control", () => {
+  const html = renderList(10);
+  assert.equal(new Set(html.match(/href="\/inst\/\d+"/g)).size, 10);
+  assert.doesNotMatch(html, /Show all/);
+});
