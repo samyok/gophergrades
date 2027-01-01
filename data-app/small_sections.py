@@ -32,6 +32,8 @@ if __name__ == "__main__":
 
     if not args.DisableCI:
         print("[MAIN] Beginning CourseInfo Updating")
+        # The update tags classes with libeds, which only `main.py` has stored until now.
+        Process.process_libeds()
         with Session() as session:
             dept_dists = session.query(DepartmentDistribution).all()
         # Only the classes without grades, which no run of `main.py` is sure to follow; it updates the others.

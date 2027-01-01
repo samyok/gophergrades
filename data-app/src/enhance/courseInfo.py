@@ -66,6 +66,11 @@ class CourseInfoEnhance(EnhanceBase):
         if campus_str not in ["UMNTC", "UMNRO"]:
             return
         
+        if self.without_grades_only:
+            with Session() as session:
+                if self._updated_classes(session, dept_dist).first() is None:
+                    return
+
         current_term = self._calculate_current_term()
         link = f"{API_URL}/campuses/{campus_str.lower()}/terms/{current_term}/courses.json?q=subject_id={dept}"
 

@@ -126,6 +126,16 @@ class CourseAttributeTagsTest(unittest.TestCase):
             },
         )
 
+    def test_the_small_section_load_skips_the_catalog_of_a_department_with_grades_for_every_class(self):
+        with self.Session() as session:
+            session.add(ClassDistribution(campus="UMNTC", dept_abbr="GEOG", course_num="3001", class_desc="Geog Graded", total_students=12, total_grades={"A": 12}))
+            session.commit()
+
+        with patch("src.enhance.courseInfo.requests.get") as get:
+            CourseInfoEnhance(without_grades_only=True).enhance_helper(DepartmentDistribution(campus="UMNTC", dept_abbr="GEOG", dept_name="Geography"))
+
+        get.assert_not_called()
+
     def test_the_small_section_load_details_only_the_classes_without_grades(self):
         with self.Session() as session:
             session.add(ClassDistribution(campus="UMNTC", dept_abbr="HIST", course_num="3001", class_desc="Hist Graded", total_students=12, total_grades={"A": 12}))
