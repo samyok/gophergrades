@@ -3,11 +3,9 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
 import {
-  groupSmallClasses,
   EVERY_INSTRUCTOR_SQL,
   INSTRUCTOR_CLASS_CARDS_SQL,
   INSTRUCTOR_INFO_SQL,
-  INSTRUCTOR_SMALL_CLASSES_SQL,
 } from "./instructorQueries.mjs";
 
 const db = new sqlite3.Database(
@@ -127,92 +125,5 @@ test("class cards list every Twin Cities term of each instructor in the order /a
         )
       );
     })
-  );
-});
-
-const smallClassRow = (id, num, term) => ({
-  id,
-  dept_abbr: "ME",
-  course_num: num,
-  class_desc: "Lab",
-  term,
-  sections: 1,
-  students: 4,
-});
-
-test("small classes are one entry each, the most recently taught first", () => {
-  assert.deepEqual(
-    groupSmallClasses([
-      smallClassRow(1, "4090", 1239),
-      smallClassRow(2, "4031W", 1259),
-      smallClassRow(1, "4090", 1253),
-      smallClassRow(3, "1001", 1259),
-    ]),
-    [
-      {
-        id: 3,
-        name: "ME 1001: Lab",
-        href: "/class/ME1001",
-        terms: [{ term: 1259, sections: 1, students: 4 }],
-      },
-      {
-        id: 2,
-        name: "ME 4031W: Lab",
-        href: "/class/ME4031W",
-        terms: [{ term: 1259, sections: 1, students: 4 }],
-      },
-      {
-        id: 1,
-        name: "ME 4090: Lab",
-        href: "/class/ME4090",
-        terms: [
-          { term: 1253, sections: 1, students: 4 },
-          { term: 1239, sections: 1, students: 4 },
-        ],
-      },
-    ]
-  );
-});
-
-test("an instructor's small classes are the ones taught only in small sections", async () => {
-  // Chris Hogan taught ME 4031W and ME 4090 only in small sections, and
-  // ME 8111 in a small section as well as the graded ones on his card.
-  const classes = groupSmallClasses(
-    await query(INSTRUCTOR_SMALL_CLASSES_SQL, { $instructor_id: 1422 })
-  );
-
-  assert.deepEqual(
-    classes.map(({ href, terms }) => [href, terms]),
-    [
-      ["/class/ME4031W", [{ term: 1259, sections: 7, students: 58 }]],
-      ["/class/ME4090", [{ term: 1253, sections: 1, students: 1 }]],
-    ]
-  );
-});
-
-test("no small class of an instructor is also one of their class cards", async () => {
-  const rows = await query(`
-    SELECT s.professor_id, s.class_id
-    FROM smallsectionterm s
-    WHERE s.professor_id IS NOT NULL`);
-  const carded = new Set(
-    (await query(`SELECT professor_id, class_id FROM distribution`)).map(
-      (d) => `${d.professor_id}-${d.class_id}`
-    )
-  );
-  const [id] = rows
-    .filter((s) => carded.has(`${s.professor_id}-${s.class_id}`))
-    .map((s) => s.professor_id);
-  assert.notEqual(id, undefined);
-
-  const cards = await query(INSTRUCTOR_CLASS_CARDS_SQL, { $instructor_id: id });
-  const small = await query(INSTRUCTOR_SMALL_CLASSES_SQL, {
-    $instructor_id: id,
-  });
-
-  const cardIds = new Set(cards.map((card) => card.id));
-  assert.deepEqual(
-    small.filter((row) => cardIds.has(row.id)),
-    []
   );
 });

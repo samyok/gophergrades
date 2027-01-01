@@ -13,12 +13,15 @@ import {
 } from "./departmentQueries.mjs";
 import {
   EVERY_INSTRUCTOR_SQL,
-  groupSmallClasses,
   INSTRUCTOR_CLASS_CARDS_SQL,
   INSTRUCTOR_INFO_SQL,
-  INSTRUCTOR_SMALL_CLASSES_SQL,
 } from "./instructorQueries.mjs";
-import { groupSmallSections, SMALL_SECTIONS_SQL } from "./smallSections.mjs";
+import {
+  groupSmallClasses,
+  groupSmallSections,
+  INSTRUCTOR_SMALL_CLASSES_SQL,
+  SMALL_SECTIONS_SQL,
+} from "./smallSections.mjs";
 import { isBlankSearch } from "./blankSearch.mjs";
 import { TWIN_CITIES } from "./campus.mjs";
 import { LIKE_ESCAPE, toContainsPattern } from "./likePattern";
@@ -316,7 +319,8 @@ export const getInstructorSmallClasses = async (instructorId) =>
   groupSmallClasses(
     await promisedQuery(INSTRUCTOR_SMALL_CLASSES_SQL, {
       $instructor_id: instructorId,
-    })
+    }),
+    Number(instructorId)
   );
 
 let plainNames;

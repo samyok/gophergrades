@@ -106,7 +106,7 @@ export default function Prof({ profData }) {
         {smallClasses.length > 0 && (
           <>
             <SectionDivider />
-            <SmallSections instructors={smallClasses} variant={"classes"} />
+            <SmallSections rows={smallClasses} variant={"classes"} />
           </>
         )}
         <ReportProblem key={`report-${id}`} />

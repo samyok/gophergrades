@@ -20,7 +20,7 @@ const termLabel = ({ term, sections, students }) =>
 const HEADINGS = {
   sections: "Sections with fewer than 10 students",
   onlySections: "No grades for this class",
-  classes: "Classes with no released grades",
+  classes: "Taught only in sections with fewer than 10 students",
 };
 
 const NOTES = {
@@ -29,7 +29,7 @@ const NOTES = {
   onlySections:
     "This class has only run in sections with fewer than 10 students. The University does not release grades for sections this small, so there is no grade breakdown, only who taught it and when.",
   classes:
-    "Taught only in sections with fewer than 10 students. The University does not release grades for sections this small, so there is no grade breakdown, only when each class ran.",
+    "The University does not release grades for sections this small, so these classes have no grade breakdown here, only when they ran.",
 };
 
 // Class titles are longer than names, so they take half the row.
@@ -39,11 +39,11 @@ const NAME_COLUMN = {
   classes: "minmax(0, 1fr)",
 };
 
-// `instructors` are the people who taught a class, or on an instructor's page
-// the classes they taught. `variant` says which: "onlySections" is for a class
+// `rows` are the people who taught a class, or on an instructor's page the
+// classes they taught. `variant` says which: "onlySections" is for a class
 // that never ran in a larger section, where the list is all its page has, and
 // "classes" for an instructor's classes.
-const SmallSections = ({ instructors, variant = "sections" }) => (
+const SmallSections = ({ rows, variant = "sections" }) => (
   <Box as={"section"} width={"full"}>
     <Heading as={"h2"} fontSize={"lg"}>
       {HEADINGS[variant]}
@@ -60,7 +60,7 @@ const SmallSections = ({ instructors, variant = "sections" }) => (
       px={5}
       py={1}
     >
-      {instructors.map(({ id, name, href, terms }) => (
+      {rows.map(({ id, name, href, terms }) => (
         // One layout for every row: the name in its own column and the terms
         // beside it in columns shared by every row, however many lines they
         // take. On a phone the terms go under the name.
