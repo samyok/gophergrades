@@ -126,6 +126,45 @@ class CourseAttributeTagsTest(unittest.TestCase):
             },
         )
 
+    def test_the_small_section_load_skips_the_catalog_of_a_department_with_grades_for_every_class(self):
+        with self.Session() as session:
+            session.add(ClassDistribution(campus="UMNTC", dept_abbr="GEOG", course_num="3001", class_desc="Geog Graded", total_students=12, total_grades={"A": 12}))
+            session.commit()
+
+        with patch("src.enhance.courseInfo.requests.get") as get:
+            CourseInfoEnhance(without_grades_only=True).enhance_helper(DepartmentDistribution(campus="UMNTC", dept_abbr="GEOG", dept_name="Geography"))
+
+        get.assert_not_called()
+
+    def test_the_small_section_load_details_only_the_classes_without_grades(self):
+        with self.Session() as session:
+            session.add(ClassDistribution(campus="UMNTC", dept_abbr="HIST", course_num="3001", class_desc="Hist Graded", total_students=12, total_grades={"A": 12}))
+            session.add(ClassDistribution(campus="UMNTC", dept_abbr="HIST", course_num="8777", class_desc="Thesis Credit:Mast*", total_students=0, total_grades={}))
+            session.commit()
+        response = MagicMock()
+        response.__enter__.return_value.json.return_value = {
+            "courses": [
+                catalog_course("3001", [("CLE", "HIS")], course_id="000001"),
+                {**catalog_course("8777", [], course_id="000002"), "title": "Thesis Credits: Master's", "description": "Thesis credits.", "credits_minimum": 1, "credits_maximum": 18},
+            ]
+        }
+
+        with patch("src.enhance.courseInfo.requests.get", return_value=response):
+            CourseInfoEnhance(without_grades_only=True).enhance_helper(self.department())
+
+        with self.Session() as session:
+            stored = {
+                c.course_num: (c.class_desc, c.onestop_desc, c.cred_min, c.cred_max, c.onestop, [libed.name for libed in c.libeds])
+                for c in session.query(ClassDistribution).filter(ClassDistribution.course_num.in_(["3001", "8777"]))
+            }
+        self.assertEqual(
+            stored,
+            {
+                "3001": ("Hist Graded", None, None, None, None, []),
+                "8777": ("Thesis Credits: Master's", "Thesis credits.", 1, 18, "https://umtc.catalog.prod.coursedog.com/courses/0000021", []),
+            },
+        )
+
     def test_a_listed_class_whose_catalog_page_is_retired_gets_no_link(self):
         # The registrar lists both for the current term; the catalog answers 404 for HRIR 6301 (course 010485).
         with self.Session() as session:

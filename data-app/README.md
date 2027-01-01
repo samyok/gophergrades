@@ -68,14 +68,15 @@ The registrar withholds the grades of a section with fewer than ten students and
 ```bash
 python src/clean/small_sections.py <raw_csv> <cleaned_csv> <term>
 # e.g. python src/clean/small_sections.py CLASS_DATA/FALL2025_raw_data_excluded.csv CLASS_DATA/FALL2025_cleaned_data_excluded.csv 1259
-python small_sections.py <cleaned_csv> [<cleaned_csv> ...] --grades <cleaned_grades_csv> [<cleaned_grades_csv> ...]
+python small_sections.py <cleaned_csv> [<cleaned_csv> ...] --grades <cleaned_grades_csv> [<cleaned_grades_csv> ...] [-dc]
 # e.g. python small_sections.py CLASS_DATA/*_cleaned_data_excluded.csv --grades $(grep -l INTERNET_ID CLASS_DATA/*_clean*_data.csv)
 ```
 
 - The clean step keeps one row per section with `TERM`, `CAMPUS`, `SUBJECT`, `CATALOG_NBR` (without the padding a few three-digit numbers come with), `DESCR`, `CLASS_HDCNT`, `NAME` and `INTERNET_ID`. A section listed without an instructor becomes `Unknown Instructor`; Schedule Builder is not asked.
 - The load step stores one row per class, instructor and term (`smallsectionterm`: the number of sections and their students), which the class page lists under its grades. A row that is already stored is left as it is, so a file can be loaded again.
 - Each row keeps the instructor's name and x500 as the registrar lists them, and two spellings under one x500 are one person on the class page. The run ends by deciding again, for the stored rows of every term, which professor each points at (`professor_id`, the link to their page, whose name the class page then shows): one only when the `--grades` files show that professor under the row's x500 and no other. Two people who share a name, or an instructor without an x500, stay listed without a link; a row is linked once its instructor has been graded, and unlinked once its professor has been graded under a second x500. So always pass every grade file that has an `INTERNET_ID` column (Spring 2023 onwards, `SUM2025_clean_data.csv` among them), as in the example, not only the term being loaded; a run given fewer unlinks the instructors the missing files prove.
-- A class that has never had grades is stored with no students and the title of its latest term in the files, so that it has a page that lists these sections and is found by search; pass every file to one run so that title is the latest. It has no credits or catalog description, and no department page or data API lists it. When it gets grades in a later term they are added to that same class. A department that is not stored yet is stored with its class, under its name in `dept_mapping` or, when it has none there, under its code alone.
+- The run ends with the CourseInfo update of `main.py`, for the classes without grades only: each one in the catalog of the term the command is run in takes its full title, description, credits, catalog link and liberal education requirements from it, and the others keep the registrar's title. `-dc` skips it, as it calls a live service; classes with grades are left to `main.py`.
+- A class that has never had grades is stored with no students and the title of its latest term in the files, so that it has a page that lists these sections and is found by search; pass every file to one run so that title is the latest. No department page or data API lists it. When it gets grades in a later term they are added to that same class. A department that is not stored yet is stored with its class, under its name in `dept_mapping` or, when it has none there, under its code alone.
 
 ## Changing data that is already in the database
 
