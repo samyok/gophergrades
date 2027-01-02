@@ -15,6 +15,7 @@ const classesFor = async (search) =>
   ["TH 8888", "TH 8888"],
   ["Islam", "LANG 1651"],
   ["Islam.", "LANG 1651"],
+  ["Topics in Empirical Research I.", "ACCT 8801"],
 ].forEach(([typed, name]) => {
   test(`"${typed}" lists ${name}, a class without grades, first`, async () => {
     const [first] = await classesFor(typed);
@@ -48,7 +49,7 @@ test("a class with grades whose title ends in the typed period stays first", asy
   assert.deepEqual(first, { name: "CNRC 1201", noGrades: false });
 });
 
-test("a search found as typed is not looked up without its marks", async () => {
+test("a search that titles hold as typed is not looked up without its marks", async () => {
   const classes = await classesFor("Seminar:");
   assert.equal(classes.length, 10);
   assert.ok(classes.every(({ noGrades }) => !noGrades));
