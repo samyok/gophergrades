@@ -142,6 +142,21 @@ test("identifier aliases redirect to the stored spelling", () => {
   });
 });
 
+test("a class page asked for by a translated heading redirects to its code", () => {
+  // what the published extension asks for on a Schedule Builder page the
+  // browser translated to Chinese: the heading, its colon now full-width
+  [
+    "/class/MATH8402：数学建模与应用数学方法首选?static=all",
+    "/class/MATH8402:Mathematical%20Modeling?static=all",
+  ].forEach((from) => {
+    assert.deepEqual(
+      check("GET", from),
+      { status: 308, pathname: "/class/MATH8402", search: "?static=all" },
+      from
+    );
+  });
+});
+
 test("identifiers with no canonical spelling are left to the page", () => {
   assert.equal(check("GET", "/inst/1e3"), null);
 });
