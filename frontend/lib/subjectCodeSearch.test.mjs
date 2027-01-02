@@ -51,6 +51,15 @@ test("a subject code typed as a plural finds what the code finds", async () => {
   ]);
 });
 
+["stats3011", "stats-3011", "stats.3011"].forEach((typed) => {
+  const code = typed.replace("stats", "stat");
+  test(`"${typed}" finds what "${code}" finds`, async () => {
+    const singular = await getSearch(code);
+    assert.equal(singular.classes.length, 1);
+    assert.deepEqual(await getSearch(typed), singular);
+  });
+});
+
 test("a plural that finds something as typed is not read as a code", async () => {
   // ART is a code, and "arts" finds ARTS and the titles with "arts".
   const { departments } = await getSearch("arts");

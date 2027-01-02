@@ -1045,18 +1045,20 @@ export const toDepartmentCodeSearch = (
 };
 
 // A code is also typed as a plural: "stats" is STAT and "maths" is MATH. This
-// is the search with each word that is a code and an "s" as that code, for a
+// is the search with each word that is a code and an "s", alone or before the
+// number of a class as in "stats3011" and "stats-3011", as that code, for a
 // search that finds nothing as typed; null when it holds no such word.
 export const toSingularCodeSearch = (text, codes) => {
-  const words = withSingleSpaces(toPlainText(text)).split(" ");
-  const singulars = words.map((word) =>
-    /s$/i.test(word) && codes.has(word.slice(0, -1).toUpperCase())
-      ? word.slice(0, -1)
-      : word
-  );
-  return singulars.every((word, index) => word === words[index])
-    ? null
-    : singulars.join(" ");
+  const typed = withSingleSpaces(toPlainText(text));
+  const singular = typed
+    .split(" ")
+    .map((word) =>
+      word.replace(/^([a-z]+)s(?![a-z])/i, (plural, code) =>
+        codes.has(code.toUpperCase()) ? code : plural
+      )
+    )
+    .join(" ");
+  return singular === typed ? null : singular;
 };
 
 // The words of a search that classes are looked up by.
