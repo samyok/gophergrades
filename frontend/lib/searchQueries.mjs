@@ -946,8 +946,15 @@ export const withSingleSpaces = (text) => text.trim().replace(/\s+/g, " ");
 const STRAY_MARKS =
   /[\\=`]|\[(?![^\s[\]]*\][\p{L}\p{N}])|(?<!\[[^\s[\]]*)\]|\](?![\p{L}\p{N}])/gu;
 
+// The same keys on a Japanese or Chinese keyboard: "］" is "]".
+const FULL_WIDTH_STRAY_MARKS = /[［］＼＝｀]/g;
+
 export const withoutStrayMarks = (text) =>
-  withSingleSpaces(text.replace(STRAY_MARKS, " "));
+  withSingleSpaces(
+    text
+      .replace(FULL_WIDTH_STRAY_MARKS, (mark) => mark.normalize("NFKC"))
+      .replace(STRAY_MARKS, " ")
+  );
 
 // The words of a search that withSingleSpaces has been through, each one once
 // whatever its case: a word typed again finds nothing more.

@@ -1,6 +1,6 @@
 import { isBlankSearch } from "./blankSearch.mjs";
 import { DATA_CACHE_CONTROL } from "./cacheControl.mjs";
-import { toPlainText } from "./searchQueries.mjs";
+import { toPlainText, withoutStrayMarks } from "./searchQueries.mjs";
 
 /**
  * The /api/search handler, given the database search to run. The answer
@@ -19,8 +19,9 @@ export const createSearchHandler = (getSearch) => async (req, res) => {
     return;
   }
 
-  // A lone accent is nothing to search for once accents are ignored
-  const data = isBlankSearch(toPlainText(q))
+  // A lone accent is nothing to search for once accents are ignored, and
+  // neither is a lone stray mark
+  const data = isBlankSearch(withoutStrayMarks(toPlainText(q)))
     ? { departments: [], classes: [], professors: [] }
     : await getSearch(q);
 
