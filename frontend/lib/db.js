@@ -39,6 +39,7 @@ import {
   CLASS_HYPHEN_FREE_SEARCH_SQL,
   CLASS_SEARCH_LIMIT,
   CLASS_SEARCH_SQL,
+  EXACT_CLASSES_WITHOUT_GRADES_SQL,
   HYPHENATED_CLASS_NAMES_SQL,
   HYPHENATED_INSTRUCTOR_NAMES_SQL,
   DEPARTMENT_SEARCH_SQL,
@@ -47,6 +48,7 @@ import {
   isTypedWithoutHyphen,
   toHyphenFreeClassNames,
   toHyphenFreeNames,
+  withExactClassesFirst,
   withHyphenFreeMatches,
   withHyphenFreeMatchesOf,
   toClassSearchText,
@@ -83,6 +85,9 @@ const searchHyphenFreeClasses = promisedQuery.prepared(
 );
 const findClassesOfDepartmentWithoutPage = promisedQuery.prepared(
   CLASSES_OF_DEPARTMENT_WITHOUT_PAGE_SQL
+);
+const findExactClassesWithoutGrades = promisedQuery.prepared(
+  EXACT_CLASSES_WITHOUT_GRADES_SQL
 );
 const searchInstructorsAsWritten = promisedQuery.prepared(
   INSTRUCTOR_SEARCH_SQL
@@ -525,12 +530,21 @@ export const getSearch = async (search) => {
     gradedClasses.length === CLASS_SEARCH_LIMIT ? [] : await findClasses(false);
   // The code of a department without a page shows that department's classes
   // first: "ENDO" is the classes of ENDO before other titles with "endo".
-  const classes = await withHyphenFreeMatches(
-    await findClassesOfDepartmentWithoutPage({
-      $dept_code: typedName.toUpperCase(),
+  const joinedClassSearch = withoutSpaces(classPlainSearch);
+  const classes = withExactClassesFirst(
+    await withHyphenFreeMatches(
+      await findClassesOfDepartmentWithoutPage({
+        $dept_code: typedName.toUpperCase(),
+      }),
+      () => [...gradedClasses, ...ungradedClasses],
+      (row) => row.class_name
+    ),
+    await findExactClassesWithoutGrades({
+      $class_typed: toClassSearchText(joinedClassSearch),
+      $search: toContainsPattern(joinedClassSearch),
+      $escape: LIKE_ESCAPE,
     }),
-    () => [...gradedClasses, ...ungradedClasses],
-    (row) => row.class_name
+    joinedClassSearch
   );
   // A search of nothing but punctuation that names are found without would
   // match every instructor.

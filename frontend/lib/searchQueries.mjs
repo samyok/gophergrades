@@ -810,6 +810,46 @@ export const CLASSES_OF_DEPARTMENT_WITHOUT_PAGE_SQL = `
       ORDER BY id
       LIMIT ${CLASS_SEARCH_LIMIT}`;
 
+// The classes without grades whose whole code or whole title is the search
+// ($class_typed, and $search without its wildcards): the class that was typed,
+// which the classes with grades would otherwise push down or out. "ci 1903" is
+// CI 1903 before ESCI 1903, and "islam" is LANG 1651, "Islam".
+export const EXACT_CLASSES_WITHOUT_GRADES_SQL = `
+      SELECT
+        dept_abbr || ' ' || course_num AS class_name,
+        class_desc,
+        1 AS no_grades
+      FROM classdistribution
+      WHERE campus == "${TWIN_CITIES}"
+        AND (
+          ${CLASS_CODE} = $class_typed COLLATE NOCASE
+          OR ${CLASS_TITLE_IS_SEARCH}
+        )
+        AND NOT (${CLASS_HAS_GRADES_SQL})
+      ORDER BY total_students DESC, id
+      LIMIT ${CLASS_SEARCH_LIMIT}`;
+
+const toJoinedLowerCase = (text) => text.replace(/ /g, "").toLowerCase();
+
+// Puts the classes without grades that are the search (see
+// EXACT_CLASSES_WITHOUT_GRADES_SQL) before the other classes found, which
+// keep their order. Only the classes with grades that lead the results with
+// the same whole title stay ahead of them.
+export const withExactClassesFirst = (classes, exactClasses, typedTitle) => {
+  if (exactClasses.length === 0) return classes;
+  const title = toJoinedLowerCase(typedTitle);
+  const firstOther = classes.findIndex(
+    (row) => row.no_grades || toJoinedLowerCase(row.class_desc) !== title
+  );
+  const leading = firstOther === -1 ? classes.length : firstOther;
+  const exactNames = new Set(exactClasses.map((row) => row.class_name));
+  return [
+    ...classes.slice(0, leading),
+    ...exactClasses,
+    ...classes.slice(leading).filter((row) => !exactNames.has(row.class_name)),
+  ].slice(0, CLASS_SEARCH_LIMIT);
+};
+
 // The same search among the titles with a hyphen. The classes found as written
 // are found again, so there are enough of the others to fill the results.
 export const CLASS_HYPHEN_FREE_SEARCH_SQL = classSearchSql(
