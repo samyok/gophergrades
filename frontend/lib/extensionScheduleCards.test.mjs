@@ -287,3 +287,18 @@ test("a schedule whose class rows have not loaded yet keeps its cards", async ()
   assert.deepEqual(page.cards(), [CSCI1913, MATH1001, PHYS1221]);
   assert.equal(page.card(PHYS1221), loaded);
 });
+
+test("a browser-translated heading asks for the class page of its code", async () => {
+  const page = await openSchedulePage();
+  const frameSrc = (label) => page.card(label).children[0].frame.src;
+  // as Chrome's translation to Chinese leaves it: a full-width colon
+  const translated = "MATH 8402：数学建模与应用数学方法";
+
+  page.show(translated, CSCI1913);
+
+  assert.equal(
+    frameSrc(translated),
+    "https://umn.lol/class/MATH8402?static=all"
+  );
+  assert.equal(frameSrc(CSCI1913), "https://umn.lol/class/CSCI1913?static=all");
+});

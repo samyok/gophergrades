@@ -209,6 +209,11 @@ const appendFrame = (url, title, elem) =>
 // reads it from Schedule Builder
 const isLoading = () => document.documentElement.dataset.ggLoading === "true";
 
+// the class a Schedule Builder heading names, "PSY 1001" of "PSY 1001:
+// Introduction to Psychology". A page the browser translated to Chinese has a
+// full-width colon there
+const courseOfHeading = (heading) => heading.split(/[:：]/)[0].trim();
+
 // Schedule Builder draws the course list again 50ms after the last class it
 // was waiting for arrives (the debounced `updateCollection` of its
 // CourseListView), which throws away any frame put in the list before. Course
@@ -231,10 +236,9 @@ const loadCourses = debounce(
         .querySelector("a[name]")
         ?.getAttribute("name");
       // the heading reads "PSY 1001: Introduction to Psychology"
-      const course = parentPanel
-        .querySelector(".panel-heading")
-        .innerText.split(":")[0]
-        .trim();
+      const course = courseOfHeading(
+        parentPanel.querySelector(".panel-heading").innerText
+      );
       prependFrame(
         `${BASE_URL}/class/${courseId}?static=all`,
         frameTitle(course),
@@ -255,7 +259,7 @@ const SECTIONS_SETTLE_MS = 100;
 
 // the class a course info page is about, as its heading reads: "CSCI 2021"
 const getCourseId = (courseInfo) =>
-  courseInfo.querySelector("h2").innerText.split(":")[0];
+  courseOfHeading(courseInfo.querySelector("h2").innerText);
 
 // the cell of a section's meeting table that names its instructors. A table
 // of reserved seats above it has two columns, so it is never found there
@@ -338,7 +342,7 @@ const loadCourseSchedule = () => {
   ).map((tr) => {
     // the row also holds the course's preference menu, the heading only its name
     const courseName = tr.querySelector("h4").innerText.trim();
-    const course = courseName.split(":")[0];
+    const course = courseOfHeading(courseName);
     return {
       course,
       courseId: course.replaceAll(" ", ""),

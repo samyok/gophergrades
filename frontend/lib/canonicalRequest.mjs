@@ -15,6 +15,12 @@ const WRITE_ROUTES = ["/api/report", "/api/visit"];
 // Class and department codes are stored in upper case with no spaces.
 const toCode = (text) => text.replace(/\s/g, "").toUpperCase();
 
+// A class page is also asked for by a Schedule Builder heading, "MATH 8402:
+// Mathematical Modeling": a published extension reads the code up to the colon,
+// and a page the browser translated to Chinese has a full-width one ("：")
+// there, so the whole heading arrives. Either colon ends the code.
+const toClassPageCode = (text) => toCode(text.split(/[:：]/)[0]);
+
 // Instructor ids are positive integers in plain decimal.
 const toInstructorId = (text) => {
   const trimmed = text.trim();
@@ -29,7 +35,7 @@ const toInstructorId = (text) => {
 const ID_ROUTES = [
   {
     prefix: ["class"],
-    toId: toCode,
+    toId: toClassPageCode,
     param: "classCode",
     slug: true,
     query: ["static", "instructors"],
