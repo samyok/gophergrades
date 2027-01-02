@@ -1053,7 +1053,7 @@ export const toSingularCodeSearch = (text, codes) => {
   const singular = typed
     .split(" ")
     .map((word) =>
-      word.replace(/^([a-z]+)s(?![a-z])/i, (plural, code) =>
+      word.replace(/^([a-z]+)s(?=$|[-.:]?\d)/i, (plural, code) =>
         codes.has(code.toUpperCase()) ? code : plural
       )
     )

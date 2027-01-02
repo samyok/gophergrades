@@ -60,6 +60,11 @@ test("a subject code typed as a plural finds what the code finds", async () => {
   });
 });
 
+test("a plural code before a word is not read as a code", async () => {
+  assert.notDeepEqual(await classesFor("stat-analysis"), []);
+  assert.deepEqual(await classesFor("stats-analysis"), []);
+});
+
 test("a plural that finds something as typed is not read as a code", async () => {
   // ART is a code, and "arts" finds ARTS and the titles with "arts".
   const { departments } = await getSearch("arts");
