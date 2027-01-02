@@ -26,6 +26,7 @@ import {
 import { firstQueryValue } from "../../lib/queryParam.mjs";
 import { searchPagePath } from "../../lib/searchPagePath.mjs";
 import {
+  hasSingleNamedInstructor,
   hasUnknownAmongNamed,
   smallInstructorNotice,
   staticEmbedData,
@@ -152,9 +153,13 @@ export default function Class({
       </PageLayout>
     );
 
-  const renderedDistributions = distributionsToCards(
-    formattedDistributions,
-    isMobile
+  // The total of a single instructor is that instructor's own card over
+  // again, so their card heads the page in its place.
+  const hasTotal = !hasSingleNamedInstructor(distributions);
+  const instructorCards = (
+    <ShowMore key={classData.id} itemName={"instructors"}>
+      {distributionsToCards(formattedDistributions, isMobile)}
+    </ShowMore>
   );
 
   const libEdTags = [...libEds]
@@ -211,12 +216,14 @@ export default function Class({
       <VStack spacing={4} align={"start"} pb={4} minH={"50vh"}>
         {hasGrades(classData) ? (
           <>
-            {totalDistributions}
+            {hasTotal ? totalDistributions : instructorCards}
             <SRTValues srtValues={srtVals} percentiles={srtPercentiles} />
-            <SectionDivider />
-            <ShowMore key={classData.id} itemName={"instructors"}>
-              {renderedDistributions}
-            </ShowMore>
+            {hasTotal && (
+              <>
+                <SectionDivider />
+                {instructorCards}
+              </>
+            )}
             {smallSections.length > 0 && (
               <>
                 <SectionDivider />
