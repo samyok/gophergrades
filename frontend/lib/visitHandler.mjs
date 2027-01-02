@@ -18,6 +18,13 @@ const MAX_ENGAGEMENT = SESSION_IDLE_SECONDS * 1000;
 const text = (value, max) =>
   typeof value === "string" && value ? value.slice(0, max) : undefined;
 
+// One search is one term in the reports, however it was spaced or capitalized.
+const searchText = (value) => {
+  if (typeof value !== "string") return undefined;
+  const term = value.replace(/\s+/g, " ").trim().toLowerCase();
+  return term.slice(0, MAX_SEARCH_TERM).trimEnd() || undefined;
+};
+
 const header = (req, name) => {
   const value = req.headers[name];
   return typeof value === "string" && value ? value : undefined;
@@ -69,7 +76,7 @@ export const measurementPayload = (req) => {
   const pageLocation = text(location, MAX_LOCATION);
   if (!pageLocation) return null;
   if (!Number.isSafeInteger(engagement) || engagement < 0) return null;
-  const searchTerm = text(term, MAX_SEARCH_TERM);
+  const searchTerm = searchText(term);
   if (name === "search" && !searchTerm) return null;
 
   const pageTitle = text(title, MAX_TITLE);

@@ -155,6 +155,23 @@ test("a long search term is cut to what Google Analytics keeps", async () => {
   assert.equal(sent[0].body.events[0].params.search_term.length, 100);
 });
 
+test("a search typed with other spacing or capitals is the same search term", async () => {
+  const typed = ["ENGL", " engl", "Engl ", "\tengl", "\tDorian  Smith "];
+  const terms = await Promise.all(
+    typed.map(async (term) => {
+      const { sent } = await post({ ...visit, search_term: term });
+      return sent[0].body.events[0].params.search_term;
+    })
+  );
+  assert.deepEqual(terms, ["engl", "engl", "engl", "engl", "dorian smith"]);
+});
+
+test("a search of only spaces is not passed on", async () => {
+  const { status, sent } = await post({ ...visit, search_term: " \t " });
+  assert.equal(status, 400);
+  assert.deepEqual(sent, []);
+});
+
 test("a long title is cut to what Google Analytics keeps", async () => {
   const { sent } = await post({ ...visit, title: "a".repeat(1000) });
   assert.equal(sent[0].body.events[0].params.page_title.length, 300);
