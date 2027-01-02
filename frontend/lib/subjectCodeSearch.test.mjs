@@ -62,6 +62,7 @@ test("a stray bracket, backslash, equals sign or backtick is not searched for", 
     ["psy 3604;", "psy 3604;"],
     ["[R]evolutions", "[R]evolutions"],
     ["[french [r]evolutions]", "french [r]evolutions"],
+    ["French ［R］\u200bevolutions", "French [R]evolutions"],
   ].forEach(([typed, searched]) =>
     assert.equal(withoutStrayMarks(typed), searched, typed)
   );
@@ -86,4 +87,7 @@ test("the brackets a title is written with are still searched for", async () => 
     (await getSearch(search)).classes.map(({ class_name: name }) => name);
   assert.deepEqual(await classNames("[r]evolutions"), ["MONT 3025W"]);
   assert.deepEqual(await classNames("[french [r]evolutions]"), ["MONT 3025W"]);
+  assert.deepEqual(await classNames("French ［R］\u200bevolutions"), [
+    "MONT 3025W",
+  ]);
 });

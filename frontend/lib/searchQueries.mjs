@@ -946,15 +946,11 @@ export const withSingleSpaces = (text) => text.trim().replace(/\s+/g, " ");
 const STRAY_MARKS =
   /[\\=`]|\[(?![^\s[\]]*\][\p{L}\p{N}])|(?<!\[[^\s[\]]*)\]|\](?![\p{L}\p{N}])/gu;
 
-// The same keys on a Japanese or Chinese keyboard: "］" is "]".
-const FULL_WIDTH_STRAY_MARKS = /[［］＼＝｀]/g;
-
+// The marks are read as toTypedText reads them, so the same keys on a Japanese
+// or Chinese keyboard are the plain ones, "］" is "]", and a character that
+// cannot be seen does not part a bracket from its word.
 export const withoutStrayMarks = (text) =>
-  withSingleSpaces(
-    text
-      .replace(FULL_WIDTH_STRAY_MARKS, (mark) => mark.normalize("NFKC"))
-      .replace(STRAY_MARKS, " ")
-  );
+  withSingleSpaces(toTypedText(text).replace(STRAY_MARKS, " "));
 
 // The words of a search that withSingleSpaces has been through, each one once
 // whatever its case: a word typed again finds nothing more.
