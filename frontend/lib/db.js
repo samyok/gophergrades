@@ -538,15 +538,10 @@ export const getSearch = async (search) => {
     (row) => row.class_name
   );
   // The class without grades that is the search comes first. A search that
-  // no title found holds as typed is the one without its marks here too:
-  // "Islam." is "Islam", and "Seminar:" stays the titles with "Seminar:".
-  const joinedTypedSearch = withoutSpaces(classPlainSearch).toLowerCase();
+  // finds no class as typed is the one without its marks here too: "Islam."
+  // is "Islam".
   const exactClassSearch = withoutSpaces(
-    foundClasses.some((row) =>
-      withoutSpaces(row.class_desc).toLowerCase().includes(joinedTypedSearch)
-    )
-      ? classPlainSearch
-      : looserClassSearch
+    classesAsTyped.asWritten.length > 0 ? classPlainSearch : looserClassSearch
   );
   const classes = withExactClassesFirst(
     foundClasses,
