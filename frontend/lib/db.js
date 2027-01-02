@@ -57,6 +57,7 @@ import {
   toClassWords,
   toDepartmentNames,
   toDepartmentCodeSearch,
+  toSingularCodeSearch,
   toDepartmentWords,
   toNumeralSearches,
   toDistinctWords,
@@ -333,11 +334,17 @@ export const getInstructorSmallClasses = async (instructorId) =>
     Number(instructorId)
   );
 
+// The departments of a class by the names they are typed as, and their codes.
+const toDepartmentsOfAClass = (rows) => ({
+  names: toDepartmentNames(rows),
+  codes: new Set(rows.map(({ dept_abbr: code }) => code)),
+});
+
 let plainNames;
 
 // The database is read-only, so its accented names, the titles with a dotted
-// abbreviation or a symbol, the names of its departments and its names with a
-// hyphen are read once.
+// abbreviation or a symbol, the names and codes of its departments and its
+// names with a hyphen are read once.
 const getPlainNames = () => {
   plainNames ??= Promise.all(
     [
@@ -345,7 +352,7 @@ const getPlainNames = () => {
       [ACCENTED_INSTRUCTOR_NAMES_SQL, toPlainNames],
       [RESPELLED_CLASS_NAMES_SQL, toRespelledNames],
       [EVERY_DEPARTMENT_SQL, toDepartmentNames],
-      [EVERY_DEPARTMENT_OF_A_CLASS_SQL, toDepartmentNames],
+      [EVERY_DEPARTMENT_OF_A_CLASS_SQL, toDepartmentsOfAClass],
       [HYPHENATED_CLASS_NAMES_SQL, toHyphenFreeClassNames],
       [HYPHENATED_INSTRUCTOR_NAMES_SQL, toHyphenFreeNames],
     ].map(async ([sql, toNames]) => toNames(await promisedQuery(sql)))
@@ -363,13 +370,13 @@ const toClassResult = (row) => ({
   ...(row.no_grades && { no_grades: true }),
 });
 
-export const getSearch = async (search) => {
+const findAsTyped = async (search) => {
   const [
     plainClassNames,
     plainInstructorNames,
     respelledClassNames,
     departmentNames,
-    departmentOfAClassNames,
+    { names: departmentOfAClassNames },
     hyphenFreeClassNames,
     hyphenFreeInstructorNames,
   ] = await getPlainNames();
@@ -571,4 +578,16 @@ export const getSearch = async (search) => {
     classes: classes.map(toClassResult),
     professors: professors.map(parseJSONFromRow),
   };
+};
+
+// A search that finds nothing at all is looked up again with the codes it
+// holds as plurals as the codes (see toSingularCodeSearch), so no search that
+// finds something shows anything else.
+export const getSearch = async (search) => {
+  const found = await findAsTyped(search);
+  if (Object.values(found).some((results) => results.length > 0)) return found;
+
+  const [, , , , { codes }] = await getPlainNames();
+  const singular = toSingularCodeSearch(search, codes);
+  return singular === null ? found : findAsTyped(singular);
 };

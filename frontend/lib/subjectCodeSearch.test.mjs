@@ -42,3 +42,32 @@ test("a longer search keeps the classes with grades first", async () => {
   const [first] = await classesFor("endodontic");
   assert.equal(first.noGrades, false);
 });
+
+test("a subject code typed as a plural finds what the code finds", async () => {
+  assert.deepEqual(await getSearch("stats"), await getSearch("stat"));
+  assert.deepEqual(await getSearch("Stats 3011"), await getSearch("stat 3011"));
+  assert.deepEqual(await classesFor("stats 3011"), [
+    { name: "STAT 3011", noGrades: false },
+  ]);
+});
+
+["stats3011", "stats-3011", "stats.3011"].forEach((typed) => {
+  const code = typed.replace("stats", "stat");
+  test(`"${typed}" finds what "${code}" finds`, async () => {
+    const singular = await getSearch(code);
+    assert.equal(singular.classes.length, 1);
+    assert.deepEqual(await getSearch(typed), singular);
+  });
+});
+
+test("a plural code before a word is not read as a code", async () => {
+  assert.notDeepEqual(await classesFor("stat-analysis"), []);
+  assert.deepEqual(await classesFor("stats-analysis"), []);
+});
+
+test("a plural that finds something as typed is not read as a code", async () => {
+  // ART is a code, and "arts" finds ARTS and the titles with "arts".
+  const { departments } = await getSearch("arts");
+  assert.ok(departments.some(({ dept_abbr: code }) => code === "ARTS"));
+  assert.notDeepEqual(await getSearch("arts"), await getSearch("art"));
+});

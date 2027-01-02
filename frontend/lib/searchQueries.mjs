@@ -1044,6 +1044,23 @@ export const toDepartmentCodeSearch = (
     : { code, search: typed.replace(` ${name} `, ` ${code} `).trim() };
 };
 
+// A code is also typed as a plural: "stats" is STAT and "maths" is MATH. This
+// is the search with each word that is a code and an "s", alone or before the
+// number of a class as in "stats3011" and "stats-3011", as that code, for a
+// search that finds nothing as typed; null when it holds no such word.
+export const toSingularCodeSearch = (text, codes) => {
+  const typed = withSingleSpaces(toPlainText(text));
+  const singular = typed
+    .split(" ")
+    .map((word) =>
+      word.replace(/^([a-z]+)s(?=$|[-.:]?\d)/i, (plural, code) =>
+        codes.has(code.toUpperCase()) ? code : plural
+      )
+    )
+    .join(" ");
+  return singular === typed ? null : singular;
+};
+
 // The words of a search that classes are looked up by.
 // A word that starts another typed word is left out: "in" finds nothing that
 // "intro" does not. One that starts "and" stays, as "and" also finds the "&"
