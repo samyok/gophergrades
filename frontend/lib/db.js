@@ -334,14 +334,17 @@ export const getInstructorSmallClasses = async (instructorId) =>
     Number(instructorId)
   );
 
-const toDepartmentCodes = (rows) =>
-  new Set(rows.map(({ dept_abbr: code }) => code));
+// The departments of a class by the names they are typed as, and their codes.
+const toDepartmentsOfAClass = (rows) => ({
+  names: toDepartmentNames(rows),
+  codes: new Set(rows.map(({ dept_abbr: code }) => code)),
+});
 
 let plainNames;
 
 // The database is read-only, so its accented names, the titles with a dotted
-// abbreviation or a symbol, the names of its departments, its names with a
-// hyphen and the codes of its departments, which come last, are read once.
+// abbreviation or a symbol, the names and codes of its departments and its
+// names with a hyphen are read once.
 const getPlainNames = () => {
   plainNames ??= Promise.all(
     [
@@ -349,10 +352,9 @@ const getPlainNames = () => {
       [ACCENTED_INSTRUCTOR_NAMES_SQL, toPlainNames],
       [RESPELLED_CLASS_NAMES_SQL, toRespelledNames],
       [EVERY_DEPARTMENT_SQL, toDepartmentNames],
-      [EVERY_DEPARTMENT_OF_A_CLASS_SQL, toDepartmentNames],
+      [EVERY_DEPARTMENT_OF_A_CLASS_SQL, toDepartmentsOfAClass],
       [HYPHENATED_CLASS_NAMES_SQL, toHyphenFreeClassNames],
       [HYPHENATED_INSTRUCTOR_NAMES_SQL, toHyphenFreeNames],
-      [EVERY_DEPARTMENT_OF_A_CLASS_SQL, toDepartmentCodes],
     ].map(async ([sql, toNames]) => toNames(await promisedQuery(sql)))
   ).catch((error) => {
     plainNames = undefined;
@@ -374,7 +376,7 @@ const findAsTyped = async (search) => {
     plainInstructorNames,
     respelledClassNames,
     departmentNames,
-    departmentOfAClassNames,
+    { names: departmentOfAClassNames },
     hyphenFreeClassNames,
     hyphenFreeInstructorNames,
   ] = await getPlainNames();
@@ -585,7 +587,7 @@ export const getSearch = async (search) => {
   const found = await findAsTyped(search);
   if (Object.values(found).some((results) => results.length > 0)) return found;
 
-  const departmentCodes = (await getPlainNames()).at(-1);
-  const singular = toSingularCodeSearch(search, departmentCodes);
+  const [, , , , { codes }] = await getPlainNames();
+  const singular = toSingularCodeSearch(search, codes);
   return singular === null ? found : findAsTyped(singular);
 };
