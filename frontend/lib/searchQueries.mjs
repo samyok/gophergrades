@@ -833,9 +833,9 @@ export const CLASS_HYPHEN_FREE_SEARCH_SQL = classSearchSql(
 // in the typed text or in the names: "obrien" finds John O'Brien and "jb mayo"
 // finds J.B. Mayo. A comma counts as a space: "Smith, John" is John Smith.
 // So does any other mark that no name is stored with: "smith?" and "(smith)"
-// find what "smith" does.
+// find what "smith" does, and so do "smith]" and "smith=".
 export const withoutInstructorMarks = (text) =>
-  text.replace(/[,:;()"“”/?!]/g, " ");
+  text.replace(/[,:;()"“”/?![\]\\=`]/g, " ");
 
 export const toInstructorSearchText = (text) =>
   withoutInstructorMarks(text.replace(/['.]/g, ""));
@@ -954,7 +954,11 @@ const MAX_CLASS_WORDS_LENGTH = 274;
 // inside a word stays, as in "U.S". An "&" is the word "and", with or without
 // spaces around it. Typographic quotes are marks like the straight ones, for the
 // text of a search as it was typed (see withoutMarksAroundOneWord).
-const CLASS_WORD_MARKS = /[-,:;()"'“”‘’ʼ/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi;
+// A backslash, an equals sign and a backtick are marks too, and so is a square
+// bracket, except the pair a word is written with: the "[R]" of
+// "[R]evolutions" stays (see withoutSymbols).
+const CLASS_WORD_MARKS =
+  /[-,:;()"'“”‘’ʼ/?!\\=`]|\[(?![^\s[\]]*\][\p{L}\p{N}])|(?<!\[[^\s[\]]*)\]|\](?![\p{L}\p{N}])|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/giu;
 
 const toTypedClassWords = (text) =>
   withSingleSpaces(
