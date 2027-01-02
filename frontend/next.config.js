@@ -45,8 +45,17 @@ const nextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },
       {
-        source: "/favicon.ico",
+        source: "/:icon(favicon\\.ico|apple-touch-icon(?:-precomposed)?\\.png)",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      },
+    ];
+  },
+  rewrites: async () => {
+    return [
+      {
+        // iOS asks for this name first when a page is saved or previewed.
+        source: "/apple-touch-icon-precomposed.png",
+        destination: "/apple-touch-icon.png",
       },
     ];
   },

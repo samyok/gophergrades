@@ -36,6 +36,7 @@ const MyHeading = ({
       <title>{tabTitle}</title>
       <meta name={"description"} content={description} />
       <link rel={"icon"} href={"/favicon.ico"} />
+      <link rel={"apple-touch-icon"} href={"/apple-touch-icon.png"} />
       {canonical && <link rel={"canonical"} href={canonical} />}
       <meta name={"theme-color"} content={"#5B0013"} />
       <meta property={"og:type"} content={"website"} />
