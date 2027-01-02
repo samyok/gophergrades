@@ -540,21 +540,20 @@ export const getSearch = async (search) => {
   // The class without grades that is the search comes first, and it is looked
   // up without the marks the other searches leave out when it is not found
   // with them: "Islam." is "Islam".
-  const withExactClassesOf = async (searches) => {
-    if (searches.length === 0) return foundClasses;
-    const joinedSearch = withoutSpaces(searches[0]);
-    const exactClasses = await findExactClassesWithoutGrades({
-      $class_typed: toClassSearchText(joinedSearch),
-      $search: toContainsPattern(joinedSearch),
+  const findExactClasses = (classTitle) =>
+    findExactClassesWithoutGrades({
+      $class_typed: toClassSearchText(withoutSpaces(classTitle)),
+      $search: toContainsPattern(withoutSpaces(classTitle)),
       $escape: LIKE_ESCAPE,
     });
-    return exactClasses.length > 0
-      ? withExactClassesFirst(foundClasses, exactClasses, joinedSearch)
-      : withExactClassesOf(searches.slice(1));
-  };
-  const classes = await withExactClassesOf([
-    ...new Set([classPlainSearch, looserClassSearch]),
-  ]);
+  const exactClassesAsTyped = await findExactClasses(classPlainSearch);
+  const classes = withExactClassesFirst(
+    foundClasses,
+    exactClassesAsTyped.length > 0 || looserClassSearch === classPlainSearch
+      ? exactClassesAsTyped
+      : await findExactClasses(looserClassSearch),
+    [classPlainSearch, looserClassSearch]
+  );
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const instructorParams = {

@@ -40,3 +40,10 @@ test("a search that is part of a title keeps the classes with grades first", asy
   assert.equal(classes.length, 10);
   assert.ok(classes.every(({ noGrades }) => !noGrades));
 });
+
+test("a class with grades whose title ends in the typed period stays first", async () => {
+  const [first] = await classesFor(
+    "The Bible: Context and Interpretation, World of the Hebrew Bible."
+  );
+  assert.deepEqual(first, { name: "CNRC 1201", noGrades: false });
+});
