@@ -42,3 +42,47 @@ test("a longer search keeps the classes with grades first", async () => {
   const [first] = await classesFor("endodontic");
   assert.equal(first.noGrades, false);
 });
+
+// The keys next to Enter and Backspace: "]", "[", "\\", "=" and "`".
+test("a stray bracket, backslash, equals sign or backtick is not searched for", async () => {
+  const strayMarks = ["]", "[", "\\", "=", "`"];
+  const expectSame = async (text) => {
+    const found = await getSearch(text);
+    const { departments, classes, professors } = found;
+    assert.notEqual(
+      departments.length + classes.length + professors.length,
+      0,
+      text
+    );
+    const [first, ...rest] = text.split(" ");
+    await Promise.all(
+      [
+        ...strayMarks.flatMap((mark) => [
+          `${text}${mark}`,
+          `${mark}${text}`,
+          [`${first}${mark}`, ...rest].join(" "),
+        ]),
+        `[${text}]`,
+      ].map(async (typed) =>
+        assert.deepEqual(await getSearch(typed), found, typed)
+      )
+    );
+  };
+  await expectSame("psy 3604");
+  await expectSame("csci 404");
+  await expectSame("calculus ii.");
+  await expectSame("3101");
+  await expectSame("hasday");
+  await expectSame("csci");
+  await expectSame("endo");
+});
+
+test("the brackets a title is written with are still searched for", async () => {
+  const classNames = async (search) =>
+    (await getSearch(search)).classes.map(({ class_name: name }) => name);
+  assert.deepEqual(await classNames("[r]evolutions"), ["MONT 3025W"]);
+  assert.deepEqual(await classNames("[french [r]evolutions]"), ["MONT 3025W"]);
+  assert.deepEqual(await classNames("french [r]evolutions transformations"), [
+    "MONT 3025W",
+  ]);
+});

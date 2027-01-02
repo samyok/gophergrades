@@ -833,9 +833,9 @@ export const CLASS_HYPHEN_FREE_SEARCH_SQL = classSearchSql(
 // in the typed text or in the names: "obrien" finds John O'Brien and "jb mayo"
 // finds J.B. Mayo. A comma counts as a space: "Smith, John" is John Smith.
 // So does any other mark that no name is stored with: "smith?" and "(smith)"
-// find what "smith" does, and so do "smith]" and "smith=".
+// find what "smith" does.
 export const withoutInstructorMarks = (text) =>
-  text.replace(/[,:;()"“”/?![\]\\=`]/g, " ");
+  text.replace(/[,:;()"“”/?!]/g, " ");
 
 export const toInstructorSearchText = (text) =>
   withoutInstructorMarks(text.replace(/['.]/g, ""));
@@ -939,6 +939,16 @@ export const withoutSpaces = (text) => text.replace(/\s/g, "");
 
 export const withSingleSpaces = (text) => text.trim().replace(/\s+/g, " ");
 
+// The keys next to Enter and Backspace leave a "]", "[", "\\", "=" or "`" by a
+// search that no name is written with, so a search is looked up without them:
+// "psy 3604]" is "psy 3604". The pair of brackets a word is written with
+// stays: the "[R]" of "[R]evolutions" (see withoutSymbols).
+const STRAY_MARKS =
+  /[\\=`]|\[(?![^\s[\]]*\][\p{L}\p{N}])|(?<!\[[^\s[\]]*)\]|\](?![\p{L}\p{N}])/gu;
+
+export const withoutStrayMarks = (text) =>
+  withSingleSpaces(text.replace(STRAY_MARKS, " "));
+
 // The words of a search that withSingleSpaces has been through, each one once
 // whatever its case: a word typed again finds nothing more.
 export const toDistinctWords = (text) => [
@@ -954,11 +964,7 @@ const MAX_CLASS_WORDS_LENGTH = 274;
 // inside a word stays, as in "U.S". An "&" is the word "and", with or without
 // spaces around it. Typographic quotes are marks like the straight ones, for the
 // text of a search as it was typed (see withoutMarksAroundOneWord).
-// A backslash, an equals sign and a backtick are marks too, and so is a square
-// bracket, except the pair a word is written with: the "[R]" of
-// "[R]evolutions" stays (see withoutSymbols).
-const CLASS_WORD_MARKS =
-  /[-,:;()"'“”‘’ʼ/?!\\=`]|\[(?![^\s[\]]*\][\p{L}\p{N}])|(?<!\[[^\s[\]]*)\]|\](?![\p{L}\p{N}])|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/giu;
+const CLASS_WORD_MARKS = /[-,:;()"'“”‘’ʼ/?!]|\.(?=\s|$)|(?<=[a-z])\.(?=\d)/gi;
 
 const toTypedClassWords = (text) =>
   withSingleSpaces(
@@ -986,7 +992,7 @@ export const withoutMarksAroundOneWord = (text) => {
 // "(global warming...)" find what "glaciers, global warming" does. One word is
 // looked up without the marks around it (see withoutMarksAroundOneWord).
 // Periods alone stay as typed.
-const PERIODS_ENDING_A_WORD = /(?<!\.)\.+(?=[-\s&,:;()"'“”‘’ʼ/?![\]\\=`]|$)/g;
+const PERIODS_ENDING_A_WORD = /(?<!\.)\.+(?=[-\s&,:;()"'“”‘’ʼ/?!]|$)/g;
 
 export const toLooserClassSearch = (text) => {
   const word = withoutMarksAroundOneWord(text);
