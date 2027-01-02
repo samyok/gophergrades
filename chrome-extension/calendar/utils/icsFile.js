@@ -138,7 +138,6 @@ const courseToExportJSON = (courseData, usedIds = new Set()) => {
     exDates: [], // to be populated just below
     dtStart: startDate,
     dtEnd: endDate,
-    dtStamp: formatDatetime(new Date()),
     uID: createUniqueId(
       courseData,
       [...listedTimes, daysOfWeekString.replaceAll(",", "")], // a bare comma is not allowed in a UID
@@ -171,7 +170,6 @@ const meetingToExportJSON = (meeting, usedIds = new Set()) => {
   result.calendarStrings = {
     dtStart: startDate,
     dtEnd: endDate,
-    dtStamp: formatDatetime(new Date()),
     uID: createUniqueId(meeting, [startDate, endDate], usedIds),
   };
 
