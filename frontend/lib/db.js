@@ -196,7 +196,7 @@ const getRankedSrtScores = () => {
   rankedSrtScores ??= promisedQuery(
     `SELECT srt_vals
      FROM classdistribution
-     WHERE campus == "UMNTC" AND srt_vals IS NOT NULL`
+     WHERE campus == "${TWIN_CITIES}" AND srt_vals IS NOT NULL`
   )
     .then((rows) =>
       rankScores(
