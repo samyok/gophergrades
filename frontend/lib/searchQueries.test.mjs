@@ -1739,6 +1739,8 @@ test("a stray bracket, backslash, equals sign or backtick next to a search is no
     await departmentCodes("psy;")
   );
   assert.deepEqual(await classNames("psy [3604"), await classNames("psy 3604"));
+  // A period that ends a word before one is left out as before any other mark.
+  await expectSame(classNames, "calculus ii.");
   assert.deepEqual(await classNames("psy= 3604"), await classNames("psy 3604"));
 });
 

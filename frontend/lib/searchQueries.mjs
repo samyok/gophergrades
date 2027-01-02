@@ -986,7 +986,7 @@ export const withoutMarksAroundOneWord = (text) => {
 // "(global warming...)" find what "glaciers, global warming" does. One word is
 // looked up without the marks around it (see withoutMarksAroundOneWord).
 // Periods alone stay as typed.
-const PERIODS_ENDING_A_WORD = /(?<!\.)\.+(?=[-\s&,:;()"'“”‘’ʼ/?!]|$)/g;
+const PERIODS_ENDING_A_WORD = /(?<!\.)\.+(?=[-\s&,:;()"'“”‘’ʼ/?![\]\\=`]|$)/g;
 
 export const toLooserClassSearch = (text) => {
   const word = withoutMarksAroundOneWord(text);
