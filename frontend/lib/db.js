@@ -530,22 +530,31 @@ export const getSearch = async (search) => {
     gradedClasses.length === CLASS_SEARCH_LIMIT ? [] : await findClasses(false);
   // The code of a department without a page shows that department's classes
   // first: "ENDO" is the classes of ENDO before other titles with "endo".
-  const joinedClassSearch = withoutSpaces(classPlainSearch);
-  const classes = withExactClassesFirst(
-    await withHyphenFreeMatches(
-      await findClassesOfDepartmentWithoutPage({
-        $dept_code: typedName.toUpperCase(),
-      }),
-      () => [...gradedClasses, ...ungradedClasses],
-      (row) => row.class_name
-    ),
-    await findExactClassesWithoutGrades({
-      $class_typed: toClassSearchText(joinedClassSearch),
-      $search: toContainsPattern(joinedClassSearch),
-      $escape: LIKE_ESCAPE,
+  const foundClasses = await withHyphenFreeMatches(
+    await findClassesOfDepartmentWithoutPage({
+      $dept_code: typedName.toUpperCase(),
     }),
-    joinedClassSearch
+    () => [...gradedClasses, ...ungradedClasses],
+    (row) => row.class_name
   );
+  // The class without grades that is the search comes first, and it is looked
+  // up without the marks the other searches leave out when it is not found
+  // with them: "Islam." is "Islam".
+  const withExactClassesOf = async (searches) => {
+    if (searches.length === 0) return foundClasses;
+    const joinedSearch = withoutSpaces(searches[0]);
+    const exactClasses = await findExactClassesWithoutGrades({
+      $class_typed: toClassSearchText(joinedSearch),
+      $search: toContainsPattern(joinedSearch),
+      $escape: LIKE_ESCAPE,
+    });
+    return exactClasses.length > 0
+      ? withExactClassesFirst(foundClasses, exactClasses, joinedSearch)
+      : withExactClassesOf(searches.slice(1));
+  };
+  const classes = await withExactClassesOf([
+    ...new Set([classPlainSearch, looserClassSearch]),
+  ]);
   // A search of nothing but punctuation that names are found without would
   // match every instructor.
   const instructorParams = {

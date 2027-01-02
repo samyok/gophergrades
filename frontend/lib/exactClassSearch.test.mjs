@@ -14,6 +14,7 @@ const classesFor = async (search) =>
   ["ci1903", "CI 1903"],
   ["TH 8888", "TH 8888"],
   ["Islam", "LANG 1651"],
+  ["Islam.", "LANG 1651"],
 ].forEach(([typed, name]) => {
   test(`"${typed}" lists ${name}, a class without grades, first`, async () => {
     const [first] = await classesFor(typed);
