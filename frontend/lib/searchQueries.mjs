@@ -834,12 +834,12 @@ const toJoinedLowerCase = (text) => text.replace(/ /g, "").toLowerCase();
 // Puts the classes without grades that are the search (see
 // EXACT_CLASSES_WITHOUT_GRADES_SQL) before the other classes found, which
 // keep their order. Only the classes with grades that lead the results with
-// one of the typed titles as their whole title stay ahead of them.
-export const withExactClassesFirst = (classes, exactClasses, typedTitles) => {
+// the same whole title stay ahead of them.
+export const withExactClassesFirst = (classes, exactClasses, typedTitle) => {
   if (exactClasses.length === 0) return classes;
-  const titles = new Set(typedTitles.map(toJoinedLowerCase));
+  const title = toJoinedLowerCase(typedTitle);
   const firstOther = classes.findIndex(
-    (row) => row.no_grades || !titles.has(toJoinedLowerCase(row.class_desc))
+    (row) => row.no_grades || toJoinedLowerCase(row.class_desc) !== title
   );
   const leading = firstOther === -1 ? classes.length : firstOther;
   const exactNames = new Set(exactClasses.map((row) => row.class_name));

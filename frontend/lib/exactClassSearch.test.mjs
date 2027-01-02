@@ -47,3 +47,9 @@ test("a class with grades whose title ends in the typed period stays first", asy
   );
   assert.deepEqual(first, { name: "CNRC 1201", noGrades: false });
 });
+
+test("a search found as typed is not looked up without its marks", async () => {
+  const classes = await classesFor("Seminar:");
+  assert.equal(classes.length, 10);
+  assert.ok(classes.every(({ noGrades }) => !noGrades));
+});
