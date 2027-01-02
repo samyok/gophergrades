@@ -3,7 +3,12 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import sqlite3 from "sqlite3";
 import { toClassCodeParams } from "./classQueries.mjs";
-import { groupSmallSections, SMALL_SECTIONS_SQL } from "./smallSections.mjs";
+import {
+  groupSmallClasses,
+  groupSmallSections,
+  INSTRUCTOR_SMALL_CLASSES_SQL,
+  SMALL_SECTIONS_SQL,
+} from "./smallSections.mjs";
 
 const db = new sqlite3.Database(
   fileURLToPath(new URL("../../ProcessedData.db", import.meta.url)),
@@ -243,4 +248,115 @@ test("the classes a person taught under two x500s list them once", async () => {
 
 test("a class without small sections lists none", async () => {
   assert.deepEqual(await smallSectionsOf("nope1"), []);
+});
+
+const instructorClasses = (instructorId) =>
+  new Promise((resolve, reject) => {
+    db.all(
+      INSTRUCTOR_SMALL_CLASSES_SQL,
+      { $instructor_id: instructorId },
+      (err, rows) =>
+        err ? reject(err) : resolve(groupSmallClasses(rows, instructorId))
+    );
+  });
+
+const termsByClass = (classes) =>
+  classes.map(({ href, terms }) => [href, terms.map(({ term }) => term)]);
+
+const classRow = (id, num, term, person = {}) => ({
+  id,
+  dept_abbr: "ME",
+  course_num: num,
+  class_desc: "Lab",
+  term,
+  sections: 1,
+  students: 4,
+  instructor: "Chris Hogan",
+  x500: "hogan",
+  professor_id: 1422,
+  ...person,
+});
+
+test("an instructor's small classes are one entry each, the most recently taught first", () => {
+  assert.deepEqual(
+    groupSmallClasses(
+      [
+        classRow(1, "4090", 1239),
+        classRow(2, "4031W", 1259),
+        classRow(1, "4090", 1253),
+        classRow(3, "1001", 1259),
+      ],
+      1422
+    ),
+    [
+      {
+        id: 3,
+        name: "ME 1001: Lab",
+        href: "/class/ME1001",
+        terms: [{ term: 1259, sections: 1, students: 4 }],
+      },
+      {
+        id: 2,
+        name: "ME 4031W: Lab",
+        href: "/class/ME4031W",
+        terms: [{ term: 1259, sections: 1, students: 4 }],
+      },
+      {
+        id: 1,
+        name: "ME 4090: Lab",
+        href: "/class/ME4090",
+        terms: [
+          { term: 1253, sections: 1, students: 4 },
+          { term: 1239, sections: 1, students: 4 },
+        ],
+      },
+    ]
+  );
+});
+
+test("an instructor's class lists their terms without an x500 and leaves out other people's", () => {
+  const classes = groupSmallClasses(
+    [
+      classRow(1, "4090", 1253),
+      classRow(1, "4090", 1239, { x500: null, professor_id: null }),
+      classRow(1, "4090", 1259, {
+        instructor: "Someone Else",
+        x500: "else",
+        professor_id: 7,
+      }),
+    ],
+    1422
+  );
+
+  assert.deepEqual(termsByClass(classes), [["/class/ME4090", [1253, 1239]]]);
+});
+
+test("Chris Hogan's small classes are the ones he taught only in small sections", async () => {
+  // He taught ME 4031W and ME 4090 only in small sections, and ME 8111 in a
+  // small section as well as the graded ones on his card.
+  assert.deepEqual(
+    (await instructorClasses(1422)).map(({ href, terms }) => [href, terms]),
+    [
+      ["/class/ME4031W", [{ term: 1259, sections: 7, students: 58 }]],
+      ["/class/ME4090", [{ term: 1253, sections: 1, students: 1 }]],
+    ]
+  );
+});
+
+test("Brynn Kraning's EPSY 5647 lists the term the registrar gave no x500 for", async () => {
+  const classes = termsByClass(await instructorClasses(10121));
+
+  assert.deepEqual(
+    classes.find(([href]) => href === "/class/EPSY5647"),
+    ["/class/EPSY5647", [1245, 1235]]
+  );
+});
+
+test("ANSC 4096 lists every term of the x500 its two Rielles share", async () => {
+  const classes = termsByClass(await instructorClasses(6577));
+
+  assert.deepEqual(
+    classes.find(([href]) => href === "/class/ANSC4096"),
+    ["/class/ANSC4096", [1253, 1249, 1243, 1239, 1233]]
+  );
 });

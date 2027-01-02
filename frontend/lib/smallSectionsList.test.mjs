@@ -13,7 +13,7 @@ const renderList = (length) =>
       ChakraProvider,
       null,
       createElement(SmallSections, {
-        instructors: Array.from({ length }, (_, i) => ({
+        rows: Array.from({ length }, (_, i) => ({
           id: `x${i + 1}`,
           name: `Instructor ${i + 1}`,
           href: `/inst/${i + 1}`,

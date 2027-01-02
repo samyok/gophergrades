@@ -220,12 +220,12 @@ export default function Class({
             {smallSections.length > 0 && (
               <>
                 <SectionDivider />
-                <SmallSections instructors={smallSections} />
+                <SmallSections rows={smallSections} />
               </>
             )}
           </>
         ) : (
-          <SmallSections instructors={smallSections} onlySections />
+          <SmallSections rows={smallSections} variant={"onlySections"} />
         )}
         <ReportProblem
           key={`report-${classData.id}`}
