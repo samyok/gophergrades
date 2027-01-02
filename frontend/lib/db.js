@@ -70,6 +70,7 @@ import {
   withStraightApostrophes,
   withoutInstructorMarks,
   withoutSpaces,
+  withoutStrayMarks,
 } from "./searchQueries.mjs";
 // get the database from the root of the repo
 const dbPath = path.resolve(process.cwd(), "../ProcessedData.db");
@@ -363,7 +364,8 @@ const toClassResult = (row) => ({
   ...(row.no_grades && { no_grades: true }),
 });
 
-export const getSearch = async (search) => {
+export const getSearch = async (searchAsTyped) => {
+  const search = withoutStrayMarks(searchAsTyped);
   const [
     plainClassNames,
     plainInstructorNames,

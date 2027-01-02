@@ -41,15 +41,19 @@ test("the search runs on the query exactly as it was typed", async () => {
   assert.deepEqual(searched, ["CSCI 2041", "csci"]);
 });
 
-test("an empty result for a blank search is cached without a search", async () => {
-  const response = await respond({ q: "\u0301" }, async () => {
-    throw new Error("searched the database");
-  });
-  assert.equal(response.statusCode, 200);
-  assert.equal(response.headers["cache-control"], DATA_CACHE_CONTROL);
-  assert.deepEqual(response.body, {
-    success: true,
-    data: { departments: [], classes: [], professors: [] },
+["\u0301", "=", "\\", "`", "[]", " ] "].forEach((blank) => {
+  test(`an empty result for a blank search (${JSON.stringify(
+    blank
+  )}) is cached without a search`, async () => {
+    const response = await respond({ q: blank }, async () => {
+      throw new Error("searched the database");
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.headers["cache-control"], DATA_CACHE_CONTROL);
+    assert.deepEqual(response.body, {
+      success: true,
+      data: { departments: [], classes: [], professors: [] },
+    });
   });
 });
 
